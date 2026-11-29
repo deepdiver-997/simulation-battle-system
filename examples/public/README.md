@@ -21,6 +21,10 @@ cmake --build build -j8 --target sim_demo_scenario
 cmake -S . -B build
 cmake --build build -j8 --target sim_native_branch_demo
 ./build/sim_native_branch_demo
+
+# 同时运行护盾对照、公开用法和自动分支契约回归
+cmake --build build -j8 --target sim_demo_scenario sim_native_branch_demo sim_native_branch_regression
+ctest --test-dir build --output-on-failure -R '^public_'
 ```
 
 [`native_branch_demo.cpp`](native_branch_demo.cpp) 手造技能，通过 `EffectFactory::registerAuditedSkillEffect`
@@ -32,6 +36,11 @@ cmake --build build -j8 --target sim_native_branch_demo
 const auto enabled = control.set_auto_branching(id);
 if (!enabled) throw std::runtime_error(enabled.error);
 const auto step = control.run(id, {0, BattleCloneAction::SelectSkill, 0});
+if (step.report.stop == BattleChanceStop::Failed) {
+    std::cerr << step.report.diagnostic << '\n';
+} else if (step.report.stop == BattleChanceStop::BudgetExhausted) {
+    std::cerr << "未展开的概率质量：" << step.report.pending_mass << '\n';
+}
 for (const auto& branch : step.branches) {
     const auto view = control.inspect(branch.id);  // 自有值，不是 BattleContext*。
     // 可以按 branch.id 继续 run() 或用 close() 放弃该分支。
@@ -40,13 +49,15 @@ for (const auto& branch : step.branches) {
 
 一次 `run` 吃一份输入，停在下一次真实等待或终局；若换宠监听器在首包就抽签，
 可能立刻得到几个都在等另一位输入的分支。无分裂的完成步骤保留原 ID；完整分裂以新 ID
-替换父局；预算截止或失败保留父局，只列出已完成子局。权重不重新归一化，`dispatch_id`
-只在这次运行内有意义。自动分支和镜像互斥；启用后用 `inspect` 取值，不借用 ctx 指针。
+替换父局；预算截止或失败保留父局，只列出已完成子局。权重是**本次输入根的条件概率质量**，
+不跨回合累积，也不重新归一化。`dispatch_id` 只在本次派发有意义，下一次输入用 `branch.id`。
+自动分支和镜像互斥；受管理的 ID 即使关闭自动枚举，也只能通过控制器使用，不开放裸
+`context()`、手动 `clone()` 或 `mirror()`。
 `inspect` 是进程内引擎快照，不是有信息隔离的玩家观察协议。
 
 `registerAuditedSkillEffect` 要求调用方确认效果可独立重跑：参数自持，不修改外部共享状态，
 也不保留原局指针。这是克隆许可，不是沙箱；若局内已有未审计组件，`run` 会报告拒绝。
-回放只是对接入公共随机包装的语义点展开；直接采样不会凭空变成树边。用 CMake 源码集成时，
+回放只展开带语义位点的随机选择；明确声明为只采样的抽数不建边，检测到未分类抽数则使回放失败。用 CMake 源码集成时，
 应用以 C++20 编译，通过 `add_subdirectory` 后链接 `sim_core`。不需要官方数据库文件或本机
 插件，但 `sim_core` 仍有 SQLite 等构建和链接依赖。
 
@@ -57,7 +68,9 @@ for (const auto& branch : step.branches) {
 | `bare_pet.h` | 免数据库的技能/精灵装配（`skill_bare` / `pet_bare` / `party_of`） |
 | `public_harness.h` | 最小对局驱动（`Battle` 类 + `check_eq` / `check_true` 断言） |
 | `demo_mark.h` | **教学用示例魂印**（非官方机制）：登场时给自己加 10 点护盾 |
-| `demo_scenario.cpp` | 三个断言组成的最小闭环（护盾生效 + 护盾打空 + 无印对照） |
+| `demo_scenario.cpp` | 同种子有盾/无盾对照，验证生成护盾、耗尽及恰好少扣 10 点体力 |
+| `native_branch_demo.cpp` | 注册合成技能，开启自动分支并按 ID 继续 |
+| `native_branch_regression.cpp` | 多回合分支隔离、终局与待输入并存、预算与失败后重试 |
 
 ## 怎么写你自己的第一个效果
 

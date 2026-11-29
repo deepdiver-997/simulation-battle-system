@@ -1,13 +1,5 @@
-// examples/public/demo_scenario.cpp —— 公开示例：一个完整可跑的最小闭环
-//
-// 场景：自制魂印「登场时给自己加 10 点护盾」（见 demo_mark.h）
-//   R1：持有示例魂印的精灵登场 → 护盾 10 落地；
-//   R2：对手打一刀 → 伤害被护盾吸收 → 本体体力零变化；
-//   R3：无魂印对照 → 同样一刀 → 本体体力真的掉。
-//
-// 整个场景**不查官方数据库**（技能/面板手工装配、魂印程序手动注册），
-// 公开检出 clone 下来即可编可跑。
-// 断言用 examples/public/public_harness.h 的 check_eq / check_true。
+// 公开示例：自制魂印在登场时给自己加 10 点护盾（见 demo_mark.h）。
+// 同一阵容、同一种子，比较带盾与无盾时同一招造成的实际体力损失。
 #include <iostream>
 
 #include "bare_pet.h"
@@ -17,61 +9,40 @@
 using namespace examples;
 
 namespace {
-
-ElfPet pet_with_demo_mark(int id, const std::string& name) {
-    std::array<Skills, 5> skills{
-        skill_bare(10001, "撞击", /*power=*/100),
-        skill_bare(10001, "撞击", 100),
-        skill_bare(10001, "撞击", 100),
-        skill_bare(10001, "撞击", 100),
-        skill_bare(10001, "撞击", 100),
-    };
-    SoulMark mark(kDemoMarkId, "示例魂印", "演示：登场获得 10 点护盾");
-    return pet_bare(id, name, skills, /*atk=*/100, /*hp=*/1000, /*speed=*/200, std::move(mark));
+ElfPet demo_pet(int id, const std::string& name, int speed, SoulMark mark = {}) {
+    const auto strike = skill_bare(10001, "撞击", 100);
+    return pet_bare(id, name, {strike, strike, strike, strike, strike},
+                    /*atk=*/100, /*hp=*/1000, speed, std::move(mark));
 }
 
-ElfPet plain_pet(int id, const std::string& name) {
-    std::array<Skills, 5> skills{
-        skill_bare(10001, "撞击", 100), skill_bare(10001, "撞击", 100),
-        skill_bare(10001, "撞击", 100), skill_bare(10001, "撞击", 100),
-        skill_bare(10001, "撞击", 100),
-    };
-    return pet_bare(id, name, skills, /*atk=*/100, /*hp=*/1000, /*speed=*/100);
+int hit_defender(Battle& battle) {
+    const int hp_before = battle.ctx().getPet(0).hp;
+    battle.submit(0, BattleFsm::ActionType::NONE, -1);
+    battle.submit(1, BattleFsm::ActionType::SELECT_SKILL, 0);
+    return hp_before - battle.ctx().getPet(0).hp;
 }
-
-}  // namespace
+}
 
 int main() {
-    // 注册示例魂印程序（公开 API，不依赖插件动态库/数据库）。
     register_demo_mark();
+    constexpr unsigned int seed = 1234;
+    constexpr int shield = 10;
+    const auto attacker = party_of(demo_pet(2, "攻击方", 100));
 
-    // ── 第一段：带示例魂印的精灵，护盾吸收对手一击 ──────────────────────────
-    {
-        Battle b(party_of(pet_with_demo_mark(1, "护盾方")),
-                 party_of(plain_pet(2, "攻击方")));
-        b.start();
-        // R1：登场时点护盾已落地（early 节点在选择操作前执行）。
-        check_eq(b.ctx().getPet(0).shield_bank_.total(), 10,
-                 "示例魂印：登场获得 10 点护盾");
-        // R2：对手出撞击（伤害 111）→ 护盾吸 10 → 剩 101 落地 → 体力掉 101。
-        const int hp_before = b.ctx().getPet(0).hp;
-        b.submit(0, BattleFsm::ActionType::NONE, -1);
-        b.submit(1, BattleFsm::ActionType::SELECT_SKILL, 0);
-        check_eq(b.ctx().getPet(0).hp, hp_before - 101,
-                 "示例魂印：护盾吸收 10 点，其余 101 点落地");
-        check_eq(b.ctx().getPet(0).shield_bank_.total(), 0,
-                 "示例魂印：护盾被这一刀打空");
-    }
+    SoulMark mark(kDemoMarkId, "示例魂印", "演示：登场获得 10 点护盾");
+    Battle protected_battle(party_of(demo_pet(1, "防守方", 200, std::move(mark))), attacker);
+    protected_battle.ctx().seed_rng(seed);
+    protected_battle.start();
+    check_eq(protected_battle.ctx().getPet(0).shield_bank_.total(), shield, "示例魂印：登场获得 10 点护盾");
+    const int protected_loss = hit_defender(protected_battle);
+    check_eq(protected_battle.ctx().getPet(0).shield_bank_.total(), 0, "示例魂印：护盾被这一刀打空");
 
-    // ── 第二段：无魂印对照，同样一刀 → 体力真的掉 ─────────────────────────
-    {
-        Battle b(party_of(plain_pet(1, "无印方")), party_of(plain_pet(2, "攻击方")));
-        b.start();
-        const int hp_before = b.ctx().getPet(0).hp;
-        b.submit(0, BattleFsm::ActionType::NONE, -1);
-        b.submit(1, BattleFsm::ActionType::SELECT_SKILL, 0);
-        check_true(b.ctx().getPet(0).hp < hp_before, "对照：无魂印时体力确实下降");
-    }
+    Battle control(party_of(demo_pet(1, "防守方", 200)), attacker);
+    control.ctx().seed_rng(seed);
+    control.start();
+    const int control_loss = hit_defender(control);
+    check_true(control_loss > shield, "无盾对照：这一击足以打空护盾");
+    check_eq(control_loss - protected_loss, shield, "示例魂印：相同攻击只少扣 10 点体力");
 
     std::cout << "examples/public demo PASS（断言 " << check_count() << " 条）" << std::endl;
     return 0;

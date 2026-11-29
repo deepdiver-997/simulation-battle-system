@@ -90,6 +90,8 @@ jobs:
         run: |
           cmake -B build -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build -j$(nproc)
+      - name: public examples and branch regression (no runtime data)
+        run: ctest --test-dir build --output-on-failure --no-tests=error -R '^public_'
       - name: registry dump
         run: ./build/sim_server --dump-registry-exit build/registry.json
       - name: smoke
