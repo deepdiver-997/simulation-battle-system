@@ -6,7 +6,7 @@
 #include <unordered_map>
 #include <mutex>
 #include <functional>
-#include <string>
+#include <string_view>
 #include <entities/seer-robot.h>
 
 class BattleContext;
@@ -35,7 +35,11 @@ public:
         EXPEL
     };
 
+    // Quiet suppresses routine console output, not battle events, snapshots or errors.
+    enum class LogMode { Normal, Quiet };
     BattleFsm(bool enable_debug = true);
+    BattleFsm(bool enable_debug, LogMode log_mode);
+    static bool routine_logging_enabled(const BattleContext& context) noexcept;
     BattleFsm(const BattleFsm&) = delete;
     BattleFsm& operator=(const BattleFsm&) = delete;
     BattleFsm(BattleFsm&&) = delete;
@@ -56,7 +60,7 @@ public:
     // （凝滞 32 / 瘫痪 19）只拦"主动切换"，拦不住死后补位，否则对局会卡死。
     void operation(BattleContext* battleContext, int robotId, ActionType actionType, int index,
                    bool is_forced = false);
-    void log(const std::string& message);
+    void log(std::string_view message);
 
     bool id_debug = true;
 
@@ -70,8 +74,11 @@ private:
     friend class BattleCloneBranch;
     std::unordered_map<State, HandlerType> stateHandlerMap;
     bool verbose_trace_ = false;
+    LogMode log_mode_ = LogMode::Normal;
 
-    void trace_fsm(const BattleContext* battleContext, const std::string& phase) const;
+    bool debug_logging_enabled() const noexcept { return id_debug && log_mode_ == LogMode::Normal; }
+    bool phase_logging_enabled() const noexcept;
+    void trace_fsm(const BattleContext* battleContext, std::string_view phase) const;
 
     // Caller must serialize access to the context.
     void bind_context_locked(BattleContext& context);

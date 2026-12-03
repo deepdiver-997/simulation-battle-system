@@ -1,7 +1,7 @@
 #ifndef FSM_STATE_SNAPSHOT_H
 #define FSM_STATE_SNAPSHOT_H
 
-#include <string>
+#include <string_view>
 
 class BattleContext;
 
@@ -24,7 +24,8 @@ namespace fsm {
 // + 上下文关键标量。**未覆盖**（v1 已知盲区，需要时在 serialize 里补）：
 // std::any 存储三兄弟（soulmark_storage/plugin_storage/on_stage_storage）、pet.marks 明细、
 // anomaly_view_layers、attack_boost_grants 明细、timed bucket 效果体内容。
-void snapshot_record(const BattleContext& ctx, const std::string& phase);
+bool snapshot_enabled() noexcept;
+void snapshot_record(const BattleContext& ctx, std::string_view phase);
 
 }  // namespace fsm
 

@@ -112,9 +112,13 @@ void put_skill_view(Canon& c, const char* k, const SkillView& v) {
 
 }  // namespace
 
-void snapshot_record(const BattleContext& ctx, const std::string& phase) {
+bool snapshot_enabled() noexcept {
     static const bool enabled = std::getenv("SBS_SCENARIO_TRACE") != nullptr;
-    if (!enabled) {
+    return enabled;
+}
+
+void snapshot_record(const BattleContext& ctx, std::string_view phase) {
+    if (!snapshot_enabled()) {
         return;
     }
     static const char* chain_path = std::getenv("SBS_SCENARIO_TRACE");
@@ -351,8 +355,9 @@ void snapshot_record(const BattleContext& ctx, const std::string& phase) {
     // ── 产出：链 hash（+ 可选全量文本）──
     const std::uint64_t h = fnv1a(c.s);
     char line[160];
-    std::snprintf(line, sizeof line, "%016llx %s\n",
-                  static_cast<unsigned long long>(h), phase.c_str());
+    const int length = static_cast<int>(phase.size() < sizeof line ? phase.size() : sizeof line);
+    std::snprintf(line, sizeof line, "%016llx %.*s\n",
+                  static_cast<unsigned long long>(h), length, phase.empty() ? "" : phase.data());
     append_file(chain_path, line);
     if (full_path) {
         std::string block = "# ";

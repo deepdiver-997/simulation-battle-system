@@ -335,6 +335,7 @@ std::unique_ptr<BattleCloneBranch> BattleClone::owned_from_pause(
         return fail("source FSM uses a non-default handler table");
     branch->fsm.id_debug = fsm->id_debug;
     branch->fsm.verbose_trace_ = fsm->verbose_trace_;
+    branch->fsm.log_mode_ = fsm->log_mode_;
     branch->battle.reset(new BattleContext(&branch->control, source.seerRobot, source.rng()));
     auto& dst = *branch->battle;
     dst.m_fsm = &branch->fsm;

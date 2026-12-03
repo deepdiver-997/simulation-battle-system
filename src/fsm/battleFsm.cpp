@@ -715,9 +715,11 @@ void apply_forced_expels(BattleContext* ctx) {
         const int pick = ctx->choose_legacy_slot({candidates, static_cast<std::size_t>(candidate_count)},
             chance_site(ChanceSiteKind::ForcedExpel, 0, 0, side, victim_slot), ChanceSingleton::ConsumeDraw);
         ctx->rewrite_round_choice(side, static_cast<int>(BattleFsm::ActionType::EXPEL), pick);
-        log_battle_line("INFO", "forced expel: side=" + std::to_string(side)
-                                    + " victim_slot=" + std::to_string(victim_slot)
-                                    + " -> slot=" + std::to_string(pick));
+        if (BattleFsm::routine_logging_enabled(*ctx)) {
+            log_battle_line("INFO", "forced expel: side=" + std::to_string(side)
+                                        + " victim_slot=" + std::to_string(victim_slot)
+                                        + " -> slot=" + std::to_string(pick));
+        }
     }
     // 应用：roundChoice==EXPEL 的侧逐个下场（随机/转化参数已在 roundChoice[1]）。
     // 此处 perform_switch(EXPELLED)：不发 EVENT_SWAP，ENTER_STAGE 带 EXPELLED 成因。
@@ -1024,6 +1026,9 @@ void apply_resolved_damage(BattleContext* ctx) {
         ctx->ws.round_taken_attack_damage[damage.defenderId] += taken;
     }
 
+    if (!BattleFsm::routine_logging_enabled(*ctx)) {
+        return;
+    }
     const int attacker_id = damage.attackerId;
     const int defender_id = damage.defenderId;
     const int skill_index = resolve_selected_skill_index(ctx, attacker_id);
@@ -1320,14 +1325,17 @@ void settle_staged_action_start_abnormal_damage(BattleContext* ctx, int robot_id
 } // namespace
 
 BattleFsm::BattleFsm(bool enable_debug)
-    : id_debug(enable_debug) {
+    : BattleFsm(enable_debug, LogMode::Normal) {}
+
+BattleFsm::BattleFsm(bool enable_debug, LogMode log_mode)
+    : id_debug(enable_debug), log_mode_(log_mode) {
     bool enable_verbose_trace = false;
 #ifdef BATTLE_FSM_VERBOSE_DEFAULT
     enable_verbose_trace = true;
 #endif
 
     if (const char* env = std::getenv("BATTLE_FSM_VERBOSE")) {
-        enable_verbose_trace = std::string(env) != "0";
+        enable_verbose_trace = std::string_view(env) != "0";
     }
     verbose_trace_ = enable_verbose_trace;
 
@@ -1384,6 +1392,10 @@ void BattleFsm::initHandler() {
 
 void BattleFsm::addStateAction(State state, HandlerType action) {
     stateHandlerMap[state] = action;
+}
+
+bool BattleFsm::routine_logging_enabled(const BattleContext& context) noexcept {
+    return !context.m_fsm || context.m_fsm->log_mode_ == LogMode::Normal;
 }
 
 void BattleFsm::bind_context_locked(BattleContext& context) {
@@ -1613,7 +1625,7 @@ void BattleFsm::operation(BattleContext* battleContext, int robotId, ActionType 
             break;
     }
 
-    if (verbose_trace_) {
+    if (verbose_trace_ && phase_logging_enabled()) {
         std::ostringstream oss;
         oss << "operation robot=" << robotId
             << " action=" << static_cast<int>(actionType)
@@ -1624,17 +1636,21 @@ void BattleFsm::operation(BattleContext* battleContext, int robotId, ActionType 
     }
 }
 
-void BattleFsm::log(const std::string& message) {
+bool BattleFsm::phase_logging_enabled() const noexcept {
+    return debug_logging_enabled() || (g_snapshot_ctx && fsm::snapshot_enabled());
+}
+
+void BattleFsm::log(std::string_view message) {
     if (g_snapshot_ctx) {
         fsm::snapshot_record(*g_snapshot_ctx, message);
     }
-    if (id_debug) {
+    if (debug_logging_enabled()) {
         std::cout << "DEBUG: " << message << std::endl;
     }
 }
 
-void BattleFsm::trace_fsm(const BattleContext* battleContext, const std::string& phase) const {
-    if (!verbose_trace_ || !battleContext) {
+void BattleFsm::trace_fsm(const BattleContext* battleContext, std::string_view phase) const {
+    if (!verbose_trace_ || !debug_logging_enabled() || !battleContext) {
         return;
     }
 
@@ -1647,9 +1663,7 @@ void BattleFsm::trace_fsm(const BattleContext* battleContext, const std::string&
         << " waiting_empty=" << (battleContext->is_empty ? 1 : 0)
         << " pending_final=" << battleContext->pendingDamage.final
         << " resolved_final=" << battleContext->resolvedDamage.final;
-    if (id_debug) {
-        std::cout << oss.str() << std::endl;
-    }
+    std::cout << oss.str() << std::endl;
 }
 
 void BattleFsm::General_Handler(BattleContext* battleContext, int robotId) {
@@ -1888,7 +1902,7 @@ void BattleFsm::handle_OperationChooseSkillMedicament(BattleContext* battleConte
         }
     }
 
-    {
+    if (routine_logging_enabled(*battleContext)) {
         std::ostringstream oss;
         oss << "round choices ready: p0=(" << battleContext->roundChoice[0][0] << "," << battleContext->roundChoice[0][1]
             << ") p1=(" << battleContext->roundChoice[1][0] << "," << battleContext->roundChoice[1][1] << ")";
@@ -1926,8 +1940,10 @@ void BattleFsm::handle_BattleRoundStart(BattleContext* battleContext) {
     //   ROUND_COMPLETION）→ 本判据在第 max_rounds+1 回合入口触发，恰好打满 N 回合。
     if (battleContext->max_rounds > 0
         && battleContext->roundCount >= battleContext->max_rounds) {
-        log("Battle round cap reached (round " + std::to_string(battleContext->roundCount + 1)
-            + " > max_rounds " + std::to_string(battleContext->max_rounds) + ") → finish.");
+        if (phase_logging_enabled()) {
+            log("Battle round cap reached (round " + std::to_string(battleContext->roundCount + 1)
+                + " > max_rounds " + std::to_string(battleContext->max_rounds) + ") → finish.");
+        }
         battleContext->finish_battle();
         return;
     }
@@ -2016,7 +2032,8 @@ void BattleFsm::handle_BattleFirstMoveRight(BattleContext* battleContext) {
         const int first = battleContext->choose_legacy_slot(seats,
             engine_chance(EngineChanceRule::MedicineTie, 0, -1, -1), ChanceSingleton::ConsumeDraw);
         pr = first == 0 ? PreemptiveRight::SEER_ROBOT_1 : PreemptiveRight::SEER_ROBOT_2;
-        log("Use medicine tie-break: " + std::string(pr == PreemptiveRight::SEER_ROBOT_1 ? "player0 wins." : "player1 wins."));
+        log(pr == PreemptiveRight::SEER_ROBOT_1 ? "Use medicine tie-break: player0 wins."
+                                               : "Use medicine tie-break: player1 wins.");
         battleContext->generateState();
         return;
     }
@@ -2079,7 +2096,8 @@ void BattleFsm::handle_BattleFirstMoveRight(BattleContext* battleContext) {
             const int first = battleContext->choose_legacy_slot(seats,
                 engine_chance(EngineChanceRule::SpeedTie, 0, -1, -1), ChanceSingleton::ConsumeDraw);
             pr = first == 0 ? PreemptiveRight::SEER_ROBOT_1 : PreemptiveRight::SEER_ROBOT_2;
-            log("Preemptive right determined by tie-break: " + std::string(pr == PreemptiveRight::SEER_ROBOT_1 ? "player0 wins." : "player1 wins."));
+            log(pr == PreemptiveRight::SEER_ROBOT_1 ? "Preemptive right determined by tie-break: player0 wins."
+                                                   : "Preemptive right determined by tie-break: player1 wins.");
         }
     }
     }  // if (pr == NONE)

@@ -14,6 +14,7 @@
 #include <entities/elf-pet.h>
 #include <entities/numerical-properties.h>
 #include <fsm/battleContext.h>
+#include <fsm/battleFsm.h>
 
 #include <algorithm>
 #include <iostream>
@@ -44,8 +45,10 @@ bool SeerRobot::use_medicine(BattleContext* ctx, int robot_id, int item_id) {
         const int max_hp = pet.numericalBase[NumericalPropertyIndex::HP];
         if (ctx->has_potion_backlash(robot_id)) {
             pet.hp = std::max(0, pet.hp - *record->hp);
-            std::cout << "Potion backlash on " << pet.name << ": -" << *record->hp
-                      << " HP (item " << item_id << ")." << std::endl;
+            if (BattleFsm::routine_logging_enabled(*ctx)) {
+                std::cout << "Potion backlash on " << pet.name << ": -" << *record->hp
+                          << " HP (item " << item_id << ")." << std::endl;
+            }
         } else {
             pet.hp = std::min(max_hp, pet.hp + *record->hp);
         }
@@ -74,7 +77,9 @@ bool SeerRobot::use_medicine(BattleContext* ctx, int robot_id, int item_id) {
     }
 
     stock->second--;
-    std::cout << "Used medicine " << record->name << " (item " << item_id << ") on pet "
-              << pet.name << "." << std::endl;
+    if (BattleFsm::routine_logging_enabled(*ctx)) {
+        std::cout << "Used medicine " << record->name << " (item " << item_id << ") on pet "
+                  << pet.name << "." << std::endl;
+    }
     return true;
 }
