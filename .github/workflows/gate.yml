@@ -1,7 +1,7 @@
 name: gate
 
-# 构建 + 场景回归 + PR 分类。数据库不入库：现场从社区公开镜像构建并按镜像
-# commit 缓存（见 db-refresh.yml 同一缓存键）。
+# 构建 + 场景回归 + PR 分类。两平台使用同一个社区公开镜像 commit，
+# 数据库各自在 runner 上现建，不进缓存或 artifact。
 # ⚠️ runner 钉住 ubuntu-24.04（不追 latest）：构建可复现性依赖钉住的系统依赖世界，
 # latest 被 GitHub 滚动升级时会无预警破坏构建。升级 runner = 显式改动 + 跑全量门。
 # 政策（2026-11-20）：不承诺多发行版；Windows 走 MinGW（M2 已验收，nightly 抽样门 = windows-nightly
@@ -24,51 +24,19 @@ jobs:
     outputs:
       mirror_sha: ${{ steps.meta.outputs.sha }}
     steps:
-      - uses: actions/checkout@v4
       - id: meta
-        run: |
-          # 带 runner token：未认证 60 次/h/IP 在共享 Azure 出口池经常被打空（2026-11-21
-          # dispatch 实证，curl -sf 静默吞 403 → python 吃空输入报 JSONDecodeError）；
-          # GITHUB_TOKEN 对公开仓的 REST 配额是按安装 1000+/h。
-          SHA=$(curl -sfL -H "Authorization: Bearer ${{ github.token }}" \
-                https://api.github.com/repos/SeerAPI/seer-unity-assets/commits/HEAD \
-                | python3 -c 'import json,sys; print(json.load(sys.stdin)["sha"])')
-          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
-          echo "镜像 HEAD：$SHA"
-      - id: dbpatches
-        run: echo "tree=$(git rev-parse HEAD:tools/db_patches)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
-        id: cache
-        with:
-          path: scripts/data/processed
-          # v3：key 绑定 db_patches 目录树哈希——补丁内容一变（如 2026-11-22 c1 custom
-          # 表固化）缓存自动失效重建，不再手工升版本号；镜像 sha 仍参与（官方数据源变也重建）
-          key: seer-db-v3-${{ steps.dbpatches.outputs.tree }}-${{ steps.meta.outputs.sha }}
-      - if: steps.cache.outputs.cache-hit != 'true'
         env:
-          # battle_items 官方快照（手工重建，红线不入库）走 Actions secret 私有通道：
-          # 本地/wuying 的 DB 药剂表 91 行，CI 降级空表曾致 4 场景环境差红（docs §9.2）。
-          # fork PR 无 secret → 自动回落降级路径（已知行为）。
-          BATTLEITEM_SNAPSHOT_B64: ${{ secrets.BATTLEITEM_SNAPSHOT_B64 }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
-          pip install seerapi-solaris
-          if [ -n "$BATTLEITEM_SNAPSHOT_B64" ]; then
-            mkdir -p scripts/data/raw/official
-            printf '%s' "$BATTLEITEM_SNAPSHOT_B64" | base64 -d \
-              > scripts/data/raw/official/Battleitem_reconstructed_pre_k450.json
-            echo "battle_items 快照已落位（$(wc -c < scripts/data/raw/official/Battleitem_reconstructed_pre_k450.json) 字节）"
-          else
-            echo "[WARN] 无 BATTLEITEM_SNAPSHOT_B64（fork PR？）——battle_items 降级为空表"
+          # 共享 runner 出口的未认证配额容易耗尽；只传递完整的镜像 commit SHA。
+          sha=$(gh api repos/SeerAPI/seer-unity-assets/commits/HEAD --jq .sha)
+          if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo '镜像 HEAD 未返回完整的小写 commit SHA' >&2
+            exit 1
           fi
-          python3 scripts/fetch_seer_unity_bytes.py
-          python3 scripts/decode_seer_bytes.py
-          python3 scripts/import_seer_unity_sqlite.py
-          tools/db_patches/apply_all.sh
-          ls -lh scripts/data/processed/seer_unity.sqlite
-      - uses: actions/upload-artifact@v4
-        with:
-          name: seer-db
-          path: scripts/data/processed/seer_unity.sqlite
+          printf 'sha=%s\n' "$sha" >> "$GITHUB_OUTPUT"
+          printf '镜像 HEAD：%s\n' "$sha"
 
   build-test:
     needs: db
@@ -76,16 +44,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }   # PR 场景提取需要 diff
-      - uses: actions/download-artifact@v4
-        with: { name: seer-db, path: scripts/data/processed }
       - uses: actions/cache@v4
         with:
           path: ~/.cache/ccache
           key: ccache-${{ runner.os }}-${{ github.sha }}
           restore-keys: ccache-${{ runner.os }}-
       - run: |
-          sudo apt-get update && sudo apt-get install -y ccache
+          sudo apt-get update && sudo apt-get install -y ccache sqlite3
           ccache --max-size=500M
+      - uses: ./.github/actions/build-public-db
+        with:
+          mirror-sha: ${{ needs.db.outputs.mirror_sha }}
+          test-fixtures: 'true'
       - name: configure & build
         run: |
           cmake -B build -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
@@ -97,44 +67,48 @@ jobs:
       - name: smoke
         run: ./build/sim_smoke_test
       # 场景并发回归（2026-11-23）：runner 4 vCPU，串行 1022×~1s ≈ 17min → xargs -P ≈ 5min。
-      # 安全性同本地门（tools/night/build.sh 并发化注记）：独立进程/链文件按名落盘/
-      # 不绑端口/sqlite 只读。失败行 + 末 30 行回吐保留，汇总改收敛式（并发完成序不打乱判定）。
-      - name: affected scenarios（PR，并发 ×nproc）
-        if: github.event_name == 'pull_request'
+      - name: scenarios（PR 变更场景 / 其他全量，并发 ×nproc）
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          BASE="${{ github.event.pull_request.base.sha }}"
-          IDS=$(git diff --name-only "$BASE"...HEAD -- test/scenario/ \
-                | grep -oE 'scenario_[0-9]+' | grep -oE '[0-9]+' | sort -un || true)
-          rm -f build/failed_scenarios.txt
-          for b in build/sim_scenario_*; do
-            id=$(basename "$b" | grep -oE '[0-9]+' | head -1)
-            # PR 只跑变更场景 + 号段相邻场景（同族联动）；nightly 跑全量
-            if [ -n "$IDS" ] && ! echo "$IDS" | grep -qw "$id"; then continue; fi
-            echo "$b"
-          done | xargs -P "$(nproc)" -n1 bash -c '
-            b="$1"; name=$(basename "$b")
-            # PASS 静音：stdout/stderr 落盘，只有失败才回吐末 30 行（断言 dump 在尾部）
-            # ——1018 场景 PASS 各打 2+ 行会把 step 日志顶到 GH 展示上限被截断（2026-11-21）
-            if ! timeout 300 "./$b" > "build/$name.log" 2>&1; then
-              echo "FAIL $b"
-              tail -30 "build/$name.log"
-              echo "$name" >> build/failed_scenarios.txt
-            fi' _
-          if [ -f build/failed_scenarios.txt ]; then
-            echo "失败场景清单："; cat build/failed_scenarios.txt
-            exit 1
+          ids=
+          # PR 有变更场景编号时只跑同编号场景；未提取到编号与 nightly / push / 手动均跑全量。
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            ids=$(git diff --name-only "$BASE"...HEAD -- test/scenario/ \
+                  | grep -oE 'scenario_[0-9]+' | grep -oE '[0-9]+' | sort -un || true)
           fi
-      - name: all scenarios（nightly / push main，并发 ×nproc）
-        if: github.event_name == 'schedule' || github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-        run: |
           rm -f build/failed_scenarios.txt
-          ls build/sim_scenario_* | xargs -P "$(nproc)" -n1 bash -c '
-            b="$1"; name=$(basename "$b")
+          run_scenario() {
+            local b="$1" name="${1##*/}"
+            # PASS 静音：stdout/stderr 落盘，只有失败才回吐末 30 行（断言 dump 在尾部）。
             if ! timeout 300 "./$b" > "build/$name.log" 2>&1; then
               echo "FAIL $b"
               tail -30 "build/$name.log"
               echo "$name" >> build/failed_scenarios.txt
-            fi' _
+            fi
+          }
+          export -f run_scenario
+          readers=()
+          writer=
+          for b in build/sim_scenario_*; do
+            if [[ -n "$ids" ]]; then
+              if ! [[ "${b##*/}" =~ [0-9]+ ]] || ! grep -qw "${BASH_REMATCH[0]}" <<< "$ids"; then
+                continue
+              fi
+            fi
+            if [[ "$b" == build/sim_scenario_086_suit_skeleton ]]; then
+              # 086 套装场景植入并自清测试行，等并发读库结束后再跑，避免 SQLite 锁竞争。
+              writer=$b
+            else
+              readers+=("$b")
+            fi
+          done
+          if ((${#readers[@]})); then
+            printf '%s\0' "${readers[@]}" | xargs -0 -P "$(nproc)" -n1 bash -c 'run_scenario "$1"' _
+          fi
+          if [[ -n "$writer" ]]; then
+            run_scenario "$writer"
+          fi
           if [ -f build/failed_scenarios.txt ]; then
             echo "失败场景清单："; cat build/failed_scenarios.txt
             exit 1
@@ -156,8 +130,11 @@ jobs:
         shell: pwsh
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: seer-db, path: scripts/data/processed }
+        env:
+          # Windows 的 DB 管线也用 bash；checkout 时保留脚本的 LF。
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: core.autocrlf
+          GIT_CONFIG_VALUE_0: 'false'
       - name: toolchain（MSYS2 UCRT64 MinGW-w64）
         uses: msys2/setup-msys2@v2
         with:
@@ -170,20 +147,18 @@ jobs:
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-sqlite3
-      - name: configure & build（引擎 + 插件部署 + 抽样场景）
+      - name: locate UCRT64 for SQLite CLI and toolchain
         run: |
-          # ⚠️ runner 实证（2026-11-21 四跑）：① 镜像自带 C:\mingw64 会抢编译器选择；
-          # ② setup-msys2 默认 release:true 的全新 MSYS2 根在 runner temp，不可钉 →
-          #    已改 release:false 用镜像 C:\msys64；③ GITHUB_PATH 前置实测不生效。
-          # → 动态定位 ucrt64 根兜底（gcc on PATH → C:\msys64 → hostedtoolcache 扫描），
-          #   存 GITHUB_ENV；工具链与 SQLite3 全显式绝对路径；运行 DLL 每步内联前置。
+          # 镜像自带 C:\mingw64 可能抢编译器选择；定位 release:false 使用的 UCRT64，
+          # 在 DB 构建前把对应 sqlite3.exe 的目录写入 PATH，后续 CMake 仍用显式绝对路径。
           function Find-Ucrt64 {
             $cands = @('C:\msys64\ucrt64')
             $g = (Get-Command gcc.exe -ErrorAction SilentlyContinue).Source
             if ($g) { $cands += (Split-Path -Parent (Split-Path -Parent $g)) }
             $cands += (Get-ChildItem 'C:\hostedtoolcache\windows\msys2-installer\*\x64\msys64\ucrt64' -Directory -ErrorAction SilentlyContinue).FullName
             foreach ($c in $cands) {
-              if ($c -and (Test-Path (Join-Path $c 'bin\gcc.exe')) -and (Test-Path (Join-Path $c 'include\sqlite3.h'))) {
+              if ($c -and (Test-Path (Join-Path $c 'bin\gcc.exe')) -and
+                  (Test-Path (Join-Path $c 'include\sqlite3.h')) -and (Test-Path (Join-Path $c 'bin\sqlite3.exe'))) {
                 return ($c -replace '\\', '/')
               }
             }
@@ -191,7 +166,15 @@ jobs:
           }
           $u = Find-Ucrt64
           "UCRT_ROOT=$u" | Out-File -Append $env:GITHUB_ENV
+          (Join-Path $u 'bin') | Out-File -Append $env:GITHUB_PATH
           "UCRT_ROOT=$u"
+      - uses: ./.github/actions/build-public-db
+        with:
+          mirror-sha: ${{ needs.db.outputs.mirror_sha }}
+          test-fixtures: 'true'
+      - name: configure & build（引擎 + 插件部署 + 抽样场景）
+        run: |
+          $u = $env:UCRT_ROOT
           $env:PATH = "$u/bin;C:\msys64\usr\bin;$env:PATH"
           Add-MpPreference -ExclusionPath (Get-Location) -ErrorAction SilentlyContinue   # D8：显式排除实时扫描（100+ 小链接显著拖慢）
           $sqliteLib = @("$u/lib/libsqlite3.dll.a", "$u/lib/libsqlite3.a") |

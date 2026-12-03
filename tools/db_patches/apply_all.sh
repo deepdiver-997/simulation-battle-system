@@ -24,7 +24,7 @@ for dir in "$HERE"/*/; do
     for f in "$dir"*.sql; do
         [ -f "$f" ] || continue
         echo "── apply $(basename "$dir")/$(basename "$f")"
-        sqlite3 "$DB" < "$f"
+        sqlite3 -bail "$DB" < "$f"
         n=$((n + 1))
     done
 done

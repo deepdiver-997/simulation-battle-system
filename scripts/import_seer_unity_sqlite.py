@@ -18,6 +18,7 @@ Import Seer Unity decoded JSON into SQLite (official structure).
 """
 from __future__ import annotations
 
+import argparse
 import json
 import re
 import os
@@ -1149,6 +1150,12 @@ IMPORTERS = [
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--public-only", action="store_true",
+                        help="Build a new database without importing any local battle-item snapshot")
+    args = parser.parse_args()
+    if args.public_only and (DB.exists() or DB.is_symlink()):
+        parser.error("--public-only requires a new database path")
     if not SRC.is_dir():
         print(f"源目录不存在: {SRC}，先运行 fetch + decode")
         return 1
@@ -1166,7 +1173,7 @@ def main() -> int:
         conn.execute(f"DELETE FROM {table}")
     counts = {}
     for table, fn in IMPORTERS:
-        counts[table] = fn(conn)
+        counts[table] = 0 if args.public_only and table == "battle_items" else fn(conn)
         print(f"  {table}: {counts[table]}")
     conn.commit()
     conn.close()

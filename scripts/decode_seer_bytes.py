@@ -24,6 +24,7 @@ vendored 双布局解析器处理（scripts/solaris_overrides/moves.py，兼容�
 """
 from __future__ import annotations
 
+import argparse
 import os
 import sys
 from pathlib import Path
@@ -35,7 +36,7 @@ SRC = ROOT / "data" / "raw" / "unity_bytes"
 OUT = ROOT / "data" / "raw" / "unity_json"
 
 
-def _apply_overrides(parsers: list) -> list:
+def _apply_overrides(parsers: list, *, strict: bool = False) -> list:
     """用仓库内 solaris_overrides 替换官方解析器（K450）。
 
     官方包对新布局滞后时（如 moves.bytes 2026-11-06 布局），本仓库 vendored
@@ -46,6 +47,8 @@ def _apply_overrides(parsers: list) -> list:
     try:
         from solaris_overrides import get_parser_overrides
     except ImportError as e:
+        if strict:
+            raise
         print(f"  WARN solaris_overrides 加载失败（继续用官方解析器）: {e}")
         return parsers
     overrides = get_parser_overrides()
@@ -69,14 +72,18 @@ def _apply_overrides(parsers: list) -> list:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--strict", action="store_true", help="Fail if a downloaded config cannot be decoded")
+    args = parser.parse_args()
     if not SRC.is_dir():
         print(f"源目录不存在: {SRC}，先运行 fetch_seer_unity_bytes.py")
         return 1
     OUT.mkdir(parents=True, exist_ok=True)
 
     parsers = parse.import_parser_classes()
-    parsers = _apply_overrides(parsers)
+    parsers = _apply_overrides(parsers, strict=args.strict)
     parsed_data = {}
+    decoded = set()
     ran, failed = 0, 0
     for cls in parsers:
         try:
@@ -91,11 +98,19 @@ def main() -> int:
             with parse.change_workdir(SRC):
                 data = p.load_source_config()
                 parsed_data[cls] = p.parse(data)
+            decoded.add(Path(fname).name)
             ran += 1
             print(f"  {fname} -> {p.parsed_config_filename()}")
         except Exception as e:
             failed += 1
             print(f"  ERR {fname}: {str(e)[:80]}")
+
+    if args.strict:
+        missing = sorted(p.name for p in SRC.glob("*.bytes") if p.name not in decoded)
+        if missing:
+            print(f"Not decoded: {', '.join(missing)}", file=sys.stderr)
+        if failed or missing or not ran:
+            return 1
 
     with parse.change_workdir(OUT):
         for cls in parsed_data:

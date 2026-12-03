@@ -24,13 +24,17 @@ Unity 端配置在 newseer.61.com 的 ConfigPackage bundle 中，社区镜像仓
 """
 from __future__ import annotations
 
+import argparse
 import os
+import re
+import time
+import urllib.error
 import urllib.request
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 BASE_URL = (
     "https://raw.githubusercontent.com/SeerAPI/seer-unity-assets/"
-    "master/newseer/assets/game/configs/bytes"
+    "{rev}/newseer/assets/game/configs/bytes"
 )
 DEST = os.path.join(ROOT, "data", "raw", "unity_bytes")
 
@@ -65,23 +69,49 @@ BATTLE_CONFIGS = [
 ]
 
 
+def fetch(url: str) -> bytes:
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(url, timeout=30) as resp:
+                data = resp.read()
+            if not data:
+                raise OSError("empty response")
+            return data
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 500, 502, 503, 504) or attempt == 2:
+                raise
+        except OSError:
+            if attempt == 2:
+                raise
+        time.sleep(attempt + 1)
+    raise AssertionError("unreachable")
+
+
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--mirror-sha", help="Fetch an exact mirror commit and require all downloads")
+    args = parser.parse_args()
+    if args.mirror_sha is not None and not re.fullmatch(r"[0-9a-f]{40}", args.mirror_sha):
+        parser.error("--mirror-sha must be a full lowercase Git commit SHA")
+    base_url = BASE_URL.format(rev=args.mirror_sha or "main")
     os.makedirs(DEST, exist_ok=True)
+    # This reference-only payload has no Solaris parser and is not imported into SQLite.
+    configs = [name for name in BATTLE_CONFIGS
+               if args.mirror_sha is None or name != "partnerEffectUpgrade"]
     ok = 0
-    for name in BATTLE_CONFIGS:
-        url = f"{BASE_URL}/{name}.bytes"
+    for name in configs:
+        url = f"{base_url}/{name}.bytes"
         dest = os.path.join(DEST, f"{name}.bytes")
         try:
-            with urllib.request.urlopen(url) as resp:
-                data = resp.read()
+            data = fetch(url)
             with open(dest, "wb") as f:
                 f.write(data)
             ok += 1
             print(f"  {name}.bytes  {len(data):>9} bytes")
-        except Exception as e:
+        except OSError as e:
             print(f"  FAIL {name}: {e}")
-    print(f"Downloaded {ok}/{len(BATTLE_CONFIGS)} files to {DEST}")
-    return 0
+    print(f"Downloaded {ok}/{len(configs)} files to {DEST}")
+    return int(args.mirror_sha is not None and ok != len(configs))
 
 
 if __name__ == "__main__":

@@ -1,13 +1,13 @@
 name: dump
 # 平台差异归因取证：按名构建场景 + 跑出 SBS_SCENARIO_TRACE_FULL 全量文本 + 传 artifact。
-# 用法：gh workflow run dump -f scenarios="scenario_009_combo_syntax_parser scenario_010_..."
+# 用法：gh workflow run dump -f scenarios="scenario_009_combo_syntax_parser 010_..."
 #       （gh run download <id> -n full-dumps 取回；与 Mac 侧同场景 FULL dump 逐字段 diff，
 #        首个分叉字段即漂移点——口径见 docs_local/docs/07-工具与测试/Windows-移植.md §9.3）
 on:
   workflow_dispatch:
     inputs:
       scenarios:
-        description: '场景名（不带 scenario_ 前缀，空格分隔）'
+        description: '场景名（可带 scenario_ 前缀，空格分隔）'
         required: true
 
 jobs:
@@ -15,40 +15,71 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - id: meta
+      - name: validate scenario names
+        id: scenarios
+        shell: bash
+        env:
+          SCENARIOS: ${{ inputs.scenarios }}
         run: |
-          SHA=$(curl -sfL -H "Authorization: Bearer ${{ github.token }}" \
-                https://api.github.com/repos/SeerAPI/seer-unity-assets/commits/HEAD \
-                | python3 -c 'import json,sys; print(json.load(sys.stdin)["sha"])')
-          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
-      - id: dbpatches
-        run: echo "tree=$(git rev-parse HEAD:tools/db_patches)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache/restore@v4
-        with:
-          path: scripts/data/processed
-          key: seer-db-v3-${{ steps.dbpatches.outputs.tree }}-${{ steps.meta.outputs.sha }}
-      - run: sudo apt-get update && sudo apt-get install -y ninja-build libsqlite3-dev
-      - name: configure & build（指定场景 + 插件部署）
-        run: |
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-          TARGETS="moves_plugin_deploy soul_plugin_deploy suit_plugin_deploy"
-          for s in ${{ github.event.inputs.scenarios }}; do TARGETS="$TARGETS sim_$s"; done
-          cmake --build build -j$(nproc) --target $TARGETS
-      - name: run with FULL dump
-        run: |
-          mkdir -p dumps
-          # ⚠️ 快照开关机制：enabled 只看 SBS_SCENARIO_TRACE（state_snapshot.cpp:116），
-          # 单设 FULL 不产文件——chain 落丢弃路径，FULL 才是取证目标
-          for s in ${{ github.event.inputs.scenarios }}; do
-            echo "=== $s ==="
-            SBS_SCENARIO_TRACE="dumps/$s.chain" \
-            SBS_SCENARIO_TRACE_FULL="dumps/$s.full.txt" \
-              timeout 300 ./build/sim_$s || echo "exit=$? （红场景照常落 dump，退出码供参考）"
+          if [[ "$SCENARIOS" == *$'\n'* || "$SCENARIOS" == *$'\r'* ]]; then
+            echo '场景名须在同一行，以空格分隔' >&2
+            exit 1
+          fi
+          read -r -a requested <<< "$SCENARIOS"
+          if ((${#requested[@]} == 0)); then
+            echo '至少指定一个场景' >&2
+            exit 1
+          fi
+          names=()
+          for name in "${requested[@]}"; do
+            stem=${name#scenario_}
+            if [[ ! "$stem" =~ ^[a-zA-Z0-9_]+$ ]]; then
+              printf '非法场景名：%q\n' "$name" >&2
+              exit 1
+            fi
+            name="scenario_$stem"
+            if [[ ! -f "test/scenario/$name.cpp" ]]; then
+              printf '找不到场景：%s\n' "$name" >&2
+              exit 1
+            fi
+            names+=("$name")
           done
-          rm -f dumps/*.chain
+          printf 'names=%s\n' "${names[*]}" >> "$GITHUB_OUTPUT"
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build libsqlite3-dev sqlite3
+      - uses: ./.github/actions/build-public-db
+        with:
+          test-fixtures: 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: configure & build（指定场景 + 插件部署）
+        shell: bash
+        env:
+          SCENARIOS: ${{ steps.scenarios.outputs.names }}
+        run: |
+          read -r -a names <<< "$SCENARIOS"
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          targets=(moves_plugin_deploy soul_plugin_deploy suit_plugin_deploy)
+          for name in "${names[@]}"; do targets+=("sim_$name"); done
+          cmake --build build -j "$(nproc)" --target "${targets[@]}"
+      - name: run with FULL dump
+        shell: bash
+        env:
+          SCENARIOS: ${{ steps.scenarios.outputs.names }}
+        run: |
+          read -r -a names <<< "$SCENARIOS"
+          mkdir -p dumps
+          # enabled 只看 SBS_SCENARIO_TRACE（state_snapshot.cpp:116），
+          # 单设 FULL 不产文件；chain 丢弃，FULL 才是取证目标。
+          for name in "${names[@]}"; do
+            printf '=== %s ===\n' "$name"
+            SBS_SCENARIO_TRACE=/dev/null \
+            SBS_SCENARIO_TRACE_FULL="dumps/$name.full.txt" \
+              timeout 300 "./build/sim_$name" || printf 'exit=%s （红场景保留已写出的 dump，退出码供参考）\n' "$?"
+          done
           ls -la dumps/
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: full-dumps
-          path: dumps/
+          path: dumps/*.full.txt
+          if-no-files-found: error
