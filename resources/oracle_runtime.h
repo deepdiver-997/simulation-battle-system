@@ -13,6 +13,7 @@
 #include <map>
 
 #include <fsm/battleContext.h>
+#include <any>
 
 // ── soul 内部运行时（票柄/在场标志；仅 soul_lib 一个 dylib 访问，不跨 dylib cast）──
 struct OracleRuntime {

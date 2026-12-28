@@ -7,6 +7,8 @@
 
 #include <deque>
 #include <utility>
+#include <memory>
+#include <functional>
 
 class BattleContext;
 class BattleCloneBranch;

@@ -16,6 +16,7 @@
 #include <map>
 
 #include <fsm/battleContext.h>   // wing_adjust_layers 授/撤票用（inline，插件可调）
+#include <any>
 
 // ── 重生之翼（866）的 pet 级键 ───────────────────────────────────
 // 键段 = 8660000 + N（一只重生一份；"神耀能量"是这只宠自己的资源）。

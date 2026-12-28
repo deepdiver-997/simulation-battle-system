@@ -22,6 +22,7 @@
 #include <stdexcept>
 #include <thread>
 #include <vector>
+#include <memory>
 
 class NativeThreadPool : public ThreadPoolBase {
 public:

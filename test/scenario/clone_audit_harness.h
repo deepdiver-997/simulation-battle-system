@@ -16,6 +16,7 @@
 #include <utility>
 
 #include "scenario_harness.h"
+#include <memory>
 
 namespace clone_audit {
 

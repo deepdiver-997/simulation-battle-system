@@ -12,6 +12,7 @@
 
 #include <effects/battle_callback_copy.h>
 #include <effects/spirit_lifecycle.h>
+#include <memory>
 
 class BattleContext;
 

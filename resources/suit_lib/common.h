@@ -24,6 +24,7 @@
 #include <cstdlib>
 #include <vector>
 #include <utils/flat_storage.h>
+#include <any>
 // ── storage 安全读取（2026-10-02 全库 any_cast 治理，与 moves/soul common.h 同款）──
 // 抛式 std::any_cast<int>(any) 类型不符时炸进程（fuzz any_cast_fault 家族）；
 // storage 是共享键空间，类型不符 = "不是你的" → 按缺失语义回退，取值形式全库禁用。

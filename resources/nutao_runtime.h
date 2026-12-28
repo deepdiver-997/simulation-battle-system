@@ -17,6 +17,7 @@
 
 #include <utils/flat_storage.h>
 #include <fsm/battleContext.h>
+#include <any>
 
 constexpr int kNutaoPubWater = 4690000;   // + side：永恒之水有效道数（0..8，含下场保留部分）
 constexpr int kNutaoPubWaterLock = 4690100;  // + side：达 8 道后锁定的下场保留道数（0/8）

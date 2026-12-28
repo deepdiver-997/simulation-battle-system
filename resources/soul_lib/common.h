@@ -24,6 +24,7 @@
 #include <cstdint>
 #include <vector>
 #include <utils/flat_storage.h>
+#include <any>
 
 // ── storage 安全读取（2026-10-02 全库 any_cast 治理）─────────────────────────
 // 抛式 std::any_cast<int>(any) 在类型不符时直接炸进程（fuzz any_cast_fault 家族，

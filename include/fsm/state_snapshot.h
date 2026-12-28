@@ -2,6 +2,8 @@
 #define FSM_STATE_SNAPSHOT_H
 
 #include <string_view>
+#include <functional>
+#include <any>
 
 class BattleContext;
 

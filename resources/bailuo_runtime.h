@@ -22,6 +22,7 @@
 //   · 获得顺序 = 魑魅魍魉（官方未指明，取tips行文序）；失去顺序 = 反序（同上，取对称）。
 //   · 上限 = 4 种（"获得1种自身没有的"隐含种类集合语义）。
 #include <fsm/battleContext.h>
+#include <any>
 
 namespace bailuo {
 

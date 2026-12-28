@@ -10,6 +10,7 @@
 #include <utils/flat_storage.h>
 #include <map>
 #include <string>
+#include <any>
 
 // 官方印记名：蚩庸之锁（魂印 + 技能 2211/2214 共用同一套层，用户 2026-09-20 确认）。
 inline const char* mistike_lock_name() {

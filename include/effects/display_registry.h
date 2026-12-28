@@ -21,6 +21,7 @@
 #include <string>
 
 #include <plugin/plugin_interface.h>   // StorageDisplaySpec / MarkTypeSpec / DecodedValue
+#include <any>
 
 namespace display_reg {
 

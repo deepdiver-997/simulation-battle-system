@@ -7,6 +7,7 @@
 // any 按类型存取，镜像定义会 bad_any_cast）。
 #include <utils/flat_storage.h>
 #include <map>
+#include <any>
 
 struct TianqiRuntime {
     int dial = 0;             // 星盘刻度（0..12）

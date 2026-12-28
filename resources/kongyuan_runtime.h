@@ -21,6 +21,7 @@
 // 放独立头（不进 common.h）：场景测试也要按同一键读，镜像定义会各算一个类型。
 #include <utils/flat_storage.h>
 #include <map>
+#include <any>
 
 namespace kongyuan {
 

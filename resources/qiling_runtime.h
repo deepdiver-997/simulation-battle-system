@@ -11,6 +11,7 @@
 //
 // ⚠️ 新增键先 grep 全库 plugin_storage 键段（15810000 起 8 位段，无既有占用）。
 #include <utils/flat_storage.h>
+#include <any>
 
 namespace qiling {
 
