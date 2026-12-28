@@ -25,12 +25,19 @@ Unity 端配置在 newseer.61.com 的 ConfigPackage bundle 中，社区镜像仓
 from __future__ import annotations
 
 import os
+import time
 import urllib.request
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
+# 镜像源可钉版：SBS_MIRROR_SHA（提交 SHA 或分支名，默认 master）。
+# CI（gate.yml / db-refresh.yml）钉到与主干标定一致的提交——官方配置包一更新，
+# 全库数据就会跟着滚动漂移，场景断言与 golden 会无差别变红（2026-12-28 实证：
+# 12-25 包把 10001 撞击 crit_rate 0→1/16，nightly 114 红与此同源）。
+# 数据升级 = 显式动作：重新 fetch/decode/import + 全量门重标定，再 bump 钉版。
+MIRROR_REF = os.environ.get("SBS_MIRROR_SHA", "master")
 BASE_URL = (
     "https://raw.githubusercontent.com/SeerAPI/seer-unity-assets/"
-    "master/newseer/assets/game/configs/bytes"
+    f"{MIRROR_REF}/newseer/assets/game/configs/bytes"
 )
 RAW = os.environ.get("SBS_RAW_DATA_DIR") or os.path.join(ROOT, "data", "raw")
 DEST = os.path.join(RAW, "unity_bytes")
@@ -66,22 +73,41 @@ BATTLE_CONFIGS = [
 ]
 
 
+def _fetch(url: str, attempts: int = 4) -> bytes:
+    # raw.githubusercontent.com 偶发 503（Backend.max_conn reached，2026-12-28 CI 实证，
+    # 一次拖崩 6 表→import 崩）。指数退避重试；末次失败才向上抛。
+    last: Exception | None = None
+    for i in range(attempts):
+        try:
+            with urllib.request.urlopen(url, timeout=60) as resp:
+                return resp.read()
+        except Exception as e:
+            last = e
+            if i < attempts - 1:
+                time.sleep(2 * (i + 1))
+    raise RuntimeError(f"{url}: {last}")
+
+
 def main() -> int:
     os.makedirs(DEST, exist_ok=True)
-    ok = 0
+    print(f"mirror ref: {MIRROR_REF}")
+    ok, failures = 0, []
     for name in BATTLE_CONFIGS:
         url = f"{BASE_URL}/{name}.bytes"
         dest = os.path.join(DEST, f"{name}.bytes")
         try:
-            with urllib.request.urlopen(url) as resp:
-                data = resp.read()
+            data = _fetch(url)
             with open(dest, "wb") as f:
                 f.write(data)
             ok += 1
             print(f"  {name}.bytes  {len(data):>9} bytes")
         except Exception as e:
+            failures.append(name)
             print(f"  FAIL {name}: {e}")
     print(f"Downloaded {ok}/{len(BATTLE_CONFIGS)} files to {DEST}")
+    if failures:
+        print(f"FAILED configs: {', '.join(failures)}")
+        return 1
     return 0
 
 

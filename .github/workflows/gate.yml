@@ -20,7 +20,7 @@ concurrency:
 
 env:
   # 见 db job meta 注释：社区镜像钉版；升级 = 改这一行 + 全量重标定 PR。
-  SEER_MIRROR_SHA: ebbad4d70e68afce907b3ee46f47223aca968092
+  SEER_MIRROR_SHA: c57f30d33f6c0e91fc481a388b613ecec6476dd5
 
 jobs:
   db:
@@ -34,8 +34,10 @@ jobs:
           # 数据源钉版（2026-12-28，管线资产纪律，同 runner 钉 24.04 的道理）：
           # 场景断言/golden 基线全部按此镜像提交标定（官方数据演进 = 显式升级动作：
           # 重新 fetch/decode/import + 全量门重录，而不是让 nightly 跟着上游滚动漂红）。
-          # ebbad4d70e68afce907b3ee46f47223aca968092 = DefaultPackage 20261120150210，
-          # 与主干本地 scripts/data/raw/unity_bytes 字节级一致（moves.bytes md5 已核对）。
+          # c57f30d33f6c0e91fc481a388b613ecec6476dd5 = DefaultPackage 20261225155254（12-25 包）。
+          # 2026-12-29 基线升级：12-25 包把攻击技基础暴击 0→1/16（17701 条，属性技仍 0，45 条保持 0），
+          # 官方测试技能组链 40001-40013 由 tools/db_patches/r2 还原；decode 端同钉
+          # seerapi-solaris==106.12.6（106.10.2 解不了 12-25 包 sp_hide_moves 新布局）。
           SHA='${{ env.SEER_MIRROR_SHA }}'
           HEAD=$(curl -sfL -H "Authorization: Bearer ${{ github.token }}" \
                 https://api.github.com/repos/SeerAPI/seer-unity-assets/commits/HEAD \
@@ -53,12 +55,14 @@ jobs:
           key: seer-db-v3-${{ steps.dbpatches.outputs.tree }}-${{ steps.meta.outputs.sha }}
       - if: steps.cache.outputs.cache-hit != 'true'
         env:
+          # fetch 脚本按此钉版取 bytes（默认 master=滚动；CI 必须钉，见 db meta 注释）
+          SBS_MIRROR_SHA: ${{ env.SEER_MIRROR_SHA }}
           # battle_items 官方快照（手工重建，红线不入库）走 Actions secret 私有通道：
           # 本地/wuying 的 DB 药剂表 91 行，CI 降级空表曾致 4 场景环境差红（docs §9.2）。
           # fork PR 无 secret → 自动回落降级路径（已知行为）。
           BATTLEITEM_SNAPSHOT_B64: ${{ secrets.BATTLEITEM_SNAPSHOT_B64 }}
         run: |
-          pip install seerapi-solaris
+          pip install seerapi-solaris==106.12.6
           if [ -n "$BATTLEITEM_SNAPSHOT_B64" ]; then
             mkdir -p scripts/data/raw/official
             printf '%s' "$BATTLEITEM_SNAPSHOT_B64" | base64 -d \

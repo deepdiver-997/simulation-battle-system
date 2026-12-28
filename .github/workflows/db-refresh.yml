@@ -14,6 +14,10 @@ concurrency:
   group: db-refresh
   cancel-in-progress: true
 
+env:
+  SEER_MIRROR_SHA: c57f30d33f6c0e91fc481a388b613ecec6476dd5
+  SBS_MIRROR_SHA: c57f30d33f6c0e91fc481a388b613ecec6476dd5
+
 jobs:
   refresh:
     runs-on: ubuntu-24.04
@@ -23,7 +27,7 @@ jobs:
         run: |
           # 与 gate.yml 的 SEER_MIRROR_SHA 同钉版（缓存 key 必须一致才预热得到）；
           # 升级数据 = 同步改两处 + 全量重标定 PR。
-          SHA=ebbad4d70e68afce907b3ee46f47223aca968092
+          SHA=c57f30d33f6c0e91fc481a388b613ecec6476dd5
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         id: cache
@@ -34,7 +38,7 @@ jobs:
         run: echo "镜像无更新（${{ steps.meta.outputs.sha }}），缓存仍新鲜，跳过"
       - if: steps.cache.outputs.cache-hit != 'true'
         run: |
-          pip install seerapi-solaris
+          pip install seerapi-solaris==106.12.6
           python3 scripts/fetch_seer_unity_bytes.py
           python3 scripts/decode_seer_bytes.py
           python3 scripts/import_seer_unity_sqlite.py
