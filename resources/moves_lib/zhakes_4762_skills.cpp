@@ -140,7 +140,7 @@ EffectResult effect_1647_drain_tick(BattleContext* ctx, const EffectArgs& args) 
     if (!used_skill_this_round(ctx, self) || denom <= 0) {
         return EffectResult::kOk;
     }
-    const bool low = ctx->getPet(self).hp < max_hp_of(ctx, self) / 2;
+    const bool low = ctx->getPet(self).hp() < max_hp_of(ctx, self) / 2;
     g_core->drain_hp(ctx, /*actor=*/self, /*target=*/target, denom);
     if (low) {
         g_core->drain_hp(ctx, self, target, denom);   // "吸取效果翻倍"
@@ -155,6 +155,11 @@ EffectResult effect_1647_drain_tick(BattleContext* ctx, const EffectArgs& args) 
 }
 
 EffectResult effect_skill_1647(BattleContext* ctx, const EffectArgs& args) {
+    // Tagged ticks keep the registered cast identity across cloning.
+    if (args.int_count == 4 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 4) {
+        return effect_1647_drain_tick(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 6) {
         return EffectResult::kOk;
     }
@@ -166,9 +171,15 @@ EffectResult effect_skill_1647(BattleContext* ctx, const EffectArgs& args) {
     if (self < 0 || self > 1 || target < 0 || target > 1 || rounds <= 0 || denom <= 0) {
         return EffectResult::kOk;
     }
-    for (State st : {State::BATTLE_FIRST_AFTER_ACTION, State::BATTLE_SECOND_AFTER_ACTION}) {
-        register_round_effect(ctx, st, self, 1647, rounds, {self, target, denom, true_dmg},
-                              &effect_1647_drain_tick);
+    const auto kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(1647) : EffectWindowKind::InRounds;
+    const int start = ctx->round_effect_start_round(self, rounds, kind);
+    for (State timing : {State::BATTLE_FIRST_AFTER_ACTION, State::BATTLE_SECOND_AFTER_ACTION}) {
+        Effect effect(1647, 0, self, rounds, EffectArgs({self, target, denom, true_dmg}, {0}, {4}),
+                      &effect_skill_1647);
+        ContinuousEffect node(std::move(effect), timing, self, rounds, start);
+        node.source_id_ = 1647;
+        ctx->register_skill_effect(timing, self, std::move(node));
     }
     return EffectResult::kOk;
 }
@@ -194,7 +205,7 @@ EffectResult effect_skill_2296(BattleContext* ctx, const EffectArgs& args) {
     int best_max = 0;
     for (int slot = 0; slot < 6; ++slot) {
         const ElfPet& pet = ctx->seerRobot[target].elfPets[slot];
-        if (ctx->is_vanished(target, slot) || pet.hp <= 0) {
+        if (ctx->is_vanished(target, slot) || pet.hp() <= 0) {
             continue;   // "存活精灵"（消逝/阵亡都不算）
         }
         const int cap = pet.numericalBase[NumericalPropertyIndex::HP];
@@ -209,8 +220,10 @@ EffectResult effect_skill_2296(BattleContext* ctx, const EffectArgs& args) {
     const int raised = self_max - best_max;
     g_core->raise_max_hp_flat(ctx, target, best_slot, raised);
     ElfPet& pet = ctx->seerRobot[target].elfPets[best_slot];
-    const int new_max = pet.numericalBase[NumericalPropertyIndex::HP];
-    pet.hp = std::min(new_max, pet.hp + raised);   // 恢复等量体力
+    if (!ctx->is_heal_blocked_all(target, best_slot)) {
+        const int new_max = pet.numericalBase[NumericalPropertyIndex::HP];
+        pet.hp() = std::min(new_max, pet.hp() + raised);   // 恢复等量体力
+    }
     // 面板削减：非体力上限 5 项，每项减 min(raised, 50)、下限钳 1。
     const int cut = std::min(raised, 50);
     const NumericalPropertyIndex kStats[5] = {
@@ -256,8 +269,8 @@ EffectResult effect_2017_round_start_tick(BattleContext* ctx, const EffectArgs& 
         || entered_it == ctx->plugin_storage.end()) {
         return EffectResult::kOk;
     }
-    const bool* armed = std::any_cast<bool>(&armed_it->second);
-    const bool* entered = std::any_cast<bool>(&entered_it->second);
+    const bool* armed = storage_cast<bool>(&armed_it->second);
+    const bool* entered = storage_cast<bool>(&entered_it->second);
     if (!armed || !entered || !*armed || !*entered) {
         return EffectResult::kOk;
     }
@@ -281,7 +294,7 @@ EffectResult effect_2017_defeat_probe(BattleContext* ctx, const EffectArgs& args
     // ——last_damage_actor 是死亡漏斗同款真相源）。此处内联：moves_lib 不含 soul_lib 头。
     const int foe = 1 - self;
     const int foe_slot = ctx->on_stage[foe];
-    if (ctx->seerRobot[foe].elfPets[foe_slot].hp > 0
+    if (ctx->seerRobot[foe].elfPets[foe_slot].hp() > 0
         || ctx->last_damage_actor[foe][foe_slot] != self) {
         return EffectResult::kOk;   // 本回合没有"本方击败对手"
     }
@@ -334,6 +347,6 @@ EffectResult effect_skill_2017(BattleContext* ctx, const EffectArgs& args) {
 // ── 注册 ──
 SKILL_EFFECT(584, effect_skill_584)
 SKILL_EFFECT(803, effect_skill_803)
-SKILL_EFFECT(1647, effect_skill_1647)
+SKILL_EFFECT_AUDITED(1647, effect_skill_1647)
 SKILL_EFFECT(2296, effect_skill_2296)
 SKILL_EFFECT(2017, effect_skill_2017)

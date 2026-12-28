@@ -21,6 +21,7 @@
 #include <fsm/battleContext.h>
 #include <primitives/battle_primitives.h>
 
+#include "chance_probe_mode.h"
 #include "scenario_harness.h"
 
 using namespace scenario;
@@ -142,6 +143,64 @@ int main() {
         CHECK_EQ(cx.ability_levels[1][2], 0,
                  "T3 对照：无窗 → 对手等级不动");
         std::cout << "  [T3] 477 受击降级 通过（主+对照）\n";
+    }
+
+    // 573：用圣域之劫的 50% 切片；持窗方是 1，消强事件的接收方也是 1，
+    // 但异常的接收方是消强方 0。单步隔离监听器的掷点。
+    if (scenario::run_chance_probes()) {
+        constexpr int kShengyu = 24275;
+        struct Observe final : ChanceResolver {
+            int forced = -1;
+            int calls = 0;
+            ChancePick pick{};
+            bool should_enumerate(const ChancePoint& p) const override {
+                return p.kind == ChanceSiteKind::NativeSkill && forced >= 0;
+            }
+            int choose(const ChancePoint& p) override {
+                record_sample(p, forced);
+                return forced;
+            }
+            void record_sample(const ChancePoint& p, int outcome) override {
+                if (p.kind != ChanceSiteKind::NativeSkill) return;
+                ++calls;
+                pick = {p, outcome};
+            }
+        };
+        struct Trial { unsigned seed; int forced; };
+        for (const Trial trial : {Trial{1, 0}, Trial{1, 1}, Trial{1, -1}, Trial{8, -1}}) {
+            ScenarioBattle b(make_party(foe_pet(kShengtang)), make_party(self_pet(kShengyu)));
+            b.start();
+            auto& ctx = b.ctx();
+            ctx.ability_levels[1][2] = 2;
+            ctx.ws.view_levels[1][2] = 2;
+            ctx.debug_step_mode = true;
+            b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
+            b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
+            b.step_until(State::BATTLE_SECOND_SKILL_EFFECT);
+            CHECK(b.state() == State::BATTLE_SECOND_SKILL_EFFECT, "573: reach the opponent's dispel");
+            ctx.seed_rng(trial.seed);
+            auto legacy = ctx.rng();
+            const int sampled = legacy.next() % 100 < 50;
+            const int expected = trial.forced >= 0 ? trial.forced : sampled;
+            Observe observe;
+            observe.forced = trial.forced;
+            ctx.binary_chance_replay.emplace().weighted_resolver = &observe;
+            b.step();
+            ctx.binary_chance_replay.reset();
+
+            CHECK_EQ(observe.calls, 1, "573: one roll for the successful dispel");
+            const auto& [p, outcome] = observe.pick;
+            // EVENT_STAT_BOOSTS_LOST is delivered after the dispel bucket advances state.
+            CHECK(p.kind == ChanceSiteKind::NativeSkill && p.rule_id == 573 && p.subsite_id == 0 &&
+                      p.actor == 1 && p.target == 0 && p.percent == 50 && p.round == ctx.roundCount &&
+                      p.state == State::BATTLE_SECOND_ATTACK_DAMAGE && p.draw == ChanceDraw::LegacyModulo,
+                  "573: identify the window owner, actual recipient and dispatch phase");
+            CHECK_EQ(outcome, expected, "573: forced outcome or original seeded sample");
+            CHECK_EQ(ctx.rng().state(), legacy.state(), "573: both modes consume one legacy draw");
+            CHECK_EQ(ctx.ability_levels[1][2], 0, "573: the boost was cleared");
+            CHECK_EQ(has_status(ctx, 0, kFearId), expected == 1, "573: only success fears the dispeller");
+            CHECK(!has_status(ctx, 1, kFearId), "573: the window owner is never the recipient");
+        }
     }
 
     std::cout << "scenario_590 PASS (E13 状态窗口族 469/573/477)" << std::endl;

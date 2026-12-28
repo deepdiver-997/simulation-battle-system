@@ -46,11 +46,11 @@ int probe_attacker_loss(bool with_mark) {
     BattleContext& ctx = b.ctx();
     sbs_srand(20261004);
     b.start();
-    const int atk_hp0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+    const int atk_hp0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    return atk_hp0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+    return atk_hp0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
 }
 
 }  // namespace
@@ -73,7 +73,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         sbs_srand(20261004);
         b.start();
-        const int atk_hp0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+        const int atk_hp0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
         ctx.debug_step_mode = true;
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
@@ -81,7 +81,7 @@ int main() {
         b.step_past(State::BATTLE_ROUND_START);
         deal_pink_damage(&ctx, 0, 100, DamageKind::FIXED, 1);   // 灌在回合中段
         b.drive();                                              // 驱动到交付/flush
-        const int atk_loss = atk_hp0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+        const int atk_loss = atk_hp0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
         CHECK_EQ(atk_loss, 60, "B 直灌粉伤也触发反弹（回合内灌、drive 冲交付）");
     }
 

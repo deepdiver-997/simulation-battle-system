@@ -264,7 +264,7 @@ EffectResult effect_1627_max_kill_probe(BattleContext* ctx, const EffectArgs& ar
         return EffectResult::kOk;
     }
     // ④ 存活门：已被本次攻击打死则无需再秒（2295 同款；TARGET_DOWN 同判）。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_audit(ctx, k1627AuditBase, self, 5, 0);
         return EffectResult::kOk;
     }

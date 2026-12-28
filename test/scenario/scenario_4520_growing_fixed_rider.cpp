@@ -51,11 +51,11 @@ ElfPet foe_pet() {
 
 int slap_round(ScenarioBattle& b) {
     BattleContext& ctx = b.ctx();
-    const int foe0 = ctx.getPet(1).hp;
+    const int foe0 = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
-    return foe0 - ctx.getPet(1).hp;
+    return foe0 - ctx.getPet(1).hp();
 }
 
 }  // namespace

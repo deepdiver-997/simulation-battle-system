@@ -9,7 +9,7 @@
 //     · (c) 门取"任一正槽"：只给命中槽 +1（槽 5）→ 仍触发（六槽含命中）。
 //   - 半血观测避免满血 clamp（坑集 §4/§9）；对手 NONE，排除对手伤害污染。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/pet_factory.h>
 #include <entities/numerical-properties.h>
@@ -57,7 +57,7 @@ int audit(BattleContext& ctx) {
     if (it == ctx.plugin_storage.end()) {
         return -1;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -1;
@@ -77,14 +77,14 @@ int main() {
             ScenarioBattle b(make_party(mk_owner()), make_party(mk_foe()));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = kHalfHp;   // 只压当前体力（坑集 §4）
+            ctx.getPet(0).hp() = kHalfHp;   // 只压当前体力（坑集 §4）
             (void)stat_change(&ctx, /*target=*/0, /*stat=*/0, /*delta=*/1);
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, kHalfHp + kMaxHp / 4,
+            CHECK_EQ(ctx.getPet(0).hp(), kHalfHp + kMaxHp / 4,
                      "T5250.a 489：提升态攻击回 max/4（实测 hp " +
-                         std::to_string(ctx.getPet(0).hp) + "）");
+                         std::to_string(ctx.getPet(0).hp()) + "）");
             CHECK_EQ(audit(ctx), 1, "T5250.a 489：本刀触发 1 次（审计 " +
                                         std::to_string(audit(ctx)) + "）");
         }
@@ -92,27 +92,27 @@ int main() {
             ScenarioBattle b(make_party(mk_owner()), make_party(mk_foe()));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = kHalfHp;
+            ctx.getPet(0).hp() = kHalfHp;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, kHalfHp,
+            CHECK_EQ(ctx.getPet(0).hp(), kHalfHp,
                      "T5250.b 489 对照：无提升态 → 不回血（实测 hp " +
-                         std::to_string(ctx.getPet(0).hp) + "）");
+                         std::to_string(ctx.getPet(0).hp()) + "）");
             CHECK_EQ(audit(ctx), -1, "T5250.b 489 对照：审计缺席");
         }
         {   // (c) 仅命中槽 +1 → 仍算提升态（六槽含命中）
             ScenarioBattle b(make_party(mk_owner()), make_party(mk_foe()));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = kHalfHp;
+            ctx.getPet(0).hp() = kHalfHp;
             (void)stat_change(&ctx, /*target=*/0, /*stat=*/5, /*delta=*/1);
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, kHalfHp + kMaxHp / 4,
+            CHECK_EQ(ctx.getPet(0).hp(), kHalfHp + kMaxHp / 4,
                      "T5250.c 489：命中槽 +1 亦为提升态 → 回血（实测 hp " +
-                         std::to_string(ctx.getPet(0).hp) + "）");
+                         std::to_string(ctx.getPet(0).hp()) + "）");
         }
         std::cout << "  [T5250] 489 提升态攻击回血 + 无提升对照 + 命中槽门 通过\n";
     }

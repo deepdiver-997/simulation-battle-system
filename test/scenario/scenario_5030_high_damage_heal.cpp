@@ -63,25 +63,25 @@ int main() {
             ScenarioBattle b(make_party(mk_attacker(/*atk=*/2000)), make_party(mk_foe()));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 2000;   // 压低起始体力，回血可见
+            ctx.getPet(0).hp() = 2000;   // 压低起始体力，回血可见
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 2000 + kHealAmt,
+            CHECK_EQ(ctx.getPet(0).hp(), 2000 + kHealAmt,
                      "T5030.a 1341：伤害 >300 → 回 max/3=1666（实测 hp=" +
-                         std::to_string(ctx.getPet(0).hp) + "）");
+                         std::to_string(ctx.getPet(0).hp()) + "）");
         }
         {   // (b) 对照 atk=100：final≈[29,34] <= 300 → 不回
             ScenarioBattle b(make_party(mk_attacker(/*atk=*/100)), make_party(mk_foe()));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 2000;
+            ctx.getPet(0).hp() = 2000;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 2000,
+            CHECK_EQ(ctx.getPet(0).hp(), 2000,
                      "T5030.b 1341 对照：伤害 <=300 → 不回血（实测 hp=" +
-                         std::to_string(ctx.getPet(0).hp) + "）");
+                         std::to_string(ctx.getPet(0).hp()) + "）");
         }
         std::cout << "  [T5030] 1341 高伤回血 + 阈值对照 通过\n";
     }

@@ -173,7 +173,7 @@ int storage_int_local(BattleContext* ctx, int key, int def = 0) {
     if (it == ctx->plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -234,10 +234,10 @@ EffectResult effect_558_clean_self_heal(BattleContext* ctx, const EffectArgs& ar
     } else {
         // 门开：自身净槽 → 恢复{0}点体力（半血观测防 clamp——坑集 §4/§9 口径由场景保证）。
         set_storage_int_local(ctx, audit_key(k558AuditBase, owner, 3), 1);
-        const int hp0 = ctx->getPet(owner).hp;
+        const int hp0 = ctx->getPet(owner).hp();
         (void)g_core->heal_amount(ctx, owner, amount);
         set_storage_int_local(ctx, audit_key(k558AuditBase, owner, 4),
-                              ctx->getPet(owner).hp - hp0);
+                              ctx->getPet(owner).hp() - hp0);
     }
     bump_use_count(ctx, k558AuditBase, owner);
     set_storage_int_local(ctx, audit_key(k558AuditBase, owner, 9), 0);
@@ -268,14 +268,14 @@ EffectResult effect_1540_hp_high_drain(BattleContext* ctx, const EffectArgs& arg
         return EffectResult::kOk;
     }
     // 生存门：对手已倒 → 整条跳过（drain_hp_amount TARGET_DEFEATED 同口径）。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key(k1540AuditBase, owner, 9), 1);
         return EffectResult::kOk;
     }
     set_storage_int_local(ctx, audit_key(k1540AuditBase, owner, 0), denom);
     set_storage_int_local(ctx, audit_key(k1540AuditBase, owner, 1), amount);
     const int threshold = max_hp_of(ctx, owner) / denom;
-    const bool gate_open = ctx->getPet(owner).hp > threshold;   // 「高于」不含等号
+    const bool gate_open = ctx->getPet(owner).hp() > threshold;   // 「高于」不含等号
     set_storage_int_local(ctx, audit_key(k1540AuditBase, owner, 2), gate_open ? 1 : 0);
     set_storage_int_local(ctx, audit_key(k1540AuditBase, owner, 3), 0);
     set_storage_int_local(ctx, audit_key(k1540AuditBase, owner, 4), 0);
@@ -297,16 +297,16 @@ EffectResult effect_1540_hp_high_drain(BattleContext* ctx, const EffectArgs& arg
         return EffectResult::kOk;
     }
     set_storage_int_local(ctx, audit_key(k1540AuditBase, owner, 3), amount);
-    const int before = ctx->getPet(opp).hp;
+    const int before = ctx->getPet(opp).hp();
     (void)g_core->fixed_damage(ctx, opp, amount);
-    const int dealt = before - ctx->getPet(opp).hp;
+    const int dealt = before - ctx->getPet(opp).hp();
     // 恢复走字面全额（heal_amount 吃封回血/恢复修正；f_drain_family 1214 内核 drain
     // 系口径：粉伤被护罩全吃也照回）。回血实绩 = hp 前后差（封回血时钳 0 可断）。
-    const int self_hp0 = ctx->getPet(owner).hp;
+    const int self_hp0 = ctx->getPet(owner).hp();
     (void)g_core->heal_amount(ctx, owner, amount);
     set_storage_int_local(ctx, audit_key(k1540AuditBase, owner, 4), dealt);
     set_storage_int_local(ctx, audit_key(k1540AuditBase, owner, 5),
-                          ctx->getPet(owner).hp - self_hp0);
+                          ctx->getPet(owner).hp() - self_hp0);
     bump_use_count(ctx, k1540AuditBase, owner);
     set_storage_int_local(ctx, audit_key(k1540AuditBase, owner, 9), 0);
     return EffectResult::kOk;
@@ -333,7 +333,7 @@ EffectResult effect_1448_hp_low_amp(BattleContext* ctx, const EffectArgs& args) 
     set_storage_int_local(ctx, audit_key(k1448AuditBase, owner, 0), denom);
     set_storage_int_local(ctx, audit_key(k1448AuditBase, owner, 1), pct);
     const int threshold = max_hp_of(ctx, owner) / denom;
-    const int hp = ctx->getPet(owner).hp;
+    const int hp = ctx->getPet(owner).hp();
     const bool gate_open = hp < threshold;   // 「低于」不含等号
     set_storage_int_local(ctx, audit_key(k1448AuditBase, owner, 2), gate_open ? 1 : 0);
     set_storage_int_local(ctx, audit_key(k1448AuditBase, owner, 3), threshold);
@@ -370,7 +370,7 @@ EffectResult effect_1773_drop_sum_fixed(BattleContext* ctx, const EffectArgs& ar
         set_storage_int_local(ctx, audit_key(k1773AuditBase, owner, 9), 2);
         return EffectResult::kOk;
     }
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key(k1773AuditBase, owner, 9), 1);
         return EffectResult::kOk;
     }

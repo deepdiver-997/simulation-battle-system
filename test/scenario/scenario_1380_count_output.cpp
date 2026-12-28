@@ -11,7 +11,7 @@
 //   - 848 逐负槽种数（35097 理性追逐 [50]）：loss = 红 + 50×负槽槽数，全确定；
 //     幅度不计种（-3 仍=1 种）。
 //   atk=1 消红噪声；loss 与 resolvedDamage.final 差分即附加粉（T1372 口径）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <vector>
 
@@ -42,7 +42,7 @@ int audit_int(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : 0;
 }
 
@@ -166,7 +166,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 99998 - ctx.getPet(1).hp;
+            const int loss = 99998 - ctx.getPet(1).hp();
             CHECK_EQ(loss, ctx.resolvedDamage.final,
                      "T1381.a 768 对照：无异常无固伤（loss=" + std::to_string(loss) + "）");
         }
@@ -180,7 +180,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 99998 - ctx.getPet(1).hp;
+            const int loss = 99998 - ctx.getPet(1).hp();
             CHECK_EQ(loss, ctx.resolvedDamage.final + 400,
                      "T1381.b 768 两异常 → +400（loss=" + std::to_string(loss) + "）");
         }
@@ -196,7 +196,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 99998 - ctx.getPet(1).hp;
+            const int loss = 99998 - ctx.getPet(1).hp();
             CHECK_EQ(loss, ctx.resolvedDamage.final + 600,
                      "T1381.c 768 三种 → +600，同种重复不计（loss=" + std::to_string(loss) +
                          "）");
@@ -214,7 +214,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 99998 - ctx.getPet(1).hp;
+            const int loss = 99998 - ctx.getPet(1).hp();
             CHECK_EQ(loss, ctx.resolvedDamage.final,
                      "T1382.a 848 对照：无下降无固伤（loss=" + std::to_string(loss) + "）");
         }
@@ -228,7 +228,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 99998 - ctx.getPet(1).hp;
+            const int loss = 99998 - ctx.getPet(1).hp();
             CHECK_EQ(loss, ctx.resolvedDamage.final + 100,
                      "T1382.b 848 两负槽 → +100（loss=" + std::to_string(loss) + "）");
         }
@@ -241,7 +241,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 99998 - ctx.getPet(1).hp;
+            const int loss = 99998 - ctx.getPet(1).hp();
             CHECK_EQ(loss, ctx.resolvedDamage.final + 50,
                      "T1382.c 848 单槽 -3 仍 1 种 → +50（loss=" + std::to_string(loss) +
                          "）");

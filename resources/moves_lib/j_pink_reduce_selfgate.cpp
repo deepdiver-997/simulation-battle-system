@@ -57,19 +57,33 @@ EffectResult effect_1121_pink_reduce_counts(BattleContext* ctx, const EffectArgs
     EFFECT_ARG_GUARD(self >= 0 && self <= 1, 1121, args, "owner 越界");
     EFFECT_ARG_GUARD(counts > 0 && pct > 0 && pct <= 100, 1121, args,
                      "需要 次数>0 且 0<减伤≤100");
-    ctx->register_pink_damage_effect(
+    // P2：描述符直注（管线条目 trivially copyable，审计位条目禁止捕获闭包）。
+    // 原捕获闭包是 **mutable**（remaining 随命中递减）——可变状态 {self, pct,
+    // remaining} 就地搬进 payload：条目执行改 payload 字节，克隆按值携带当前
+    // 计数，语义与原闭包拷贝逐位一致。
+    struct SelfgatePinkPayload {
+        int self;
+        int pct;
+        int remaining;
+    };
+    SelfgatePinkPayload sp{self, pct, counts};
+    PinkPayload pp;
+    pp.store(sp);
+    ctx->pink_damage_pipeline_.register_effect(
         PinkDamagePhase::REDUCE_EXTRA, self,
-        [self, pct, remaining = counts](BattleContext* cc, int bucket_owner) mutable {
-            if (!cc || bucket_owner != self || remaining <= 0) {
+        [](BattleContext* cc, int bucket_owner, PinkPayload& payload) {
+            auto p = payload.load<SelfgatePinkPayload>();
+            if (!cc || bucket_owner != p.self || p.remaining <= 0) {
                 return;
             }
             PinkDamageResolved& pk = cc->resolvedPink;
-            if (pk.target != self || pk.final <= 0) {
+            if (pk.target != p.self || pk.final <= 0) {
                 return;   // 只减自身受到的固伤/百分伤
             }
-            pk.final -= pk.final * pct / 100;
-            --remaining;
-        }, EffectScope::ON_STAGE, BattleCallbackCopy::Audited);
+            pk.final -= pk.final * p.pct / 100;
+            --p.remaining;
+            payload.store(p);   // mutable 闭包语义：计数回写条目载荷
+        }, pp, ctx->pipeline_valid_id[self], /*team=*/false, BattleCallbackCopy::Audited);
     return EffectResult::kOk;
 }
 
@@ -95,5 +109,5 @@ EffectResult effect_1169_self_anomaly_amp(BattleContext* ctx, const EffectArgs& 
     return EffectResult::kOk;
 }
 
-SKILL_EFFECT(1121, effect_1121_pink_reduce_counts)
+SKILL_EFFECT_AUDITED(1121, effect_1121_pink_reduce_counts)
 SKILL_EFFECT(1169, effect_1169_self_anomaly_amp)

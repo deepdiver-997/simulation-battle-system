@@ -9,7 +9,7 @@
 //     · (b) 对照：当回合击败对手（atk=3000 打 50 血）→ 回合末审计缺席（"未击败"门）。
 //   - 审计槽 990739100+0；对手 PP 起点固定 10。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/pet_factory.h>
 #include <entities/numerical-properties.h>
@@ -60,7 +60,7 @@ int audit(BattleContext& ctx) {
     if (it == ctx.plugin_storage.end()) {
         return -1;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -1;

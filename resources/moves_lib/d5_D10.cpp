@@ -35,7 +35,7 @@ EffectResult effect_774_hp_lead_percent(BattleContext* ctx, const EffectArgs& ar
     if (owner < 0 || owner > 1 || target < 0 || target > 1 || denom <= 0) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(owner).hp <= ctx->getPet(target).hp) {
+    if (ctx->getPet(owner).hp() <= ctx->getPet(target).hp()) {
         return EffectResult::kOk;   // 未严格高于对手：不触发
     }
     const int amount = max_hp_of(ctx, target) / denom;
@@ -57,7 +57,7 @@ EffectResult effect_1086_hp_behind_amp(BattleContext* ctx, const EffectArgs& arg
     if (owner < 0 || owner > 1 || target < 0 || target > 1 || pct <= 0) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(owner).hp >= ctx->getPet(target).hp) {
+    if (ctx->getPet(owner).hp() >= ctx->getPet(target).hp()) {
         return EffectResult::kOk;   // 未严格低于对手：不增伤
     }
     ctx->ws.damage_add_pct[owner] += static_cast<float>(pct);

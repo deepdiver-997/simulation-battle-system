@@ -50,7 +50,7 @@ EffectResult j258_659_tick(BattleContext* ctx, const EffectArgs& a) {
     if (owner < 0 || owner > 1 || opp < 0 || opp > 1 || owner == opp) {
         return EffectResult::kOk;
     }
-    if (heal <= 0 || ctx->getPet(owner).hp <= 0) {
+    if (heal <= 0 || ctx->getPet(owner).hp() <= 0) {
         return EffectResult::kOk;
     }
     // "使用"判据（§四点五）：skill_use_seq 较回合初基线有增量；被控/NONE 不算。

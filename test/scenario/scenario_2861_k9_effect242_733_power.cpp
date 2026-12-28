@@ -54,7 +54,7 @@ int probe_power_view(int effect_id, std::vector<int> db_args, int monster_id,
     ctx.seed_rng(20261004);
     b.start();
     if (force_dummy_hp > 0) {
-        ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp = force_dummy_hp;
+        ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp() = force_dummy_hp;
     }
     ctx.debug_step_mode = true;
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);

@@ -97,4 +97,4 @@ EffectResult effect_567_predator_double(BattleContext* ctx, const EffectArgs& ar
 
 SKILL_EFFECT(1265, effect_1265_counted_reduce)
 SKILL_EFFECT(566, effect_566_ignore_def)
-SKILL_EFFECT(567, effect_567_predator_double)
+SKILL_EFFECT_AUDITED(567, effect_567_predator_double)

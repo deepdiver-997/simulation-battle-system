@@ -71,7 +71,7 @@ Row host_row(BattleContext* ctx, int owner, int mark_id) {
 
 int attack_count(BattleContext* ctx, int owner) {
     const auto it = ctx->plugin_storage.find(kCountKeyBase + owner);
-    return it == ctx->plugin_storage.end() ? 0 : std::any_cast<int>(it->second);
+    return it == ctx->plugin_storage.end() ? 0 : storage_cast<int>(it->second);
 }
 
 // ── ① 连用计数 + 审计槽 ────────────────────────────────────────────────────
@@ -139,7 +139,7 @@ EffectResult k192_1310_round_end(BattleContext* ctx, const EffectArgs& args) {
         return EffectResult::kOk;
     }
     const Row row = host_row(ctx, owner, 1310);
-    if (ctx->getPet(owner).hp >= ctx->getPet(ctx->opponent(owner)).hp) {
+    if (ctx->getPet(owner).hp() >= ctx->getPet(ctx->opponent(owner)).hp()) {
         return EffectResult::kOk;   // 「若自身体力低于对手」门不满足
     }
     const bool fear_fired = row.fear_pct > 0 && g_core && g_core->apply_anomaly_checked

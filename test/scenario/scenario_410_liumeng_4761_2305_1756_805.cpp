@@ -116,7 +116,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         // 魂印 2386 开场已种下希望之花（状态存在由魂印侧写入，非场景直写）
         drive_round(b, 0, 0);
-        CHECK_EQ(ctx.getPet(0).hp, 0, "TB 核心：己方存在希望之花 → 消耗自身全部体力");
+        CHECK_EQ(ctx.getPet(0).hp(), 0, "TB 核心：己方存在希望之花 → 消耗自身全部体力");
         std::cout << "  [TB] 花存消耗体力 通过\n";
     }
 

@@ -2,12 +2,18 @@
 .vscode/
 .github/skills/
 .claude/
+.zcode/
 build*/
 .DS_Store
 .git/
 !README.md
-# scripts/ 收窄（2026-10-01）：管线 .py 脚本入库，仅数据大件 data/ 不入库
-scripts/data/
+# 私有根与已退役入口；忽略旧名是防误提交，不提供旧路径。
+/private
+/docs_local
+/tools/official
+/scripts/data
+/training_local
+/reference
 
 node_modules/
 .venv/
@@ -30,12 +36,19 @@ deploy/out/
 web/.stats.json
 web/stats.py
 
-# agent-workspace-kit 项目级个人参数（母本 .example 入库，本地副本不入库）
-tools/agents/agents.env
-tools/agents/harnesses.conf.local
+# 退役的本地工具入口，正式入口均在 private/tools/。
+/tools/agents
+/tools/night
+/tools/taskctl.py
 
 # agent-workspace-kit 身份文件（new-worktree 播种，永不入库）
 .agent-env
 
-# Local-only private checkout storage.
-/private
+# Retired local-only corpus paths; keep the published corpus tools.
+/tools/corpus/aliases_candidate_auto.json
+/tools/corpus/bili_search.py
+/tools/corpus/pinyin_match.py
+/tools/corpus/resolve_slang.py
+/tools/corpus/tieba_client.py
+/tools/corpus/ui_extract.py
+/tools/corpus/vocab.py

@@ -13,7 +13,7 @@
 //   留魂之蛊 = **对方**层数（side 级计数，简化自"对方每个精灵最多4层"，见交接文档）。
 //             对方每次恢复体力消耗 1 层 → 混地方对其插入 40 点真实伤害；每回合至多 4 次。
 
-#include <any>
+#include <utils/flat_storage.h>
 #include <fsm/battleContext.h>
 
 constexpr int kDiwangPubZhang = 4691000;   // + side：封邪之嶂层数（0..4）
@@ -24,16 +24,16 @@ constexpr int kDiwangGuHealDmg = 40;       // 每层蛊插入的真伤
 constexpr int kDiwangGuRoundCap = 4;       // 每回合插入次数上限
 constexpr int kDiwangShieldUnit = 400;     // 魂印盾单位（阶段末 盾值=400 正整数倍 → 种蛊）
 
-inline int diwang_pub_get(const std::map<int, std::any>& store, int key) {
+inline int diwang_pub_get(const FlatStorage& store, int key) {
     auto it = store.find(key);
     if (it == store.end()) {
         return 0;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : 0;
 }
 
-inline void diwang_pub_set(std::map<int, std::any>& store, int key, int value) {
+inline void diwang_pub_set(FlatStorage& store, int key, int value) {
     store[key] = value;
 }
 

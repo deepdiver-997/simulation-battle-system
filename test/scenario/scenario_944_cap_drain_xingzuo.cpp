@@ -41,11 +41,11 @@ int probe_foe_loss(const ElfPet& attacker, const ElfPet& defender) {
     BattleContext& ctx = b.ctx();
     ctx.seed_rng(20260916);   // 对照局对齐：每次探针同一 rand 序
     b.start();
-    const int hp0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+    const int hp0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
-    return hp0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+    return hp0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
 }
 
 }  // namespace
@@ -83,11 +83,11 @@ int main() {
                          scenario::make_party(attacker_pet(2)));
         BattleContext& ctx = b.ctx();
         b.start();
-        const int hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+        const int hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(hp0 - ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp, 400,
+        CHECK_EQ(hp0 - ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp(), 400,
                  "B 派派回合开始血量低于对手 → 锁 400");
     }
     // ══ C 观星派派：回合开始血量不低于对手 → 不锁 ═══════════════════════════
@@ -99,11 +99,11 @@ int main() {
                          scenario::make_party(attacker_pet(2)));
         BattleContext& ctx = b.ctx();
         b.start();
-        const int hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+        const int hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int loss = hp0 - ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+        const int loss = hp0 - ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
         CHECK(loss > 400, "C 派派血量不低于对手 → 不锁（loss>400）");
     }
 

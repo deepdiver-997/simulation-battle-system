@@ -1,3 +1,4 @@
+#include <unordered_map>
 #include <entities/soul_mark_manager.h>
 
 #include <effects/display_registry.h>
@@ -14,6 +15,7 @@
 #include <array>
 #include <cstring>
 #include <mutex>
+#include <optional>
 #include <shared_mutex>
 #include <vector>
 
@@ -243,22 +245,65 @@ void SoulMarkManager::registerSoulMark(int soulmark_id, EffectFn effect_fn,
     registerEffect(soulmark_id, effect_fn, source);
 }
 
+namespace {
+bool is_permanent_stage_program(const std::vector<SoulMarkNodeRef>& nodes) {
+    if (nodes.size() != 1) return false;
+    const auto& node = nodes.front();
+    return node.effect_fn && node.trigger_state == State::BATTLE_ROUND_START &&
+           node.scope == SoulScope::STAGE && !node.once && !node.early &&
+           !node.boss_invalid && node.duration_rounds == 0;
+}
+} // namespace
+
 void SoulMarkManager::registerSoulMarkProgram(int soulmark_id,
                                               const std::vector<SoulMarkNodeRef>& nodes,
                                               const std::string& source) {
-    id_collision::instance().record(id_collision::Category::SoulMarkProgram, soulmark_id,
-                                    source);
-    std::unique_lock<std::shared_mutex> write_lock(cache_mutex_);
-    program_cache_[soulmark_id] = nodes;
+    register_program(soulmark_id, 0, -1, nodes, source);
 }
 
-const std::vector<SoulMarkNodeRef>* SoulMarkManager::getSoulMarkProgram(int soulmarkId) const {
-    std::shared_lock<std::shared_mutex> read_lock(cache_mutex_);
-    auto it = program_cache_.find(soulmarkId);
-    if (it == program_cache_.end()) {
-        return nullptr;
+void SoulMarkManager::registerAuditedSoulMarkProgram(int soulmark_id, int monster_id,
+                                                     int db_arg_count,
+                                                     const std::vector<SoulMarkNodeRef>& nodes,
+                                                     const std::string& source) {
+    register_program(soulmark_id, monster_id, db_arg_count, nodes, source);
+}
+
+void SoulMarkManager::register_program(int id, int monster_id, int db_arg_count,
+                                       const std::vector<SoulMarkNodeRef>& nodes,
+                                       const std::string& source) {
+    id_collision::instance().record(id_collision::Category::SoulMarkProgram, id, source);
+    std::unique_lock<std::shared_mutex> write_lock(cache_mutex_);
+    SoulProgramRegistration registration{nodes};
+    if (id > 0 && monster_id > 0 && db_arg_count >= 0 &&
+        is_permanent_stage_program(nodes) && next_audit_generation_ != 0) {
+        registration.audited_monster_id = monster_id;
+        registration.audited_db_arg_count = db_arg_count;
+        registration.audit_generation = next_audit_generation_++;
     }
-    return &it->second;
+    program_cache_.insert_or_assign(id, std::move(registration));
+}
+
+void SoulMarkManager::loadSoulMarkProgram(int id, std::vector<SoulMarkNodeRef>& nodes,
+                                          std::uint64_t& generation) const {
+    std::shared_lock<std::shared_mutex> read_lock(cache_mutex_);
+    const auto it = program_cache_.find(id);
+    nodes = it == program_cache_.end() ? std::vector<SoulMarkNodeRef>{} : it->second.nodes;
+    generation = it == program_cache_.end() ? 0 : it->second.audit_generation;
+}
+
+bool SoulMarkManager::is_clone_audited_program(int id, int monster_id, int db_arg_count,
+                                               const std::vector<SoulMarkNodeRef>& nodes,
+                                               std::uint64_t generation) const {
+    if (generation == 0 || !is_permanent_stage_program(nodes)) return false;
+    std::shared_lock<std::shared_mutex> read_lock(cache_mutex_);
+    const auto it = program_cache_.find(id);
+    if (it == program_cache_.end() || it->second.audit_generation != generation ||
+        it->second.audited_monster_id != monster_id || it->second.audited_db_arg_count != db_arg_count ||
+        it->second.nodes.front().effect_fn != nodes.front().effect_fn) return false;
+    if (const auto hooks = hooks_cache_.find(id); hooks != hooks_cache_.end() &&
+        (hooks->second.on_enter || hooks->second.on_exit)) return false;
+    return std::none_of(pre_battle_patches_.begin(), pre_battle_patches_.end(),
+                        [id](const auto& patch) { return patch.soulmark_id == id; });
 }
 
 void SoulMarkManager::registerSoulMarkHooks(int soulmark_id, const SoulMarkHooks& hooks,
@@ -315,6 +360,7 @@ void SoulMarkManager::registerSoulMarkPreBattle(int soulmark_id, PreBattlePhase 
     // 执行线（init_battle 各跑一次）→ 跨库同 id 同时段同样要报，故用同一类别。
     id_collision::instance().record(id_collision::Category::PreBattlePatch, soulmark_id,
                                     source, static_cast<int>(phase));
+    std::unique_lock<std::shared_mutex> write_lock(cache_mutex_);
     pre_battle_patches_.push_back(PreBattlePatchEntry{soulmark_id, phase, fn, source});
 }
 
@@ -390,7 +436,9 @@ namespace {
 // 不写死原本魂印归属"）。payload 对"自身"的定位一律读 args[2]，禁止
 // find_pet_with_soulmark（那找到的是魂印宿主）。
 EffectArgs bind_soulmark_args(const EffectArgs& args, int owner, int host_slot) {
+    // 一次预留到位：本函数每回合被每个魂印节点调用一次，逐次 push_back 会把小向量扩容 3–4 次。
     std::vector<int> merged;
+    merged.reserve(3 + (args.owned_int_args.size() >= 2 ? args.owned_int_args.size() - 2 : 0));
     merged.push_back(owner);
     merged.push_back(1 - owner);
     merged.push_back(host_slot);
@@ -400,6 +448,54 @@ EffectArgs bind_soulmark_args(const EffectArgs& args, int owner, int host_slot) 
         }
     }
     return EffectArgs(std::move(merged));
+}
+
+// ── 魂印节点核复用 ────────────────────────────────────────────────────────
+// 更新器每回合重调 register_soul_effect：没有窗界的节点（duration_rounds<=0）每次造出的核
+// 内容完全相同——Effect(id/priority/owner/left_round/logic/args) 与时点、owner、duration 都只取决于
+// (魂印, 节点, 宿主槽)。核是不可变共享对象（P2），所以重注册不必每次 make_shared 一个新核，
+// 拷贝上一回合同内容的节点即可：只搬核指针 + 逐实例元数据，注册回合等元数据各持一份。
+// 命中前逐字段核对内容：魂印对象地址可能被别的对局复用，内容不同一律走原构造路径。
+// 键取内容而非对象地址：魂印对象每局都是新造的，地址随分配而变；按（魂印 id, 节点, 施法方, 宿主槽）
+// 做键，换局、换对象地址都能命中。
+struct SoulNodeCacheKey {
+    int mark_id;
+    int node_idx;
+    int owner;
+    int host_slot;
+    bool operator==(const SoulNodeCacheKey&) const = default;
+};
+struct SoulNodeCacheKeyHash {
+    std::size_t operator()(const SoulNodeCacheKey& k) const {
+        std::size_t h = static_cast<std::size_t>(k.mark_id);
+        h = h * 1315423911u ^ static_cast<std::size_t>(k.node_idx) * 40503u;
+        h = h * 1315423911u ^ static_cast<std::size_t>(k.owner) * 977u;
+        return h * 1315423911u ^ static_cast<std::size_t>(k.host_slot) * 2654435761u;
+    }
+};
+constexpr std::size_t kSoulNodeCacheLimit = 4096;   // 条目约 100 字节：每线程至多约 0.4 MB
+thread_local std::unordered_map<SoulNodeCacheKey, ContinuousEffect, SoulNodeCacheKeyHash>
+    t_soul_node_cache;
+
+// 期望参数：[owner, 1-owner, host_slot] + 魂印 args[2:]（同 bind_soulmark_args 约定）。
+bool same_soul_node_core(const ContinuousEffect& prev, int node_effect_id, const SoulMark& mark,
+                         const SoulMarkNodeRef& node, int owner, int host_slot, int duration) {
+    const Effect& e = *prev.getEffect();
+    // Effect 的全部数据成员都在核对范围内：魂印节点的 Effect 是内联构造的，description 恒为空。
+    if (e.id != node_effect_id || e.priority != 0 || e.owner != owner || e.left_round != -1 ||
+        !e.description.empty() || e.logic != node.effect_fn || e.args.extra ||
+        e.args.parsed_unit.program || e.args.parsed_unit.root_index != -1 || e.args.vec_count != 0 ||
+        prev.getTriggerState() != node.trigger_state || prev.owner() != owner ||
+        prev.getDurationRounds() != duration) {
+        return false;
+    }
+    const auto& tail = mark.args.owned_int_args;
+    const std::size_t tail_n = tail.size() >= 2 ? tail.size() - 2 : 0;
+    if (e.args.int_count != static_cast<int>(3 + tail_n)) return false;
+    return e.args.int_args[0] == owner && e.args.int_args[1] == 1 - owner &&
+           e.args.int_args[2] == host_slot &&
+           std::equal(tail.begin() + static_cast<std::ptrdiff_t>(tail.size() - tail_n), tail.end(),
+                      e.args.int_args + 3);
 }
 
 // 更新器效果：回合首时点（更新器桶）刷新某个魂印的节点注册。
@@ -426,6 +522,18 @@ EffectResult soulmark_updater_refresh(BattleContext* ctx, const EffectArgs& args
 }
 } // namespace
 
+bool SoulMark::is_clone_audited(int holder_monster_id) const {
+    return clone_audit_generation_ != 0 && holder_monster_id > 0 && monster_id == holder_monster_id &&
+           has_program_ && !effect && !hooks_.on_enter && !hooks_.on_exit && window_anchor_round_.empty() &&
+           SoulMarkManager::getInstance().is_clone_audited_program(id, monster_id, args.int_count,
+                                                                   program_, clone_audit_generation_) &&
+           !EffectFactory::has_soulmark_pre_battle_patch(id);
+}
+
+bool SoulMark::is_standard_updater(EffectFn fn) {
+    return fn == &soulmark_updater_refresh;
+}
+
 // SoulMark::register_updater — 在更新器桶登记"每回合刷新本魂印节点"的对象。
 // 只在程序链路登记（单效果链路无 once 节点，不需要刷新）。
 // 条目挂在 State::BATTLE_ROUND_COMPLETION 这个 key 下，由 FSM 在回合边界执行整个桶。
@@ -435,11 +543,10 @@ void SoulMark::register_updater(BattleContext* context, int owner) {
     }
     Effect wrapper(id, 0, owner, /*left_round=*/-1,
                    EffectArgs(std::vector<int>{owner, id}), &soulmark_updater_refresh);
-    auto ce = std::make_unique<ContinuousEffect>(
-        wrapper, State::BATTLE_ROUND_COMPLETION, owner, /*duration=*/-1, context->roundCount
-    );
-    ce->source_id_ = id;   // 同源去重：同魂印重复登记只保留一份
-    ce->scope_ = EffectScope::TEAM;  // 随魂印存活，不随上下场作废
+    ContinuousEffect ce(std::move(wrapper), State::BATTLE_ROUND_COMPLETION, owner,
+                        /*duration=*/-1, context->roundCount);
+    ce.source_id_ = id;   // 同源去重：同魂印重复登记只保留一份
+    ce.scope_ = EffectScope::TEAM;  // 随魂印存活，不随上下场作废
     context->updater_effects.register_effect(State::BATTLE_ROUND_COMPLETION, owner,
                                              std::move(ce), context->round_effect_valid_id[owner]);
 }
@@ -579,16 +686,34 @@ void SoulMark::register_soul_effect(BattleContext* context, int owner, bool owne
             //    这里改成 id*100+节点序号：同 State 多节点各占一条，且每回合更新器重注册
             //    仍命中同一 key（幂等刷新，不追加）。mark id 在日志里仍可读（如 103800/103801）。
             const int node_effect_id = id * 100 + static_cast<int>(node_idx);
-            Effect wrapper(node_effect_id, 0, owner, /*left_round=*/-1,
-                           bind_soulmark_args(args, owner, host_slot), node.effect_fn);
-            auto ce = std::make_unique<ContinuousEffect>(
-                wrapper, node.trigger_state, owner, node_duration, context->roundCount
-            );
+            std::optional<ContinuousEffect> ce;
+            // 无窗界节点：先查同内容核缓存，命中则复用上次的核（不再新建核与参数向量）。
+            const SoulNodeCacheKey key{id, static_cast<int>(node_idx), owner, host_slot};
+            if (node_duration < 0) {
+                auto found = t_soul_node_cache.find(key);
+                if (found != t_soul_node_cache.end() &&
+                    same_soul_node_core(found->second, node_effect_id, *this, node, owner, host_slot,
+                                        node_duration)) {
+                    ContinuousEffect fresh = found->second;   // 共享核 + 复制元数据
+                    fresh.registered_round_ = context->roundCount;
+                    ce = std::move(fresh);
+                }
+            }
+            if (!ce) {
+                Effect wrapper(node_effect_id, 0, owner, /*left_round=*/-1,
+                               bind_soulmark_args(args, owner, host_slot), node.effect_fn);
+                ce = ContinuousEffect(std::move(wrapper), node.trigger_state, owner, node_duration,
+                                      context->roundCount);
+                if (node_duration < 0) {
+                    if (t_soul_node_cache.size() >= kSoulNodeCacheLimit) t_soul_node_cache.clear();
+                    t_soul_node_cache.insert_or_assign(key, *ce);
+                }
+            }
             ce->source_id_ = id;
             // ROSTER → TEAM：跨切换保留且不被断回合作废（常驻效果的语义）
             ce->scope_ = is_roster ? EffectScope::TEAM : EffectScope::ON_STAGE;
             ce->once_ = node.once;
-            context->register_soulmark_effect(node.trigger_state, owner, std::move(ce));
+            context->register_soulmark_effect(node.trigger_state, owner, std::move(*ce));
         }
         return;
     }
@@ -596,10 +721,9 @@ void SoulMark::register_soul_effect(BattleContext* context, int owner, bool owne
         return;
     }
     Effect wrapper(id, 0, owner, /*left_round=*/-1, bind_soulmark_args(args, owner, host_slot), effect);
-    auto ce = std::make_unique<ContinuousEffect>(
-        wrapper, State::BATTLE_ROUND_START, owner, /*duration=*/-1, context->roundCount
-    );
-    ce->source_id_ = id;
-    ce->scope_ = EffectScope::ON_STAGE;
+    ContinuousEffect ce(std::move(wrapper), State::BATTLE_ROUND_START, owner, /*duration=*/-1,
+                        context->roundCount);
+    ce.source_id_ = id;
+    ce.scope_ = EffectScope::ON_STAGE;
     context->register_soulmark_effect(State::BATTLE_ROUND_START, owner, std::move(ce));
 }

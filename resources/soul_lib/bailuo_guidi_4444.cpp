@@ -82,7 +82,7 @@ BailuoRuntime& bailuo_rt(ElfPet& pet) {
         pet.soulmark_storage[kBailuoRuntimeKey] = BailuoRuntime{};
         it = pet.soulmark_storage.find(kBailuoRuntimeKey);
     }
-    return std::any_cast<BailuoRuntime&>(it->second);
+    return storage_cast<BailuoRuntime&>(it->second);
 }
 
 // 第五技能当前 PP（skills[4]；异常态返回 0）。
@@ -160,7 +160,7 @@ void bailuo_enter_judgment(BattleContext* ctx, int owner, int host_slot) {
         return;
     }
     ElfPet& opp_pet = ctx->seerRobot[opp].elfPets[opp_slot];
-    if (opp_pet.hp <= 0 || ctx->is_vanished(opp, opp_slot)) {
+    if (opp_pet.hp() <= 0 || ctx->is_vanished(opp, opp_slot)) {
         return;   // 对手位空（死亡补位前的窗口）：无判定对象
     }
 

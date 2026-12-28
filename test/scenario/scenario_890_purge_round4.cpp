@@ -114,9 +114,9 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         grant_round_ticket(b, 1);
-        ctx.getPet(0).hp = 1000;   // 直接造伤：留足恢复空间（foe 属性技无伤害）
+        ctx.getPet(0).hp() = 1000;   // 直接造伤：留足恢复空间（foe 属性技无伤害）
         play_round(b, 0, 0);       // R1：消除 SUCCESS → 回 2500
-        CHECK(ctx.getPet(0).hp == 3500, "T1 核心：消除成功恢复最大体力1/2（1000+2500）");
+        CHECK(ctx.getPet(0).hp() == 3500, "T1 核心：消除成功恢复最大体力1/2（1000+2500）");
         std::cout << "  [T1] 856 消除成功→回1/2 通过\n";
     }
     {   // T1b 门槛对照：无票 → 不恢复
@@ -124,9 +124,9 @@ int main() {
                          make_party(foe_pet({kFillerAttr, kFillerAttr, kFillerAttr, kFillerAttr, kFillerAttr})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         play_round(b, 0, 0);
-        CHECK(ctx.getPet(0).hp == 1000, "T1b 对照：无可消回合类效果 → 不恢复");
+        CHECK(ctx.getPet(0).hp() == 1000, "T1b 对照：无可消回合类效果 → 不恢复");
         std::cout << "  [T1b] 856 门槛对照 通过\n";
     }
 
@@ -206,12 +206,12 @@ int main() {
         grant_round_ticket(b, 1);
         grant_foe_anomaly_immune(b);   // 压伴生 2172 文本解析件的"100%感染"噪声（解析件无视未满血条件）
         play_round(b, 0, 1);   // R1：扶桑先制+3 先手——消除+武装后，对手当回合命中即被转化（计数 1）
-        const int hp1 = ctx.getPet(0).hp;
+        const int hp1 = ctx.getPet(0).hp();
         CHECK(hp1 == 5000, "T5 核心：R1 对手命中被 1:1 转化（净 0；先手武装含当回合后续伤害）");
         play_round(b, 1, 1);   // R2：次数已耗尽 → 正常掉血
-        CHECK(ctx.getPet(0).hp < 5000, "T5 核心：转化只 1 次（R2 正常受伤）");
+        CHECK(ctx.getPet(0).hp() < 5000, "T5 核心：转化只 1 次（R2 正常受伤）");
         play_round(b, 1, 1);   // R3：继续正常
-        CHECK(ctx.getPet(0).hp < hp1, "T5 辅证：R3 无残留转化");
+        CHECK(ctx.getPet(0).hp() < hp1, "T5 辅证：R3 无残留转化");
         std::cout << "  [T5] 1343 下1次受伤转化 通过\n";
     }
 
@@ -222,11 +222,11 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         grant_round_ticket(b, 1);
-        ctx.getPet(0).hp = 1000;
-        const int foe_hp0 = ctx.getPet(1).hp;
+        ctx.getPet(0).hp() = 1000;
+        const int foe_hp0 = ctx.getPet(1).hp();
         play_round(b, 0, 0);   // R1：吸取 300（红伤 1~2 另算）
-        CHECK(ctx.getPet(0).hp == 1300, "T6 核心：自身精确回 300（封回血通道）");
-        const int foe_loss = foe_hp0 - ctx.getPet(1).hp;
+        CHECK(ctx.getPet(0).hp() == 1300, "T6 核心：自身精确回 300（封回血通道）");
+        const int foe_loss = foe_hp0 - ctx.getPet(1).hp();
         CHECK(foe_loss >= 301 && foe_loss <= 302, "T6 核心：对手掉 300+红伤1~2");
         std::cout << "  [T6] 1523 消除成功→吸取300点 通过\n";
     }
@@ -235,11 +235,11 @@ int main() {
                          make_party(foe_pet({kFillerAttr, kFillerAttr, kFillerAttr, kFillerAttr, kFillerAttr})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;
-        const int foe_hp0 = ctx.getPet(1).hp;
+        ctx.getPet(0).hp() = 1000;
+        const int foe_hp0 = ctx.getPet(1).hp();
         play_round(b, 0, 1);
-        CHECK(ctx.getPet(0).hp == 1000, "T6b 对照：消除失败 → 不回血");
-        CHECK(foe_hp0 - ctx.getPet(1).hp <= 2, "T6b 对照：无吸取（只剩红伤）");
+        CHECK(ctx.getPet(0).hp() == 1000, "T6b 对照：消除失败 → 不回血");
+        CHECK(foe_hp0 - ctx.getPet(1).hp() <= 2, "T6b 对照：无吸取（只剩红伤）");
         std::cout << "  [T6b] 1523 门槛对照 通过\n";
     }
 
@@ -323,9 +323,9 @@ int main() {
         BattleContext& ctx = b.ctx();
         grant_round_ticket(b, 1);
         grant_foe_anomaly_immune(b);
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         play_round(b, 0, 0);
-        CHECK(ctx.getPet(0).hp == 1000 + 5000 / 3, "T10b 核心：未触发 → 恢复最大体力1/3");
+        CHECK(ctx.getPet(0).hp() == 1000 + 5000 / 3, "T10b 核心：未触发 → 恢复最大体力1/3");
         std::cout << "  [T10b] 1423 未触发→回1/3 通过\n";
     }
 
@@ -339,12 +339,12 @@ int main() {
         BattleContext& ctx = b.ctx();
         grant_round_ticket(b, 1);
         play_round(b, 0, 0);   // R1：先制+3 先手消除 → 授"下回合必先"（满血不至于被打死）
-        CHECK(ctx.getPet(1).hp > 0, "T11 前提：R1 对手存活");
-        const int self_hp = ctx.getPet(0).hp;
-        ctx.getPet(1).hp = 400;   // R2 一击必杀的窗口
+        CHECK(ctx.getPet(1).hp() > 0, "T11 前提：R1 对手存活");
+        const int self_hp = ctx.getPet(0).hp();
+        ctx.getPet(1).hp() = 400;   // R2 一击必杀的窗口
         play_round(b, 1, 0);      // R2：必先 → 能量轰击先手击杀，对手来不及出手
-        CHECK(ctx.getPet(1).hp <= 0, "T11 核心：R2 击杀成立");
-        CHECK(ctx.getPet(0).hp >= self_hp, "T11 核心：先手击杀 → 对手未出手（自损 0；496 暴击回满只增不减）");
+        CHECK(ctx.getPet(1).hp() <= 0, "T11 核心：R2 击杀成立");
+        CHECK(ctx.getPet(0).hp() >= self_hp, "T11 核心：先手击杀 → 对手未出手（自损 0；496 暴击回满只增不减）");
         std::cout << "  [T11] 1817 下回合必定先手 通过\n";
     }
 
@@ -369,13 +369,13 @@ int main() {
         grant_round_ticket(b, 1);
         grant_foe_anomaly_immune(b);
         play_round(b, 0, 1);   // R1：先吃 D1（未减伤），再武装
-        const int hp1 = ctx.getPet(0).hp;
+        const int hp1 = ctx.getPet(0).hp();
         play_round(b, 1, 1);   // R2：-50%
-        const int hp2 = ctx.getPet(0).hp;
+        const int hp2 = ctx.getPet(0).hp();
         play_round(b, 1, 1);   // R3：正常
-        const int hp3 = ctx.getPet(0).hp;
+        const int hp3 = ctx.getPet(0).hp();
         play_round(b, 1, 1);   // R4：正常
-        const int hp4 = ctx.getPet(0).hp;
+        const int hp4 = ctx.getPet(0).hp();
         const int d2 = hp1 - hp2;
         const int d3 = hp2 - hp3;
         const int d4 = hp3 - hp4;
@@ -404,14 +404,14 @@ int main() {
                                             /*speed=*/100, /*atk=*/1, /*hp=*/1000)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 2500;   // 伴生 2121 文本解析件=每回合吸取对手最大体力30%(=300)：
+        ctx.getPet(0).hp() = 2500;   // 伴生 2121 文本解析件=每回合吸取对手最大体力30%(=300)：
                                    // 对面 max 压到 1000 后净变化仍留可观缺口，回满断言不空转
         play_round(b, 0, 0);   // R1：自身烧伤（duration=2，R1/R2 活跃）
         CHECK(ctx.has_active_abnormal_status(0, 2), "T13b 核心：对手无回合类效果 → 自身烧伤");
         play_round(b, 1, 0);   // R2：烧伤 tick（≈1/8max）
         play_round(b, 1, 0);   // R3：到期 → EVENT_ANOMALY_EXPIRED → 回满
         CHECK(!ctx.has_active_abnormal_status(0, 2), "T13b 核心：R3 烧伤已自然到期");
-        CHECK(ctx.getPet(0).hp == 5000, "T13b 核心：到期恢复自身全部体力（内部钳满）");
+        CHECK(ctx.getPet(0).hp() == 5000, "T13b 核心：到期恢复自身全部体力（内部钳满）");
         std::cout << "  [T13b] 2038 NO_EFFECTS分支+到期回满 通过\n";
     }
 
@@ -425,11 +425,11 @@ int main() {
         BattleContext& ctx = b.ctx();
         grant_round_ticket(b, 1);
         play_round(b, 0, 1);   // R1：慢速后手消除+武装
-        const int self_hp = ctx.getPet(0).hp;
-        ctx.getPet(1).hp = 400;
+        const int self_hp = ctx.getPet(0).hp();
+        ctx.getPet(1).hp() = 400;
         play_round(b, 1, 0);   // R2：对手先制-2 → 己方先手击杀
-        CHECK(ctx.getPet(1).hp <= 0, "T14 核心：R2 击杀成立");
-        CHECK(ctx.getPet(0).hp >= self_hp, "T14 核心：对手被先手击杀未能出手（496 暴击回满只增不减）");
+        CHECK(ctx.getPet(1).hp() <= 0, "T14 核心：R2 击杀成立");
+        CHECK(ctx.getPet(0).hp() >= self_hp, "T14 核心：对手被先手击杀未能出手（496 暴击回满只增不减）");
         std::cout << "  [T14] 2195 对手下2回合先制-2 通过\n";
     }
 
@@ -462,13 +462,13 @@ int main() {
                                // 护盾（max 差值护盾，cap 150）留足余量
         std::cout << "  [T16 debug] after_R1 nullified=" << ctx.rule_center_.is_attack_nullified(1, ctx.roundCount)
                   << " round=" << ctx.roundCount << std::endl;
-        const int hp1 = ctx.getPet(0).hp;
+        const int hp1 = ctx.getPet(0).hp();
         play_round(b, 1, 0);   // R2：对手攻击白板
-        CHECK(ctx.getPet(0).hp == hp1, "T16 核心：R2 对手攻击零伤");
+        CHECK(ctx.getPet(0).hp() == hp1, "T16 核心：R2 对手攻击零伤");
         play_round(b, 1, 0);   // R3：窗口内
-        CHECK(ctx.getPet(0).hp == hp1, "T16 核心：R3 对手攻击零伤");
+        CHECK(ctx.getPet(0).hp() == hp1, "T16 核心：R3 对手攻击零伤");
         play_round(b, 1, 0);   // R4：窗口过期 → 正常受伤
-        CHECK(ctx.getPet(0).hp < hp1, "T16 核心：R4 恢复正常受伤");
+        CHECK(ctx.getPet(0).hp() < hp1, "T16 核心：R4 恢复正常受伤");
         std::cout << "  [T16] 2390 下2回合攻击白板 通过\n";
     }
 
@@ -489,7 +489,7 @@ int main() {
                          make_party(foe_pet({kFillerAttr, kFillerAttr, kFillerAttr, kFillerAttr, kFillerAttr})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 2000;   // < 50%×5000
+        ctx.getPet(0).hp() = 2000;   // < 50%×5000
         play_round(b, 0, 0);
         CHECK(ctx.has_active_abnormal_status(1, 9) && ctx.has_active_abnormal_status(1, 31),
               "T17b 核心：低体取消触发条件 → 无票也双落");

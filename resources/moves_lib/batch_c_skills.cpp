@@ -86,7 +86,7 @@ int pet_int(const ElfPet& pet, int key, int def = 0) {
     if (it == pet.soulmark_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 void set_pet_int(ElfPet& pet, int key, int value) {
@@ -99,7 +99,7 @@ int storage_int(BattleContext* ctx, int key, int def = 0) {
     if (it == ctx->plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 void set_storage_int(BattleContext* ctx, int key, int value) {
@@ -186,16 +186,16 @@ EffectResult effect_479_hp_cost_fixed(BattleContext* ctx, const EffectArgs& args
         return EffectResult::kOk;
     }
     ElfPet& self = ctx->getPet(owner);
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return EffectResult::kOk;
     }
-    if (self.hp < threshold) {
+    if (self.hp() < threshold) {
         // ⚠️ 残留值也要钳到当前上限（remain 是配置值；上限被削减类效果压低后
         //   裸写会造出 hp > max，破坏引擎全局不变式。fuzz hp>max 家族同款守卫）。
-        self.hp = std::min(std::max(1, remain),
+        self.hp() = std::min(std::max(1, remain),
                            std::max(1, self.numericalBase[NumericalPropertyIndex::HP]));
     } else {
-        self.hp -= loss;
+        self.hp() -= loss;
     }
     (void)g_core->fixed_damage(ctx, target, dmg);
     return EffectResult::kOk;
@@ -488,7 +488,7 @@ EffectResult effect_1986_attach_flush(BattleContext* ctx, const EffectArgs& args
     if (bucket_acting_side(ctx) != owner || ctx->roundCount != args.int_args[2]) {
         return EffectResult::kOk;   // 只在施放方行动后、武装当回合结算
     }
-    if (ctx->getPet(target).hp > 0) {
+    if (ctx->getPet(target).hp() > 0) {
         (void)g_core->fixed_damage(ctx, target, args.int_args[3]);
     }
     return EffectResult::kOk;
@@ -526,7 +526,7 @@ EffectResult effect_1987_attach_flush(BattleContext* ctx, const EffectArgs& args
     if (bucket_acting_side(ctx) != owner || ctx->roundCount != args.int_args[2]) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(target).hp > 0) {
+    if (ctx->getPet(target).hp() > 0) {
         (void)g_core->deal_pink_damage(ctx, target, args.int_args[3],
                                        DamageKind::PERCENT_VALUE, owner);
     }
@@ -639,7 +639,7 @@ EffectResult effect_1993_tick(BattleContext* ctx, const EffectArgs& args) {
     if (owner < 0 || owner > 1 || dmg <= 0 || !used_skill_this_round(ctx, owner)) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(1 - owner).hp > 0) {
+    if (ctx->getPet(1 - owner).hp() > 0) {
         (void)g_core->deal_true_damage(ctx, 1 - owner, dmg, owner);
     }
     return EffectResult::kOk;
@@ -827,11 +827,11 @@ EffectResult effect_870_drain_fixed(BattleContext* ctx, const EffectArgs& args) 
         return EffectResult::kOk;
     }
     ElfPet& foe = ctx->getPet(target);
-    if (foe.hp <= 0) {
+    if (foe.hp() <= 0) {
         return EffectResult::kOk;
     }
-    const int drained = std::min(amount, foe.hp);
-    foe.hp -= drained;
+    const int drained = std::min(amount, foe.hp());
+    foe.hp() -= drained;
     if (drained > 0) {
         (void)g_core->heal_amount(ctx, owner, drained);
     }
@@ -885,10 +885,10 @@ EffectResult effect_1072_growing_percent(BattleContext* ctx, const EffectArgs& a
     ElfPet& self = ctx->getPet(owner);
     const int pct = pet_int(self, 4601, base);
     set_pet_int(self, 4601, std::min(pct + growth, cap));
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return EffectResult::kOk;
     }
-    const int value = self.hp * pct / 100;
+    const int value = self.hp() * pct / 100;
     if (value > 0) {
         (void)g_core->deal_pink_damage(ctx, target, value, DamageKind::PERCENT_VALUE, owner);
     }
@@ -911,10 +911,10 @@ EffectResult effect_1955_heal_off_field(BattleContext* ctx, const EffectArgs& ar
             continue;   // 只恢复"不在场"精灵
         }
         ElfPet& ally = ctx->seerRobot[owner].elfPets[slot];
-        if (ally.hp <= 0) {
+        if (ally.hp() <= 0) {
             continue;   // 回血不复活
         }
-        ally.hp = std::min(ally.hp + amount,
+        ally.hp() = std::min(ally.hp() + amount,
                            std::max(1, ally.numericalBase[NumericalPropertyIndex::HP]));
     }
     return EffectResult::kOk;
@@ -1004,7 +1004,7 @@ EffectResult effect_746_opp_heal_mirror_window(BattleContext* ctx, const EffectA
                 if (end2 < 0 || c->roundCount >= end2) {
                     return;
                 }
-                if (c->getPet(owner).hp > 0) {
+                if (c->getPet(owner).hp() > 0) {
                     (void)g_core->heal_amount(c, owner, ev.amount * numer / 5);
                 }
             },
@@ -1035,7 +1035,7 @@ EffectResult effect_1754_settle(BattleContext* ctx, const EffectArgs& args) {
         return EffectResult::kOk;
     }
     set_storage_int(ctx, k1754PendingBase + owner, 0);
-    if (ctx->getPet(1 - owner).hp > 0) {
+    if (ctx->getPet(1 - owner).hp() > 0) {
         (void)g_core->fixed_damage(ctx, 1 - owner, dmg);
     }
     ctx->grant_attack_boost(owner, 1754, /*count=*/args.int_args[4] > 0 ? args.int_args[4] : 1,
@@ -1129,7 +1129,7 @@ int c2109_remain(const ElfPet& pet) {
     if (it == pet.on_stage_storage.end()) {
         return 0;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : 0;
 }
 void c2109_set_remain(ElfPet& pet, int n) {
@@ -1310,7 +1310,7 @@ EffectResult effect_1447_hp_high_anomaly(BattleContext* ctx, const EffectArgs& a
         || !is_valid_abnormal_status_id(anomaly)) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(owner).hp <= max_hp_of(ctx, owner) / denom) {
+    if (ctx->getPet(owner).hp() <= max_hp_of(ctx, owner) / denom) {
         return EffectResult::kOk;   // 前提：体力高于 1/{0}（"高于"严格不含等号）
     }
     (void)g_core->apply_anomaly_checked(ctx, target, anomaly, random_anomaly_duration(),
@@ -1332,13 +1332,13 @@ EffectResult effect_1135_low_hp_full_heal_fixed(BattleContext* ctx, const Effect
         return EffectResult::kOk;
     }
     ElfPet& self = ctx->getPet(owner);
-    if (self.hp >= max_hp_of(ctx, owner) / denom) {
+    if (self.hp() >= max_hp_of(ctx, owner) / denom) {
         return EffectResult::kOk;   // "低于"严格不含等号（恰为 1/{0} 不触发）
     }
-    const int before = self.hp;
-    (void)g_core->heal_amount(ctx, owner, max_hp_of(ctx, owner) - self.hp);
-    const int healed = ctx->getPet(owner).hp - before;
-    if (healed > 0 && ctx->getPet(target).hp > 0) {
+    const int before = self.hp();
+    (void)g_core->heal_amount(ctx, owner, max_hp_of(ctx, owner) - self.hp());
+    const int healed = ctx->getPet(owner).hp() - before;
+    if (healed > 0 && ctx->getPet(target).hp() > 0) {
         (void)g_core->fixed_damage(ctx, target, healed);
     }
     return EffectResult::kOk;
@@ -1373,7 +1373,7 @@ EffectResult effect_1469_pink_amp_window(BattleContext* ctx, const EffectArgs& a
                 return;
             }
             p.final += p.final * pct / 100;
-        });
+        }, EffectScope::ON_STAGE, BattleCallbackCopy::Audited);
     return EffectResult::kOk;
 }
 
@@ -1422,7 +1422,7 @@ EffectResult effect_190_hit_clear_boosts(BattleContext* ctx, const EffectArgs& a
             }
             (void)g_core->clear_stat_boosts(c, ev.actor);
         },
-        WatcherScope::TEAM);
+        WatcherScope::TEAM, 0, 0, BattleCallbackCopy::Audited);
     return EffectResult::kOk;
 }
 
@@ -1463,7 +1463,7 @@ EffectResult effect_406_hit_heal_window(BattleContext* ctx, const EffectArgs& ar
                     (void)g_core->heal_amount(c, owner, amount);
                 }
             },
-            WatcherScope::TEAM);
+            WatcherScope::TEAM, 0, 0, BattleCallbackCopy::Audited);
     }
     return EffectResult::kOk;
 }
@@ -1482,7 +1482,7 @@ EffectResult effect_412_pp_free_low_hp(BattleContext* ctx, const EffectArgs& arg
     if (owner < 0 || owner > 1 || denom <= 0) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(owner).hp >= max_hp_of(ctx, owner) / denom) {
+    if (ctx->getPet(owner).hp() >= max_hp_of(ctx, owner) / denom) {
         return EffectResult::kOk;   // "小于"严格不含等号
     }
     ctx->ws.skill_pp_cost_multiplier[owner] = 0;
@@ -1541,8 +1541,8 @@ EffectResult effect_1524_feedback_heal(BattleContext* ctx, const EffectArgs& arg
         return EffectResult::kOk;
     }
     ElfPet& self = ctx->getPet(owner);
-    if (self.hp > 0) {
-        (void)g_core->heal_amount(ctx, owner, max_hp_of(ctx, owner) - self.hp);
+    if (self.hp() > 0) {
+        (void)g_core->heal_amount(ctx, owner, max_hp_of(ctx, owner) - self.hp());
     }
     return EffectResult::kOk;
 }
@@ -1558,6 +1558,11 @@ constexpr int k1767MaskBase = 99400046;   // +owner：6 位翻转掩码（bit i 
 EffectResult effect_1767_view_restore(BattleContext* ctx, const EffectArgs& args);
 
 EffectResult effect_1767_view_flip(BattleContext* ctx, const EffectArgs& args) {
+    // Owned phase tag for the original [owner] restore; the DB HIT is flat [owner, foe].
+    if (args.int_count == 1 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 1) {
+        return effect_1767_view_restore(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 1) {
         return EffectResult::kOk;
     }
@@ -1582,7 +1587,7 @@ EffectResult effect_1767_view_flip(BattleContext* ctx, const EffectArgs& args) {
     const std::vector<int> payload{owner};
     for (const State st :
          {State::BATTLE_FIRST_AFTER_ACTION, State::BATTLE_SECOND_AFTER_ACTION}) {
-        Effect e(1767, 0, owner, 1, EffectArgs(payload), &effect_1767_view_restore);
+        Effect e(1767, 0, owner, 1, EffectArgs(payload, {0}, {1}), &effect_1767_view_flip);
         auto ce = std::make_unique<ContinuousEffect>(e, st, owner, /*duration=*/1,
                                                      ctx->roundCount);
         ce->source_id_ = 1767;
@@ -1705,9 +1710,9 @@ EffectResult effect_2493_pp_restore_drain(BattleContext* ctx, const EffectArgs& 
     if (restored > 0 && drain_per > 0) {
         const int drain_total = restored * drain_per / per_step;
         ElfPet& foe = ctx->getPet(target);
-        if (drain_total > 0 && foe.hp > 0) {
-            const int drained = std::min(drain_total, foe.hp);
-            foe.hp -= drained;
+        if (drain_total > 0 && foe.hp() > 0) {
+            const int drained = std::min(drain_total, foe.hp());
+            foe.hp() -= drained;
             if (drained > 0) {
                 (void)g_core->heal_amount(ctx, owner, drained);
             }
@@ -1883,7 +1888,7 @@ EffectResult effect_2498_break_rounds_anomaly(BattleContext* ctx, const EffectAr
 }  // namespace
 
 // ── 效果注册（静态自注册：dlopen 时进本 dylib 的表）——武心婵 4500 ──────────
-SKILL_EFFECT(479, effect_479_hp_cost_fixed);
+SKILL_EFFECT_AUDITED(479, effect_479_hp_cost_fixed);
 SKILL_EFFECT(613, effect_613_seal_typed_attack);
 SKILL_EFFECT(1191, effect_1191_self_all_stats_down);
 SKILL_EFFECT(1865, effect_1865_self_random_anomaly);
@@ -1908,12 +1913,12 @@ SKILL_EFFECT(200, effect_200_boost_cond_anomaly);
 SKILL_EFFECT(403, effect_403_spatk_speed_up);
 SKILL_EFFECT(464, effect_464_predator_burn);
 SKILL_EFFECT(746, effect_746_opp_heal_mirror_window);
-SKILL_EFFECT(870, effect_870_drain_fixed);
+SKILL_EFFECT_AUDITED(870, effect_870_drain_fixed);
 SKILL_EFFECT(1055, effect_1055_clear_boosts_seal_attack);
 SKILL_EFFECT(1072, effect_1072_growing_percent);
 SKILL_EFFECT(1211, effect_1211_clear_both_shield);
 SKILL_EFFECT(1388, effect_1388_hood_break_seal);
-SKILL_EFFECT(1469, effect_1469_pink_amp_window);
+SKILL_EFFECT_AUDITED(1469, effect_1469_pink_amp_window);
 SKILL_EFFECT(1510, effect_1510_switch_punish_window);
 SKILL_EFFECT(1754, effect_1754_shield_break_bonus);
 SKILL_EFFECT(1850, effect_1850_break_rounds_boost);
@@ -1924,12 +1929,12 @@ SKILL_EFFECT(1447, effect_1447_hp_high_anomaly);
 SKILL_EFFECT(1135, effect_1135_low_hp_full_heal_fixed);
 
 // ── 效果注册——薇尔诗 4000 ──────────────────────────────────────────────
-SKILL_EFFECT(190, effect_190_hit_clear_boosts);
-SKILL_EFFECT(406, effect_406_hit_heal_window);
+SKILL_EFFECT_AUDITED(190, effect_190_hit_clear_boosts);
+SKILL_EFFECT_AUDITED(406, effect_406_hit_heal_window);
 SKILL_EFFECT(412, effect_412_pp_free_low_hp);
-SKILL_EFFECT(1347, effect_1347_reverse_else_clear);
+SKILL_EFFECT_AUDITED(1347, effect_1347_reverse_else_clear);
 SKILL_EFFECT(1524, effect_1524_feedback_heal);
-SKILL_EFFECT(1767, effect_1767_view_flip);
+SKILL_EFFECT_AUDITED(1767, effect_1767_view_flip);
 SKILL_EFFECT(2228, effect_2228_pink_reduce_window);
 SKILL_EFFECT(2492, effect_2492_clear_banks_lock);
 SKILL_EFFECT(2493, effect_2493_pp_restore_drain);

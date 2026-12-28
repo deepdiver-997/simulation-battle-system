@@ -72,7 +72,7 @@ EffectResult fallback_tick(BattleContext* ctx, const EffectArgs& args) {
     const int owner = args.int_args[6];
     const int armed_round = args.int_args[7];
     if (owner < 0 || owner > 1 || ctx->roundCount <= armed_round
-        || ctx->getPet(owner).hp <= 0) return EffectResult::kOk;
+        || ctx->getPet(owner).hp() <= 0) return EffectResult::kOk;
     if (!executed_skill_this_round(ctx, owner) || !executed_skill_is_attack(ctx, owner)) {
         return EffectResult::kOk;
     }
@@ -104,7 +104,7 @@ EffectResult effect_1074_damage_anomaly_fallback(BattleContext* ctx, const Effec
     EFFECT_ARG_GUARD(is_valid_abnormal_status_id(params[2])
                          && is_valid_abnormal_status_id(params[5]),
                      1074, args, "需要有效异常码");
-    if (!g_core || !g_core->apply_anomaly_checked || ctx->getPet(owner).hp <= 0) {
+    if (!g_core || !g_core->apply_anomaly_checked || ctx->getPet(owner).hp() <= 0) {
         return EffectResult::kOk;
     }
     const int round = ctx->roundCount;
@@ -119,7 +119,7 @@ EffectResult effect_1074_damage_anomaly_fallback(BattleContext* ctx, const Effec
             if (ev.state != static_cast<int>(State::BATTLE_FIRST_ATTACK_DAMAGE)
                 && ev.state != static_cast<int>(State::BATTLE_SECOND_ATTACK_DAMAGE)) return;
             c->event_center_.remove_watcher(*watch_id);
-            if (ev.amount <= params[0] || c->getPet(owner).hp <= 0) return;
+            if (ev.amount <= params[0] || c->getPet(owner).hp() <= 0) return;
             const auto result = g_core->apply_anomaly_checked(
                 c, target, params[2], random_anomaly_duration(), owner, params[1],
                 ChanceSource::Skill);

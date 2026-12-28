@@ -117,7 +117,7 @@ int main() {
                  "A1 AMP 阶段值应=base×3.5（+250% 无钳直通）");
         CHECK_EQ(g_at[static_cast<int>(DamagePhase::FINAL_CORRECT)], expected,
                  "A1 管线出口应同值（无其他阶段介入）");
-        CHECK_EQ(battle.pet(1).hp, 3000 - expected,
+        CHECK_EQ(battle.pet(1).hp(), 3000 - expected,
                  "A1 守方掉血应=管线出口值（无护盾/护罩吸收）");
         std::cout << "  [A1] +250% 精确 ×3.5（base=" << base << " → " << expected
                   << "），无钳制 通过" << std::endl;

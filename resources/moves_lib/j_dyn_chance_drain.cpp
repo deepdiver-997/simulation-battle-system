@@ -35,9 +35,9 @@ void j93_drain_points(BattleContext* ctx, int owner, int opp, int points) {
     if (!g_core || !g_core->fixed_damage || !g_core->heal_amount || !ctx) {
         return;
     }
-    const int before = ctx->getPet(opp).hp;
+    const int before = ctx->getPet(opp).hp();
     (void)g_core->fixed_damage(ctx, opp, points);
-    const int dealt = before - ctx->getPet(opp).hp;
+    const int dealt = before - ctx->getPet(opp).hp();
     if (dealt > 0) {
         (void)g_core->heal_amount(ctx, owner, dealt);
     }
@@ -65,7 +65,7 @@ EffectResult effect_1365_dyn_chance_anomaly(BattleContext* ctx, const EffectArgs
     }
     // 动态概率：已损百分比（对 max_hp），每 {2}% 一档 +{3}，上限 100。
     const int max_hp = max_hp_of(ctx, owner);
-    const int lost_pct = (max_hp - ctx->getPet(owner).hp) * 100 / max_hp;
+    const int lost_pct = (max_hp - ctx->getPet(owner).hp()) * 100 / max_hp;
     const int chance =
         std::min(100, base_chance + (step > 0 ? lost_pct / step * up : 0));
     (void)g_core->apply_anomaly_checked(ctx, opp, anomaly, random_anomaly_duration(),

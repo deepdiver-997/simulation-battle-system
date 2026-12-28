@@ -28,7 +28,7 @@ K208Runtime& k208_runtime(BattleContext* ctx, int owner) {
     if (!storage.count(kMarkId)) {
         storage[kMarkId] = K208Runtime{};
     }
-    return std::any_cast<K208Runtime&>(storage[kMarkId]);
+    return storage_cast<K208Runtime&>(storage[kMarkId]);
 }
 
 EffectResult k208_322_arm(BattleContext* ctx, const SoulNodeArgs& a) {
@@ -59,7 +59,7 @@ EffectResult k208_322_arm(BattleContext* ctx, const SoulNodeArgs& a) {
                 return;
             }
             ElfPet& self = wctx->getPet(owner);
-            const int deficit = resolve_pet_max_hp(self) - self.hp;
+            const int deficit = resolve_pet_max_hp(self) - self.hp();
             if (deficit > 0) {
                 (void)g_core->heal_amount(wctx, owner, deficit);
             }

@@ -78,11 +78,11 @@ int main() {
         BattleContext& ctx = b.ctx();
         // 回合首之前给对手压一级防御（负等级）→ 快照会记 had_drop。
         ctx.ability_levels[1][2] = -1;
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         clear_foe_drops_after_snapshot(b);
         REQUIRE(ctx.ability_levels[1][2] == 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(1).hp, hp0 - kFixed,
+        CHECK_EQ(ctx.getPet(1).hp(), hp0 - kFixed,
                  "T4160 332：对手能力下降被解除 → 回合末受到 150 点固定伤害");
         std::cout << "  [T4160] 门开固伤 通过\n";
     }
@@ -92,10 +92,10 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(plain_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         clear_foe_drops_after_snapshot(b);   // 无下降可清（clear 返回 0）
         b.drive();
-        CHECK_EQ(ctx.getPet(1).hp, hp0,
+        CHECK_EQ(ctx.getPet(1).hp(), hp0,
                  "T4161 332：对手本无能力下降 → 回合末无固伤（门闭）");
         std::cout << "  [T4161] 门闭对照 通过\n";
     }
@@ -106,7 +106,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         ctx.ability_levels[1][2] = -1;
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         ctx.debug_step_mode = true;
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
@@ -115,7 +115,7 @@ int main() {
         // 不清 → 回合末仍有下降
         REQUIRE(ctx.ability_levels[1][2] < 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(1).hp, hp0,
+        CHECK_EQ(ctx.getPet(1).hp(), hp0,
                  "T4162 332：对手能力下降未被解除 → 回合末无固伤");
         std::cout << "  [T4162] 未解除对照 通过\n";
     }

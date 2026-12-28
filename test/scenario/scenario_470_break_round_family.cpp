@@ -191,9 +191,9 @@ int main() {
         b.start();
         grant_foe_round_ticket(b, 70473);
         play_round(b, 0, 0);   // R1：己方锋刃初明消除 SUCCESS（watcher R+1 生效）
-        const int hp_before = b.ctx().getPet(0).hp;   // R2 开局
+        const int hp_before = b.ctx().getPet(0).hp();   // R2 开局
         play_round(b, 1, 1);   // R2：对手撞击打出伤害 d → 己方回复 d
-        CHECK_EQ(b.ctx().getPet(0).hp, hp_before,
+        CHECK_EQ(b.ctx().getPet(0).hp(), hp_before,
                  "T4 核心：下回合受到的伤害 1:1 转化为体力（挨打后 hp == 挨打前 hp）");
         std::cout << "  [T4a] 1219 消除成功→伤害转化回复 通过\n";
     }
@@ -205,9 +205,9 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         play_round(b, 0, 0);
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         play_round(b, 1, 1);
-        CHECK(ctx.getPet(0).hp < hp_before,
+        CHECK(ctx.getPet(0).hp() < hp_before,
               "T4 对照：消除失败 → 无转化 → 挨打掉血");
         std::cout << "  [T4b] 1219 门槛对照 通过\n";
     }

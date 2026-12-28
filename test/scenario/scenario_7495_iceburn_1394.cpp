@@ -10,7 +10,7 @@
 //   - 落地异常互锚：焚烬=22（kIncinerate）/ 烧伤=2（kBurn）；
 //   - args 变体（40/20）→ 低体 80/40；统计带 40 回合 inc≈10 [2,18]、burn≈20 [8,32]。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 #include <vector>
@@ -81,7 +81,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -90,7 +90,7 @@ int find_seed_foe_low(int which, bool land) {
     for (int s = 1; s < 500; ++s) {
         ScenarioBattle b(make_party(mark_pet(kRow)), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(1).hp = 400000;
+        b.ctx().getPet(1).hp() = 400000;
         b.ctx().seed_rng(s);
         foe_hit_round(b);
         if (b.ctx().has_active_abnormal_status(1, kBurn) == land) {
@@ -104,7 +104,7 @@ int find_seed(const std::vector<int>& args, int own_hp, int which, bool land) {
     for (int s = 1; s < 500; ++s) {
         ScenarioBattle b(make_party(mark_pet(args)), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = own_hp;
+        b.ctx().getPet(0).hp() = own_hp;
         b.ctx().seed_rng(s);
         if (which == 0) {
             own_hit_round(b);
@@ -149,7 +149,7 @@ int main() {
         CHECK(s > 0, "T7495b 自校准");
         ScenarioBattle b(make_party(mark_pet(kRow)), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 400000;
+        b.ctx().getPet(0).hp() = 400000;
         b.ctx().seed_rng(s);
         own_hit_round(b);
         CHECK(b.ctx().has_active_abnormal_status(1, kIncinerate), "T7495b 焚烬落地");
@@ -165,7 +165,7 @@ int main() {
         CHECK(s > 0, "T7495c 自校准");
         ScenarioBattle b(make_party(mark_pet(kRow)), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(1).hp = 400000;   // 对手压血：挨打后 own 仍高于对手
+        b.ctx().getPet(1).hp() = 400000;   // 对手压血：挨打后 own 仍高于对手
         b.ctx().seed_rng(s);
         foe_hit_round(b);
         CHECK(b.ctx().has_active_abnormal_status(1, kBurn), "T7495c 烧伤落地");
@@ -178,7 +178,7 @@ int main() {
     {
         ScenarioBattle b(make_party(mark_pet(kRow)), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 400000;
+        b.ctx().getPet(0).hp() = 400000;
         b.ctx().seed_rng(7511);   // 任意种子：100 档确定性
         foe_hit_round(b);
         CHECK(b.ctx().has_active_abnormal_status(1, kBurn), "T7495d 100% 烧伤确定性落地");
@@ -206,7 +206,7 @@ int main() {
         CHECK(s > 0, "T7495f inc 自校准");
         ScenarioBattle b(make_party(mark_pet(kVar)), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 400000;
+        b.ctx().getPet(0).hp() = 400000;
         b.ctx().seed_rng(s);
         own_hit_round(b);
         CHECK_EQ(read_key(b, kIncAudit), 80, "T7495f args 驱动：db0=40 低体=80");
@@ -215,7 +215,7 @@ int main() {
         CHECK(s2 > 0, "T7495f burn 自校准");
         ScenarioBattle b2(make_party(mark_pet(kVar)), make_party(foe_pet()));
         b2.start();
-        b2.ctx().getPet(0).hp = 200000;   // 挨打后仍低于对手 → 翻倍档
+        b2.ctx().getPet(0).hp() = 200000;   // 挨打后仍低于对手 → 翻倍档
         b2.ctx().seed_rng(s2);
         foe_hit_round(b2);
         CHECK_EQ(read_key(b2, kBurnAudit), 40, "T7495f args 驱动：db1=20 低体=40");
@@ -226,10 +226,15 @@ int main() {
     {
         ScenarioBattle b(make_party(mark_pet(kRow)), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(1).hp = 400000;   // 对手压血：双方全程高体档（inc 25%/burn 50%）
+        b.ctx().getPet(1).hp() = 400000;   // 对手压血：双方全程高体档（inc 25%/burn 50%）
         b.ctx().seed_rng(7513);
+        // 每边攻击 40 次；别让默认 PP 耗尽后拒收攻击，污染后面的收集窗口。
+        for (int side : {0, 1}) {
+            auto& skill = b.ctx().getPet(side).skills[0];
+            skill.pp = skill.maxPP = 100;
+        }
         for (int r = 0; r < 40; ++r) {
-            b.ctx().getPet(1).hp = 400000;   // 防打死 + 保持高体档
+            b.ctx().getPet(1).hp() = 400000;   // 防打死 + 保持高体档
             own_hit_round(b);
             foe_hit_round(b);
         }
@@ -246,7 +251,7 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(kRow)), make_party(foe_pet()));
         b.ctx().is_boss_challenge = true;
         b.start();
-        b.ctx().getPet(0).hp = 400000;   // 低体也绝不触发（票未武装）
+        b.ctx().getPet(0).hp() = 400000;   // 低体也绝不触发（票未武装）
         b.ctx().seed_rng(7514);
         own_hit_round(b);
         CHECK_EQ(read_key(b, kIncAudit), -1, "T7495h boss：攻击支不申报");

@@ -71,7 +71,7 @@ const official_data::SkillEffectRecord* selected_skill_effect_record(BattleConte
         return nullptr;
     }
     for (const official_data::SkillEffectRecord& rec :
-         skills[static_cast<std::size_t>(slot)].rawEffectRecords) {
+         skills[static_cast<std::size_t>(slot)].rawEffectRecords()) {
         if (rec.effect_id == effect_id) {
             return &rec;
         }
@@ -206,6 +206,6 @@ void carry_482_arm_priority_watcher(BattleContext* ctx, int owner, int skill_slo
 
 }  // namespace
 
-SKILL_EFFECT(782, effect_782_rising_anomaly);
+SKILL_EFFECT_AUDITED(782, effect_782_rising_anomaly);
 SKILL_EFFECT(1443, effect_1443_combo_power_ramp);
 CARRY_EFFECT(482, carry_482_arm_priority_watcher);

@@ -56,7 +56,7 @@ EffectResult k329_783_arm(BattleContext* ctx, const SoulNodeArgs& a) {
             }
             const int opp = 1 - owner;
             ElfPet& foe = c->getPet(opp);
-            if (foe.hp <= 0) {
+            if (foe.hp() <= 0) {
                 return;   // 存活门
             }
             int pct = 30;
@@ -68,7 +68,7 @@ EffectResult k329_783_arm(BattleContext* ctx, const SoulNodeArgs& a) {
                     pct = db[0];
                 }
             }
-            const int dmg = foe.hp * pct / 100;   // 按施加瞬间当前血
+            const int dmg = foe.hp() * pct / 100;   // 按施加瞬间当前血
             if (dmg <= 0) {
                 return;
             }

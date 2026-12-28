@@ -125,10 +125,10 @@ void check_fixed(int side,int amount,const std::string& label) {
     }
 }
 void cast(ScenarioBattle& b,int side,int expected,const std::string& label,int theirs=-1) {
-    const int before=b.pet(1-side).hp;
+    const int before=b.pet(1-side).hp();
     own_turn(b,side,0,theirs);
     check_fixed(side,expected,label);
-    CHECK_EQ(before-b.pet(1-side).hp,expected+seen[1-side].normal,label+" HP与事件互锚");
+    CHECK_EQ(before-b.pet(1-side).hp(),expected+seen[1-side].normal,label+" HP与事件互锚");
 }
 void no_resident(ScenarioBattle& b,const std::string& label) {
     const auto text=b.dump();
@@ -350,11 +350,11 @@ int main() {
     {
         auto b=solo();
         losses(b->pet(1),{0,1,1,0,0});
-        b->pet(1).hp=17;
+        b->pet(1).hp()=17;
         const int slot=b->ctx().on_stage[1];
         own_turn(*b,0,0,-1,false);
         check_fixed(0,17,"M 超杀实扣");
-        CHECK_EQ(b->ctx().seerRobot[1].elfPets[slot].hp,0,"M 原宠倒地");
+        CHECK_EQ(b->ctx().seerRobot[1].elfPets[slot].hp(),0,"M 原宠倒地");
         CHECK_EQ(b->ctx().last_damage_actor[1][slot],-1,"M 粉伤无击败归因");
     }
     std::cout << "scenario_8820_k494 PASS (2024 only; 1564 blocked by instance talent input)\n";

@@ -3,9 +3,13 @@
 
 #include <effects/battle_callback_copy.h>
 #include <cstdint>
+#include <cstring>
+#include <stdexcept>
 #include <algorithm>
 #include <array>
 #include <functional>
+#include <type_traits>
+#include <cassert>
 #include <vector>
 
 class BattleContext;
@@ -75,22 +79,62 @@ enum class DamageEffectCategory {
     DETECT,   // 检测/触发（防御：受高伤回血、反伤、转化体力）—— 可被"挡伤失效"无视
 };
 
+// ── P2 克隆优化：管线条目描述符（trivially copyable）────────────────────────
+//
+// 条目 = {运行入口 invoke, POD 载荷 payload, 元数据标志}，整桶扁平 vector——
+// clone_into 退化为"准入走查 + 一次 vector 拷贝（分配 + memmove）"，原 14.8µs 的
+// std::function 逐条拷贝（SBO 密度差 + 不可平凡拷贝 + 分桶各自分配）归零。
+//
+// 三种回调形态（对外注册接口语义不变，见 register_effect 模板 + 描述符 overload）：
+//   ① 无捕获回调（默认引擎回调/绝大多数探针）：注册时取裸函数指针进 payload 首槽，
+//      invoke = 共享的 damage_direct_invoke——原 std::function 形态的等价物。
+//      ⚠️ 捕获检测必须在**裸可调用体**上做（is_convertible 到函数指针）：无捕获
+//      lambda 一旦装箱成 std::function，target<函数指针>() 恒空（闭包类型≠函数
+//      指针类型）——所以管线收模板 Fn，battleContext.h 包装层不预装箱。
+//   ② 描述符直注（捕获迁移进 payload 的调用点，如 curse 保底/窗口减伤/减粉）：
+//      invoke = 调用点静态函数，payload = 捕获状态的 POD 快照；可变状态（次数窗）
+//      就地改 payload——克隆按值携带当前状态，与原闭包拷贝语义逐位一致；
+//   ③ 捕获闭包后备：带捕获的 std::function 走堆盒（唯一所有权）。Audited 盒条目
+//      仍可克隆（clone_into 逐条深拷 std::function——原语义：审计位为闭包克隆
+//      安全性背书）；Unverified 盒条目照旧使 clone_into 整体拒绝。
+//
+// ⚠️ payload 容量 32B：实测全部描述符注册 ≤ 3 int / 1 fn 指针（curse/窗口/减粉族），
+//    超容量在 store() 编译期 static_assert 红——拒绝静默截断。
+struct DamagePayload {
+    static constexpr std::size_t kCapacity = 32;
+    unsigned char bytes[kCapacity] = {};
+
+    template <class T>
+    void store(const T& value) {
+        static_assert(sizeof(T) <= kCapacity, "damage payload overflow: shrink the capture set");
+        std::memcpy(bytes, &value, sizeof(T));
+    }
+    template <class T>
+    T load() const {
+        static_assert(sizeof(T) <= kCapacity, "damage payload overflow: shrink the capture set");
+        T value;
+        std::memcpy(&value, bytes, sizeof(T));
+        return value;
+    }
+};
+
+// 共享派发器（形态①）：payload 首槽 = 裸回调指针。
+inline void damage_direct_invoke(BattleContext* ctx, int owner, DamagePayload& payload) {
+    const auto fn = payload.load<void (*)(BattleContext*, int)>();
+    if (fn) {
+        fn(ctx, owner);
+    }
+}
+
 struct DamageEffect {
-    DamageEffectCategory category;
-    std::function<void(BattleContext*, int owner)> fn;  // owner = 该效果所属方
-    // 生命周期（对齐 TimedBucket 的 epoch 做法）：
-    //   · `valid_id` = 注册时该方的 `BattleContext::pipeline_valid_id[owner]`。
-    //     不匹配 = 该方**切换过精灵** → 条目惰性失效，run 时跳过、注册时压实。
-    //   · `team == true` 的条目**不受切换影响**（队伍被动/绑定对手的印记类）。
-    // ⚠️ 这里用的是**独立的** `pipeline_valid_id`，**不**复用 `round_effect_valid_id`：
-    //    **断回合不该清管线条目**（用户 2026-09-15 口径）——理由是三重的：
-    //      ① 管线的执行周期在**一次 effect 执行的内部**，那一刻根本不会有断回合发生；
-    //      ② 真要断，断的是**这次粉伤/伤害的执行**本身（或 event/rule center 里注册的效果），
-    //         不是管线注册表；
-    //      ③ **管线既然跑到了，就说明这个效果当下是有效的** —— 注册表只负责"谁在这个阶段
-    //         参与"，有效性由效果自己的条件（窗口/次数/场上与否）在回调里实时判。
-    //    所以两个 epoch 分开：`round_effect_valid_id` 管时点桶，`pipeline_valid_id` 只管切换。
+    using Invoke = void (*)(BattleContext*, int owner, DamagePayload& payload);
+    Invoke invoke = nullptr;                       // 运行入口（closure 非空时为空）
+    DamagePayload payload{};                       // POD 参数载荷
+    std::function<void(BattleContext*, int)>* closure = nullptr;  // 捕获闭包后备（唯一所有权）
+    DamageEffectCategory category = DamageEffectCategory::AMP;
     int valid_id = 0;
+    unsigned char phase = 0;                       // 所属阶段（扁平序重建用）
+    unsigned char owner = 0;                       // 所属方（同上）
     bool team = false;
     bool clone_copyable = false;
 };
@@ -98,13 +142,16 @@ struct DamageEffect {
 /**
  * DamagePipeline - 伤害修正管线
  *
- * 每阶段每方一个效果桶；walk 按阶段序执行，读/写 ctx->resolvedDamage（伤害值）。
+ * 每阶段每方一个效果段；walk 按阶段序执行，读/写 ctx->resolvedDamage（伤害值）。
  * 执行前检查所属方的 damage_suppress_mask，被抑制的类别直接跳过。
  * 萨瑞卡式"受高伤检测+归零/回满" = 在 **GUARD_DETECT** 阶段读 resolvedDamage.final，> 阈值则处理
  * ——放链首是为了让"之后才发生的增伤/保底"穿过它（官方"693 增伤乱穿犀牛"的成因）。
  *
  * ⚠️ 打盔（技能无效）时**管线整段不跑**（`handle_*_AttackDamage` 早退）→ 次数型减伤/免伤
  *    天然**不被消耗**，与官方"打盔不会消耗点数减伤，既然不消耗那自然也不会触发"一致。
+ *
+ * P2 存储：条目扁平向量（(phase, owner) 升序段、段内保持注册序）+ 段游标表——
+ * run 的迭代仍是连续切片（与分桶向量同形状），克隆是单次分配 + memmove。
  */
 class DamagePipeline {
 public:
@@ -113,36 +160,86 @@ public:
     DamagePipeline() = default;
     DamagePipeline(const DamagePipeline&) = delete;
     DamagePipeline& operator=(const DamagePipeline&) = delete;
+    ~DamagePipeline() { release_closures(); }
 
+    // 形态①/③：裸可调用体注册（对外语义不变）。无捕获（可转换函数指针）→ 描述符；
+    // 带捕获 → 堆盒后备；盒内若装的是显式函数指针照样取直（target<> 探测）。
+    template <class Fn>
     void register_effect(DamagePhase phase, int owner, DamageEffectCategory category,
-                         std::function<void(BattleContext*, int)> fn,
+                         Fn&& fn,
                          int valid_id = 0, bool team = false,
                          BattleCallbackCopy copy = BattleCallbackCopy::Unverified) {
         if (owner < 0 || owner > 1) {
             return;
         }
-        auto& bucket = buckets_[static_cast<int>(phase)][owner];
-        // 压实：顺手清掉该桶里已被切换作废的旧条目（惰性作废 + 注册时回收，同 TimedBucket）。
-        bucket.erase(std::remove_if(bucket.begin(), bucket.end(),
-                                    [&](const DamageEffect& e) {
-                                        return !e.team && e.valid_id != valid_id;
-                                    }),
-                     bucket.end());
-        bucket.push_back(DamageEffect{category, std::move(fn), valid_id, team,
-                                      copy == BattleCallbackCopy::Audited});
+        compact(static_cast<int>(phase), owner, valid_id);
+        if constexpr (std::is_convertible_v<Fn, void (*)(BattleContext*, int)>) {
+            void (*const direct)(BattleContext*, int) = fn;
+            DamagePayload payload;
+            payload.store(direct);
+            insert(static_cast<int>(phase), owner,
+                   DamageEffect{&damage_direct_invoke, payload, nullptr, category, valid_id,
+                                0, 0, team, copy == BattleCallbackCopy::Audited});
+        } else {
+            auto box = std::function<void(BattleContext*, int)>(std::forward<Fn>(fn));
+            if (const auto* direct = box.target<void (*)(BattleContext*, int)>()) {
+                DamagePayload payload;
+                payload.store(*direct);
+                insert(static_cast<int>(phase), owner,
+                       DamageEffect{&damage_direct_invoke, payload, nullptr, category, valid_id,
+                                    0, 0, team, copy == BattleCallbackCopy::Audited});
+                return;
+            }
+            insert(static_cast<int>(phase), owner,
+                   DamageEffect{nullptr, {}, new std::function<void(BattleContext*, int)>(std::move(box)),
+                                category, valid_id, 0, 0, team,
+                                copy == BattleCallbackCopy::Audited});
+        }
     }
 
+    // 形态②：描述符直注（捕获迁移进 payload 的调用点）。invoke 不得为空。
+    void register_effect(DamagePhase phase, int owner, DamageEffectCategory category,
+                         void (*invoke)(BattleContext*, int, DamagePayload&),
+                         const DamagePayload& payload,
+                         int valid_id = 0, bool team = false,
+                         BattleCallbackCopy copy = BattleCallbackCopy::Unverified) {
+        if (owner < 0 || owner > 1 || !invoke) {
+            return;
+        }
+        compact(static_cast<int>(phase), owner, valid_id);
+        insert(static_cast<int>(phase), owner,
+               DamageEffect{invoke, payload, nullptr, category, valid_id,
+                            0, 0, team, copy == BattleCallbackCopy::Audited});
+    }
+
+    // 克隆（BattleClone::owned_from_pause 的 build 段调用）：全条目审计位可克隆才放行。
+    // 描述符条目 trivially copyable → 拷贝 = 一次分配 + memmove；捕获闭包盒条目逐条
+    // 深拷 std::function（原语义：审计位为闭包克隆安全性背书；克克隆条目通常为 0）。
     bool clone_into(DamagePipeline& destination) const {
-        for (const auto& phase : buckets_) {
-            for (const auto& side : phase) {
-                for (const auto& effect : side) {
-                    if (!effect.clone_copyable) return false;
-                }
+        for (const DamageEffect& effect : entries_) {
+            if (!effect.clone_copyable) return false;
+        }
+        auto copy = entries_;
+        for (DamageEffect& effect : copy) {
+            if (effect.closure) {
+                effect.closure = new std::function<void(BattleContext*, int)>(*effect.closure);
             }
         }
-        auto copy = buckets_;
-        destination.buckets_.swap(copy);
+        destination.release_closures();
+        destination.entries_.swap(copy);
+        destination.ranges_ = ranges_;
         return true;
+    }
+
+    // 克隆蓝图物化专用（BattleClone::owned_from_pause 的 build→materialize 两段式）：
+    // 把本管线的条目整体**移交**给 destination（move 语义，不重拷、不重校验——
+    // build 阶段的 clone_into 已完成 clone_copyable 准入校验）。移交后本管线回到空态。
+    // 成员布局不变（插件 ABI 不受影响：纯新增 inline 方法，无新数据成员）。
+    void hand_off(DamagePipeline& destination) {
+        destination.entries_ = std::move(entries_);
+        destination.ranges_ = ranges_;
+        entries_.clear();
+        ranges_ = {};
     }
 
     /**
@@ -165,11 +262,9 @@ public:
     }
 
     void clear() {
-        for (auto& owner_buckets : buckets_) {
-            for (auto& bucket : owner_buckets) {
-                bucket.clear();
-            }
-        }
+        release_closures();
+        entries_.clear();
+        ranges_ = {};
     }
 
     // ⚠️ **顺序即机制**：改这里就是改机制（见 DamagePhase 的长注释）。改一行即可，不用动回调。
@@ -188,8 +283,103 @@ public:
     };
 
 private:
-    // [phase][owner] -> effects
-    std::array<std::array<std::vector<DamageEffect>, 2>, kPhaseCount> buckets_{};
+    // (phase, owner) 段游标；段内 = [begin, end)，保持注册序。
+    struct Range {
+        uint32_t begin = 0;
+        uint32_t end = 0;
+    };
+
+    // ── ABI 尺寸锚（零布局变化，零 ABI bump）─────────────────────────────
+    // 本类被 BattleContext 按值嵌入。P2 把 [phase][owner] 分桶向量改为扁平描述符
+    // 向量 + 段游标表，**尺寸/对齐必须与 P2 前（22 个 std::vector 的分桶结构）逐位
+    // 一致**，差额用 pad 字节补齐：BattleContext 字段偏移不漂移、sizeof 不变。
+    // 构建期静态锚钉死，防 pad 漏算（平台向量头尺寸变化时编译即红）。
+    struct AbiAnchor {
+        std::array<std::array<std::vector<DamageEffect>, 2>, kPhaseCount> legacy;
+    };
+    static constexpr std::size_t kFlatBytes =
+        sizeof(std::vector<DamageEffect>) + sizeof(std::array<Range, 2>) * kPhaseCount;
+    static_assert(kFlatBytes <= sizeof(AbiAnchor),
+                  "flat pipeline storage must not outgrow the legacy bucket layout");
+
+    std::vector<DamageEffect> entries_;   // (phase, owner) 升序段；段内保持注册序
+    std::array<std::array<Range, 2>, kPhaseCount> ranges_{};
+    unsigned char abi_pad_[sizeof(AbiAnchor) - kFlatBytes] = {};   // ABI 锚补齐（勿用）
+
+    // 段游标表重建：单遍前缀累计（条目必须保持 (phase, owner) 升序）。
+    void rebuild_ranges() {
+        uint32_t cursor = 0;
+        for (auto& phase : ranges_) {
+            for (auto& r : phase) {
+                r.begin = cursor;
+                r.end = cursor;
+            }
+        }
+        for (const DamageEffect& e : entries_) {
+            ++ranges_[e.phase][e.owner].end;
+            ++cursor;
+        }
+        uint32_t begin = 0;
+        for (auto& phase : ranges_) {
+            for (auto& r : phase) {
+                r.begin = begin;
+                r.end = begin + r.end;   // end：段计数 → 绝对位（begin/end 均为绝对下标）
+                begin = r.end;
+            }
+        }
+    }
+
+    // 在 (phase, owner) 段尾插入（保序），随后重建游标表。
+    void insert(int phase_idx, int owner, DamageEffect&& entry) {
+        entry.phase = static_cast<unsigned char>(phase_idx);
+        entry.owner = static_cast<unsigned char>(owner);
+        const uint32_t at = ranges_[phase_idx][owner].end;
+        entries_.insert(entries_.begin() + at, std::move(entry));
+        rebuild_ranges();
+#ifndef NDEBUG
+        // Debug 不变量：段序保持 + 游标表与条目数一致（run 切片与克隆准入都依赖）。
+        assert(std::is_sorted(entries_.begin(), entries_.end(),
+                              [](const DamageEffect& a, const DamageEffect& b) {
+                                  return a.phase < b.phase
+                                      || (a.phase == b.phase && a.owner < b.owner);
+                              }) && "pipeline entries must stay (phase,owner)-sorted");
+        {
+            uint32_t total = 0;
+            for (auto& ph : ranges_) for (auto& r : ph) total += r.end - r.begin;
+            assert(total == entries_.size() && "pipeline range table drift");
+        }
+#endif
+    }
+
+    // 注册压实（原语义逐位保留）：只清**本段**里已被切换作废的旧条目（惰性作废 +
+    // 注册时回收，同 TimedBucket）。谓词限定 (phase, owner) —— 其他段的过期条目
+    // 照旧等它们自己的下一次注册（原分桶压实口径）。erase_if 谓词拿到 const 元素，
+    // 堆盒释放收集后做。
+    void compact(int phase_idx, int owner, int valid_id) {
+        std::vector<std::function<void(BattleContext*, int)>*> doomed;
+        std::erase_if(entries_, [&](const DamageEffect& e) {
+            if (e.phase != static_cast<unsigned char>(phase_idx)
+                || e.owner != static_cast<unsigned char>(owner)) {
+                return false;
+            }
+            if (!e.team && e.valid_id != valid_id) {
+                doomed.push_back(e.closure);
+                return true;
+            }
+            return false;
+        });
+        rebuild_ranges();
+        for (auto* box : doomed) {
+            delete box;
+        }
+    }
+
+    void release_closures() {
+        for (DamageEffect& e : entries_) {
+            delete e.closure;
+            e.closure = nullptr;
+        }
+    }
 };
 
 #endif // DAMAGE_PIPELINE_H

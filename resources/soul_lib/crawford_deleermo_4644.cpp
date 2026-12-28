@@ -167,7 +167,7 @@ EffectResult crawford_enter(BattleContext* ctx, const EffectArgs& args) {
             EventType::EVENT_DEATH, side, ctx->roundCount, /*duration_rounds=*/0,
             /*once=*/false,
             [side](BattleContext* c, const BattleEvent& ev) {
-                if (!c || ev.target != side || c->getPet(side).hp > 0) {
+                if (!c || ev.target != side || c->getPet(side).hp() > 0) {
                     return;
                 }
                 revoke_opp_reduce(c, side);
@@ -301,7 +301,7 @@ EffectResult crawford_action_start(BattleContext* ctx, const EffectArgs& args) {
         return EffectResult::kOk;
     }
     // "选择了技能且无法行动"：嗑药/换宠（非 SELECT_SKILL）与阵亡不触发。
-    if (!chose_skill_this_round(ctx, side) || ctx->getPet(side).hp <= 0) {
+    if (!chose_skill_this_round(ctx, side) || ctx->getPet(side).hp() <= 0) {
         return EffectResult::kOk;
     }
     if (!blocked_by_control(ctx, side)) {
@@ -349,7 +349,7 @@ void deleermo_act(BattleContext* ctx, int side) {
         return;
     }
     // 守备：激鸣雷封。
-    if (g_core && g_core->apply_anomaly && opp.hp > 0) {
+    if (g_core && g_core->apply_anomaly && opp.hp() > 0) {
         g_core->apply_anomaly(ctx, 1 - side, kParalysis, /*duration=*/-1, side);
     }
     ctx->getPet(side).shield_bank_.add(ShieldBank::kSoulShieldPriority, kDeleermoShield,

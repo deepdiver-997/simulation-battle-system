@@ -31,7 +31,7 @@ EffectResult effect_910_kill_bridge(BattleContext* ctx, const EffectArgs& args) 
     if (self < 0 || self > 1 || opp < 0 || opp > 1 || rounds <= 0) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(opp).hp > 0) {
+    if (ctx->getPet(opp).hp() > 0) {
         return EffectResult::kOk;   // 当回合未击败 → 不封
     }
     (void)g_core->seal_skill(ctx, /*source=*/self, /*target=*/opp, /*effect_id=*/910,

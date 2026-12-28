@@ -98,7 +98,7 @@ void own_turn(ScenarioBattle& b,int side,int skill,int theirs=-1) {
 }
 void kill_reserve(ScenarioBattle& b,int side,int slot,int actor=-1) {
     REQUIRE(deal_off_field_true_damage(&b.ctx(),side,slot,kHp,actor)==OffFieldTrueDamageResult::DEFEATED);
-    CHECK_EQ(b.ctx().seerRobot[side].elfPets[slot].hp,0,"死亡漏斗真实归零");
+    CHECK_EQ(b.ctx().seerRobot[side].elfPets[slot].hp(),0,"死亡漏斗真实归零");
 }
 void check_result(ScenarioBattle& b,int side,int expected,int expected_power,const std::string& label,
                   bool exact=true) {
@@ -213,7 +213,7 @@ int main() {
         interceptor.source_effect_id=1934; interceptor.owner=side;
         interceptor.fn=[side](BattleContext* c,int s,int slot,int,DefeatCause) {
             if(s!=side || slot!=2) return false;
-            c->seerRobot[s].elfPets[slot].hp=1;
+            c->seerRobot[s].elfPets[slot].hp()=1;
             return true;
         };
         register_death_interceptor(&b->ctx(),std::move(interceptor));

@@ -151,14 +151,14 @@ int main() {
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            const int hp0 = ctx.getPet(1).hp;
+            const int hp0 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
             CHECK(ctx.has_active_abnormal_status(1, kBleed), "T900.b 1231 主干：100% 流血落地");
             // 流血 tick（≈1/16 最大体力 ≈6250）+ atk=1 攻击 ≪ 1/3 粉伤（33333）：
             // 阈值取半粉伤，兜底若误触发粉伤必越界
-            CHECK(hp0 - ctx.getPet(1).hp <= 16000,
+            CHECK(hp0 - ctx.getPet(1).hp() <= 16000,
                   "T900.b 1231 兜底未触发：无 1/3 最大体力粉伤（流血 tick 量级内）");
         }
         std::cout << "  [T900] 主干落地（1660/1231）通过\n";
@@ -285,15 +285,15 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             grant_foe_anomaly_counts(ctx, 1);
-            const int hp0 = ctx.getPet(0).hp;
+            const int hp0 = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, hp0, "T903.a 2096 兜底：R1 对手攻击被免疫窗挡下");
+            CHECK_EQ(ctx.getPet(0).hp(), hp0, "T903.a 2096 兜底：R1 对手攻击被免疫窗挡下");
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK(ctx.getPet(0).hp < hp0, "T903.a 2096：R2 窗过期，对手攻击照常落地");
+            CHECK(ctx.getPet(0).hp() < hp0, "T903.a 2096：R2 窗过期，对手攻击照常落地");
         }
         // 1390（不败黑莲）：害怕被次免票挡 → 兜底：3 回合 100% 闪避（切片 {2}=3，
         // 与 4399 文本"2回合"不一致时以 DB 切片为准）。R1-R3 miss，R4 命中
@@ -304,7 +304,7 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             grant_foe_anomaly_counts(ctx, 1);
-            const int hp0 = ctx.getPet(0).hp;
+            const int hp0 = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
@@ -314,11 +314,11 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, hp0, "T903.b 1390 兜底：R1-R3 100% 闪避不掉血");
+            CHECK_EQ(ctx.getPet(0).hp(), hp0, "T903.b 1390 兜底：R1-R3 100% 闪避不掉血");
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK(ctx.getPet(0).hp < hp0, "T903.b 1390：R4 窗过期，攻击命中");
+            CHECK(ctx.getPet(0).hp() < hp0, "T903.b 1390：R4 窗过期，攻击命中");
         }
         // 1727（日月安属）：沉默被次免票挡 → 兜底：免疫 1 次攻击伤害 + 反弹等量 100% 固定
         {
@@ -328,18 +328,18 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             grant_foe_anomaly_counts(ctx, 1);
-            const int my_hp0 = ctx.getPet(0).hp;
-            const int foe_hp0 = ctx.getPet(1).hp;
+            const int my_hp0 = ctx.getPet(0).hp();
+            const int foe_hp0 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, my_hp0, "T903.c 1727 兜底：R1 攻击伤害被免疫");
-            CHECK(ctx.getPet(1).hp < foe_hp0, "T903.c 1727 兜底：反弹等量固定伤落地");
+            CHECK_EQ(ctx.getPet(0).hp(), my_hp0, "T903.c 1727 兜底：R1 攻击伤害被免疫");
+            CHECK(ctx.getPet(1).hp() < foe_hp0, "T903.c 1727 兜底：反弹等量固定伤落地");
             CHECK(!ctx.has_active_abnormal_status(1, kSilence), "T903.c 1727 主干被次免票挡下");
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK(ctx.getPet(0).hp < my_hp0, "T903.c 1727：R2 次数耗尽，攻击照常落地");
+            CHECK(ctx.getPet(0).hp() < my_hp0, "T903.c 1727：R2 次数耗尽，攻击照常落地");
         }
         std::cout << "  [T903] 免疫攻击窗 / 闪避窗 / 免疫反弹（2096/1390/1727）通过\n";
     }
@@ -354,11 +354,11 @@ int main() {
             BattleContext& ctx = b.ctx();
             grant_foe_anomaly_counts(ctx, 1);
             grant_pink_window(ctx, 1);
-            const int hp0 = ctx.getPet(1).hp;
+            const int hp0 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = hp0 - ctx.getPet(1).hp;
+            const int loss = hp0 - ctx.getPet(1).hp();
             CHECK(loss >= 29999 && loss <= 30003,
                   "T904.a 1788 兜底：99999×30%=29999 真伤 + atk=1 攻击 1~2");
         }

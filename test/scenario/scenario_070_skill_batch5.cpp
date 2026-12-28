@@ -85,22 +85,22 @@ int main() {
             ScenarioBattle b = make_battle(
                 atk_pet, make_side(1, "守方", {k408, k32, k32, k32, k32}, 300, 100));
             b.start();
-            int hp = b.pet(1).hp;
+            int hp = b.pet(1).hp();
             for (int r = 1; r <= 5; ++r) {
                 round_of(b, 0, r == 1 ? 0 : 1);   // 守方：第 1 回合开盾，之后蓄气
-                dmg_b[r] = hp - b.pet(1).hp;
-                hp = b.pet(1).hp;
+                dmg_b[r] = hp - b.pet(1).hp();
+                hp = b.pet(1).hp();
             }
         }
         {
             ScenarioBattle c = make_battle(
                 atk_pet, make_side(1, "对照", {k32, k32, k32, k32, k32}, 300, 100));
             c.start();
-            int hp = c.pet(1).hp;
+            int hp = c.pet(1).hp();
             for (int r = 1; r <= 5; ++r) {
                 round_of(c, 0, 0);                // 对照：守方全程蓄气垫位
-                dmg_c[r] = hp - c.pet(1).hp;
-                hp = c.pet(1).hp;
+                dmg_c[r] = hp - c.pet(1).hp();
+                hp = c.pet(1).hp();
             }
         }
         for (int r = 1; r <= 5; ++r) {

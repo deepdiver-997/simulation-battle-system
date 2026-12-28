@@ -148,7 +148,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK(ctx.getPet(1).hp > 0, "T2011.b 前置：对手存活");
+            CHECK(ctx.getPet(1).hp() > 0, "T2011.b 前置：对手存活");
             CHECK_EQ(ctx.ability_levels[1][0], 2,
                   "T2011.b 197 门：未被击败对手强化保留（实测 " +
                       std::to_string(ctx.ability_levels[1][0]) + "）");

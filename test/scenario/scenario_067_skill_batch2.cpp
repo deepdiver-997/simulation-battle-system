@@ -95,18 +95,18 @@ int main() {
         // ⚠️ make_pet 的 hp 参数是**最大体力**；"当前血低"要在 start() 后直接改 pet.hp。
         ScenarioBattle b = make_battle(attacker(k532), quiet_defender());
         b.start();
-        b.pet(0).hp = 1000;   // 4000/4000 → 1000，留 3000 缺口
+        b.pet(0).hp() = 1000;   // 4000/4000 → 1000，留 3000 缺口
         round_of(b);   // 用技能 → AFTER_ACTION tick：回 max/5=800，对手掉等量 800
-        CHECK_EQ(b.pet(0).hp, 1800, "W1) 自身应回 4000/5=800（1000→1800）");
-        CHECK_EQ(b.pet(1).hp, 3200, "W1) 对手应受等量 800 百分比伤害（4000→3200）");
+        CHECK_EQ(b.pet(0).hp(), 1800, "W1) 自身应回 4000/5=800（1000→1800）");
+        CHECK_EQ(b.pet(1).hp(), 3200, "W1) 对手应受等量 800 百分比伤害（4000→3200）");
         std::cout << "W1a PASS 532 回血 800 + 等量百分比 800\n";
 
         // 满血：无回血 → 无伤害（"并造成等量"语义绑定）
         ScenarioBattle b2 = make_battle(attacker(k532), quiet_defender());
         b2.start();
         round_of(b2);
-        CHECK_EQ(b2.pet(0).hp, 4000, "W1) 满血时无回血");
-        CHECK_EQ(b2.pet(1).hp, 4000, "W1) 满血时等量伤害为 0");
+        CHECK_EQ(b2.pet(0).hp(), 4000, "W1) 满血时无回血");
+        CHECK_EQ(b2.pet(1).hp(), 4000, "W1) 满血时等量伤害为 0");
         std::cout << "W1b PASS 满血不产生等量伤害\n";
     }
 
@@ -114,10 +114,10 @@ int main() {
     {
         ScenarioBattle b = make_battle(attacker(k597), quiet_defender());
         b.start();
-        b.pet(0).hp = 1000;
+        b.pet(0).hp() = 1000;
         round_of(b);   // drain：对手 -max/8=500 固定、自身 +500
-        CHECK_EQ(b.pet(1).hp, 3500, "W2) 对手应被吸取 4000/8=500");
-        CHECK_EQ(b.pet(0).hp, 1500, "W2) 自身应回等量 500（1000→1500）");
+        CHECK_EQ(b.pet(1).hp(), 3500, "W2) 对手应被吸取 4000/8=500");
+        CHECK_EQ(b.pet(0).hp(), 1500, "W2) 自身应回等量 500（1000→1500）");
         std::cout << "W2 PASS 597 吸取 500/回 500\n";
     }
 
@@ -126,17 +126,17 @@ int main() {
         // 低血（2600 < max/3≈2666）→ 翻倍 2×(8000/2)=8000 → 钳满
         ScenarioBattle b = make_battle(attacker(k707, /*hp=*/8000), quiet_defender());
         b.start();
-        b.pet(0).hp = 2600;
+        b.pet(0).hp() = 2600;
         round_of(b);
-        CHECK_EQ(b.pet(0).hp, 8000, "W3) 低血应翻倍回满（2600→8000）");
+        CHECK_EQ(b.pet(0).hp(), 8000, "W3) 低血应翻倍回满（2600→8000）");
         std::cout << "W3a PASS 707 低血翻倍回满\n";
 
         // 高血（3000 > 2666）→ 单倍 4000（3000→7000）
         ScenarioBattle b2 = make_battle(attacker(k707, /*hp=*/8000), quiet_defender());
         b2.start();
-        b2.pet(0).hp = 3000;
+        b2.pet(0).hp() = 3000;
         round_of(b2);
-        CHECK_EQ(b2.pet(0).hp, 7000, "W3) 高血单倍回复（3000+4000=7000）");
+        CHECK_EQ(b2.pet(0).hp(), 7000, "W3) 高血单倍回复（3000+4000=7000）");
         std::cout << "W3b PASS 707 高血单倍回复\n";
     }
 
@@ -217,7 +217,7 @@ int main() {
 
         ScenarioBattle b2 = make_battle(attacker(k1014), defender());
         b2.start();
-        b2.pet(0).hp = 1000;   // 低于 max/2=2000
+        b2.pet(0).hp() = 1000;   // 低于 max/2=2000
         round_of(b2);
         CHECK_EQ(b2.ctx().ability_levels[0][0], 1, "A5) 体力低于 max/2 → +1（攻击）");
         CHECK_EQ(b2.ctx().ability_levels[0][1], 1, "A5) 其余属性 +1");

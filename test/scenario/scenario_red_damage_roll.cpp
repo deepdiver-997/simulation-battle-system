@@ -31,8 +31,8 @@ ElfPet fighter(int id, int speed, const Skills& skill) {
     stats[NumericalPropertyIndex::SPEED] = speed;
     stats[NumericalPropertyIndex::HP] = 1000;
     const std::array<Skills, 5> skills{skill, blank, blank, blank, blank};
-    return ElfPet(id, "range fixture", {0, 0}, 0, Gender::NONE, {}, {},
-                  stats, 1000, 0, 0, false, skills);
+    return ElfPet(id, "range fixture", {0, 0}, Gender::NONE, {}, {},
+                  stats, 1000, 0, false, skills);
 }
 
 void check_range(const BattleWorkspace& ws, int side, int low, int high) {

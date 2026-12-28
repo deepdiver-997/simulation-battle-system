@@ -14,7 +14,7 @@
 //   - 伤害比值侧证（全驱动，均值抹平 85%~100% 浮动）：638-37574 有/无烧伤 ≈3×；
 //     758-37844 有/无混乱 ≈2×。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 #include <string>
 #include <vector>
 
@@ -71,7 +71,7 @@ int audit(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -999;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -999;
@@ -115,11 +115,11 @@ int damage_trial(int carrier, int anomaly, int apply_to) {
     if (apply_to == 1 || apply_to == 2) {
         (void)apply_anomaly(&ctx, 1, anomaly, /*duration_rounds=*/5, /*actor=*/0);
     }
-    const int before = ctx.getPet(1).hp;
+    const int before = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.drive();
-    return before - ctx.getPet(1).hp;
+    return before - ctx.getPet(1).hp();
 }
 
 }  // namespace

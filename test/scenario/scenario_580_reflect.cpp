@@ -66,11 +66,11 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 医疗之心
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int foe_before = ctx.getPet(1).hp;
+        const int foe_before = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);           // R2 挂盾方不出手（零污染）
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   //    对手攻击 → 触发反弹
         b.drive();
-        const int foe_drop = foe_before - ctx.getPet(1).hp;
+        const int foe_drop = foe_before - ctx.getPet(1).hp();
         CHECK_EQ(foe_drop, 200, "T1 核心：受攻击 → 反弹恰好 200 点固定伤害");
         std::cout << "  [T1] 462 固定反弹 通过\n";
     }
@@ -85,13 +85,13 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 星海停驻
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int self_before = ctx.getPet(0).hp;
-        const int foe_before = ctx.getPet(1).hp;
+        const int self_before = ctx.getPet(0).hp();
+        const int foe_before = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);           // R2 挂盾方不出手
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   //    对手攻击 → 触发反馈
         b.drive();
-        const int taken = self_before - ctx.getPet(0).hp;
-        const int foe_drop = foe_before - ctx.getPet(1).hp;
+        const int taken = self_before - ctx.getPet(0).hp();
+        const int foe_drop = foe_before - ctx.getPet(1).hp();
         CHECK(taken > 0, "T2 前置：确实挨到了红伤");
         CHECK_EQ(foe_drop, taken * 40 / 100,
                  "T2 核心：反馈量 = 受到的直接攻击伤害 × 40%");
@@ -106,11 +106,11 @@ int main() {
         ScenarioBattle b(make_party(shielder(kZhuangJi)), make_party(striker()));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int foe_before = ctx.getPet(1).hp;
+        const int foe_before = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(foe_before - ctx.getPet(1).hp, 0,
+        CHECK_EQ(foe_before - ctx.getPet(1).hp(), 0,
                  "T3 对照：无盾不反弹（回敬确由 watcher 引起）");
         std::cout << "  [T3] 无盾对照 通过\n";
     }

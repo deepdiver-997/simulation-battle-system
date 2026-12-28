@@ -98,7 +98,7 @@ EffectResult effect_766_break_then_cap(BattleContext* ctx, const EffectArgs& arg
             if (d.final > cap) {
                 d.final = cap;   // 锁伤只钳 final（末位再拦一次；816 归零式整段清是 BLOCK 的事）
             }
-        });
+        }, EffectScope::ON_STAGE, BattleCallbackCopy::Audited);
     return EffectResult::kOk;
 }
 
@@ -177,6 +177,6 @@ EffectResult effect_1034_break_then_immune_window(BattleContext* ctx, const Effe
 
 }  // namespace
 
-SKILL_EFFECT(766, effect_766_break_then_cap)
+SKILL_EFFECT_AUDITED(766, effect_766_break_then_cap)
 SKILL_EFFECT(811, effect_811_next_hit_flat_reduce)
 SKILL_EFFECT(1034, effect_1034_break_then_immune_window)

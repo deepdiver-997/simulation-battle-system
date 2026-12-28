@@ -48,11 +48,11 @@ int probe_self_hp(int monster_id, std::pair<int, int> db_args, int skill_slot, i
     BattleContext& ctx = b.ctx();
     sbs_srand(20261007);
     b.start();
-    ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp = cur_hp;
+    ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp() = cur_hp;
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, skill_slot);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
-    return ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+    return ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
 }
 
 }  // namespace

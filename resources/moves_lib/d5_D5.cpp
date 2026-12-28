@@ -39,4 +39,4 @@ EffectResult effect_959_break_rounds_all_stats_up(BattleContext* ctx, const Effe
 
 }  // namespace
 
-SKILL_EFFECT(959, effect_959_break_rounds_all_stats_up);
+SKILL_EFFECT_AUDITED(959, effect_959_break_rounds_all_stats_up);

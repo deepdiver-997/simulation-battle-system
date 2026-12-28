@@ -18,7 +18,7 @@
 //     是实现细节，本场景直读既是断言面也是 1940/1941/1946/1947 续单的对接验收面）。
 //   - roundCount 映射：人类第 N 回合处理期间 roundCount == N-1（advanceRound 在
 //     ROUND_COMPLETION）——所有到期回合期望值按此折算。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <vector>
 
@@ -64,7 +64,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -110,8 +110,8 @@ void cast(ScenarioBattle& b, int skill_index) {
 // 白盒回满双方 HP：36507 是 150 威力攻击技，多回合局把血线隔离掉，
 // 本单被测宏均不读 HP（除攻击结算本身），回满只防意外 KO 打断走查。
 void top_up(ScenarioBattle& b) {
-    b.ctx().getPet(0).hp = kMaxHp;
-    b.ctx().getPet(1).hp = kMaxHp;
+    b.ctx().getPet(0).hp() = kMaxHp;
+    b.ctx().getPet(1).hp() = kMaxHp;
 }
 
 // 对手六码全无异常（1942/1943 未触发对照）。

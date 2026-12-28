@@ -263,7 +263,7 @@ EffectResult k2536_2152_skill_effect(BattleContext* ctx, const SoulNodeArgs& a) 
         return EffectResult::kOk;
     }
     const int opp = ctx->opponent(owner);
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;
     }
     (void)g_core->deal_pink_damage(ctx, opp, fixed, DamageKind::FIXED, owner);

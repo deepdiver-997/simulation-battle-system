@@ -58,7 +58,7 @@ void both_act(ScenarioBattle& b, int self_slot, int foe_slot = 0) {
 
 int audit(BattleContext& ctx) {
     const auto it = ctx.plugin_storage.find(kAudit869Self);
-    return it == ctx.plugin_storage.end() ? -1 : std::any_cast<int>(it->second);
+    return it == ctx.plugin_storage.end() ? -1 : storage_cast<int>(it->second);
 }
 
 }  // namespace
@@ -86,7 +86,7 @@ int main() {
             char msg[96];
             std::snprintf(msg, sizeof(msg), "T2260 R%d：rider=%d 精确落地（r%d=%d）", r + 1,
                           riders[r], r + 1, raw);
-            CHECK_EQ(ctx.getPet(1).hp, foe_hp, msg);
+            CHECK_EQ(ctx.getPet(1).hp(), foe_hp, msg);
             std::snprintf(msg, sizeof(msg), "T2260 R%d：审计槽=%d（量累积）", r + 1, slots[r]);
             CHECK_EQ(audit(ctx), slots[r], msg);
         }
@@ -102,7 +102,7 @@ int main() {
         REQUIRE(stat_change(&ctx, 0, kSlotSpd, -1) == StatChangeResult::SUCCESS);
         both_act(b, 0);
         const int raw = ctx.ws.raw_attack_damage[0];
-        CHECK_EQ(ctx.getPet(1).hp, 99999 - raw - 39,
+        CHECK_EQ(ctx.getPet(1).hp(), 99999 - raw - 39,
                  "T2261 869：速度视图 133（200×2/3）→ rider=133×30/100=39");
         CHECK_EQ(audit(ctx), 40, "T2261 869：触发后槽位 40");
         std::cout << "  [T2261] 869 速度视图面 通过\n";

@@ -84,10 +84,10 @@ int lost_steps(const ElfPet& pet, int step_pct) {
         return 0;
     }
     const int max_hp = resolve_pet_max_hp(pet);
-    if (max_hp <= 0 || pet.hp >= max_hp) {
+    if (max_hp <= 0 || pet.hp() >= max_hp) {
         return 0;
     }
-    return (max_hp - pet.hp) * 100 / (max_hp * step_pct);
+    return (max_hp - pet.hp()) * 100 / (max_hp * step_pct);
 }
 
 // epoch 幂等（k_panel_family 203 同款：shared 键空间 any 安全读）。
@@ -97,7 +97,7 @@ bool armed_this_epoch(BattleContext* ctx, int owner, int storage_key) {
     if (it == pet.soulmark_storage.end()) {
         it = pet.soulmark_storage.emplace(storage_key, int{-1}).first;
     }
-    int* armed_epoch = std::any_cast<int>(&it->second);
+    int* armed_epoch = storage_cast<int>(&it->second);
     if (!armed_epoch) {
         return true;   // 键位被异类型占用 → 视为已武装（共享键空间，不抛）
     }

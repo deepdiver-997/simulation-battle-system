@@ -103,7 +103,7 @@ EffectResult effect_76_dot_tick(BattleContext* ctx, const EffectArgs& args) {
     EFFECT_ARG_GUARD(owner >= 0 && owner <= 1 && target >= 0 && target <= 1, 76, args,
                      "owner/target 越界");
     ElfPet& foe = ctx->getPet(target);
-    if (foe.hp <= 0) {
+    if (foe.hp() <= 0) {
         return EffectResult::kOk;   // 目标已阵亡：dot 停（837/1148 同款）
     }
     (void)g_core->deal_pink_damage(ctx, target, per_round, DamageKind::FIXED, owner);
@@ -113,6 +113,10 @@ EffectResult effect_76_dot_tick(BattleContext* ctx, const EffectArgs& args) {
 // ── 76 —— {0}%概率令对手在{1}回合内每回合受到{2}点固定伤害。──
 // Args: [owner, target, chance, rounds, per_round]。
 EffectResult effect_76_chance_rounds_dot(BattleContext* ctx, const EffectArgs& args) {
+    if (args.int_count == 3 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 3) {
+        return effect_76_dot_tick(ctx, args);
+    }
     EFFECT_ARG_GUARD(ctx != nullptr, 76, args, "需要 ctx");
     EFFECT_ARG_GUARD(args.int_count >= 5, 76, args, "需要 [owner,target,chance,rounds,per_round]");
     const int owner = args.int_args[0];
@@ -127,9 +131,15 @@ EffectResult effect_76_chance_rounds_dot(BattleContext* ctx, const EffectArgs& a
         return EffectResult::kOk;   // 概率门未过：不挂窗（76 无异常可申报 → 本地掷骰）
     }
     // "N回合内"窗口（InRounds 家族口径，见文件头）：回合扣减点每回合结算一次。
-    const std::vector<int> tick_args{owner, target, per_round};
-    register_round_effect(ctx, State::BATTLE_ROUND_REDUCTION_ALL_ROUND_MINUS, owner, 76, rounds,
-                          tick_args, &effect_76_dot_tick);
+    const auto timing = State::BATTLE_ROUND_REDUCTION_ALL_ROUND_MINUS;
+    const auto kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(76) : EffectWindowKind::InRounds;
+    const int start = ctx->round_effect_start_round(owner, rounds, kind);
+    Effect e(76, 0, owner, rounds,
+             EffectArgs({owner, target, per_round}, {0}, {3}), &effect_76_chance_rounds_dot);
+    ContinuousEffect node(std::move(e), timing, owner, rounds, start);
+    node.source_id_ = 76;
+    ctx->register_skill_effect(timing, owner, std::move(node));
     return EffectResult::kOk;
 }
 
@@ -154,5 +164,5 @@ EffectResult effect_20_self_fatigue(BattleContext* ctx, const EffectArgs& args) 
 }  // namespace
 
 SKILL_EFFECT(603, effect_603_chance_anomaly_fixed_rounds)
-SKILL_EFFECT(76, effect_76_chance_rounds_dot)
-SKILL_EFFECT(20, effect_20_self_fatigue)
+SKILL_EFFECT_AUDITED(76, effect_76_chance_rounds_dot)
+SKILL_EFFECT_AUDITED(20, effect_20_self_fatigue)

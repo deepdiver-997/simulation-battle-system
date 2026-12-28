@@ -83,7 +83,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK(ctx.getPet(1).hp > 0, "T970.a 前置：对手存活（未击败）");
+            CHECK(ctx.getPet(1).hp() > 0, "T970.a 前置：对手存活（未击败）");
             CHECK_EQ(ctx.ability_levels[0][0], 4,
                      "T970.a 964：攻击 +2 翻倍为 +4");
             CHECK_EQ(ctx.ability_levels[0][2], -1, "T970.a 964：负槽 -1 不参与翻倍");
@@ -100,7 +100,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK(ctx.getPet(1).hp <= 0, "T970.b 前置：对手被击倒");
+            CHECK(ctx.getPet(1).hp() <= 0, "T970.b 前置：对手被击倒");
             CHECK_EQ(ctx.ability_levels[0][0], 2, "T970.b 964 门：击败 → 不翻倍");
         }
         std::cout << "  [T970] 964 未击败→提升翻倍 通过\n";
@@ -116,7 +116,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK(ctx.getPet(1).hp > 0, "T971.a 前置：对手存活（未击败）");
+            CHECK(ctx.getPet(1).hp() > 0, "T971.a 前置：对手存活（未击败）");
             CHECK(ctx.has_active_abnormal_status(1, kBurn),
                   "T971.a 719：未击败 → 100% 烧伤落地");
         }
@@ -129,7 +129,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK(ctx.getPet(1).hp <= 0, "T971.b 前置：对手被击倒");
+            CHECK(ctx.getPet(1).hp() <= 0, "T971.b 前置：对手被击倒");
             CHECK(!ctx.has_active_abnormal_status(1, kBurn),
                   "T971.b 719 门：击败 → 不施加异常");
         }
@@ -146,17 +146,17 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 暗轮印记
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK(ctx.getPet(1).hp > 0, "T972 前置：R1 对手存活（未击败）");
-        int hp0 = ctx.getPet(1).hp;
+        CHECK(ctx.getPet(1).hp() > 0, "T972 前置：R1 对手存活（未击败）");
+        int hp0 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 拍打（窗内）
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        const int boosted = hp0 - ctx.getPet(1).hp;
-        hp0 = ctx.getPet(1).hp;
+        const int boosted = hp0 - ctx.getPet(1).hp();
+        hp0 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R3 拍打（窗过期）
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        const int baseline = hp0 - ctx.getPet(1).hp;
+        const int baseline = hp0 - ctx.getPet(1).hp();
         CHECK(baseline > 0, "T972 前置：R3 基线正伤");
         const int ratio_x100 = boosted * 100 / baseline;
         CHECK(ratio_x100 > 125 && ratio_x100 < 180,
@@ -178,20 +178,20 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);  // R1 星汉涟漪
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK(ctx.getPet(1).hp > 0, "T973.a 前置：R1 对手存活（未击败）");
-            int hp0 = ctx.getPet(1).hp;
+            CHECK(ctx.getPet(1).hp() > 0, "T973.a 前置：R1 对手存活（未击败）");
+            int hp0 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);  // R2 拍打
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss_r2 = hp0 - ctx.getPet(1).hp;
+            const int loss_r2 = hp0 - ctx.getPet(1).hp();
             CHECK(loss_r2 >= 300 && loss_r2 <= 303,
                   "T973.a 956：R2 用技后附加 300 固伤（实测掉 " + std::to_string(loss_r2) +
                       "）");
-            hp0 = ctx.getPet(1).hp;
+            hp0 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);  // R3 拍打
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss_r3 = hp0 - ctx.getPet(1).hp;
+            const int loss_r3 = hp0 - ctx.getPet(1).hp();
             CHECK(loss_r3 >= 1 && loss_r3 <= 3,
                   "T973.a 956：R3 窗过期无附加（实测掉 " + std::to_string(loss_r3) + "）");
         }
@@ -207,12 +207,12 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);  // R1
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK(ctx.getPet(1).hp > 0, "T973.b 前置：R1 对手存活");
-            const int hp0 = ctx.getPet(1).hp;
+            CHECK(ctx.getPet(1).hp() > 0, "T973.b 前置：R1 对手存活");
+            const int hp0 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);  // R2 拍打
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss_r2 = hp0 - ctx.getPet(1).hp;
+            const int loss_r2 = hp0 - ctx.getPet(1).hp();
             CHECK(loss_r2 >= 600 && loss_r2 <= 603,
                   "T973.b 956 天敌：附加翻倍 600（实测掉 " + std::to_string(loss_r2) +
                       "）");
@@ -234,11 +234,11 @@ int main() {
                      static_cast<int>(State::CHOOSE_AFTER_DEATH), "T973.c 前置：停在死切");
             b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);    // 队友上场
             b.drive();
-            const int hp0 = ctx.getPet(1).hp;
+            const int hp0 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);  // R2 拍打
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss_r2 = hp0 - ctx.getPet(1).hp;
+            const int loss_r2 = hp0 - ctx.getPet(1).hp();
             CHECK(loss_r2 >= 0 && loss_r2 <= 3,
                   "T973.c 956 门：击败过对手 → R2 无 +300 附加（实测掉 " +
                       std::to_string(loss_r2) + "）");

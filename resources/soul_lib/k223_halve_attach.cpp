@@ -30,7 +30,7 @@ K223Runtime& k223_runtime(BattleContext* ctx, int owner) {
     if (!storage.count(kMarkId)) {
         storage[kMarkId] = K223Runtime{};
     }
-    return std::any_cast<K223Runtime&>(storage[kMarkId]);
+    return storage_cast<K223Runtime&>(storage[kMarkId]);
 }
 
 struct EpochGuard {
@@ -42,7 +42,7 @@ bool already_armed_this_epoch(BattleContext* ctx, int owner) {
     if (!pet.soulmark_storage.count(kMarkId + 1)) {
         pet.soulmark_storage[kMarkId + 1] = EpochGuard{};
     }
-    EpochGuard& guard = std::any_cast<EpochGuard&>(pet.soulmark_storage[kMarkId + 1]);
+    EpochGuard& guard = storage_cast<EpochGuard&>(pet.soulmark_storage[kMarkId + 1]);
     if (guard.armed_epoch == ctx->pipeline_valid_id[owner]) {
         return true;
     }

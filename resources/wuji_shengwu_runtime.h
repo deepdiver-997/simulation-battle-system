@@ -9,7 +9,7 @@
 // 回合模型：绝对失效回合（end），active = roundCount < end（与异常槽 has_active 同口径）。
 // ══════════════════════════════════════════════════════════════════════════
 
-#include <any>
+#include <utils/flat_storage.h>
 #include <map>
 
 // ⚠️ 注册键 = effect_icon.effect_id = 2436（装配层 SoulMark.id 按 effect_id 查程序表）。
@@ -31,15 +31,15 @@ constexpr int kWujiWuzhuKey = kWujiMarkId * 100 + 4;     // 武诛失效回合�
 constexpr int kJ332PpFreeUsabilityId = kWujiMarkId * 10 + 1;   // = 24361
 
 // 印记是否生效
-inline bool wuji_mark_active(const std::map<int, std::any>& storage, int key, int round_count) {
+inline bool wuji_mark_active(const FlatStorage& storage, int key, int round_count) {
     auto it = storage.find(key);
-    return it != storage.end() && round_count < std::any_cast<int>(it->second);
+    return it != storage.end() && round_count < storage_cast<int>(it->second);
 }
 
 // 授予/刷新印记（取 max：后到的短窗口不覆盖长窗口）
-inline void wuji_mark_grant(std::map<int, std::any>& storage, int key, int end_round) {
+inline void wuji_mark_grant(FlatStorage& storage, int key, int end_round) {
     auto it = storage.find(key);
-    if (it == storage.end() || end_round > std::any_cast<int>(it->second)) {
+    if (it == storage.end() || end_round > storage_cast<int>(it->second)) {
         storage[key] = end_round;
     }
 }

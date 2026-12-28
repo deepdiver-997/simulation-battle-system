@@ -84,7 +84,7 @@ EffectResult e4_category_reduce_tick(BattleContext* ctx, const EffectArgs& args)
 // 44/50 共用入口：N 回合受物理(category=0)/特殊(category=1)攻击伤害减半。
 // Args: [owner, 占位, rounds]。
 EffectResult e4_attack_reduce_half(BattleContext* ctx, const EffectArgs& args,
-                                   int effect_id, int category) {
+                                   int effect_id, int category, EffectFn audited_tick = nullptr) {
     EFFECT_ARG_GUARD(ctx != nullptr, effect_id, args, "需要 ctx");
     EFFECT_ARG_GUARD(args.int_count >= 3, effect_id, args, "需要 [owner,占位,rounds]");
     const int owner = args.int_args[0];
@@ -96,9 +96,21 @@ EffectResult e4_attack_reduce_half(BattleContext* ctx, const EffectArgs& args,
         e4_category_reduce_tick(ctx, EffectArgs(std::vector<int>{
             owner, 1 - owner, rounds, category, kReduceHalfPct}));
     }
-    register_round_effect(ctx, State::BATTLE_FIRST_MOVE_RIGHT, owner, effect_id, rounds,
-                          {owner, 1 - owner, rounds, category, kReduceHalfPct},
-                          &e4_category_reduce_tick);
+    if (audited_tick) {
+        const auto timing = State::BATTLE_FIRST_MOVE_RIGHT;
+        const auto kind = (g_core && g_core->effect_window_kind)
+            ? g_core->effect_window_kind(effect_id) : EffectWindowKind::InRounds;
+        const int start = ctx->round_effect_start_round(owner, rounds, kind);
+        Effect effect(effect_id, 0, owner, rounds,
+                      EffectArgs({owner, 1 - owner, rounds, category, kReduceHalfPct}, {0}, {5}), audited_tick);
+        ContinuousEffect node(std::move(effect), timing, owner, rounds, start);
+        node.source_id_ = effect_id;
+        ctx->register_skill_effect(timing, owner, std::move(node));
+    } else {
+        register_round_effect(ctx, State::BATTLE_FIRST_MOVE_RIGHT, owner, effect_id, rounds,
+                              {owner, 1 - owner, rounds, category, kReduceHalfPct},
+                              &e4_category_reduce_tick);
+    }
     return EffectResult::kOk;
 }
 
@@ -107,13 +119,22 @@ EffectResult effect_50_physical_reduce_half(BattleContext* ctx, const EffectArgs
 }
 
 EffectResult effect_44_special_reduce_half(BattleContext* ctx, const EffectArgs& args) {
-    return e4_attack_reduce_half(ctx, args, 44, /*category=*/1);
+    // Tagged ticks keep the registered cast identity across cloning.
+    if (args.int_count == 5 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 5) {
+        return e4_category_reduce_tick(ctx, args);
+    }
+    return e4_attack_reduce_half(ctx, args, 44, /*category=*/1, &effect_44_special_reduce_half);
 }
 
 // ── 127 {0}%概率，{1}回合受伤减半 ─────────────────────────────────────────────
 // 概率门在**使用时掷一次**（受管 roll_skill_percent）；命中开全体减半窗
 // （category=2 不过滤对方技能类别）。Args: [owner, 占位, prob, rounds]。
 EffectResult effect_127_prob_reduce_half(BattleContext* ctx, const EffectArgs& args) {
+    if (args.int_count == 5 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 5) {
+        return e4_category_reduce_tick(ctx, args);
+    }
     EFFECT_ARG_GUARD(ctx != nullptr, 127, args, "需要 ctx");
     EFFECT_ARG_GUARD(args.int_count >= 4, 127, args, "需要 [owner,占位,prob,rounds]");
     const int owner = args.int_args[0];
@@ -128,9 +149,15 @@ EffectResult effect_127_prob_reduce_half(BattleContext* ctx, const EffectArgs& a
         e4_category_reduce_tick(ctx, EffectArgs(std::vector<int>{
             owner, 1 - owner, rounds, /*category=*/2, kReduceHalfPct}));
     }
-    register_round_effect(ctx, State::BATTLE_FIRST_MOVE_RIGHT, owner, 127, rounds,
-                          {owner, 1 - owner, rounds, /*category=*/2, kReduceHalfPct},
-                          &e4_category_reduce_tick);
+    const auto timing = State::BATTLE_FIRST_MOVE_RIGHT;
+    const auto kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(127) : EffectWindowKind::InRounds;
+    const int start = ctx->round_effect_start_round(owner, rounds, kind);
+    Effect e(127, 0, owner, rounds,
+             EffectArgs({owner, 1 - owner, rounds, /*category=*/2, kReduceHalfPct}, {0}, {5}), &effect_127_prob_reduce_half);
+    ContinuousEffect node(std::move(e), timing, owner, rounds, start);
+    node.source_id_ = 127;
+    ctx->register_skill_effect(timing, owner, std::move(node));
     return EffectResult::kOk;
 }
 
@@ -138,7 +165,7 @@ EffectResult effect_127_prob_reduce_half(BattleContext* ctx, const EffectArgs& a
 // Args: [owner, 占位, rounds, threshold]。below=true → 576（免疫低于阈值的攻击伤害）；
 // below=false → 741（免疫大于阈值的）。
 EffectResult e4_threshold_immune_window(BattleContext* ctx, const EffectArgs& args,
-                                        int effect_id, bool below) {
+                                        int effect_id, bool below, BattleCallbackCopy copy) {
     EFFECT_ARG_GUARD(ctx != nullptr, effect_id, args, "需要 ctx");
     EFFECT_ARG_GUARD(args.int_count >= 4, effect_id, args, "需要 [owner,占位,rounds,threshold]");
     const int self = args.int_args[0];
@@ -176,22 +203,22 @@ EffectResult e4_threshold_immune_window(BattleContext* ctx, const EffectArgs& ar
             d.final = 0;
             d.addPct = 0;
             d.mulCoef = 0.0;
-        });
+        }, EffectScope::ON_STAGE, copy);
     return EffectResult::kOk;
 }
 
 EffectResult effect_576_immune_below(BattleContext* ctx, const EffectArgs& args) {
-    return e4_threshold_immune_window(ctx, args, 576, /*below=*/true);
+    return e4_threshold_immune_window(ctx, args, 576, /*below=*/true, BattleCallbackCopy::Audited);
 }
 
 EffectResult effect_741_immune_above(BattleContext* ctx, const EffectArgs& args) {
-    return e4_threshold_immune_window(ctx, args, 741, /*below=*/false);
+    return e4_threshold_immune_window(ctx, args, 741, /*below=*/false, BattleCallbackCopy::Audited);
 }
 
 }  // namespace
 
-SKILL_EFFECT(44, effect_44_special_reduce_half);
+SKILL_EFFECT_AUDITED(44, effect_44_special_reduce_half);
 SKILL_EFFECT(50, effect_50_physical_reduce_half);
-SKILL_EFFECT(127, effect_127_prob_reduce_half);
-SKILL_EFFECT(576, effect_576_immune_below);
-SKILL_EFFECT(741, effect_741_immune_above);
+SKILL_EFFECT_AUDITED(127, effect_127_prob_reduce_half);
+SKILL_EFFECT_AUDITED(576, effect_576_immune_below);
+SKILL_EFFECT_AUDITED(741, effect_741_immune_above);

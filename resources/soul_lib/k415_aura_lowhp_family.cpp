@@ -250,7 +250,7 @@ int drain_fixed(BattleContext* ctx, int actor, int target, int amount) {
         return 0;
     }
     int amt = amount;
-    const int foe_hp = ctx->getPet(target).hp;
+    const int foe_hp = ctx->getPet(target).hp();
     if (amt > foe_hp) {
         amt = foe_hp;   // 不越过存量
     }
@@ -398,7 +398,7 @@ EffectResult k415_1960_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
     }
     const ElfPet& self = ctx->getPet(owner);
     const ElfPet& foe = ctx->getPet(ctx->opponent(owner));
-    const bool gate = self.hp > 0 && foe.hp > 0 && self.hp < foe.hp;
+    const bool gate = self.hp() > 0 && foe.hp() > 0 && self.hp() < foe.hp();
     write_int(ctx, k1960Base + owner * kOwnerStride + k1960GateAudit, gate ? 1 : 0);
     return EffectResult::kOk;
 }
@@ -551,7 +551,7 @@ int sum_ally_pct(BattleContext* ctx, int owner, int base_pct) {
             continue;
         }
         const ElfPet& ally = ctx->seerRobot[owner].elfPets[slot];
-        if (ally.hp > 0) {
+        if (ally.hp() > 0) {
             sum += ally_pct(ally, base_pct);
         }
     }
@@ -692,16 +692,16 @@ EffectResult k415_2346_feather_tick(BattleContext* ctx, const SoulNodeArgs& a) {
     ElfPet& acting = ctx->seerRobot[owner].elfPets[acting_slot];
     const ElfPet& host = ctx->seerRobot[owner].elfPets[host_slot];
     const int max_hp = resolve_pet_max_hp(acting);
-    if (acting.hp <= 0 || max_hp <= 0) {
+    if (acting.hp() <= 0 || max_hp <= 0) {
         return EffectResult::kOk;
     }
-    if (acting.hp * 2 >= max_hp) {
+    if (acting.hp() * 2 >= max_hp) {
         return EffectResult::kOk;   // 未低于最大体力的 1/2（防截断式）
     }
-    if (acting.hp >= host.hp) {
+    if (acting.hp() >= host.hp()) {
         return EffectResult::kOk;   // 未低于自身（皮神）体力
     }
-    const int heal = host.hp - acting.hp;   // 「增加至与自身相等」
+    const int heal = host.hp() - acting.hp();   // 「增加至与自身相等」
     if (heal <= 0) {
         return EffectResult::kOk;
     }

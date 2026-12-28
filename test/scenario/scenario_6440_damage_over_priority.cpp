@@ -15,7 +15,7 @@
 //     → 极光追魂灭(物150)@攻300 = 380×[0.851,1.0] → [323,380]（>260 触发）；
 //     @攻100 = 128×[0.851,1.0] → [108,128]（≤260 门闭）。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 #include <string>
 #include <vector>
 
@@ -68,7 +68,7 @@ int audit(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -999;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -999;
@@ -99,7 +99,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         play(b, /*slot=*/0);   // 载体技：伤害 > 260 → 触发
-        const int dealt = 4000 - ctx.getPet(1).hp;
+        const int dealt = 4000 - ctx.getPet(1).hp();
         std::cout << "  [T6440.a] R1 damage=" << dealt << " audit=" << audit(ctx, k591Audit)
                   << " grant=" << audit(ctx, k591Grant)
                   << " R1_owner_first=" << owner_first(b) << std::endl;
@@ -122,7 +122,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         play(b, /*slot=*/0);   // 载体技：伤害 ≤ 260 → 门闭
-        const int dealt = 4000 - ctx.getPet(1).hp;
+        const int dealt = 4000 - ctx.getPet(1).hp();
         std::cout << "  [T6440.b] R1 damage=" << dealt << " audit=" << audit(ctx, k591Audit)
                   << " grant=" << audit(ctx, k591Grant) << std::endl;
         CHECK(dealt >= 105 && dealt <= 132,

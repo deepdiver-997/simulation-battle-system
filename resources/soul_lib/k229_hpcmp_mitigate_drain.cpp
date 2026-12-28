@@ -144,9 +144,9 @@ EffectResult soulmark_1422_round_start(BattleContext* ctx, const EffectArgs& arg
     const ElfPet& self = ctx->getPet(owner);
     const ElfPet& foe = ctx->getPet(1 - owner);
     int pct = 0;
-    if (self.hp > foe.hp) {
+    if (self.hp() > foe.hp()) {
         pct = pct_high;
-    } else if (self.hp < foe.hp) {
+    } else if (self.hp() < foe.hp()) {
         pct = pct_low;
     }
     ctx->plugin_storage[kLedgerKeyBase + owner] = pct;
@@ -175,15 +175,15 @@ EffectResult soulmark_1422_round_end(BattleContext* ctx, const EffectArgs& args)
     const int opp = 1 - owner;
     const ElfPet& self = ctx->getPet(owner);
     const ElfPet& foe = ctx->getPet(opp);
-    if (self.hp <= 0 || foe.hp <= 0) {
+    if (self.hp() <= 0 || foe.hp() <= 0) {
         return EffectResult::kOk;   // 阵亡不吸
     }
-    const int hp_before = foe.hp;
+    const int hp_before = foe.hp();
     const int roll = choose_soul_range(*ctx, kMark, kDrainChanceSite, owner, opp, lo, hi);
     if (g_core && g_core->deal_pink_damage) {
         (void)g_core->deal_pink_damage(ctx, opp, roll, DamageKind::PERCENT_VALUE, owner);
     }
-    const int drained = hp_before - ctx->getPet(opp).hp;   // 实吸真值（护罩/免粉后）
+    const int drained = hp_before - ctx->getPet(opp).hp();   // 实吸真值（护罩/免粉后）
     ctx->plugin_storage[kDrainKeyBase + owner] = drained;  // 审计槽（场景无随机断言用）
     if (drained > 0 && g_core && g_core->heal_amount) {
         (void)g_core->heal_amount(ctx, owner, drained);

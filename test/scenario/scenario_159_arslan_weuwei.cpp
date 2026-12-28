@@ -119,10 +119,10 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         REQUIRE(stat_change(&ctx, 1, /*攻击=*/0, 2) == StatChangeResult::SUCCESS);
-        ctx.getPet(0).hp = 2000;
+        ctx.getPet(0).hp() = 2000;
         use0(b, /*foe_slot=*/0);   // 守方锋利不回打，隔离回血观测
         CHECK_EQ(ctx.ability_level(0, 0), 2, "T1 吸取：攻击提升搬入");
-        CHECK_EQ(ctx.getPet(0).hp, 2000 + 4000 / 3, "T1 吸取成功：恢复 1/3 最大体力");
+        CHECK_EQ(ctx.getPet(0).hp(), 2000 + 4000 / 3, "T1 吸取成功：恢复 1/3 最大体力");
         std::cout << "  [T1] 圣裂冲 1025 通过\n";
     }
 
@@ -133,7 +133,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         use0(b, /*foe_slot=*/2);
-        CHECK(ctx.getPet(1).hp > 0, "T2 前提：未击败");
+        CHECK(ctx.getPet(1).hp() > 0, "T2 前提：未击败");
         CHECK_EQ(ability_sum(ctx, 0), 6, "T2 未击败：全属性+1（六项含命中，总量 6）");
         std::cout << "  [T2] 先驱战拳 983 通过\n";
     }
@@ -193,12 +193,12 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 4000, "T5 免疫对手下1次攻击伤害");
+        CHECK_EQ(ctx.getPet(0).hp(), 4000, "T5 免疫对手下1次攻击伤害");
         // R3 免疫已耗 → 拍打落地
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.drive();
-        CHECK(ctx.getPet(0).hp < 4000, "T5 次数型：R3 照常落地");
+        CHECK(ctx.getPet(0).hp() < 4000, "T5 次数型：R3 照常落地");
         std::cout << "  [T5] 战魂重临 1770 通过\n";
     }
 
@@ -209,7 +209,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         REQUIRE(stat_change(&ctx, 1, /*攻击=*/0, 2) == StatChangeResult::SUCCESS);
-        ctx.getPet(0).hp = 1000;   // 低于 1/2 → 效果翻倍：回 2000（满 4000）
+        ctx.getPet(0).hp() = 1000;   // 低于 1/2 → 效果翻倍：回 2000（满 4000）
         // 单步到本方 SKILL_EFFECT 后断言（守方随后的锋利会自奶 +1，不污染断言）
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         ctx.debug_step_mode = true;
@@ -217,8 +217,8 @@ int main() {
         b.step_past(State::BATTLE_FIRST_SKILL_EFFECT);
         ctx.debug_step_mode = false;
         CHECK_EQ(ctx.ability_level(1, 0), 0, "T6 消除对手能力提升");
-        CHECK_EQ(ctx.getPet(0).hp, 3000, "T6 低血翻倍：恢复 1/4×2 = 2000");
-        CHECK_EQ(ctx.getPet(1).hp, 4000, "T6 等量百分比伤害 2000（SKILL_EFFECT 段）");
+        CHECK_EQ(ctx.getPet(0).hp(), 3000, "T6 低血翻倍：恢复 1/4×2 = 2000");
+        CHECK_EQ(ctx.getPet(1).hp(), 4000, "T6 等量百分比伤害 2000（SKILL_EFFECT 段）");
         b.drive();   // 再战天荒本体红伤随后落地（6000-红伤）
         // 免 1 次异常：现代施加被挡
         const ApplyAnomalyResult r = apply_anomaly(&ctx, 0, kBurn, 2, 1);
@@ -254,12 +254,12 @@ int main() {
         BattleContext& ctx = b.ctx();
         use0(b, /*foe_slot=*/1);   // R1：守方拍打？——见下，改用槽2
         // 上一行 foe_slot=1 是拍打（物理）→ 599 立即 tick 减伤 → 0 落血
-        CHECK_EQ(ctx.getPet(0).hp, 3000, "T8 R1 物理攻击伤害 -100%");
+        CHECK_EQ(ctx.getPet(0).hp(), 3000, "T8 R1 物理攻击伤害 -100%");
         // R2 守方吸取（特殊）→ 106 窗口 tick → 必 miss
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 2);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 3000, "T8 R2 特殊攻击必 miss");
+        CHECK_EQ(ctx.getPet(0).hp(), 3000, "T8 R2 特殊攻击必 miss");
         std::cout << "  [T8] 致虚守静 599+106 通过\n";
     }
 
@@ -345,11 +345,11 @@ int main() {
         BattleContext& ctx = b.ctx();
         REQUIRE(apply_anomaly(&ctx, 0, kBurn, 5, 1) == ApplyAnomalyResult::SUCCESS);
         REQUIRE(stat_drop(&ctx, 0, /*攻击=*/0, 2, 1) == StatDropResult::SUCCESS);
-        ctx.getPet(0).hp = 3000;
+        ctx.getPet(0).hp() = 3000;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 3000, "T13 先手免死：回满");
+        CHECK_EQ(ctx.getPet(0).hp(), 3000, "T13 先手免死：回满");
         CHECK(!ctx.has_active_abnormal_status(0, kBurn), "T13 异常解除");
         CHECK_EQ(ctx.ability_level(0, 0), 0, "T13 能力下降解除");
         std::cout << "  [T13] 无圣显 1463 通过\n";
@@ -407,9 +407,9 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         REQUIRE(apply_anomaly(&ctx, 1, kSubmission, 9, 1) == ApplyAnomalyResult::SUCCESS);
-        ctx.getPet(1).hp = 1;   // 残血对手（臣服中）
+        ctx.getPet(1).hp() = 1;   // 残血对手（臣服中）
         use0(b, /*foe_slot=*/2);   // 击败
-        CHECK(ctx.getPet(1).hp <= 0, "T15 前提：臣服的对手被击败");
+        CHECK(ctx.getPet(1).hp() <= 0, "T15 前提：臣服的对手被击败");
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);
         b.drive();
         CHECK(ctx.has_active_abnormal_status(1, kSubmission),

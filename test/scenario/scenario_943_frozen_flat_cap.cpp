@@ -50,11 +50,11 @@ int probe_loss(const SoulMark& mark, bool freeze_foe_first) {
         ctx.apply_abnormal_status_for_rounds(1, static_cast<int>(AbnormalStatusId::Frostbite),
                                              /*durationRounds=*/9);
     }
-    const int hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+    const int hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    return hp0 - ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+    return hp0 - ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
 }
 
 }  // namespace
@@ -85,13 +85,13 @@ int main() {
         ScenarioBattle b(scenario::make_party(low), scenario::make_party(attacker_pet(2)));
         BattleContext& ctx = b.ctx();
         b.start();
-        const int hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+        const int hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         const ElfPet& after = ctx.seerRobot[0].elfPets[ctx.on_stage[0]];
-        CHECK_EQ(hp0 - after.hp, 260, "C 血量低于对手 → 受伤锁定 260");
-        CHECK_EQ(after.hp, 740, "C 锁伤后仍存活");
+        CHECK_EQ(hp0 - after.hp(), 260, "C 血量低于对手 → 受伤锁定 260");
+        CHECK_EQ(after.hp(), 740, "C 锁伤后仍存活");
     }
 
     std::cout << "scenario_943 PASS (K1 冻伤点减 + 766 CAP 锁伤)" << std::endl;

@@ -64,13 +64,13 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         (void)stat_change(&ctx, 0, 0, -1);   // 自身攻击 -1（配平前置）
-        int prev = ctx.getPet(1).hp;
+        int prev = ctx.getPet(1).hp();
         int d1 = 0, d2 = 0, d3 = 0;
         for (int r = 0; r < 3; ++r) {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 载体连打
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int now = ctx.getPet(1).hp;
+            const int now = ctx.getPet(1).hp();
             (r == 0 ? d1 : r == 1 ? d2 : d3) = prev - now;
             prev = now;
         }
@@ -91,13 +91,13 @@ int main() {
             make_party(mk_pet(2, "对手", {kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa}, 100, 1)));
         b.start();
         BattleContext& ctx = b.ctx();
-        int prev = ctx.getPet(1).hp;
+        int prev = ctx.getPet(1).hp();
         int mn = 1 << 30, mx = 0;
         for (int r = 0; r < 6; ++r) {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int now = ctx.getPet(1).hp;
+            const int now = ctx.getPet(1).hp();
             const int loss = prev - now;
             mn = std::min(mn, loss);
             mx = std::max(mx, loss);
@@ -125,12 +125,12 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 变化术
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            int prev = ctx.getPet(1).hp;
+            int prev = ctx.getPet(1).hp();
             for (int r = 0; r < 6; ++r) {   // R2..R7 拍打
                 b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
                 b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
                 b.drive();
-                const int now = ctx.getPet(1).hp;
+                const int now = ctx.getPet(1).hp();
                 if (r == 0) copied_loss = prev - now;      // R2（窗内）
                 if (r == 5) expired_loss = prev - now;     // R7（窗过期）
                 prev = now;
@@ -147,11 +147,11 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 拍打（热身）
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            int prev = ctx.getPet(1).hp;
+            int prev = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 拍打（atk=400 原生）
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            native_loss = prev - ctx.getPet(1).hp;
+            native_loss = prev - ctx.getPet(1).hp();
         }
         std::cout << "  [dbg] copied=" << copied_loss << " native=" << native_loss
                   << " expired=" << expired_loss << "\n";

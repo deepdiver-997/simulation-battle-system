@@ -9,7 +9,7 @@
 //   - 1537：护罩 2000（>350）→ 固伤 2000；200（<350）→ 固伤 400（翻倍）；350 → 严格
 //     "低于"不成立 → 固伤 350；0 → 无事。阈值 = 28116 切片 {0}=350。
 //   - 审计槽记录"本次实际消耗/固伤/恢复"（无随机），与 hp 绝对值双向核对。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <entities/pet_factory.h>
@@ -60,7 +60,7 @@ int stor(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : -999999;   // 缺失与显式 0 区分（前置校验）
 }
 
@@ -86,7 +86,7 @@ int main() {
             ScenarioBattle b(make_party(mk_self(kGangTie)), make_party(mk_foe()));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 3000;
+            ctx.getPet(0).hp() = 3000;
             ctx.getPet(0).shield_bank_.add(0, 800, 9001, 0);
             ctx.getPet(0).hood_bank_.add(0, 500, 9002, 0);   // 护罩不应被 1662 动
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -94,8 +94,8 @@ int main() {
             b.drive();
             CHECK_EQ(stor(ctx, k1662Consumed), 800, "T6210.a 1662：消耗护盾 800");
             CHECK_EQ(stor(ctx, k1662Heal), 0, "T6210.a 1662：固伤落地 → 不回血");
-            CHECK_EQ(ctx.getPet(1).hp, 9200, "T6210.a 1662：对手 10000→9200（固伤 800）");
-            CHECK_EQ(ctx.getPet(0).hp, 3000, "T6210.a 1662：自身 hp 不变");
+            CHECK_EQ(ctx.getPet(1).hp(), 9200, "T6210.a 1662：对手 10000→9200（固伤 800）");
+            CHECK_EQ(ctx.getPet(0).hp(), 3000, "T6210.a 1662：自身 hp 不变");
             CHECK_EQ(ctx.getPet(0).shield_bank_.total(), 0, "T6210.a 1662：护盾清空");
             CHECK_EQ(ctx.getPet(0).hood_bank_.total(), 500,
                      "T6210.a 1662：护罩不被 1662 消耗（只动护盾账）");
@@ -104,7 +104,7 @@ int main() {
             ScenarioBattle b(make_party(mk_self(kGangTie)), make_party(mk_foe()));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 3000;
+            ctx.getPet(0).hp() = 3000;
             ctx.getPet(0).shield_bank_.add(0, 800, 9001, 0);
             ctx.getPet(1).hood_bank_.add(0, 2000, 9003, 0);
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -112,8 +112,8 @@ int main() {
             b.drive();
             CHECK_EQ(stor(ctx, k1662Consumed), 800, "T6210.b 1662：消耗护盾 800");
             CHECK_EQ(stor(ctx, k1662Heal), 800, "T6210.b 1662：对手体力未变化 → 回 800");
-            CHECK_EQ(ctx.getPet(0).hp, 3800, "T6210.b 1662：自身 3000→3800");
-            CHECK_EQ(ctx.getPet(1).hp, 10000, "T6210.b 1662：对手 hp 未变化");
+            CHECK_EQ(ctx.getPet(0).hp(), 3800, "T6210.b 1662：自身 3000→3800");
+            CHECK_EQ(ctx.getPet(1).hp(), 10000, "T6210.b 1662：对手 hp 未变化");
             CHECK_EQ(ctx.getPet(1).hood_bank_.total(), 1200,
                      "T6210.b：对手护罩 2000→1200（吃下 800 固伤）");
         }
@@ -121,26 +121,26 @@ int main() {
             ScenarioBattle b(make_party(mk_self(kGangTie)), make_party(mk_foe()));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 3000;
+            ctx.getPet(0).hp() = 3000;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
             b.drive();
             CHECK_EQ(stor(ctx, k1662Consumed), 0, "T6210.c 1662：无盾 → 消耗 0");
             CHECK_EQ(stor(ctx, k1662Heal), 0, "T6210.c 1662：无盾 → 不回血");
-            CHECK_EQ(ctx.getPet(1).hp, 10000, "T6210.c 1662：对手 hp 不变");
+            CHECK_EQ(ctx.getPet(1).hp(), 10000, "T6210.c 1662：对手 hp 不变");
         }
         {   // (d) 回血被最大体力 clamp：hp 4800 + 800 → 实际恢复 200
             ScenarioBattle b(make_party(mk_self(kGangTie)), make_party(mk_foe()));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 4800;
+            ctx.getPet(0).hp() = 4800;
             ctx.getPet(0).shield_bank_.add(0, 800, 9001, 0);
             ctx.getPet(1).hood_bank_.add(0, 2000, 9003, 0);
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
             b.drive();
             CHECK_EQ(stor(ctx, k1662Heal), 200, "T6210.d 1662：实际恢复量 200（clamp）");
-            CHECK_EQ(ctx.getPet(0).hp, 5000, "T6210.d 1662：自身钳满 5000");
+            CHECK_EQ(ctx.getPet(0).hp(), 5000, "T6210.d 1662：自身钳满 5000");
         }
         std::cout << "  [T6210] 1662 护盾转固伤/未变化回血 通过\n";
     }
@@ -158,7 +158,7 @@ int main() {
             b.drive();
             CHECK_EQ(stor(ctx, k1537Consumed), 2000, "T6210.e 1537：消耗护罩 2000");
             CHECK_EQ(stor(ctx, k1537Damage), 2000, "T6210.e 1537：2000 不 < 350 → 不翻倍");
-            CHECK_EQ(ctx.getPet(1).hp, 8000, "T6210.e 1537：对手 10000→8000");
+            CHECK_EQ(ctx.getPet(1).hp(), 8000, "T6210.e 1537：对手 10000→8000");
             CHECK_EQ(ctx.getPet(0).hood_bank_.total(), 0, "T6210.e 1537：护罩清空");
             CHECK_EQ(ctx.getPet(0).shield_bank_.total(), 500,
                      "T6210.e 1537：护盾不被 1537 消耗（只动护罩账）");
@@ -173,7 +173,7 @@ int main() {
             b.drive();
             CHECK_EQ(stor(ctx, k1537Consumed), 200, "T6210.f 1537：消耗护罩 200");
             CHECK_EQ(stor(ctx, k1537Damage), 400, "T6210.f 1537：200 < 350 → 固伤翻倍 400");
-            CHECK_EQ(ctx.getPet(1).hp, 9600, "T6210.f 1537：对手 10000→9600");
+            CHECK_EQ(ctx.getPet(1).hp(), 9600, "T6210.f 1537：对手 10000→9600");
         }
         {   // (c) 边界：护罩恰 350 → "低于"严格不成立 → 不翻倍
             ScenarioBattle b(make_party(mk_self(kCanQu)), make_party(mk_foe()));
@@ -184,7 +184,7 @@ int main() {
             b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
             b.drive();
             CHECK_EQ(stor(ctx, k1537Damage), 350, "T6210.g 1537：阈值相等不翻倍（严格低于）");
-            CHECK_EQ(ctx.getPet(1).hp, 9650, "T6210.g 1537：对手 10000→9650");
+            CHECK_EQ(ctx.getPet(1).hp(), 9650, "T6210.g 1537：对手 10000→9650");
         }
         {   // (d) 无护罩 → 无事
             ScenarioBattle b(make_party(mk_self(kCanQu)), make_party(mk_foe()));
@@ -195,7 +195,7 @@ int main() {
             b.drive();
             CHECK_EQ(stor(ctx, k1537Consumed), 0, "T6210.h 1537：无护罩 → 消耗 0");
             CHECK_EQ(stor(ctx, k1537Damage), 0, "T6210.h 1537：无护罩 → 不产生固伤");
-            CHECK_EQ(ctx.getPet(1).hp, 10000, "T6210.h 1537：对手 hp 不变");
+            CHECK_EQ(ctx.getPet(1).hp(), 10000, "T6210.h 1537：对手 hp 不变");
         }
         std::cout << "  [T6210] 1537 护罩转固伤/低值翻倍 通过\n";
     }

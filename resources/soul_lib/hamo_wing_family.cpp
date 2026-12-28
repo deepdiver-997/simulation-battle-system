@@ -87,12 +87,12 @@ EffectResult hamo_715_round_start(BattleContext* ctx, const EffectArgs& args) {
         return EffectResult::kOk;
     }
     ElfPet& host = ctx->getPet(owner);
-    if (host.hp <= 0) {
+    if (host.hp() <= 0) {
         return EffectResult::kOk;
     }
     ElfPet& opp = ctx->getPet(1 - owner);
-    const bool high = host.hp > opp.hp;
-    const bool low = host.hp < opp.hp;
+    const bool high = host.hp() > opp.hp();
+    const bool low = host.hp() < opp.hp();
     set_pet_int(host, kHamoJudgeRoundKey, ctx->roundCount);
     set_pet_int(host, kHamoHighKey, high ? 1 : 0);
     set_pet_int(host, kHamoLowKey, low ? 1 : 0);
@@ -112,7 +112,7 @@ EffectResult hamo_715_low_heal(BattleContext* ctx, const EffectArgs& args) {
         return EffectResult::kOk;
     }
     ElfPet& host = ctx->getPet(owner);
-    if (host.hp <= 0) {
+    if (host.hp() <= 0) {
         return EffectResult::kOk;
     }
     if (pet_int(host, kHamoLowConfirmedRoundKey, -1) != ctx->roundCount) {
@@ -145,12 +145,12 @@ void hamo_715_register_pipeline(BattleContext* ctx, int owner, ElfPet& host) {
                 return;
             }
             ElfPet& self = wctx->getPet(bucket_owner);
-            if (self.hp <= 0 || self.soulMark.id != kHamoMarkId) {
+            if (self.hp() <= 0 || self.soulMark.id != kHamoMarkId) {
                 return;   // 在场受伤的不是王哈
             }
             const int max_hp = resolve_pet_max_hp(self);
             // 满体力 75%，每降 10% 体力减伤 -15%（向下取整到 10% 档；钳非负）
-            const int missing_tenths = std::max(0, (max_hp - self.hp) * 10 / std::max(1, max_hp));
+            const int missing_tenths = std::max(0, (max_hp - self.hp()) * 10 / std::max(1, max_hp));
             int pct = 75 - 15 * missing_tenths;
             if (pct < 0) {
                 pct = 0;
@@ -305,7 +305,7 @@ EffectResult wing_866_arm(BattleContext* ctx, const EffectArgs& args) {
         hamo_wing_set(host.soulmark_storage, kWingReviveRecordedKey, 1);
         for (int slot = 0; slot < 6; ++slot) {
             hamo_wing_set(host.soulmark_storage, kWingReviveHpBaseKey + slot,
-                          ctx->seerRobot[owner].elfPets[slot].hp);
+                          ctx->seerRobot[owner].elfPets[slot].hp());
         }
     }
 
@@ -330,7 +330,7 @@ EffectResult wing_866_arm(BattleContext* ctx, const EffectArgs& args) {
                             continue;   // 无法复活自己
                         }
                         const ElfPet& pet = wctx->seerRobot[owner].elfPets[slot];
-                        if (pet.hp > 0 || wctx->is_vanished(owner, slot)) {
+                        if (pet.hp() > 0 || wctx->is_vanished(owner, slot)) {
                             continue;
                         }
                         candidates.push_back({slot, 1});
@@ -481,7 +481,7 @@ EffectResult wing_866_round_end(BattleContext* ctx, const EffectArgs& args) {
         return EffectResult::kOk;
     }
     ElfPet& host = ctx->getPet(owner);
-    if (host.hp <= 0) {
+    if (host.hp() <= 0) {
         return EffectResult::kOk;
     }
     const int layers = wing_layers(host.soulmark_storage);
@@ -516,8 +516,8 @@ void hamo_715_pre_battle(BattleContext* ctx, int side, int slot) {
     }
     const int new_max = old_max * 120 / 100;
     pet.numericalBase[NumericalPropertyIndex::HP] = new_max;
-    if (pet.hp == old_max) {
-        pet.hp = new_max;
+    if (pet.hp() == old_max) {
+        pet.hp() = new_max;
     }
 }
 

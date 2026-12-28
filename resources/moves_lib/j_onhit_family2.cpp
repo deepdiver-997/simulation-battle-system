@@ -111,7 +111,7 @@ EffectResult effect_1322_onhit_anomaly_else_drop(BattleContext* ctx, const Effec
                 j9_all_stats_down(c, self, actor, drop);   // 未触发 → 对手全属性-{3}
             }
         },
-        WatcherScope::TEAM);
+        WatcherScope::TEAM, 0, 0, BattleCallbackCopy::Audited);
     return EffectResult::kOk;
 }
 
@@ -201,7 +201,7 @@ EffectResult effect_1599_onhit_dual_anomaly(BattleContext* ctx, const EffectArgs
 
 }  // namespace
 
-SKILL_EFFECT(1322, effect_1322_onhit_anomaly_else_drop)
+SKILL_EFFECT_AUDITED(1322, effect_1322_onhit_anomaly_else_drop)
 SKILL_EFFECT(1200, effect_1200_onhit_anomaly_else_break)
 SKILL_EFFECT(1594, effect_1594_onhit_boost_else_drop)
 SKILL_EFFECT(1599, effect_1599_onhit_dual_anomaly)

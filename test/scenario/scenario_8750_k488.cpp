@@ -32,7 +32,7 @@
 //   · 618 对手全 NONE（行动面静默——heal 精确账不被攻击污染）。
 //   · fullstate 显示断言（G2 义务）：1125 施放腿断 skillEffects 桶 effectId:1125、
 //     封属腿断 ruleTickets sourceEffectId:1125、618 消费腿断 effectId:618。
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <iostream>
 #include <utility>
@@ -75,7 +75,7 @@ int audit_int(BattleContext& ctx, int key, int def) {
     if (it == ctx.plugin_storage.end()) {
         return def;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : def;
 }
 int s1125(BattleContext& ctx, int owner, int slot) {
@@ -116,8 +116,8 @@ ElfPet caster1125_pet(int id, const char* name, int carrier, int monster_id,
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = kMaxHp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{}, CommonTrait{},
-                  base, /*initial_hp=*/kMaxHp, /*shield=*/0, /*cover=*/0, /*is_locked=*/false,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{}, CommonTrait{},
+                  base, /*initial_hp=*/kMaxHp, /*cover=*/0, /*is_locked=*/false,
                   std::move(skills));
 }
 
@@ -143,8 +143,8 @@ ElfPet caster618_pet(int id, const char* name, int carrier, int monster_id, int 
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = kMaxHp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{}, CommonTrait{},
-                  base, /*initial_hp=*/kMaxHp, /*shield=*/0, /*cover=*/0, /*is_locked=*/false,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{}, CommonTrait{},
+                  base, /*initial_hp=*/kMaxHp, /*cover=*/0, /*is_locked=*/false,
                   std::move(skills));
 }
 
@@ -164,8 +164,8 @@ ElfPet relay_pet(int id, const char* name, int speed, int current_hp) {
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = kMaxHp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{}, CommonTrait{},
-                  base, /*initial_hp=*/current_hp, /*shield=*/0, /*cover=*/0, /*is_locked=*/false,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{}, CommonTrait{},
+                  base, /*initial_hp=*/current_hp, /*cover=*/0, /*is_locked=*/false,
                   std::move(skills));
 }
 
@@ -188,8 +188,8 @@ ElfPet attacker_pet(int id, const char* name, int speed, int acc_v, int must_hit
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = kMaxHp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{}, CommonTrait{},
-                  base, /*initial_hp=*/kMaxHp, /*shield=*/0, /*cover=*/0, /*is_locked=*/false,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{}, CommonTrait{},
+                  base, /*initial_hp=*/kMaxHp, /*cover=*/0, /*is_locked=*/false,
                   std::move(skills));
 }
 
@@ -203,10 +203,10 @@ std::array<ElfPet, 6> party_mixed(const std::vector<ElfPet>& pets) {
 }
 
 void set_onstage_hp(ScenarioBattle& b, int side, int v) {
-    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp = v;
+    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp() = v;
 }
 int onstage_hp(ScenarioBattle& b, int side) {
-    return b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp;
+    return b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp();
 }
 int onstage_slot_pp(ScenarioBattle& b, int side, int idx) {
     return b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].skills[idx].pp;
@@ -221,7 +221,7 @@ void refill_pp(ScenarioBattle& b, int side) {
 }
 bool onstage_dead_registered(ScenarioBattle& b, int side) {
     const int slot = b.ctx().on_stage[side];
-    return b.ctx().seerRobot[side].elfPets[slot].hp <= 0
+    return b.ctx().seerRobot[side].elfPets[slot].hp() <= 0
         && b.ctx().pet_death_notified[side][slot];
 }
 
@@ -231,10 +231,10 @@ void run_round(ScenarioBattle& b, BattleFsm::ActionType a0, int i0, BattleFsm::A
     b.submit_operation(1, a1, i1);
     b.drive();
     while (b.state() == State::CHOOSE_AFTER_DEATH) {
-        const int dead = b.ctx().getPet(0).hp <= 0 ? 0 : 1;
+        const int dead = b.ctx().getPet(0).hp() <= 0 ? 0 : 1;
         int slot = 1;
         for (int i = 0; i < 6; ++i) {
-            if (i != b.ctx().on_stage[dead] && b.ctx().seerRobot[dead].elfPets[i].hp > 0) {
+            if (i != b.ctx().on_stage[dead] && b.ctx().seerRobot[dead].elfPets[i].hp() > 0) {
                 slot = i;
                 break;
             }
@@ -532,7 +532,7 @@ int main() {
         CHECK_EQ(s618(ctx, 0, 2), 1, "T8750.f 自爆施放计数=1");
         CHECK_EQ(s618(ctx, 0, 3), 2, "T8750.f 接续状态=已消费（登场消费 voucher）");
         CHECK_EQ(s618(ctx, 0, 4), 0, "T8750.f 接续消费回合=rc0（死亡换宠同回合）");
-        CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp, 0, "T8750.f 自爆宠 hp=0（消耗自身全部体力）");
+        CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp(), 0, "T8750.f 自爆宠 hp=0（消耗自身全部体力）");
         CHECK(ctx.pet_death_notified[0][0], "T8750.f 自爆死亡已登记（HP_CONSUME 漏斗）");
         CHECK_EQ(onstage_hp(b, 0), 89500, "T8750.f rc0 替补满伤入场（消费回合扣减点已过——首 heal 下回合）");
         CHECK(b.dump().find("\"effectId\":618") != std::string::npos,

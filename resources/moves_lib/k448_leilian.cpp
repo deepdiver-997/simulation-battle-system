@@ -93,7 +93,7 @@ int storage_int_local(BattleContext* ctx, int key, int def = 0) {
     if (it == ctx->plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -192,13 +192,13 @@ void leilian_2571_install(BattleContext* ctx, int owner) {
                 return;
             }
             ElfPet& target = c->getPet(opp);
-            if (target.hp <= 0) {
+            if (target.hp() <= 0) {
                 return;   // 存活门（K1 151 同款：已倒不重复秒）
             }
             // 秒杀执行 + 声明消费（「下次」一次性）。
             c->plugin_storage.erase(decl);
             set_storage_int_local(c, audit_key_of(k2571AuditBase, owner, 2), 0);
-            set_storage_int_local(c, audit_key_of(k2571AuditBase, owner, 4), target.hp);
+            set_storage_int_local(c, audit_key_of(k2571AuditBase, owner, 4), target.hp());
             (void)g_core->force_hp_to_zero(c, opp, owner);
             bump_storage_int_local(c, audit_key_of(k2571AuditBase, owner, 3));
         },
@@ -264,7 +264,7 @@ EffectResult leilian_2571_probe(BattleContext* c, const EffectArgs& a) {
     if (me < 0 || me > 1 || leilian_bucket_acting_side(c) != me) {
         return EffectResult::kOk;
     }
-    if (c->getPet(1 - me).hp <= 0) {
+    if (c->getPet(1 - me).hp() <= 0) {
         // 已击败：门闭（「未击败对手时」字面；击败支是 2572 的领地）。
         set_storage_int_local(c, audit_key_of(k2571AuditBase, me, 9), 1);
         return EffectResult::kOk;
@@ -294,7 +294,7 @@ EffectResult leilian_2572_probe(BattleContext* c, const EffectArgs& a) {
     if (me < 0 || me > 1 || leilian_bucket_acting_side(c) != me) {
         return EffectResult::kOk;
     }
-    if (c->getPet(1 - me).hp > 0) {
+    if (c->getPet(1 - me).hp() > 0) {
         set_storage_int_local(c, audit_key_of(k2572AuditBase, me, 9), 1);
         return EffectResult::kOk;   // 未击败：门闭（与 2571 未击败支互斥成对）
     }

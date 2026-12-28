@@ -90,13 +90,13 @@ int main() {
         b.drive();
         CHECK_EQ(ctx.getPet(0).shield_bank_.quantity_of(2495), 0,
                  "T2 前置：R0 授的 26000 盾已被拍打击破（护盾只响应红伤）");
-        CHECK(ctx.getPet(0).hp < 100000, "T2 前置：R0 受到过攻击伤害（真实扣血）");
-        const int foe_hp_r1 = ctx.getPet(1).hp;
+        CHECK(ctx.getPet(0).hp() < 100000, "T2 前置：R0 受到过攻击伤害（真实扣血）");
+        const int foe_hp_r1 = ctx.getPet(1).hp();
         // R1：我再白皑之纷争 → 上回合(0)受击 → rider 340；2495 不触发
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.drive();
-        const int loss = foe_hp_r1 - ctx.getPet(1).hp;
+        const int loss = foe_hp_r1 - ctx.getPet(1).hp();
         CHECK(loss == 340,
               "T2 核心：rider 170 点 × 2 翻倍档 = 340（属性伤无随机；克制 1.0，实测 "
                   << loss << "）");

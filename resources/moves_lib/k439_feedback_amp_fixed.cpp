@@ -125,7 +125,7 @@ int storage_int_local(BattleContext* ctx, int key, int def = 0) {
     if (it == ctx->plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -247,7 +247,7 @@ EffectResult effect_1498_named_four_amp(BattleContext* ctx, const EffectArgs& ar
         return EffectResult::kOk;
     }
     // 生存门：目标已倒 → 整条跳过（含补偿）。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key(k1498AuditBase, owner, 9), 1);
         return EffectResult::kOk;
     }
@@ -289,7 +289,7 @@ EffectResult effect_1134_feedback_fail_allstats(BattleContext* ctx, const Effect
         set_storage_int_local(ctx, audit_key(k1134AuditBase, owner, 9), 2);
         return EffectResult::kOk;
     }
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key(k1134AuditBase, owner, 9), 1);
         return EffectResult::kOk;
     }
@@ -339,7 +339,7 @@ EffectResult effect_1359_feedback_success_allstats(BattleContext* ctx,
         set_storage_int_local(ctx, audit_key(k1359AuditBase, owner, 9), 2);
         return EffectResult::kOk;
     }
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key(k1359AuditBase, owner, 9), 1);
         return EffectResult::kOk;
     }
@@ -389,7 +389,7 @@ EffectResult effect_1771_reversal_lock_drops(BattleContext* ctx, const EffectArg
         set_storage_int_local(ctx, audit_key(k1771AuditBase, owner, 9), 2);
         return EffectResult::kOk;
     }
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key(k1771AuditBase, owner, 9), 1);
         return EffectResult::kOk;
     }
@@ -440,7 +440,7 @@ EffectResult effect_1146_boost_count_fixed(BattleContext* ctx, const EffectArgs&
         set_storage_int_local(ctx, audit_key(k1146AuditBase, owner, 9), 2);
         return EffectResult::kOk;
     }
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key(k1146AuditBase, owner, 9), 1);
         return EffectResult::kOk;
     }

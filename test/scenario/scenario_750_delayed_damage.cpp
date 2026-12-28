@@ -98,21 +98,21 @@ int main() {
                          make_party(foe_pet({kZhuangJi, kZhuangJi, kZhuangJi, kZhuangJi, kZhuangJi})));
         b.start();
         BattleContext& ctx = b.ctx();
-        int hp0 = ctx.getPet(1).hp;
+        int hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,   // 劫数·万物哀鸣
                    BattleFsm::ActionType::NONE, 0);
-        const int loss1 = hp0 - ctx.getPet(1).hp;
+        const int loss1 = hp0 - ctx.getPet(1).hp();
         CHECK(loss1 >= red_min(1, 160) && loss1 <= red_max(1, 160),
               "T1 核心：施放回合不引爆（只有红伤 ∈ [2,3]）");
-        hp0 = ctx.getPet(1).hp;
+        hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::NONE, 0,
                    BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(ctx.getPet(1).hp, hp0 - 300,
+        CHECK_EQ(ctx.getPet(1).hp(), hp0 - 300,
                  "T1 核心：1回合后（R2 收尾点）引爆恰 300 点固伤");
-        hp0 = ctx.getPet(1).hp;
+        hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::NONE, 0,
                    BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(ctx.getPet(1).hp, hp0, "T1 核心：引爆后无残留（单次定时，不循环）");
+        CHECK_EQ(ctx.getPet(1).hp(), hp0, "T1 核心：引爆后无残留（单次定时，不循环）");
         std::cout << "  [T1] 571 劫数·万物哀鸣 N=1（R1=" << loss1 << " R2=300）通过\n";
     }
 
@@ -126,25 +126,25 @@ int main() {
                          make_party(foe_pet({kZhuangJi, kZhuangJi, kZhuangJi, kZhuangJi, kZhuangJi})));
         b.start();
         BattleContext& ctx = b.ctx();
-        int hp0 = ctx.getPet(1).hp;
+        int hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,   // 不祥之兆
                    BattleFsm::ActionType::NONE, 0);
-        const int loss1 = hp0 - ctx.getPet(1).hp;
+        const int loss1 = hp0 - ctx.getPet(1).hp();
         CHECK_EQ(loss1, 0,
               "T2 核心：施放回合不引爆（属性技无伤害阶段，掉血恰 0）");
-        hp0 = ctx.getPet(1).hp;
+        hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::NONE, 0,
                    BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(ctx.getPet(1).hp, hp0, "T2 核心：R2 末不引爆（N=2 还差一回合）");
-        hp0 = ctx.getPet(1).hp;
+        CHECK_EQ(ctx.getPet(1).hp(), hp0, "T2 核心：R2 末不引爆（N=2 还差一回合）");
+        hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::NONE, 0,
                    BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(ctx.getPet(1).hp, hp0 - 300,
+        CHECK_EQ(ctx.getPet(1).hp(), hp0 - 300,
                  "T2 核心：2回合后（R3 收尾点）引爆恰 300 点固伤");
-        hp0 = ctx.getPet(1).hp;
+        hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::NONE, 0,
                    BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(ctx.getPet(1).hp, hp0, "T2 核心：引爆后无残留");
+        CHECK_EQ(ctx.getPet(1).hp(), hp0, "T2 核心：引爆后无残留");
         std::cout << "  [T2] 571 不祥之兆 N=2（R1=" << loss1 << " R3=300）通过\n";
     }
 
@@ -161,25 +161,25 @@ int main() {
         BattleContext& ctx = b.ctx();
         play_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,   // 不祥之兆 #1
                    BattleFsm::ActionType::NONE, 0);
-        int hp0 = ctx.getPet(1).hp;
+        int hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,   // 不祥之兆 #2（重复使用）
                    BattleFsm::ActionType::NONE, 0);
-        const int loss2 = hp0 - ctx.getPet(1).hp;
+        const int loss2 = hp0 - ctx.getPet(1).hp();
         CHECK_EQ(loss2, 0, "T3 核心：重复施放回合仍不引爆（属性技无伤害阶段）");
-        hp0 = ctx.getPet(1).hp;
+        hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::NONE, 0,
                    BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(ctx.getPet(1).hp, hp0,
+        CHECK_EQ(ctx.getPet(1).hp(), hp0,
                  "T3 核心：R3 末不引爆（重复使用刷新计时，未叠加成双响）");
-        hp0 = ctx.getPet(1).hp;
+        hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::NONE, 0,
                    BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(ctx.getPet(1).hp, hp0 - 300,
+        CHECK_EQ(ctx.getPet(1).hp(), hp0 - 300,
                  "T3 核心：R4 末引爆恰一次 300（无法叠加 = 单一计时器）");
-        hp0 = ctx.getPet(1).hp;
+        hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::NONE, 0,
                    BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(ctx.getPet(1).hp, hp0, "T3 核心：引爆后无残留");
+        CHECK_EQ(ctx.getPet(1).hp(), hp0, "T3 核心：引爆后无残留");
         std::cout << "  [T3] 571 重复使用无法叠加（刷新语义，R2=" << loss2
                   << " R4=300）通过\n";
     }
@@ -196,14 +196,14 @@ int main() {
         BattleContext& ctx = b.ctx();
         play_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,   // 不祥之兆
                    BattleFsm::ActionType::NONE, 0);
-        int hp0 = ctx.getPet(1).hp;
+        int hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::CHOOSE_PET, 1,     // 换宠（持有者离场）
                    BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(ctx.getPet(1).hp, hp0, "T4 前提：换宠回合无引爆（N=2 未到期）");
-        hp0 = ctx.getPet(1).hp;
+        CHECK_EQ(ctx.getPet(1).hp(), hp0, "T4 前提：换宠回合无引爆（N=2 未到期）");
+        hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::NONE, 0,
                    BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(ctx.getPet(1).hp, hp0,
+        CHECK_EQ(ctx.getPet(1).hp(), hp0,
                  "T4 核心：持有者离场后 R3 末不引爆（ON_STAGE 窗口已作废）");
         std::cout << "  [T4] 571 换宠即失（离场后 R3 末 0 引爆）通过\n";
     }
@@ -220,33 +220,33 @@ int main() {
                          make_party(foe_pet({kZhuangJi, kZhuangJi, kZhuangJi, kZhuangJi, kZhuangJi})));
         b.start();
         BattleContext& ctx = b.ctx();
-        int hp0 = ctx.getPet(1).hp;
+        int hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,   // 战将之气
                    BattleFsm::ActionType::NONE, 0);
-        const int loss1 = hp0 - ctx.getPet(1).hp;
+        const int loss1 = hp0 - ctx.getPet(1).hp();
         CHECK_EQ(loss1, 0,
               "T5 核心：用技当回合不附加（下2回合窗口从 R2 起；属性技无伤害阶段）");
-        hp0 = ctx.getPet(1).hp;
+        hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::SELECT_SKILL, 1,   // 撞击（窗口第 1 跳）
                    BattleFsm::ActionType::NONE, 0);
-        const int loss2 = hp0 - ctx.getPet(1).hp;
+        const int loss2 = hp0 - ctx.getPet(1).hp();
         CHECK(loss2 >= 101 && loss2 <= 102,
               "T5 核心：窗口内攻击命中附加恰 100（红伤 ∈ {1,2}）");
-        hp0 = ctx.getPet(1).hp;
+        hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::SELECT_SKILL, 2,   // 高速移动（属性技）
                    BattleFsm::ActionType::NONE, 0);
-        const int loss3 = hp0 - ctx.getPet(1).hp;
+        const int loss3 = hp0 - ctx.getPet(1).hp();
         CHECK_EQ(loss3, 0,
               "T5 核心：属性技命中不附加（攻击技能限定；属性技无伤害阶段恰 0 掉血）");
-        hp0 = ctx.getPet(1).hp;
+        hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::SELECT_SKILL, 1,   // 撞击（窗口已过期）
                    BattleFsm::ActionType::NONE, 0);
-        const int loss4 = hp0 - ctx.getPet(1).hp;
+        const int loss4 = hp0 - ctx.getPet(1).hp();
         CHECK(loss4 >= 1 && loss4 <= 2, "T5 核心：下2回合窗口过期（R4 无附加）");
-        hp0 = ctx.getPet(1).hp;
+        hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::NONE, 0,
                    BattleFsm::ActionType::SELECT_SKILL, 0);    // 对手出手
-        CHECK_EQ(ctx.getPet(1).hp, hp0,
+        CHECK_EQ(ctx.getPet(1).hp(), hp0,
                  "T5 核心：对手使用技能不触发附加（EVENT_HIT actor 过滤）");
         std::cout << "  [T5] 611 战将之气（R1=" << loss1 << " R2=" << loss2
                   << " R3属性=" << loss3 << " R4过期=" << loss4 << "）通过\n";
@@ -262,18 +262,18 @@ int main() {
                          make_party(foe_pet({kZhuangJi, kZhuangJi, kZhuangJi, kZhuangJi, kZhuangJi})));
         b.start();
         BattleContext& ctx = b.ctx();
-        int hp0 = ctx.getPet(1).hp;
+        int hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,   // 星辰剑意（全属性+1 + 挂窗）
                    BattleFsm::ActionType::NONE, 0);
-        const int loss1 = hp0 - ctx.getPet(1).hp;
+        const int loss1 = hp0 - ctx.getPet(1).hp();
         CHECK_EQ(loss1, 0, "T6 核心：施放回合不附加（属性技无伤害阶段恰 0 掉血）");
-        hp0 = ctx.getPet(1).hp;
+        hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::SELECT_SKILL, 1,   // 撞击（窗口第 1 跳）
                    BattleFsm::ActionType::NONE, 0);
         // 585 已把攻击面板抬过（+1 等级），红伤界现读当前视图（回合交界 sync 后等级不变）。
         const int atk_now =
             ctx.ws.getTempAbilityValue(0, NumericalPropertyIndex::PHYSICAL_ATTACK);
-        const int loss2 = hp0 - ctx.getPet(1).hp;
+        const int loss2 = hp0 - ctx.getPet(1).hp();
         CHECK(loss2 >= 100 + red_min(atk_now, 35) && loss2 <= 100 + red_max(atk_now, 35),
               "T6 核心：第二载体窗口附加恰 100（红伤按提升后面板闭式界）");
         std::cout << "  [T6] 611 星辰剑意（R1=" << loss1 << " R2=" << loss2
@@ -291,11 +291,11 @@ int main() {
                          make_party(foe_pet({kZhuangJi, kZhuangJi, kZhuangJi, kZhuangJi, kZhuangJi})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 123456;   // 压血：当前体力 123456（≠ 上限 300000）
-        const int hp0 = ctx.getPet(1).hp;
+        ctx.getPet(0).hp() = 123456;   // 压血：当前体力 123456（≠ 上限 300000）
+        const int hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,   // 狂沙掠地击
                    BattleFsm::ActionType::NONE, 0);
-        const int loss = hp0 - ctx.getPet(1).hp;
+        const int loss = hp0 - ctx.getPet(1).hp();
         CHECK(loss >= 12345 + red_min(1, 150) && loss <= 12345 + red_max(1, 150),
               "T7 核心：附加自身当前体力10%（粉=12345 整除；当前≠上限的判别界）");
         std::cout << "  [T7] 192 狂沙掠地击 当前体力10%（loss=" << loss
@@ -312,11 +312,11 @@ int main() {
                          make_party(foe_pet({kZhuangJi, kZhuangJi, kZhuangJi, kZhuangJi, kZhuangJi})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 200000;
-        const int hp0 = ctx.getPet(1).hp;
+        ctx.getPet(0).hp() = 200000;
+        const int hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,   // 碎地强袭斩
                    BattleFsm::ActionType::NONE, 0);
-        const int loss = hp0 - ctx.getPet(1).hp;
+        const int loss = hp0 - ctx.getPet(1).hp();
         CHECK(loss >= 30000 + red_min(1, 150) && loss <= 30000 + red_max(1, 150),
               "T8 核心：第二载体附加 15%（粉=30000 精确）");
         std::cout << "  [T8] 192 碎地强袭斩 当前体力15%（loss=" << loss

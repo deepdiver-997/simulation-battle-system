@@ -18,7 +18,7 @@
 //     满血观测会被 clamp 掩盖）。
 // 断言种子无关，无随机裸跑；对手侧一律无还手（NONE），我方技能 must_hit=1。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <vector>
 
@@ -54,7 +54,7 @@ constexpr int kPoolObs  = 2092568000;    // T3 恒等观测票落点（场景私
 int audit_int(BattleContext& ctx, int base, int owner, int slot, int def = -99) {
     const auto it = ctx.plugin_storage.find(base + owner * 16 + slot);
     if (it == ctx.plugin_storage.end()) return def;
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 int a75(BattleContext& ctx, int owner, int slot) { return audit_int(ctx, kAudit75, owner, slot); }
@@ -211,7 +211,7 @@ int main() {
         run_cast(b, 0, 20261109);
         auto obs = [&](int slot) {
             const auto it = ctx.plugin_storage.find(kPoolObs + slot);
-            const int* v = it == ctx.plugin_storage.end() ? nullptr : std::any_cast<int>(&it->second);
+            const int* v = it == ctx.plugin_storage.end() ? nullptr : storage_cast<int>(&it->second);
             return v ? *v : -99;
         };
         CHECK_EQ(obs(0), 3, "T3 核心：池大小=3");
@@ -289,9 +289,9 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         grant_gate(b, /*above_result=*/0);
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         run_cast(b, 0, 20261109);
-        const int loss = hp0 - b.pet(1).hp;
+        const int loss = hp0 - b.pet(1).hp();
         CHECK_EQ(a737(ctx, 0, 3), 0, "T7 核心：触发判定=0（ROLL_FAILED 入未触发档）");
         CHECK_EQ(a737(ctx, 0, 4), 1, "T7 核心：兜底 armed");
         CHECK_EQ(a737(ctx, 0, 5), 1, "T7 核心：兜底 fired（AFTER_ACTION 单发）");
@@ -356,7 +356,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         grant_gate(b, 0);
         run_cast(b, 0, 20261109);
-        CHECK(b.pet(1).hp <= 0, "T11 前提：对手被攻击击杀");
+        CHECK(b.pet(1).hp() <= 0, "T11 前提：对手被攻击击杀");
         CHECK_EQ(a737(ctx, 0, 4), 1, "T11 兜底已 armed（SKILL_EFFECT 时点对手尚在场）");
         CHECK_EQ(a737(ctx, 0, 5), 0, "T11 核心：兜底未 fired（未击败门=J50 934 存活镜像）");
         CHECK_EQ(a737(ctx, 0, 6), 0, "T11 兜底量清账");
@@ -369,9 +369,9 @@ int main() {
                          scenario::make_party(foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;   // 压当前体力（最大 400000 不动——坑集 §4），+200 不 clamp
+        ctx.getPet(0).hp() = 1000;   // 压当前体力（最大 400000 不动——坑集 §4），+200 不 clamp
         run_cast(b, 0, 20261109);
-        CHECK_EQ(b.pet(0).hp, 1200, "T12 核心：恢复 200 精确（对手无还手，掉血=0）");
+        CHECK_EQ(b.pet(0).hp(), 1200, "T12 核心：恢复 200 精确（对手无还手，掉血=0）");
         CHECK_EQ(a734(ctx, 0, 0), 200, "T12 行参 n=200");
         CHECK_EQ(a734(ctx, 0, 1), 0, "T12 对手提升态种数=0");
         CHECK_EQ(a734(ctx, 0, 2), 0, "T12 对手下降态种数=0");
@@ -388,9 +388,9 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         boost_foe(b, 0, 2);
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         run_cast(b, 0, 20261109);
-        CHECK_EQ(b.pet(0).hp, 1000, "T13 核心：门闭不恢复（ hp 原样）");
+        CHECK_EQ(b.pet(0).hp(), 1000, "T13 核心：门闭不恢复（ hp 原样）");
         CHECK_EQ(a734(ctx, 0, 1), 1, "T13 对手提升态种数=1");
         CHECK_EQ(a734(ctx, 0, 3), 0, "T13 门闭");
         CHECK_EQ(a734(ctx, 0, 4), 0, "T13 heal 实绩=0（显式清账）");
@@ -404,9 +404,9 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         drop_foe(b, 4, 1);
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         run_cast(b, 0, 20261109);
-        CHECK_EQ(b.pet(0).hp, 1000, "T14 核心：门闭不恢复");
+        CHECK_EQ(b.pet(0).hp(), 1000, "T14 核心：门闭不恢复");
         CHECK_EQ(a734(ctx, 0, 2), 1, "T14 对手下降态种数=1");
         CHECK_EQ(a734(ctx, 0, 3), 0, "T14 门闭（两向净空判据——下降也闭门）");
         std::cout << "  [T14] 734 下降腿（门闭） 通过\n";
@@ -419,9 +419,9 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         boost_foe(b, 5, 1);
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         run_cast(b, 0, 20261109);
-        CHECK_EQ(b.pet(0).hp, 1000, "T15 核心：命中槽提升也闭门（kAbilityLevelSlotCount=6）");
+        CHECK_EQ(b.pet(0).hp(), 1000, "T15 核心：命中槽提升也闭门（kAbilityLevelSlotCount=6）");
         CHECK_EQ(level(ctx, 1, 5), 1, "T15 对手命中槽=1");
         CHECK_EQ(a734(ctx, 0, 3), 0, "T15 门闭");
         std::cout << "  [T15] 734 命中槽腿（六槽口径） 通过\n";
@@ -433,9 +433,9 @@ int main() {
                          scenario::make_party(foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         run_cast(b, 0, 20261109);
-        CHECK_EQ(b.pet(0).hp, 1150, "T16 核心：恢复 150 精确（链上 735 未注册保持 no-op）");
+        CHECK_EQ(b.pet(0).hp(), 1150, "T16 核心：恢复 150 精确（链上 735 未注册保持 no-op）");
         CHECK_EQ(a734(ctx, 0, 0), 150, "T16 行参 n=150（切片变体）");
         CHECK_EQ(a734(ctx, 0, 4), 150, "T16 heal 实绩=150");
         std::cout << "  [T16] 734 变体量+混链载体（地魔穿心箭） 通过\n";

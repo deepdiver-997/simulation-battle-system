@@ -81,7 +81,7 @@ EffectResult zhenwu_2553_grant_reclass_ticket(BattleContext* ctx, const EffectAr
                 return false;
             }
             const int holder = c->find_mark_in_roster(owner, 2553);
-            return holder >= 0 && c->seerRobot[owner].elfPets[holder].hp > 0;
+            return holder >= 0 && c->seerRobot[owner].elfPets[holder].hp() > 0;
         },
         EffectScope::TEAM);
     return EffectResult::kOk;

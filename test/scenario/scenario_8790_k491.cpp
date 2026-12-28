@@ -206,11 +206,11 @@ int main() {
         check_attack(*zero,0,0,0,true,"F 零威力仍改写");
         auto attr=solo();
         attr->pet(0).skills[0].type=SkillType::Attribute;
-        const int hp=attr->pet(1).hp;
+        const int hp=attr->pet(1).hp();
         own_turn(*attr,0,0);
         CHECK_EQ(attr->ctx().ws.skill_power_view[0].value,120,"F 属性视图不改");
         CHECK(!attr->ctx().ws.skill_power_view[0].rewritten,"F 属性无改写");
-        CHECK_EQ(attr->pet(1).hp,hp,"F 属性无红伤");
+        CHECK_EQ(attr->pet(1).hp(),hp,"F 属性无红伤");
     }
     // G：同链1711先清下降并附加冻伤，条件在SKILL_EFFECT现场读，不在选择期锁死。
     {

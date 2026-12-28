@@ -17,7 +17,7 @@
 //     （transfer_stat_boosts → kind=1；1180 成功给吸取方开必暴窗——与被吸方断言面
 //     零交涉，priority=0 不翻先手）。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <cstdint>
 #include <iostream>
@@ -81,7 +81,7 @@ int audit_int(BattleContext& ctx, int key, int def) {
     if (it == ctx.plugin_storage.end()) {
         return def;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : def;
 }
 
@@ -109,8 +109,8 @@ ElfPet skill_pet(int id, const char* name, const std::array<int, 5>& skill_ids, 
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -152,8 +152,8 @@ ElfPet override_pet(int id, const char* name, int carrier, int monster_id, int e
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -189,7 +189,7 @@ void run_round(ScenarioBattle& b, BattleFsm::ActionType a0, int i0,
     b.submit_operation(1, a1, i1);
     b.drive();
     while (b.state() == State::CHOOSE_AFTER_DEATH) {
-        const int dead = b.ctx().getPet(0).hp <= 0 ? 0 : 1;
+        const int dead = b.ctx().getPet(0).hp() <= 0 ? 0 : 1;
         b.submit_operation(dead, BattleFsm::ActionType::CHOOSE_PET,
                            dead == 0 ? 1 : 0);
         b.drive();
@@ -284,10 +284,10 @@ int main() {
         b.ctx().seed_rng(2);
         BattleContext& ctx = b.ctx();
         set_pp(b, 1, {10, 11, 12, 13, 14});
-        const int foe_hp0 = ctx.getPet(1).hp;
+        const int foe_hp0 = ctx.getPet(1).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
         CHECK_EQ(ctx.crit_happened[0], true, "T8670.b 前置：恒暴载体确已暴击");
-        CHECK(ctx.getPet(1).hp < foe_hp0, "T8670.b 前置：攻击+1356 粉伤落地");
+        CHECK(ctx.getPet(1).hp() < foe_hp0, "T8670.b 前置：攻击+1356 粉伤落地");
         CHECK_EQ(audit_int(ctx, k1557Base + 0 * 16 + 1, -1), 1, "T8670.b 暴击旗=1（门面实证）");
         CHECK_EQ(audit_int(ctx, k1557Base + 0 * 16 + 0, 0), 0,
                  "T8670.b mask=0（整条不执行；缺键=0=无归零）");

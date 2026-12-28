@@ -86,9 +86,9 @@ Outcome run_round(scenario::ScenarioBattle& b, int pct693 = 0) {
     }
     strike(b);
     Outcome o;
-    o.sarika_hp = b.ctx().getPet(1).hp;
+    o.sarika_hp = b.ctx().getPet(1).hp();
     o.taken = kMaxHp - o.sarika_hp;
-    o.attacker_hp = b.ctx().getPet(0).hp;
+    o.attacker_hp = b.ctx().getPet(0).hp();
     return o;
 }
 

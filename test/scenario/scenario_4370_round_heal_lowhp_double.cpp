@@ -71,11 +71,11 @@ int main() {
         sbs_srand(4370);
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 500000;
+        b.ctx().getPet(0).hp() = 500000;
         idle_round(b);
-        CHECK_EQ(b.ctx().getPet(0).hp, 700000,
+        CHECK_EQ(b.ctx().getPet(0).hp(), 700000,
                  "T4370 610：hp≥1/3 → 回血 1/5 = 200000（实测 hp=" +
-                     std::to_string(b.ctx().getPet(0).hp) + "）");
+                     std::to_string(b.ctx().getPet(0).hp()) + "）");
         std::cout << "  [T4370] 常态回血 通过\n";
     }
 
@@ -84,11 +84,11 @@ int main() {
         sbs_srand(4371);
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 300000;
+        b.ctx().getPet(0).hp() = 300000;
         idle_round(b);
-        CHECK_EQ(b.ctx().getPet(0).hp, 700000,
+        CHECK_EQ(b.ctx().getPet(0).hp(), 700000,
                  "T4371 610：hp<1/3 → 翻倍 400000（实测 hp=" +
-                     std::to_string(b.ctx().getPet(0).hp) + "）");
+                     std::to_string(b.ctx().getPet(0).hp()) + "）");
         std::cout << "  [T4371] 低体翻倍 通过\n";
     }
 
@@ -98,29 +98,29 @@ int main() {
         {
             ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 333334;   // ×3 = 1000002 ≥ max → 非"少于"
+            b.ctx().getPet(0).hp() = 333334;   // ×3 = 1000002 ≥ max → 非"少于"
             idle_round(b);
-            CHECK_EQ(b.ctx().getPet(0).hp, 533334,
+            CHECK_EQ(b.ctx().getPet(0).hp(), 533334,
                      "T4372 610：hp=333334 恰≥1/3 → 不翻倍（实测 hp=" +
-                         std::to_string(b.ctx().getPet(0).hp) + "）");
+                         std::to_string(b.ctx().getPet(0).hp()) + "）");
         }
         {
             ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 333333;   // ×3 = 999999 < max → 翻倍
+            b.ctx().getPet(0).hp() = 333333;   // ×3 = 999999 < max → 翻倍
             idle_round(b);
-            CHECK_EQ(b.ctx().getPet(0).hp, 733333,
+            CHECK_EQ(b.ctx().getPet(0).hp(), 733333,
                  "T4372 610：hp=333333 恰<1/3 → 翻倍（实测 hp=" +
-                     std::to_string(b.ctx().getPet(0).hp) + "）");
+                     std::to_string(b.ctx().getPet(0).hp()) + "）");
         }
         {
             ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 999000;   // 回血钳 max
+            b.ctx().getPet(0).hp() = 999000;   // 回血钳 max
             idle_round(b);
-            CHECK_EQ(b.ctx().getPet(0).hp, kMaxHp,
+            CHECK_EQ(b.ctx().getPet(0).hp(), kMaxHp,
                  "T4372 610：回血钳 max（实测 hp=" +
-                     std::to_string(b.ctx().getPet(0).hp) + "）");
+                     std::to_string(b.ctx().getPet(0).hp()) + "）");
         }
         std::cout << "  [T4372] 边界严格/钳顶 通过\n";
     }

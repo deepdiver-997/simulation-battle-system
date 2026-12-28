@@ -9,7 +9,7 @@
 //   - 审计槽 991591000+owner = 1（秒杀）/ 0（兜底），用于锁"真的走了对应分支"。
 //   - 起始 +6 满 cap 档：兜底照常触发但槽位钳住不变（坑集 §1 口径：起始即满 cap
 //     时"生效后不变"算通过）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 #include <string>
@@ -37,7 +37,7 @@ int audit_value(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -1;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -91,7 +91,7 @@ int main() {
             for (int i = 0; i < BattleContext::kAbilityLevelSlotCount; ++i) {
                 levels_zero = levels_zero && ctx.ability_levels[0][i] == 0;
             }
-            if (ctx.getPet(1).hp <= 0 && audit_value(ctx, kAuditBase + 0) == 1
+            if (ctx.getPet(1).hp() <= 0 && audit_value(ctx, kAuditBase + 0) == 1
                 && levels_zero) {
                 seed_kill = s;
             }
@@ -105,7 +105,7 @@ int main() {
             for (int i = 0; i < BattleContext::kAbilityLevelSlotCount; ++i) {
                 all_plus_one = all_plus_one && ctx.ability_levels[0][i] == 1;
             }
-            if (ctx.getPet(1).hp > 0 && audit_value(ctx, kAuditBase + 0) == 0
+            if (ctx.getPet(1).hp() > 0 && audit_value(ctx, kAuditBase + 0) == 0
                 && all_plus_one) {
                 seed_fallback = s;
             }
@@ -133,7 +133,7 @@ int main() {
                      "T6010.b 1591：对手槽不变 " + std::to_string(i));
         }
         CHECK_EQ(audit_value(ctx, kAuditBase + 0), 0, "T6010.b 1591：审计=兜底");
-        CHECK(ctx.getPet(1).hp > 0, "T6010.b 1591：对手存活");
+        CHECK(ctx.getPet(1).hp() > 0, "T6010.b 1591：对手存活");
         std::cout << "  [T6010.b] 1591 兜底六槽 通过 (seed=" << seed_fallback << ")\n";
     }
 
@@ -151,7 +151,7 @@ int main() {
                      "T6010.c 1591：满 cap 槽不变 " + std::to_string(i));
         }
         CHECK_EQ(audit_value(ctx, kAuditBase + 0), 0, "T6010.c 1591：审计=兜底（仍触发）");
-        CHECK(ctx.getPet(1).hp > 0, "T6010.c 1591：对手存活");
+        CHECK(ctx.getPet(1).hp() > 0, "T6010.c 1591：对手存活");
         std::cout << "  [T6010.c] 1591 满 cap 钳位 通过\n";
     }
 

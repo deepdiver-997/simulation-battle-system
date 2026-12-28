@@ -9,7 +9,7 @@
 //   - 非天敌局：自身水(2) / 对手火(4) → 只免伤、反射 0、对手 hp 不变。
 //   - 后手局：自身速度 100 / 对手 300（非天敌，610 不加先制）→ 1511 不注册，
 //     对手先手红伤落地、自身 hp 下降。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <entities/elemental-attributes.h>
@@ -41,7 +41,7 @@ int audit_value(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -1;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -90,13 +90,13 @@ Outcome run_case(int foe_element, int self_speed, int foe_speed) {
     } else {
         REQUIRE(mult <= 1.0);
     }
-    const int self_hp0 = ctx.getPet(0).hp;
-    const int foe_hp0 = ctx.getPet(1).hp;
+    const int self_hp0 = ctx.getPet(0).hp();
+    const int foe_hp0 = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    out.self_loss = self_hp0 - ctx.getPet(0).hp;
-    out.foe_loss = foe_hp0 - ctx.getPet(1).hp;
+    out.self_loss = self_hp0 - ctx.getPet(0).hp();
+    out.foe_loss = foe_hp0 - ctx.getPet(1).hp();
     out.immune = audit_value(ctx, kImmuneBase + 0);
     out.reflect = audit_value(ctx, kReflectBase + 0);
     return out;

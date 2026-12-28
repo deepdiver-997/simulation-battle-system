@@ -15,7 +15,7 @@
 //     kGaoSu 同款）；窗过期回合恢复 +1。
 //   - 手术窗：start 后改 hp → ROUND_START 在 drive/step_past 时才判（7530 T7531
 //     门对照同款时序）；禁 while(!FINISHED)。
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <functional>
 #include <iostream>
@@ -105,11 +105,11 @@ void holder_attack(ScenarioBattle& b) {
 }
 
 int foe_attack(ScenarioBattle& b) {
-    const int hp0 = b.ctx().getPet(0).hp;
+    const int hp0 = b.ctx().getPet(0).hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    return hp0 - b.ctx().getPet(0).hp;   // 掉血 0 = 被免（must_hit=1 下即免疫落地）
+    return hp0 - b.ctx().getPet(0).hp();   // 掉血 0 = 被免（must_hit=1 下即免疫落地）
 }
 
 void pass_round(ScenarioBattle& b) {
@@ -129,7 +129,7 @@ int stor_of(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -1;
@@ -199,9 +199,9 @@ int main() {
                                                    {0, 40, 1, 1, 1}, 300)),
                              make_party(foe_pet()));
             b.start();
-            const int foe_hp0 = b.ctx().getPet(1).hp;
+            const int foe_hp0 = b.ctx().getPet(1).hp();
             (void)foe_attack(b);   // 0% 档：掷败 1 笔 → 战阶末补偿 120
-            loss_a = foe_hp0 - b.ctx().getPet(1).hp;
+            loss_a = foe_hp0 - b.ctx().getPet(1).hp();
         }
         {
             sbs_srand(7712);
@@ -209,9 +209,9 @@ int main() {
                                                    {0, 70, 1, 1, 1}, 300)),
                              make_party(foe_pet()));
             b.start();
-            const int foe_hp0 = b.ctx().getPet(1).hp;
+            const int foe_hp0 = b.ctx().getPet(1).hp();
             (void)foe_attack(b);
-            loss_b = foe_hp0 - b.ctx().getPet(1).hp;
+            loss_b = foe_hp0 - b.ctx().getPet(1).hp();
         }
         CHECK_EQ(loss_a, 120,
                  "T7711 1480 补偿 40% 档：300×40/100=120 精确（实测 " +
@@ -272,14 +272,14 @@ int main() {
                          make_party(foe_pet()));
         b.ctx().is_boss_challenge = true;
         b.start();
-        const int foe_hp0 = b.ctx().getPet(1).hp;
+        const int foe_hp0 = b.ctx().getPet(1).hp();
         const int loss = foe_attack(b);
         CHECK(in_band(loss, 85, 104),
               "T7713 1480 boss：免疫不落（raw 带，实测 loss=" +
                   std::to_string(loss) + "）");
-        CHECK_EQ(b.ctx().getPet(1).hp, foe_hp0,
+        CHECK_EQ(b.ctx().getPet(1).hp(), foe_hp0,
                  "T7713 1480 boss：无补偿（对手 hp 不变，实测 " +
-                     std::to_string(foe_hp0 - b.ctx().getPet(1).hp) + "）");
+                     std::to_string(foe_hp0 - b.ctx().getPet(1).hp()) + "）");
         CHECK(six_slots_all(b, 0, 0) && six_slots_all(b, 1, 0),
               "T7713 1480 boss：属性节点不跑（双侧六槽全 0）");
         std::cout << "  [T7713] 1480 boss 门 通过\n";
@@ -349,7 +349,7 @@ int main() {
             pass_round(b);       // R1
             switch_to(b, 1);     // R2 换月照（同节奏）
             holder_attack(b);    // R3 拍打
-            raw = kMaxHp - b.ctx().getPet(1).hp;
+            raw = kMaxHp - b.ctx().getPet(1).hp();
         }
         {   // 持印局：墨影 R1 登场（叠 1 层）→ R2 换月照 → R3 月照攻击
             sbs_srand(7718);
@@ -361,7 +361,7 @@ int main() {
             pass_round(b);
             switch_to(b, 1);
             holder_attack(b);
-            d_amp1 = kMaxHp - b.ctx().getPet(1).hp;
+            d_amp1 = kMaxHp - b.ctx().getPet(1).hp();
         }
         CHECK_EQ(d_amp1, raw * 110 / 100,
                  "T7716 1528 月照增伤 10%：1 层同 seed 精确（raw=" +
@@ -380,12 +380,12 @@ int main() {
                 switch_to(b, 0);     // R3
                 switch_to(b, 1);     // R4
                 holder_attack(b);    // R5
-                raw_cap = kMaxHp - b.ctx().getPet(1).hp;
+                raw_cap = kMaxHp - b.ctx().getPet(1).hp();
                 switch_to(b, 0);     // R6
                 switch_to(b, 1);     // R7
-                const int foe_hp8 = b.ctx().getPet(1).hp;
+                const int foe_hp8 = b.ctx().getPet(1).hp();
                 holder_attack(b);    // R8
-                raw8 = foe_hp8 - b.ctx().getPet(1).hp;   // R8 单刀
+                raw8 = foe_hp8 - b.ctx().getPet(1).hp();   // R8 单刀
             }
             sbs_srand(7719);
             ScenarioBattle b(party_with_moon(mark_pet(1528, kMoyingId,
@@ -398,12 +398,12 @@ int main() {
             switch_to(b, 0);     // R3：换回墨影（第二次登场 → 2 层）
             switch_to(b, 1);     // R4：换月照
             holder_attack(b);    // R5：月照攻击（2 层）
-            const int d2 = kMaxHp - b.ctx().getPet(1).hp;
+            const int d2 = kMaxHp - b.ctx().getPet(1).hp();
             switch_to(b, 0);     // R6：换回墨影（第三次登场 → cap 已到不叠）
             switch_to(b, 1);     // R7：换月照
-            const int foe_hp8b = b.ctx().getPet(1).hp;
+            const int foe_hp8b = b.ctx().getPet(1).hp();
             holder_attack(b);    // R8：月照攻击（仍 2 层）
-            d_amp2 = foe_hp8b - b.ctx().getPet(1).hp;   // R8 单刀
+            d_amp2 = foe_hp8b - b.ctx().getPet(1).hp();   // R8 单刀
             CHECK_EQ(d2, raw_cap * 120 / 100,
                      "T7716 1528 叠层：两次登场 2 层=20%（对照 raw_cap=" +
                          std::to_string(raw_cap) + " → 实测 " + std::to_string(d2) +
@@ -427,19 +427,19 @@ int main() {
                              make_party(foe_pet(/*use_gaoshu=*/false,
                                                 /*speed=*/300)));
             b.start();
-            b.ctx().getPet(1).hp = 120;   // <300 低体门；暴击 2 倍下界 170>120 秒掉
+            b.ctx().getPet(1).hp() = 120;   // <300 低体门；暴击 2 倍下界 170>120 秒掉
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
             CHECK_EQ(static_cast<int>(b.ctx().preemptive_right),
                      static_cast<int>(PreemptiveRight::SEER_ROBOT_1),
                      "T7717 1528 低体先制+1：speed 100 vs 300 翻盘先手");
-            CHECK_EQ(b.ctx().getPet(1).hp, 0,
+            CHECK_EQ(b.ctx().getPet(1).hp(), 0,
                      "T7717 1528 必暴：对手 120 血被暴击秒（普通伤上界 104 秒不掉，"
-                     "实测 hp=" + std::to_string(b.ctx().getPet(1).hp) + "）");
-            CHECK_EQ(b.ctx().getPet(0).hp, kMaxHp,
+                     "实测 hp=" + std::to_string(b.ctx().getPet(1).hp()) + "）");
+            CHECK_EQ(b.ctx().getPet(0).hp(), kMaxHp,
                      "T7717 1528 先手未被打：自身满血（实测 hp=" +
-                         std::to_string(b.ctx().getPet(0).hp) + "）");
+                         std::to_string(b.ctx().getPet(0).hp()) + "）");
         }
         {   // 高体支：对手满体（>300）→ 命中后吸取 300（deal+heal 实量精确）
             sbs_srand(7721);
@@ -448,16 +448,16 @@ int main() {
                                                   300)),
                              make_party(foe_pet(false, 100)));
             b.start();
-            b.ctx().getPet(0).hp = 50000;   // 受伤面（吸取回复可观测）
-            const int foe_hp0 = b.ctx().getPet(1).hp;
+            b.ctx().getPet(0).hp() = 50000;   // 受伤面（吸取回复可观测）
+            const int foe_hp0 = b.ctx().getPet(1).hp();
             holder_attack(b);
-            const int foe_loss = foe_hp0 - b.ctx().getPet(1).hp;
+            const int foe_loss = foe_hp0 - b.ctx().getPet(1).hp();
             CHECK(in_band(foe_loss - 300, 85, 104),
                   "T7717 1528 高体吸取：对手掉 raw+300（实测 loss=" +
                       std::to_string(foe_loss) + "）");
-            CHECK_EQ(b.ctx().getPet(0).hp, 50300,
+            CHECK_EQ(b.ctx().getPet(0).hp(), 50300,
                      "T7717 1528 吸取回复：实际扣除量 300 精确（实测 hp=" +
-                         std::to_string(b.ctx().getPet(0).hp) + "）");
+                         std::to_string(b.ctx().getPet(0).hp()) + "）");
         }
         {   // 伙伴行差位：db[4]=2/db[6]=350 → 先制+2/吸 350
             sbs_srand(7721);
@@ -466,16 +466,16 @@ int main() {
                                                   300)),
                              make_party(foe_pet(false, 100)));
             b.start();
-            b.ctx().getPet(0).hp = 50000;
-            const int foe_hp0 = b.ctx().getPet(1).hp;
+            b.ctx().getPet(0).hp() = 50000;
+            const int foe_hp0 = b.ctx().getPet(1).hp();
             holder_attack(b);
-            const int foe_loss = foe_hp0 - b.ctx().getPet(1).hp;
+            const int foe_loss = foe_hp0 - b.ctx().getPet(1).hp();
             CHECK(in_band(foe_loss - 350, 85, 104),
                   "T7717 1528 伙伴行吸取 350：对手掉 raw+350（实测 loss=" +
                       std::to_string(foe_loss) + "）");
-            CHECK_EQ(b.ctx().getPet(0).hp, 50350,
+            CHECK_EQ(b.ctx().getPet(0).hp(), 50350,
                      "T7717 1528 伙伴行回复 350 精确（实测 hp=" +
-                         std::to_string(b.ctx().getPet(0).hp) + "）");
+                         std::to_string(b.ctx().getPet(0).hp()) + "）");
             // 先制+2 观测：墨影 speed 100 vs 对手 300，pl+2 翻盘幅度更大（同断言面）
             sbs_srand(7722);
             ScenarioBattle c(make_party(mark_pet(1528, kMoyingId,
@@ -483,7 +483,7 @@ int main() {
                                                   /*speed=*/100)),
                              make_party(foe_pet(false, 300)));
             c.start();
-            c.ctx().getPet(1).hp = 120;
+            c.ctx().getPet(1).hp() = 120;
             c.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             c.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             c.drive();
@@ -500,7 +500,7 @@ int main() {
                                                   /*speed=*/100)),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(1).hp = 300;   // 恰阈值：低于/高于均不成立
+            b.ctx().getPet(1).hp() = 300;   // 恰阈值：低于/高于均不成立
             b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
             b.ctx().debug_step_mode = true;
             b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
@@ -514,11 +514,11 @@ int main() {
                          std::to_string(stor_of(b, k1528HighFlag + 0)) + "）");
             b.drive();   // 收尾手术回合（双 NONE）
             // 下一回合：墨影攻击（对手 hp 仍恰 300 → 双支仍闭）→ 无吸取/无先制
-            const int foe_hp0 = b.ctx().getPet(1).hp;
+            const int foe_hp0 = b.ctx().getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
             b.drive();
-            const int foe_loss = foe_hp0 - b.ctx().getPet(1).hp;
+            const int foe_loss = foe_hp0 - b.ctx().getPet(1).hp();
             CHECK(in_band(foe_loss, 85, 104),
                   "T7717 1528 等号：无吸取附加（raw 带，实测 loss=" +
                       std::to_string(foe_loss) + "）");
@@ -538,19 +538,19 @@ int main() {
                          make_party(foe_pet(/*use_gaoshu=*/false, /*speed=*/300)));
         b.ctx().is_boss_challenge = true;
         b.start();
-        b.ctx().getPet(1).hp = 120;   // 低体门本开 → boss 局也须闭（先制/必暴均不跑）
+        b.ctx().getPet(1).hp() = 120;   // 低体门本开 → boss 局也须闭（先制/必暴均不跑）
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
             CHECK_EQ(static_cast<int>(b.ctx().preemptive_right),
                      static_cast<int>(PreemptiveRight::SEER_ROBOT_2),
                      "T7718 1528 boss：先制支不跑 → 对手先手");
-            CHECK(in_band(kMaxHp - b.ctx().getPet(0).hp, 85, 104),
+            CHECK(in_band(kMaxHp - b.ctx().getPet(0).hp(), 85, 104),
                   "T7718 1528 boss：对手先手普通伤入 raw 带（自身掉血实测 " +
-                      std::to_string(kMaxHp - b.ctx().getPet(0).hp) + "）");
-            CHECK(in_band(b.ctx().getPet(1).hp, 16, 35),
+                      std::to_string(kMaxHp - b.ctx().getPet(0).hp()) + "）");
+            CHECK(in_band(b.ctx().getPet(1).hp(), 16, 35),
                   "T7718 1528 boss：非必暴普通伤一刀 120-raw∈[16,35]（必暴若误开会"
-                  "打穿下界，实测 hp=" + std::to_string(b.ctx().getPet(1).hp) +
+                  "打穿下界，实测 hp=" + std::to_string(b.ctx().getPet(1).hp()) +
                       "）");
         sbs_srand(7725);
         ScenarioBattle c(make_party(mark_pet(1528, kMoyingId,

@@ -18,7 +18,7 @@
 //
 // 观测面：make_pet 的 hp 同时是最大体力与初始体力（坑集 §4）——统一满血构造后
 // 单独压当前 hp 到 40000，留足回血空间，避免上限 clamp 掩盖差异。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <abnormal-system/abnormal-types.h>
@@ -70,7 +70,7 @@ int audit_value(const BattleContext& ctx, int owner) {
     if (it == ctx.plugin_storage.end()) {
         return -999;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -998;
@@ -84,13 +84,13 @@ struct RoundResult {
 // 跑一回合：owner 用自己技能槽 slot，对手用槽 0（锋利/属性技，不反打）。
 RoundResult run_round(ScenarioBattle& b, int slot) {
     BattleContext& ctx = b.ctx();
-    const int foe_hp_before = ctx.getPet(1).hp;
+    const int foe_hp_before = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, slot);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
     RoundResult r;
-    r.dealt = foe_hp_before - ctx.getPet(1).hp;
-    r.hp_after = ctx.getPet(0).hp;
+    r.dealt = foe_hp_before - ctx.getPet(1).hp();
+    r.hp_after = ctx.getPet(0).hp();
     return r;
 }
 
@@ -107,7 +107,7 @@ int main() {
         ScenarioBattle b(make_party(mk_self(kCarrier575)), make_party(mk_foe()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = kStartHp;
+        ctx.getPet(0).hp() = kStartHp;
         ctx.apply_abnormal_status_for_rounds(1, kParalysis, 3);
         const RoundResult r = run_round(b, /*slot=*/0);
 
@@ -123,7 +123,7 @@ int main() {
         ScenarioBattle b(make_party(mk_self(kCarrier575)), make_party(mk_foe()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = kStartHp;
+        ctx.getPet(0).hp() = kStartHp;
         const RoundResult r = run_round(b, /*slot=*/0);
 
         std::cout << "  [T5920.b] no anomaly -> dealt=" << r.dealt
@@ -138,7 +138,7 @@ int main() {
         ScenarioBattle b(make_party(mk_self(kCarrier575)), make_party(mk_foe()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = kStartHp;
+        ctx.getPet(0).hp() = kStartHp;
         ctx.apply_abnormal_status_for_rounds(1, kFear, 3);
         const RoundResult r = run_round(b, /*slot=*/0);
 
@@ -154,7 +154,7 @@ int main() {
         ScenarioBattle b(make_party(mk_self(kCarrier575)), make_party(mk_foe()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = kStartHp;
+        ctx.getPet(0).hp() = kStartHp;
         ctx.apply_abnormal_status_for_rounds(1, kParalysis, 3);
         const RoundResult r1 = run_round(b, /*slot=*/0);
         CHECK(r1.dealt > 0, "T5920.d 前提：R1 575 载体打出红伤");
@@ -176,7 +176,7 @@ int main() {
         ScenarioBattle b(make_party(mk_self(kCarrier575)), make_party(mk_foe()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = kStartHp;
+        ctx.getPet(0).hp() = kStartHp;
         ctx.apply_abnormal_status_for_rounds(0, kWeakness, 3);   // 己方衰弱，对手干净
         const RoundResult r = run_round(b, /*slot=*/0);
 
@@ -192,7 +192,7 @@ int main() {
         ScenarioBattle b(make_party(mk_self(kCarrier575)), make_party(mk_foe()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = kStartHp;
+        ctx.getPet(0).hp() = kStartHp;
         ctx.apply_abnormal_status_for_rounds(1, kSleep, 3);
         const RoundResult r = run_round(b, /*slot=*/0);
 

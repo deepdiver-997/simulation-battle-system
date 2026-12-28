@@ -83,7 +83,7 @@ EffectResult effect_2295_kill_flush(BattleContext* ctx, const EffectArgs& args) 
         return EffectResult::kOk;
     }
     ElfPet& target = ctx->seerRobot[opp].elfPets[ctx->on_stage[opp]];
-    if (target.hp <= 0) {
+    if (target.hp() <= 0) {
         return EffectResult::kOk;   // 已被保底伤害打死：无需补刀
     }
     (void)g_core->force_hp_to_zero(ctx, opp, owner);
@@ -191,7 +191,7 @@ EffectResult effect_698_defeat_probe(BattleContext* ctx, const EffectArgs& args)
     }
     const int foe = 1 - self;
     const int foe_slot = ctx->on_stage[foe];
-    if (ctx->seerRobot[foe].elfPets[foe_slot].hp > 0
+    if (ctx->seerRobot[foe].elfPets[foe_slot].hp() > 0
         || ctx->last_damage_actor[foe][foe_slot] != self) {
         return EffectResult::kOk;   // 本回合没有"本方击败对手"
     }
@@ -230,7 +230,7 @@ EffectResult effect_698_defeat_next_curse(BattleContext* ctx, const EffectArgs& 
             }
             auto it = c->plugin_storage.find(k698PendingBase + self);
             if (it == c->plugin_storage.end()
-            || !(std::any_cast<bool>(&it->second) && *std::any_cast<bool>(&it->second))) {
+            || !(storage_cast<bool>(&it->second) && *storage_cast<bool>(&it->second))) {
                 return;   // 没有 pending：不是"击败后的下只"
             }
             it->second = false;               // 消费（"下只"一次；落地与否都不重试）

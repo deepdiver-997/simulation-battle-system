@@ -40,11 +40,11 @@ int probe_loss(bool opp_abnormal, bool cure) {
             (void)dispel_active_anomalies(&ctx, 1);
         }
     }
-    const int foe0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+    const int foe0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
-    return foe0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+    return foe0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
 }
 
 }  // namespace

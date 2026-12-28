@@ -60,13 +60,13 @@ int main() {
                          make_party(foe_pet({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        int prev = 999999 - ctx.getPet(1).hp;
+        int prev = 999999 - ctx.getPet(1).hp();
         for (int round = 1; round <= 7; round += 2) {
             const int expect_pct = std::min(20 + (round - 1) / 2 * 10, 40);
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 999999 - ctx.getPet(1).hp;
+            const int loss = 999999 - ctx.getPet(1).hp();
             const int delta = loss - prev;   // 本轮掉血（loss 为累计值）
             prev = loss;
             const int red = ctx.resolvedDamage.final;
@@ -93,7 +93,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 4500 - ctx.getPet(1).hp;
+            const int loss = 4500 - ctx.getPet(1).hp();
             const int red = ctx.resolvedDamage.final;
             CHECK_EQ(loss, red + 1500,
                      "T2331.a 903：loss==red+1500（loss=" + std::to_string(loss) + " red=" +
@@ -108,7 +108,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 8000 - ctx.getPet(1).hp;
+            const int loss = 8000 - ctx.getPet(1).hp();
             const int red = ctx.resolvedDamage.final;
             CHECK_EQ(loss, red, "T2331.b 903 对照：loss==red");
         }
@@ -126,11 +126,11 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 高速移动
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 削血
             b.drive();
-            const int before = ctx.getPet(0).hp;
+            const int before = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // 福光普照
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int healed = ctx.getPet(0).hp - before;
+            const int healed = ctx.getPet(0).hp() - before;
             CHECK(healed >= 200 && healed <= 400,
                   "T2332.a 1132 有提升：回复∈[200,400]（实测 " + std::to_string(healed) + "）");
         }
@@ -143,11 +143,11 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int before = ctx.getPet(0).hp;
+            const int before = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int healed = ctx.getPet(0).hp - before;
+            const int healed = ctx.getPet(0).hp() - before;
             CHECK(healed >= 300 && healed <= 500,
                   "T2332.b 1132 无提升：回复∈[300,500]（实测 " + std::to_string(healed) + "）");
         }

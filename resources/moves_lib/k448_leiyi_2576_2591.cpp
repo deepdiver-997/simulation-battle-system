@@ -258,7 +258,7 @@ EffectResult leiyi_2591_probe(BattleContext* c, const EffectArgs& a) {
     const int opp = 1 - me;
     set_st(c, audit_key_of(k2591AuditBase, me, 8),
            get_st(c, audit_key_of(k2591AuditBase, me, 8), 0) + 1);
-    if (opp < 0 || opp > 1 || c->getPet(opp).hp <= 0) {
+    if (opp < 0 || opp > 1 || c->getPet(opp).hp() <= 0) {
         set_st(c, audit_key_of(k2591AuditBase, me, 9), 1);   // 已击败（门闭）
         return EffectResult::kOk;
     }

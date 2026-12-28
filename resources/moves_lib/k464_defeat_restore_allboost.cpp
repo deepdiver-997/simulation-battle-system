@@ -148,7 +148,7 @@ EffectResult effect_2166_defeat_restore_allboost(BattleContext* ctx, const Effec
         // 存活门（K453 T8413 亡语同波先例）：DEATH 回调在 drain 同波先击倒击败方时，
         // 本回调触发时 hp=0 且未登记（heal_impl:1477 登记门拦不住恢复）→ 官方
         // 「击败」=未死者触发，直接早退。同归路径见内核同归保护（T8513 锁）。
-        if (armed.hp <= 0) {
+        if (armed.hp() <= 0) {
             return;
         }
         // 槽绑定：只有"武装宠本尊在场时达成的击败"才结算（换宠不串权）

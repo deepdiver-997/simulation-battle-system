@@ -64,19 +64,19 @@ EffectResult effect_1877_purge_heal_drain(BattleContext* ctx, const EffectArgs& 
     // 基础恢复：并列句，无条件（{0}=0 是显式不恢复）。
     int healed = 0;
     if (heal > 0 && g_core && g_core->heal_amount) {
-        const int before = ctx->getPet(owner).hp;
+        const int before = ctx->getPet(owner).hp();
         (void)g_core->heal_amount(ctx, owner, heal);
-        healed = ctx->getPet(owner).hp - before;
+        healed = ctx->getPet(owner).hp() - before;
     }
     ctx->plugin_storage[kAuditHeal + owner] = healed;
 
     // 额外吸取：仅断回合成功；按实际扣减量回血（1523 口径）。
     int dealt = 0;
     if (break_state == 1 && drain > 0 && g_core && g_core->fixed_damage
-        && ctx->getPet(target).hp > 0) {
-        const int before = ctx->getPet(target).hp;
+        && ctx->getPet(target).hp() > 0) {
+        const int before = ctx->getPet(target).hp();
         (void)g_core->fixed_damage(ctx, target, drain);
-        dealt = before - ctx->getPet(target).hp;
+        dealt = before - ctx->getPet(target).hp();
         if (dealt > 0 && g_core->heal_amount) {
             (void)g_core->heal_amount(ctx, owner, dealt);
         }

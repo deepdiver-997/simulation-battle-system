@@ -120,12 +120,12 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 1, "T3121 400：致命伤免死 → 残留 1 点体力");
+        CHECK_EQ(ctx.getPet(0).hp(), 1, "T3121 400：致命伤免死 → 残留 1 点体力");
         // R2：第二击 → 次数已尽，真倒地；FSM 停在换宠等待 → 提交替补后收尾。
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp, 0,
+        CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp(), 0,
                  "T3121 400：次数耗尽 → 第二击真倒地");
         b.submit_operation(0, BattleFsm::ActionType::CHOOSE_PET, 1);
         b.drive();

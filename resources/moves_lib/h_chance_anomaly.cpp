@@ -100,5 +100,5 @@ EffectResult effect_451_random_triple_anomaly(BattleContext* ctx, const EffectAr
 
 }  // namespace
 
-SKILL_EFFECT(99, effect_99_chance_confusion);
-SKILL_EFFECT(451, effect_451_random_triple_anomaly);
+SKILL_EFFECT_AUDITED(99, effect_99_chance_confusion);
+SKILL_EFFECT_AUDITED(451, effect_451_random_triple_anomaly);

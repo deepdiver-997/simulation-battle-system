@@ -9,7 +9,7 @@
 //     160/320，不是比例带（坑集 §2）。
 //   - 事件"入队+晚 drain"：原语调用后手动 `event_center_.drain(...)` 泵一次，
 //     与先例 scenario_124 F 段同口径。
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <iostream>
 #include <map>
@@ -39,7 +39,7 @@ int audit_value(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -2;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : -2;
 }
 
@@ -91,7 +91,7 @@ int main() {
         ScenarioBattle b(make_party(make_self(true)), make_party(make_foe()));
         b.start();
         BattleContext& x = b.ctx();
-        x.getPet(1).hp = 50000;
+        x.getPet(1).hp() = 50000;
         one_round(b, 0);   // r0 挂 3 回合窗（28399 属性技）
         CHECK_EQ(audit_value(x, kTriggerAuditBase + 0), 0, "T6170.a 挂窗后尚未触发");
 
@@ -100,7 +100,7 @@ int main() {
         (void)core.stat_change(&x, 0, /*stat=*/4, /*delta=*/1);
         const int atk_before = x.ability_levels[0][0];
         const int spd_before = x.ability_levels[0][4];
-        const int foe_before = x.getPet(1).hp;
+        const int foe_before = x.getPet(1).hp();
 
         const int cleared = core.clear_stat_boosts_as(&x, 0, /*actor=*/1);
         x.event_center_.drain(&x, x.roundCount);
@@ -110,9 +110,9 @@ int main() {
         CHECK_EQ(spd_before, 1, "T6170.a 快照：消除前速 +1");
         CHECK_EQ(x.ability_levels[0][0], 0, "T6170.a 攻槽被清零");
         CHECK_EQ(x.ability_levels[0][4], 0, "T6170.a 速槽被清零");
-        CHECK_EQ(foe_before - x.getPet(1).hp, kFixed * 2,
+        CHECK_EQ(foe_before - x.getPet(1).hp(), kFixed * 2,
                  "T6170.a 逐项附加 2×80=160（实测差="
-                     + std::to_string(foe_before - x.getPet(1).hp) + "）");
+                     + std::to_string(foe_before - x.getPet(1).hp()) + "）");
         CHECK_EQ(audit_value(x, kTriggerAuditBase + 0), 1, "T6170.a 外窗触发 1 次");
         CHECK_EQ(audit_value(x, kDamageAuditBase + 0), kFixed * 2,
                  "T6170.a 审计累计附加 160");
@@ -125,13 +125,13 @@ int main() {
         ScenarioBattle b(make_party(make_self(true)), make_party(make_foe()));
         b.start();
         BattleContext& x = b.ctx();
-        x.getPet(1).hp = 50000;
+        x.getPet(1).hp() = 50000;
         one_round(b, 0);
-        const int foe_before = x.getPet(1).hp;
+        const int foe_before = x.getPet(1).hp();
         const int cleared = core.clear_stat_boosts_as(&x, 0, 1);
         x.event_center_.drain(&x, x.roundCount);
         CHECK_EQ(cleared, 0, "T6170.b 前置：无提升可消");
-        CHECK_EQ(x.getPet(1).hp, foe_before, "T6170.b 无消除项 → 无附加伤害");
+        CHECK_EQ(x.getPet(1).hp(), foe_before, "T6170.b 无消除项 → 无附加伤害");
         CHECK_EQ(audit_value(x, kTriggerAuditBase + 0), 0, "T6170.b 未触发");
         std::cout << "  [T6170.b] 无提升可消 通过\n";
     }
@@ -148,11 +148,11 @@ int main() {
         // 两项提升 = 两个槽（+2 单槽仍只算 1 项，勿按等级值计数）
         (void)core.stat_change(&x, 0, 0, 2);
         (void)core.stat_change(&x, 0, 4, 1);
-        const int foe_before = x.getPet(1).hp;
+        const int foe_before = x.getPet(1).hp();
         const int cleared = core.clear_stat_boosts_as(&x, 0, 1);
         x.event_center_.drain(&x, x.roundCount);
         CHECK_EQ(cleared, 2, "T6170.c 前置：窗外仍能消掉 2 项");
-        CHECK_EQ(x.getPet(1).hp, foe_before, "T6170.c 窗外消除不附加伤害");
+        CHECK_EQ(x.getPet(1).hp(), foe_before, "T6170.c 窗外消除不附加伤害");
         CHECK_EQ(audit_value(x, kTriggerAuditBase + 0), 0, "T6170.c 窗过期未触发");
         std::cout << "  [T6170.c] 窗外不触发 通过\n";
     }
@@ -163,17 +163,17 @@ int main() {
         ScenarioBattle b(make_party(make_self(true)), make_party(make_foe()));
         b.start();
         BattleContext& x = b.ctx();
-        x.getPet(1).hp = 50000;
+        x.getPet(1).hp() = 50000;
         one_round(b, 0);
         // 两个槽 = 2 项（+2 单槽只算 1 项）
         (void)core.stat_change(&x, 0, 0, 2);
         (void)core.stat_change(&x, 0, 4, 1);
-        const int foe_before = x.getPet(1).hp;
+        const int foe_before = x.getPet(1).hp();
         const int cleared = core.clear_stat_boosts_as(&x, 0, /*actor=*/0);
         x.event_center_.drain(&x, x.roundCount);
         CHECK_EQ(cleared, 2, "T6170.d 前置：自身消除 2 项");
         CHECK_EQ(x.ability_levels[0][0], 0, "T6170.d 攻槽仍被清零");
-        CHECK_EQ(x.getPet(1).hp, foe_before, "T6170.d 自己清自己 → 不附伤");
+        CHECK_EQ(x.getPet(1).hp(), foe_before, "T6170.d 自己清自己 → 不附伤");
         CHECK_EQ(audit_value(x, kTriggerAuditBase + 0), 0, "T6170.d 未触发");
         std::cout << "  [T6170.d] 自己清自己 通过\n";
     }
@@ -187,11 +187,11 @@ int main() {
         // 两个槽 = 2 项（+2 单槽只算 1 项）
         (void)core.stat_change(&x, 0, 0, 2);
         (void)core.stat_change(&x, 0, 4, 1);
-        const int foe_before = x.getPet(1).hp;
+        const int foe_before = x.getPet(1).hp();
         const int cleared = core.clear_stat_boosts_as(&x, 0, 1);
         x.event_center_.drain(&x, x.roundCount);
         CHECK_EQ(cleared, 2, "T6170.e 前置：消除 2 项");
-        CHECK_EQ(x.getPet(1).hp, foe_before, "T6170.e 无窗 → 不附伤");
+        CHECK_EQ(x.getPet(1).hp(), foe_before, "T6170.e 无窗 → 不附伤");
         CHECK_EQ(audit_value(x, kTriggerAuditBase + 0), -2,
                  "T6170.e 无窗 → 审计槽未建立");
         std::cout << "  [T6170.e] 未挂窗对照 通过\n";
@@ -203,9 +203,9 @@ int main() {
         ScenarioBattle b(make_party(make_self(true)), make_party(make_foe()));
         b.start();
         BattleContext& x = b.ctx();
-        x.getPet(1).hp = 50000;
+        x.getPet(1).hp() = 50000;
         one_round(b, 0);
-        const int foe_before = x.getPet(1).hp;
+        const int foe_before = x.getPet(1).hp();
         for (int i = 0; i < 2; ++i) {
             // 每次两个槽 = 2 项 → 每次附加 2×80=160
             (void)core.stat_change(&x, 0, 0, 2);
@@ -213,9 +213,9 @@ int main() {
             (void)core.clear_stat_boosts_as(&x, 0, 1);
             x.event_center_.drain(&x, x.roundCount);
         }
-        CHECK_EQ(foe_before - x.getPet(1).hp, kFixed * 4,
+        CHECK_EQ(foe_before - x.getPet(1).hp(), kFixed * 4,
                  "T6170.f 两次消除各 2 项 → 累计 4×80=320（实测差="
-                     + std::to_string(foe_before - x.getPet(1).hp) + "）");
+                     + std::to_string(foe_before - x.getPet(1).hp()) + "）");
         CHECK_EQ(audit_value(x, kTriggerAuditBase + 0), 2, "T6170.f 触发 2 次");
         CHECK_EQ(audit_value(x, kDamageAuditBase + 0), kFixed * 4,
                  "T6170.f 审计累计 320");
@@ -229,16 +229,16 @@ int main() {
         ScenarioBattle b(make_party(make_self(true)), make_party(make_foe()));
         b.start();
         BattleContext& x = b.ctx();
-        x.getPet(1).hp = 50000;
+        x.getPet(1).hp() = 50000;
         one_round(b, 0);
         // 给**对手**两个槽提升，再让对手清自己（actor=1、target=1）
         (void)core.stat_change(&x, 1, 0, 2);
         (void)core.stat_change(&x, 1, 4, 1);
-        const int foe_before = x.getPet(1).hp;
+        const int foe_before = x.getPet(1).hp();
         const int cleared = core.clear_stat_boosts_as(&x, 1, /*actor=*/1);
         x.event_center_.drain(&x, x.roundCount);
         CHECK_EQ(cleared, 2, "T6170.g 前置：对手自清 2 项");
-        CHECK_EQ(x.getPet(1).hp, foe_before, "T6170.g 非自身被消 → 不附伤");
+        CHECK_EQ(x.getPet(1).hp(), foe_before, "T6170.g 非自身被消 → 不附伤");
         CHECK_EQ(audit_value(x, kTriggerAuditBase + 0), 0, "T6170.g 未触发");
         std::cout << "  [T6170.g] 非自身被消 通过\n";
     }

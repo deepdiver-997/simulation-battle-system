@@ -71,7 +71,7 @@ void arm_854(BattleContext& ctx) {
 // p0 当前在场精灵本回合累计掉的血（换宠后是新精灵的，故用"最大体力 - 体力"）。
 int pet0_taken(BattleContext& ctx) {
     const ElfPet& pet = ctx.getPet(0);
-    return pet.numericalBase[NumericalPropertyIndex::HP] - pet.hp;
+    return pet.numericalBase[NumericalPropertyIndex::HP] - pet.hp();
 }
 
 // 打一回合：p0 用属性技能（不还手），p1 用技能 `p1_skill`。返回 p0 本回合新掉的血。

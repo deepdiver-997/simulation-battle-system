@@ -13,7 +13,7 @@
 //     为 2（全部技能 -2）；半体 → 点数 1（全部技能 -1）；审计槽 1100 与点数 2/1 逐局吻合。
 //     另测下限：对手 PP=1 时满体档 -2 钳到 0（不出现负 PP）。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 #include <string>
 #include <vector>
 
@@ -67,7 +67,7 @@ int audit(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -999;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -999;
@@ -97,13 +97,13 @@ Trial run_trial(int carrier, int mode) {
     b.start();
     BattleContext& ctx = b.ctx();
     if (mode == 1) {
-        ctx.getPet(1).hp = 1;   // 保证本击必杀（当前体力，max 仍 99999）
+        ctx.getPet(1).hp() = 1;   // 保证本击必杀（当前体力，max 仍 99999）
     }
     if (mode == 2) {
         (void)apply_anomaly(&ctx, 1, kPoison, /*duration_rounds=*/5, /*actor=*/0);
     }
     if (mode == 3) {
-        ctx.getPet(0).hp = 100;   // 半体以下（max 99999）
+        ctx.getPet(0).hp() = 100;   // 半体以下（max 99999）
     }
     if (mode == 4) {
         for (Skills& s : ctx.seerRobot[1].elfPets[0].skills) {
@@ -116,7 +116,7 @@ Trial run_trial(int carrier, int mode) {
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.drive();
     t.pp_after = pp_snapshot(ctx, 1);
-    t.foe_alive = ctx.seerRobot[1].elfPets[0].hp > 0;
+    t.foe_alive = ctx.seerRobot[1].elfPets[0].hp() > 0;
     t.audit = audit(ctx, (carrier == k2033 ? k2033Audit
                          : carrier == k2081 ? k2081Audit
                                             : k1621Audit));

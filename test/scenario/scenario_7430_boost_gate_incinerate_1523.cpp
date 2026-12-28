@@ -11,7 +11,7 @@
 //     → 对手损失带 [108,127]；伙伴行 35% → [117,137]。
 //   - 回复面：压自身血量后 hp delta = 固伤量精确带 [21,25]（heal 原语不封顶此处）。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 #include <vector>
@@ -95,7 +95,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -145,14 +145,14 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({100, 100, 25, 1})),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 600000;   // 压血量：若有回复立即可见
-        const int foe0 = b.ctx().getPet(1).hp;
-        const int hp0 = b.ctx().getPet(0).hp;
+        b.ctx().getPet(0).hp() = 600000;   // 压血量：若有回复立即可见
+        const int foe0 = b.ctx().getPet(1).hp();
+        const int hp0 = b.ctx().getPet(0).hp();
         own_hit_round(b);
-        const int loss = foe0 - b.ctx().getPet(1).hp;
+        const int loss = foe0 - b.ctx().getPet(1).hp();
         // 红伤 D∈[87,102] + 固伤 D×25/100∈[21,25] → [108,127]
         CHECK(in_band(loss, 108, 127), "T7432 红伤+25%固伤带 [108,127]");
-        CHECK_EQ(b.ctx().getPet(0).hp, hp0, "T7432 对手无异常 → 不回复");
+        CHECK_EQ(b.ctx().getPet(0).hp(), hp0, "T7432 对手无异常 → 不回复");
         CHECK_EQ(read_key(b, kOppAbnKey), 0, "T7432 RS 异常账本=0");
         std::cout << "  [T7432] ②固伤25%+无回复 通过\n";
     }
@@ -164,10 +164,10 @@ int main() {
                          make_party(foe_pet()));
         b.start();
         b.ctx().apply_abnormal_status_for_rounds(1, kFear, 3);   // 对手异常（害怕，无 DOT）
-        b.ctx().getPet(0).hp = 600000;
-        const int hp0 = b.ctx().getPet(0).hp;
+        b.ctx().getPet(0).hp() = 600000;
+        const int hp0 = b.ctx().getPet(0).hp();
         own_hit_round(b);
-        const int healed = b.ctx().getPet(0).hp - hp0;
+        const int healed = b.ctx().getPet(0).hp() - hp0;
         // 固伤 D×25/100：D=87→21、D=102→25
         CHECK(in_band(healed, 21, 25), "T7433 等量回复=固伤带 [21,25]");
         CHECK_EQ(read_key(b, kOppAbnKey), 1, "T7433 RS 异常账本=1");
@@ -180,14 +180,14 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({100, 100, 35, 1})),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 600000;
-        const int foe0 = b.ctx().getPet(1).hp;
-        const int hp0 = b.ctx().getPet(0).hp;
+        b.ctx().getPet(0).hp() = 600000;
+        const int foe0 = b.ctx().getPet(1).hp();
+        const int hp0 = b.ctx().getPet(0).hp();
         own_hit_round(b);
-        const int loss = foe0 - b.ctx().getPet(1).hp;
+        const int loss = foe0 - b.ctx().getPet(1).hp();
         // 红伤 D∈[87,102] + 固伤 D×35/100∈[30,35] → [117,137]
         CHECK(in_band(loss, 117, 137), "T7434 红伤+35%固伤带 [117,137]");
-        CHECK_EQ(b.ctx().getPet(0).hp, hp0, "T7434 伙伴行无异常同样不回复");
+        CHECK_EQ(b.ctx().getPet(0).hp(), hp0, "T7434 伙伴行无异常同样不回复");
         std::cout << "  [T7434] 伙伴行 35% 固伤 通过\n";
     }
 
@@ -214,16 +214,16 @@ int main() {
                          make_party(foe_pet()));
         b.ctx().is_boss_challenge = true;
         b.start();
-        const int hp0 = b.ctx().getPet(0).hp;
+        const int hp0 = b.ctx().getPet(0).hp();
         foe_hit_round(b);
-        const int taken = hp0 - b.ctx().getPet(0).hp;
+        const int taken = hp0 - b.ctx().getPet(0).hp();
         CHECK(in_band(taken, 87, 102), "T7436 boss：纯红伤带");
         CHECK(!b.ctx().has_active_abnormal_status(1, kIncinerate),
               "T7436 boss：无焚烬");
         CHECK_EQ(read_key(b, kModeKey), -1, "T7436 boss：RS 账本未建（节点未注册）");
-        const int foe0 = b.ctx().getPet(1).hp;
+        const int foe0 = b.ctx().getPet(1).hp();
         own_hit_round(b);
-        const int loss = foe0 - b.ctx().getPet(1).hp;
+        const int loss = foe0 - b.ctx().getPet(1).hp();
         CHECK(in_band(loss, 87, 102), "T7436 boss：无附加固伤（纯红伤带）");
         std::cout << "  [T7436] boss 全门 通过\n";
     }

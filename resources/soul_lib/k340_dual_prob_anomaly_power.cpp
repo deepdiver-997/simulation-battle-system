@@ -102,7 +102,7 @@ EffectResult k340_709_arm(BattleContext* ctx, const SoulNodeArgs& a) {
             int mult = 2;
             k340_read_row(c, owner, burn_pct, burn_code, para_pct, para_code, mult);
             const int opp = 1 - owner;
-            if (c->getPet(opp).hp <= 0) {
+            if (c->getPet(opp).hp() <= 0) {
                 return;   // 存活门
             }
             if (burn_pct > 0 && roll_soul_percent(*c, kMarkId, kBurnChanceSite, owner, opp, burn_pct) &&

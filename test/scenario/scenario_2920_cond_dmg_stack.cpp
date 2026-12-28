@@ -65,7 +65,7 @@ ElfPet foe_pet(const std::array<int, 5>& skills, int speed = 100, int hp = 99999
 int audit(BattleContext& ctx, int round) {
     const auto it = ctx.plugin_storage.find(
         static_cast<unsigned long long>(k319Audit + round));
-    return it == ctx.plugin_storage.end() ? -1 : std::any_cast<int>(it->second);
+    return it == ctx.plugin_storage.end() ? -1 : storage_cast<int>(it->second);
 }
 
 }  // namespace
@@ -92,20 +92,20 @@ int main() {
         // R2/R3：压对手 party hp=1 → 击杀 2 只（计数 1/2）→ 回满 + 提交换宠续驱
         for (int k = 0; k < 2; ++k) {
             for (int slot = 0; slot < 6; ++slot) {
-                ctx.seerRobot[1].elfPets[slot].hp = 1;
+                ctx.seerRobot[1].elfPets[slot].hp() = 1;
             }
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
             for (int slot = 0; slot < 6; ++slot) {
-                if (ctx.seerRobot[1].elfPets[slot].hp > 0) {
-                    ctx.seerRobot[1].elfPets[slot].hp = 50000;
+                if (ctx.seerRobot[1].elfPets[slot].hp() > 0) {
+                    ctx.seerRobot[1].elfPets[slot].hp() = 50000;
                 }
             }
             // 击杀后停在 CHOOSE_AFTER_DEATH：提交替补换宠，驱动完成死亡流程
             int alive = -1;
             for (int slot = 0; slot < 6; ++slot) {
-                if (ctx.seerRobot[1].elfPets[slot].hp > 0) {
+                if (ctx.seerRobot[1].elfPets[slot].hp() > 0) {
                     alive = slot;
                     break;
                 }
@@ -126,7 +126,7 @@ int main() {
             fprintf(stderr, "[DBG] audit[%d]=%s\n", r,
                     it == ctx.plugin_storage.end()
                         ? "-"
-                        : std::to_string(std::any_cast<int>(it->second)).c_str());
+                        : std::to_string(storage_cast<int>(it->second)).c_str());
         }
         CHECK_EQ(audit(ctx, 3), 25, "T2920 319：R4 申报封顶维持 25");
         std::cout << "  [T2920] 319 审计阶梯 通过\n";
@@ -149,7 +149,7 @@ int main() {
                 b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
                 b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
                 b.drive();
-                const int now = ctx.getPet(0).hp;
+                const int now = ctx.getPet(0).hp();
                 if (i == 2 && now == hp_prev) {
                     seed_hit = s;   // R3：连续先手 2 回合 → 50% 封技（R3 零伤）
                 }
@@ -173,7 +173,7 @@ int main() {
             bm.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             bm.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             bm.drive();
-            const int marked_foe_loss = 50000 - bm.ctx().getPet(1).hp;
+            const int marked_foe_loss = 50000 - bm.ctx().getPet(1).hp();
             ScenarioBattle bp(
                 make_party(plain_me({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa},
                                     /*speed=*/300, /*hp=*/60000, /*atk=*/100)),
@@ -183,7 +183,7 @@ int main() {
             bp.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             bp.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             bp.drive();
-            const int plain_foe_loss = 50000 - bp.ctx().getPet(1).hp;
+            const int plain_foe_loss = 50000 - bp.ctx().getPet(1).hp();
             CHECK(marked_foe_loss > plain_foe_loss,
                   "T2922 762：高体门 AMP（带印失血 " + std::to_string(marked_foe_loss) +
                       " > plain " + std::to_string(plain_foe_loss) + "）");
@@ -199,7 +199,7 @@ int main() {
             bm.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             bm.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             bm.drive();
-            const int marked_self_loss = 30000 - bm.ctx().getPet(0).hp;
+            const int marked_self_loss = 30000 - bm.ctx().getPet(0).hp();
             ScenarioBattle bp(
                 make_party(plain_me({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa},
                                     /*speed=*/300, /*hp=*/30000)),
@@ -210,7 +210,7 @@ int main() {
             bp.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             bp.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             bp.drive();
-            const int plain_self_loss = 30000 - bp.ctx().getPet(0).hp;
+            const int plain_self_loss = 30000 - bp.ctx().getPet(0).hp();
             CHECK(marked_self_loss < plain_self_loss,
                   "T2922 762：低体门 REDUCE（带印受伤 " +
                       std::to_string(marked_self_loss) + " < plain " +

@@ -64,7 +64,7 @@ Round1 drive_round1(ScenarioBattle& b) {
     BattleContext& ctx = b.ctx();
     Round1 r;
     r.raw = ctx.ws.raw_attack_damage[1];
-    r.loss = 1000000 - ctx.getPet(0).hp;
+    r.loss = 1000000 - ctx.getPet(0).hp();
     return r;
 }
 
@@ -96,7 +96,7 @@ int main() {
         CHECK_EQ(r1.loss, r1.raw / 2, "T1 核心：物理攻击伤害减半（乘算槽 50）");
         CHECK_EQ(ctx.ws.damage_reduce_mul[0][0], 50, "T1 通道：reduce_mul 首槽写 50");
         drive_next_round(b);
-        const int loss2 = 1000000 - ctx.getPet(0).hp - r1.loss;
+        const int loss2 = 1000000 - ctx.getPet(0).hp() - r1.loss;
         const int raw2 = ctx.ws.raw_attack_damage[1];
         CHECK_EQ(loss2, raw2, "T1 到期：rounds=1 窗口结束，R2 全额受伤");
         std::cout << "  [T1] 50 物理减半 + 到期 通过\n";
@@ -148,10 +148,10 @@ int main() {
         CHECK(r1.raw > 0, "T3 前置：攻方造成了裸伤");
         CHECK_EQ(r1.loss, r1.raw / 2, "T3 核心：100% 概率命中，R1 全源减半");
         drive_next_round(b);
-        const int loss2 = 1000000 - ctx.getPet(0).hp - r1.loss;
+        const int loss2 = 1000000 - ctx.getPet(0).hp() - r1.loss;
         CHECK_EQ(loss2, ctx.ws.raw_attack_damage[1] / 2, "T3 核心：R2 仍在窗内减半");
         drive_next_round(b);
-        const int loss3 = 1000000 - ctx.getPet(0).hp - r1.loss - loss2;
+        const int loss3 = 1000000 - ctx.getPet(0).hp() - r1.loss - loss2;
         CHECK_EQ(loss3, ctx.ws.raw_attack_damage[1], "T3 到期：rounds=2，R3 全额");
         std::cout << "  [T3] 127 概率减半窗 + 到期 通过\n";
     }

@@ -49,14 +49,14 @@ int main() {
         BattleContext& ctx = b.ctx();
         sbs_srand(20261007);
         b.start();
-        ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp = 50000;
-        const int foe0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
-        const int my0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+        ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp() = 50000;
+        const int foe0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
+        const int my0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int loss = foe0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
-        const int gain = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp - my0;
+        const int loss = foe0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
+        const int gain = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp() - my0;
         CHECK(loss > 1000, "A 基线量级合理");
         CHECK_EQ(gain, loss * 25 / 100, "A 回血 = 伤害×25%");
     }
@@ -73,14 +73,14 @@ int main() {
         BattleContext& ctx = b.ctx();
         sbs_srand(20261007);
         b.start();
-        ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp = 50000;
-        const int foe0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
-        const int my0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+        ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp() = 50000;
+        const int foe0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
+        const int my0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int loss = foe0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
-        const int gain = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp - my0;
+        const int loss = foe0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
+        const int gain = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp() - my0;
         CHECK_EQ(gain, loss * 25 / 100, "B 进化行：麻痹 35% 但回血仍 25%（db[3]）");
     }
 
@@ -96,12 +96,12 @@ int main() {
         BattleContext& ctx = b.ctx();
         sbs_srand(20261007);
         b.start();
-        ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp = 50000;
-        const int my0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+        ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp() = 50000;
+        const int my0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        CHECK_EQ(ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp - my0, 0,
+        CHECK_EQ(ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp() - my0, 0,
                  "C 无 db[3]：零回血");
     }
 

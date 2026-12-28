@@ -56,7 +56,7 @@ Probe probe_round(bool with_mark) {
     BattleContext& ctx = b.ctx();
     sbs_srand(20261004);
     b.start();
-    const int dummy_hp0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+    const int dummy_hp0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
     int pp0 = 0;
     for (const Skills& s : ctx.seerRobot[1].elfPets[ctx.on_stage[1]].skills) {
         pp0 += s.pp;
@@ -68,7 +68,7 @@ Probe probe_round(bool with_mark) {
     for (const Skills& s : ctx.seerRobot[1].elfPets[ctx.on_stage[1]].skills) {
         pp1 += s.pp;
     }
-    return {dummy_hp0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp,
+    return {dummy_hp0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp(),
             pp0 - pp1,
             static_cast<int>(ctx.ws.damage_add_pct[0])};
 }

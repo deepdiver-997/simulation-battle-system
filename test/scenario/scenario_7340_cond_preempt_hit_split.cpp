@@ -91,11 +91,11 @@ ElfPet foe_pet(int atk, int hp = kHolderMaxHp, bool with735 = false) {
 // 对手攻击、印主 NONE；返回印主当刀掉血（③/②驱动）
 int foe_strike(ScenarioBattle& b) {
     BattleContext& ctx = b.ctx();
-    const int hp_before = ctx.getPet(0).hp;
+    const int hp_before = ctx.getPet(0).hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    return hp_before - ctx.getPet(0).hp;
+    return hp_before - ctx.getPet(0).hp();
 }
 
 // 双停过一回合（a 块推进用）
@@ -155,9 +155,9 @@ int main() {
         const int d1 = foe_strike(b);   // r1：对手攻击技立旗 → 735 粉伤 ×0.7
         CHECK(d1 >= 1133 && d1 <= 1210,
               "T7340.b row1502 用技当回合粉伤应 ×0.7（红[433,510]+700）：d1=" << d1);
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         pass_round(b);                  // r2：对手 NONE → 无旗 → 粉伤足额（无红伤）
-        const int d2 = hp_before - ctx.getPet(0).hp;
+        const int d2 = hp_before - ctx.getPet(0).hp();
         CHECK(d2 >= 999 && d2 <= 1001,
               "T7340.b 无使用回合粉伤应足额 1000：d2=" << d2);
         std::cout << "  [T7340.b] 1864 ②粉伤窗 ×0.7/足额（row1502）通过\n";
@@ -212,19 +212,19 @@ int main() {
                          make_party(foe_pet(300, /*hp=*/900000)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 500000;   // 压血防 heal 封顶（SOP §五.2）
-        const int foe_hp0 = ctx.getPet(1).hp;
-        const int holder_hp0 = ctx.getPet(0).hp;
+        ctx.getPet(0).hp() = 500000;   // 压血防 heal 封顶（SOP §五.2）
+        const int foe_hp0 = ctx.getPet(1).hp();
+        const int holder_hp0 = ctx.getPet(0).hp();
         foe_strike(b);   // r1：刀 [87,102] < 300 → ROUND_END 吸 300000
-        const int foe_d1 = foe_hp0 - ctx.getPet(1).hp;
-        const int net1 = ctx.getPet(0).hp - holder_hp0;
+        const int foe_d1 = foe_hp0 - ctx.getPet(1).hp();
+        const int net1 = ctx.getPet(0).hp() - holder_hp0;
         CHECK_EQ(foe_d1, 300000, "T7340.d 对手应被吸 300000（实测 " << foe_d1
                   << "）");
         CHECK(net1 >= 299898 && net1 <= 299913,
               "T7340.d 印主净变化应 = 回血300000 − 刀伤[87,102]（实测 " << net1
                   << "）");
         foe_strike(b);   // r2：再 <300 → 再吸（逐回合结算）
-        const int foe_d2 = foe_hp0 - ctx.getPet(1).hp;
+        const int foe_d2 = foe_hp0 - ctx.getPet(1).hp();
         CHECK_EQ(foe_d2, 600000, "T7340.d 两轮应累计吸 600000（实测 " << foe_d2
                   << "）");
         std::cout << "  [T7340.d] 1864 ③<300 吸取 max/3（" << foe_d1 << "/"

@@ -15,7 +15,7 @@
 //   - rand 记账：恒暴 crit=100 短路零抽、must_hit 跳命中掷、攻击伤害浮动各 1 抽；
 //     断言全为结构面（hp 变/不变、quantity_of 精确、审计槽精确），不依赖伤害数值
 //     → 无 RandMirror 需求（固定 seed 复现即可）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <iostream>
 #include <vector>
@@ -55,7 +55,7 @@ int slot(const BattleContext& ctx, int base, int owner, int idx) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : 0;
 }
 
@@ -78,8 +78,8 @@ ElfPet skill_pet(int id, const char* name, const std::array<int, 5>& skill_ids, 
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -121,8 +121,8 @@ ElfPet override_pet(int id, const char* name, int carrier, int monster_id, int e
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -133,7 +133,7 @@ void run_round(ScenarioBattle& b, BattleFsm::ActionType a0, int i0,
     b.submit_operation(1, a1, i1);
     b.drive();
     while (b.state() == State::CHOOSE_AFTER_DEATH) {
-        const int dead = b.ctx().getPet(0).hp <= 0 ? 0 : 1;
+        const int dead = b.ctx().getPet(0).hp() <= 0 ? 0 : 1;
         b.submit_operation(dead, BattleFsm::ActionType::CHOOSE_PET,
                            dead == 0 ? 1 : 0);
         b.drive();
@@ -210,7 +210,7 @@ int main() {
         CHECK(ctx.getPet(1).shield_bank_.quantity_of(1938) > 0 &&
                   ctx.getPet(1).shield_bank_.quantity_of(1938) < 200,
               "T8710.a 同链 1938 盾落对手并被载体红伤吸收（0<余<200，孪生共存）");
-        CHECK_EQ(ctx.getPet(1).hp, kMaxHp,
+        CHECK_EQ(ctx.getPet(1).hp(), kMaxHp,
                  "T8710.a 对手 hp 不变（红伤被盾全吸收——罩不响应红伤面）");
         CHECK_EQ(slot(ctx, k1939Base, 0, 0), 1, "T8710.a 落地次数=1");
         CHECK_EQ(slot(ctx, k1939Base, 0, 2), 200, "T8710.a {0} 回显=200（档位精确面）");
@@ -233,7 +233,7 @@ int main() {
         sbs_srand(12);
         BattleContext& ctx = b.ctx();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
-        const int hp_r1 = ctx.getPet(1).hp;
+        const int hp_r1 = ctx.getPet(1).hp();
         const int hood_r1 = ctx.getPet(1).hood_bank_.quantity_of(1939);
         const int shield_r1 = ctx.getPet(1).shield_bank_.quantity_of(1938);
         CHECK_EQ(hood_r1, 200, "T8710.b 前置：罩 200 在位");
@@ -244,7 +244,7 @@ int main() {
               "T8710.b R2 红伤被盾吸收（余量下降）");
         CHECK_EQ(ctx.getPet(1).hood_bank_.quantity_of(1939), hood_r1,
                  "T8710.b R2 罩不响应红伤（余量不变）");
-        CHECK_EQ(ctx.getPet(1).hp, hp_r1, "T8710.b R2 对手 hp 不变（盾全吸收）");
+        CHECK_EQ(ctx.getPet(1).hp(), hp_r1, "T8710.b R2 对手 hp 不变（盾全吸收）");
         // R3：粉伤（923 先手吸取 200 FIXED）→ 罩吃、盾不动。
         const int shield_after_r2 = ctx.getPet(1).shield_bank_.quantity_of(1938);
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 2, BattleFsm::ActionType::NONE, 0);
@@ -252,7 +252,7 @@ int main() {
                  "T8710.b R3 罩吃掉 200 粉伤归零（200 恰耗尽）");
         CHECK_EQ(ctx.getPet(1).shield_bank_.quantity_of(1938), shield_after_r2,
                  "T8710.b R3 盾不响应粉伤（余量不变）");
-        CHECK_EQ(ctx.getPet(1).hp, hp_r1, "T8710.b R3 对手 hp 不变（粉全被罩吃）");
+        CHECK_EQ(ctx.getPet(1).hp(), hp_r1, "T8710.b R3 对手 hp 不变（粉全被罩吃）");
         std::cout << "  [T8710.b] 红粉分档差分 通过\n";
     }
 
@@ -269,7 +269,7 @@ int main() {
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
         CHECK_EQ(ctx.getPet(1).hood_bank_.quantity_of(1939), 300,
                  "T8710.c 对手 1939 罩=300（{0} 档差分面）");
-        CHECK_EQ(ctx.getPet(1).hp, kMaxHp, "T8710.c cat4 无伤害（对手 hp 不变）");
+        CHECK_EQ(ctx.getPet(1).hp(), kMaxHp, "T8710.c cat4 无伤害（对手 hp 不变）");
         CHECK_EQ(slot(ctx, k1939Base, 0, 2), 300, "T8710.c {0} 回显=300");
         CHECK_EQ(slot(ctx, k1939Base, 0, 0), 1, "T8710.c 落地次数=1");
         std::cout << "  [T8710.c] 1939 {0}=300 档 通过\n";
@@ -311,7 +311,7 @@ int main() {
         CHECK(ctx.getPet(1).shield_bank_.quantity_of(1938) > 0 &&
                   ctx.getPet(1).shield_bank_.quantity_of(1938) < 300,
               "T8710.e 38154 盾落对手且被载体红伤吸收（0<余<300）");
-        CHECK_EQ(ctx.getPet(1).hp, kMaxHp, "T8710.e 对手 hp 不变（盾全吸收）");
+        CHECK_EQ(ctx.getPet(1).hp(), kMaxHp, "T8710.e 对手 hp 不变（盾全吸收）");
         CHECK_EQ(slot(ctx, k1939Base, 0, 2), 300, "T8710.e {0} 回显=300");
         std::cout << "  [T8710.e] 38154 孪生全链 通过\n";
     }
@@ -346,7 +346,7 @@ int main() {
         CHECK_EQ(slot(ctx, k2334Base, 0, 8), 1, "T8711.a cast 计数=1");
         CHECK_EQ(slot(ctx, k2334Base, 0, 5), 0, "T8711.a R1 尚未授票（tick 在下回合 ROUND_START）");
         // R2：授票 tick 先跑，对手攻击被挡。窗 [rc1, rc2]=日历 R2/R3。
-        const int self_hp_r1 = ctx.getPet(0).hp;
+        const int self_hp_r1 = ctx.getPet(0).hp();
         const int rc_r2 = ctx.roundCount;   // 行动面 rc（drive 后已 +1，见 helper 注）
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(rc_r2, 1, "T8711.a R2 行动面 rc=1（0 基）");
@@ -354,21 +354,21 @@ int main() {
         CHECK_EQ(slot(ctx, k2334Base, 0, 6), 1, "T8711.a 授票回合=1（R2 ROUND_START，0 基）");
         CHECK_EQ(slot(ctx, k2334Base, 0, 3), 1, "T8711.a 窗起点=1（rc0+1，NextRounds）");
         CHECK_EQ(slot(ctx, k2334Base, 0, 4), 2, "T8711.a 窗终点=2（rc1+{0}-1 含）");
-        CHECK_EQ(ctx.getPet(0).hp, self_hp_r1, "T8711.a R2 红伤被免疫票挡下（hp 不变）");
+        CHECK_EQ(ctx.getPet(0).hp(), self_hp_r1, "T8711.a R2 红伤被免疫票挡下（hp 不变）");
         CHECK_EQ(immune_events, 1, "T8711.a R2 EVENT_DAMAGE_IMMUNED=1（受击面拦截实证）");
         CHECK(damage_ticket_alive(ctx, 0, rc_r2), "T8711.a R2 免疫票在位（窗口查询面）");
         // R3：窗内第二击——counts=0 窗口票不逐次消耗。
         const int rc_r3 = ctx.roundCount;
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(rc_r3, 2, "T8711.a R3 行动面 rc=2");
-        CHECK_EQ(ctx.getPet(0).hp, self_hp_r1, "T8711.a R3 仍被挡（hp 不变）");
+        CHECK_EQ(ctx.getPet(0).hp(), self_hp_r1, "T8711.a R3 仍被挡（hp 不变）");
         CHECK_EQ(immune_events, 2, "T8711.a R3 免疫事件=2（逐击拦截）");
         CHECK(damage_ticket_alive(ctx, 0, rc_r3), "T8711.a R3 票未被消耗（counts=0 窗口语义）");
         // R4：窗 [2,3] 已过 → 攻击落地。
         const int rc_r4 = ctx.roundCount;
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(rc_r4, 3, "T8711.a R4 行动面 rc=3（窗外首回合）");
-        CHECK(ctx.getPet(0).hp < self_hp_r1, "T8711.a R4 窗过攻击落地（hp 下降）");
+        CHECK(ctx.getPet(0).hp() < self_hp_r1, "T8711.a R4 窗过攻击落地（hp 下降）");
         CHECK_EQ(immune_events, 2, "T8711.a R4 无新免疫事件");
         CHECK(!damage_ticket_alive(ctx, 0, rc_r4), "T8711.a R4 票过期（absolute window 判定式）");
         std::cout << "  [T8711.a] 2334 正测 {0}=2 窗界+不消耗 通过\n";
@@ -389,10 +389,10 @@ int main() {
         CHECK_EQ(slot(ctx, k2334Base, 0, 1), 0, "T8711.b 暴击旗=0（门面）");
         CHECK_EQ(slot(ctx, k2334Base, 0, 7), 0, "T8711.b 门通过数=0（未武装）");
         CHECK_EQ(slot(ctx, k2334Base, 0, 2), 0, "T8711.b 无武装回合");
-        const int self_hp_r1 = ctx.getPet(0).hp;
+        const int self_hp_r1 = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(slot(ctx, k2334Base, 0, 5), 0, "T8711.b R2 无授票 tick");
-        CHECK(ctx.getPet(0).hp < self_hp_r1, "T8711.b R2 攻击照常落地（无免疫）");
+        CHECK(ctx.getPet(0).hp() < self_hp_r1, "T8711.b R2 攻击照常落地（无免疫）");
         CHECK(!damage_ticket_alive(ctx, 0, ctx.roundCount - 1), "T8711.b 无 DAMAGE 票");
         std::cout << "  [T8711.b] 2334 暴击门负测 通过\n";
     }
@@ -463,7 +463,7 @@ int main() {
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(slot(ctx, k2334Base, 0, 5), 1, "T8711.d A R2 授票=1（窗 [2,3] 活）");
-        CHECK_EQ(ctx.getPet(0).hp, kMaxHp - 40,
+        CHECK_EQ(ctx.getPet(0).hp(), kMaxHp - 40,
                  "T8711.d A R2 红伤被挡+29 固定附加粉 40 穿透（DAMAGE 票不碰粉伤）");
         CHECK_EQ(immune_events, 1, "T8711.d A R2 免疫事件=1（红组件被拦截）");
         CHECK(damage_ticket_alive(ctx, 0, 1), "T8711.d A R2 票在位");
@@ -496,12 +496,12 @@ int main() {
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(slot(ctx, k2334Base, 0, 5), 1, "T8711.d B R2 授票=1");
-        CHECK_EQ(ctx.getPet(0).hp, kMaxHp, "T8711.d B R2 miss 趟 hp 不变");
+        CHECK_EQ(ctx.getPet(0).hp(), kMaxHp, "T8711.d B R2 miss 趟 hp 不变");
         CHECK_EQ(immune_events, 0, "T8711.d B R2 miss 趟无免疫事件（票未被触发面）");
         CHECK(damage_ticket_alive(ctx, 0, 1), "T8711.d B R2 票在位（miss 不动票）");
         // R3：槽 1 正常攻击 → 被挡（事件 +1）。
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 1);
-        CHECK_EQ(ctx.getPet(0).hp, kMaxHp, "T8711.d B R3 正常趟被挡");
+        CHECK_EQ(ctx.getPet(0).hp(), kMaxHp, "T8711.d B R3 正常趟被挡");
         CHECK_EQ(immune_events, 1, "T8711.d B R3 免疫事件=1（与 miss 趟分辨）");
         std::cout << "  [T8711.d] miss 趟差分 通过\n";
     }
@@ -534,20 +534,20 @@ int main() {
             },
             WatcherScope::TEAM);
         // R1：印主（先手）攻击暴击；对手（后手）同回合攻击 → 落地。
-        const int opp_hp0 = ctx.getPet(0).hp;
+        const int opp_hp0 = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(ctx.crit_happened[0], true, "T8711.e 前置：R1 已暴");
-        CHECK(ctx.getPet(0).hp < opp_hp0, "T8711.e R1 同回合对手攻击落地（当回合不覆盖）");
+        CHECK(ctx.getPet(0).hp() < opp_hp0, "T8711.e R1 同回合对手攻击落地（当回合不覆盖）");
         CHECK_EQ(immune_events, 0, "T8711.e R1 无免疫事件（武装当回合票未授）");
         CHECK_EQ(slot(ctx, k2334Base, 0, 7), 1,
                  "T8711.e R1 暴击门通过=1（acting_side 过滤：对手桶不双计，M9 杀点面）");
         // R2：窗 [2,2] 挡。R3：落。
-        const int self_hp_r1 = ctx.getPet(0).hp;
+        const int self_hp_r1 = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK_EQ(ctx.getPet(0).hp, self_hp_r1, "T8711.e R2 被挡");
+        CHECK_EQ(ctx.getPet(0).hp(), self_hp_r1, "T8711.e R2 被挡");
         CHECK_EQ(immune_events, 1, "T8711.e R2 免疫事件=1");
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK(ctx.getPet(0).hp < self_hp_r1, "T8711.e R3 窗过落地");
+        CHECK(ctx.getPet(0).hp() < self_hp_r1, "T8711.e R3 窗过落地");
         std::cout << "  [T8711.e] 窗起点边界 通过\n";
     }
 
@@ -585,15 +585,15 @@ int main() {
                  "T8711.f R2 末已授 1 次 tick（首暴窗 [rc1,rc1]；再暴 tick 在 R3 ROUND_START）");
         CHECK_EQ(slot(ctx, k2334Base, 0, 3), 1, "T8711.f 首暴窗起点=1");
         CHECK_EQ(slot(ctx, k2334Base, 0, 4), 1, "T8711.f 首暴窗终点=1");
-        const int self_hp_r2 = ctx.getPet(0).hp;
+        const int self_hp_r2 = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(slot(ctx, k2334Base, 0, 5), 2, "T8711.f R3 第二次授票 tick（重暴击刷新）");
         CHECK_EQ(slot(ctx, k2334Base, 0, 3), 2, "T8711.f 刷新窗起点=2（rc1+1）");
         CHECK_EQ(slot(ctx, k2334Base, 0, 4), 2, "T8711.f 刷新窗终点=2");
-        CHECK_EQ(ctx.getPet(0).hp, self_hp_r2, "T8711.f R3 刷新窗内被挡");
+        CHECK_EQ(ctx.getPet(0).hp(), self_hp_r2, "T8711.f R3 刷新窗内被挡");
         CHECK_EQ(immune_events, 1, "T8711.f R3 免疫事件=1");
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK(ctx.getPet(0).hp < self_hp_r2, "T8711.f R4 窗过落地");
+        CHECK(ctx.getPet(0).hp() < self_hp_r2, "T8711.f R4 窗过落地");
         std::cout << "  [T8711.f] 重暴击刷新 通过\n";
     }
 
@@ -617,7 +617,7 @@ int main() {
         run_round(b, BattleFsm::ActionType::CHOOSE_PET, 1, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(rc_r3g, 2, "T8711.g R3 行动面 rc=2（若未清票此 rc 本应活着——换宠清票判别面）");
         CHECK(!damage_ticket_alive(ctx, 0, rc_r3g), "T8711.g R3 换宠后票已清（clear_on_stage）");
-        CHECK(ctx.getPet(0).hp < kMaxHp, "T8711.g R3 替补挨击落地（无票保护）");
+        CHECK(ctx.getPet(0).hp() < kMaxHp, "T8711.g R3 替补挨击落地（无票保护）");
         std::cout << "  [T8711.g] 换宠清票 通过\n";
     }
 
@@ -691,7 +691,7 @@ int main() {
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(immune_events, 2, "T8712.a R4 窗内第二击仍挡（不逐次消耗）");
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK(ctx.getPet(0).hp < kMaxHp, "T8712.a R5 窗过落地");
+        CHECK(ctx.getPet(0).hp() < kMaxHp, "T8712.a R5 窗过落地");
         // owner1 维度全零（M10 同型杀点面：owner 维度拉平会读穿）。
         CHECK_EQ(slot(ctx, k1939Base, 1, 0), 0, "T8712.a owner1 1939 落地=0");
         CHECK_EQ(slot(ctx, k1939Base, 1, 2), 0, "T8712.a owner1 1939 {0} 回显=0");

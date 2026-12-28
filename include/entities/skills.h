@@ -71,13 +71,40 @@ struct SkillEffectNode {
         , registerState(registerState_) {}
 };
 
+// ── 不可变技能体（克隆优化 P1，2026-11-29）─────────────────────────────────
+// 装配期（loadSkills）一次性构建，**此后战斗期只读**；跨拷贝共享（shared_ptr）。
+// Skills 拷贝 / ElfPet 拷贝 / 克隆蓝图物化只搬这一个指针（同一对象语义，
+// db_effect 克隆场景断言 program 指针相等），消除克隆最贵的 roster 节点深拷
+// （实测占克隆 60-80%、约 1200-3000 次堆分配/次）。
+//
+// 共享纪律（写点白名单，全仓 grep 复核 2026-11-29）：
+//   · 本体四成员只在 loadSkills 装配期写入；战斗期写点只有 Skills 的
+//     可变面（pp/maxPP/is_locked/usabilityEffects，全部按 Skills 实例存放、
+//     拷贝时按值搬运——同队同技能槽共享本体时绝不共享可变面）；
+//   · 类型系统的兜底：Skills 持 `shared_ptr<const SharedSkillBody>`，战斗期
+//     任何持有者都拿不到可变句柄；唯一写入口 add_effect_node 走写时复制
+//     （装配期专用，见其注释）。
+//   · 面板标量（id/name/power/accuracy/element 等静态面）留在 Skills 上：
+//     全仓数百处直接成员读（含插件 ABI 面）不动，它们装配后同样不改、
+//     按实例值拷贝，非共享状态，克隆成本为几十次标量赋值量级。
+struct SharedSkillBody {
+    std::vector<official_data::SkillEffectRecord> rawEffectRecords;
+    // 效果分支表：官方 side_effect 解释出的效果调用序列按技能层结果拆桶。
+    std::map<SkillExecResult, std::vector<SkillEffectNode>> effectBranches;
+    // 选择期效果集合（含基值先制），on_selected 注册到 MOVE_RIGHT 时点。
+    std::vector<SkillEffectNode> selection_effects_;
+    // 解析程序在装载期一次性发布；每个解析效果持有同一程序和自己的根索引。
+    std::shared_ptr<const ParsedEffectProgram> parsed_program;
+};
+
 class Skills {
 public:
     Skills() = delete;
     // 空位构造（2026-09-26 上场少于 6 支持）：不查库、无效果、不可用——
     // 填充队伍空槽（0 号位必须为真实精灵，其余槽允许空位垫底）。
     struct EmptyPetTag {};
-    explicit Skills(EmptyPetTag) : id(-1) {
+    explicit Skills(EmptyPetTag)
+        : id(-1), body_(std::make_shared<SharedSkillBody>()) {
         name = "空位";
         maxPP = 0;
         pp = 0;
@@ -92,7 +119,9 @@ public:
     Skills(int id, const official_data::MonsterRecord& monster,
            std::vector<EffectParamOverride> arg_overrides = {},
            const DisabledEffects& disabled = {});
-    // 拷贝战斗数据，共享不可变解析程序。沿用现有拷贝语义：ElfPet 的移动也走这里。
+    // 拷贝战斗数据，共享不可变体（SharedSkillBody，见结构体注释）；可变面
+    // （pp/maxPP/is_locked/usabilityEffects）与面板标量按实例值拷贝——同队同技能槽
+    // 是常见形态，共享体绝不共享可变面。沿用现有拷贝语义：ElfPet 的移动也走这里。
     Skills(const Skills& other)
         : is_locked(other.is_locked)
         , maxPP(other.maxPP)
@@ -109,12 +138,9 @@ public:
         , penetration_flags(other.penetration_flags)
         , priority(other.priority)
         , element{other.element[0], other.element[1]}
-        , rawEffectRecords(other.rawEffectRecords)
-        , effectBranches(other.effectBranches)
-        , selection_effects_(other.selection_effects_)
         , usabilityEffects(other.usabilityEffects)
         , carryEffects(other.carryEffects)
-        , parsed_program_(other.parsed_program_) {}
+        , body_(other.body_) {}
     // 拷贝赋值与拷贝构造一样，不复制构造期的参数覆盖与禁用配置。
     Skills& operator=(const Skills& other) {
         if (this == &other) {
@@ -136,12 +162,9 @@ public:
         priority = other.priority;
         element[0] = other.element[0];
         element[1] = other.element[1];
-        rawEffectRecords = other.rawEffectRecords;
-        effectBranches = other.effectBranches;
-        selection_effects_ = other.selection_effects_;
         usabilityEffects = other.usabilityEffects;
         carryEffects = other.carryEffects;
-        parsed_program_ = other.parsed_program_;
+        body_ = other.body_;
         return *this;
     }
     ~Skills() = default;
@@ -186,10 +209,38 @@ public:
     static bool is_base_priority_effect(const Effect& effect) noexcept;
     static bool is_parsed_unit_effect(const Effect& effect) noexcept;
     Effect clone_effect(int effectId, EffectArgs args = {}) const;
+    // 装配期/白盒注入专用写入口（写时复制，见 SharedSkillBody 的共享纪律）：
+    // 把节点压入指定结果分支尾部。共享出去的旧体不受影响（值语义 = 旧深拷布局
+    // 下的单实例可变性）；战斗期引擎代码不得调用。
     void add_effect_node(SkillExecResult result, SkillEffectNode node);
+    // 装配期/白盒注入专用：对**本实例体的写时复制副本**执行 fn（可任意改写
+    // 分支/选择期/原始记录），随后安装新体。旧共享者保持旧体——与旧深拷布局的
+    // "逐实例成员可变"语义逐位一致。战斗期引擎代码不得调用（战斗期唯一合法的
+    // 可变面是 pp/maxPP/is_locked/usabilityEffects）。
+    template <class Fn>
+    void with_forked_body(Fn&& fn) {
+        auto fresh = std::make_shared<SharedSkillBody>(*body_);
+        fn(*fresh);
+        body_ = std::move(fresh);
+    }
+    // ── 不可变体只读访问面（原公开成员的访问器化，克隆优化 P1）──
+    // 插件不链接 sim_core，全部头内联。语义与旧成员一致：只读。
+    const std::vector<official_data::SkillEffectRecord>& rawEffectRecords() const noexcept {
+        return body_->rawEffectRecords;
+    }
+    const std::map<SkillExecResult, std::vector<SkillEffectNode>>& effectBranches() const noexcept {
+        return body_->effectBranches;
+    }
+    const std::vector<SkillEffectNode>& selection_effects() const noexcept {
+        return body_->selection_effects_;
+    }
+    const std::shared_ptr<const ParsedEffectProgram>& parsed_program() const noexcept {
+        return body_->parsed_program;
+    }
     // 头内联：插件不链接 sim_core。视图保留原解析顺序和单元下标。
     std::span<const EffectUnit> parsed_units() const noexcept {
-        return parsed_program_ ? parsed_program_->units() : std::span<const EffectUnit>{};
+        return body_->parsed_program ? body_->parsed_program->units()
+                                     : std::span<const EffectUnit>{};
     }
 
     //--- 三阶段生命周期 ---
@@ -203,9 +254,9 @@ public:
     std::pair<SkillExecResult, SkillResolutionFlags> execute(BattleContext* ctx, int owner, State trigger_state);
 
 private:
-    // 词条参数覆盖：改 rawEffectRecords 里的 args（arg_index = 模板 {n} 下标）。
+    // 词条参数覆盖：改装配体 rawEffectRecords 里的 args（arg_index = 模板 {n} 下标）。
     // 只能在 loadSkills 的 rawEffectRecords 定型后、效果构建前调用一次。
-    void apply_arg_overrides();
+    void apply_arg_overrides(SharedSkillBody& body);
 
     // 把某结果分支下的效果节点注册到对应时点桶。
     // filter_hit_invalid=true 时按效果元数据 nullify.hit_effect_invalidatable 逐节点过滤（③层）。
@@ -258,30 +309,15 @@ public:
     PenetrationFlags penetration_flags;
     int priority = 0;   // 先制等级：官方 priority + 本地调整值，数值越大越先行动
     int element[2] = {0, 0};  // 元素属性
-    std::vector<official_data::SkillEffectRecord> rawEffectRecords;
+    // 重量级只读载荷（rawEffectRecords/effectBranches/selection_effects_/解析程序）
+    // 已上移进 SharedSkillBody（本类持 shared_ptr<const>，拷贝即共享）——
+    // 访问面见上方 rawEffectRecords()/effectBranches()/selection_effects()。
     // 词条参数覆盖（仅构造期输入，效果建成后即无用；拷贝构造/赋值不搬运——
-    // 拷贝发生在战斗期，源对象的覆盖早已烧进 rawEffectRecords/effectBranches）。
+    // 拷贝发生在战斗期，源对象的覆盖早已烧进不可变体）。
     std::vector<EffectParamOverride> arg_overrides_;
     // 效果禁用（2026-09-26 禁用基建）：loadSkills 过滤 rawEffectRecords 用
     //（skill_effects 按记录 effect_id 摘除）。
     DisabledEffects disabled_;
-
-    // 效果分支表：
-    // 官方 moves.SideEffect / SideEffectArg 先被解释成效果调用序列，
-    // 再按技能层结果拆到不同分支。
-    //
-    // - HIT：正常技能效果
-    // - SKILL_INVALID：miss / 技能无效类补偿
-    // - EFFECT_INVALID：通常不注册任何技能效果，必要时仍可预留分支
-    //
-    // 每个分支中的节点再额外描述“注册时点”或“是否为未来触发器”。
-    // Effect 逻辑函数指针的来源可以是动态库或 EffectFactory，
-    // 但真正参与技能分支的 Effect 实例由 Skills 分支节点持有生命周期。
-    std::map<SkillExecResult, std::vector<SkillEffectNode>> effectBranches;
-
-    // 选择期效果集合：选技能时立即注册到 BATTLE_FIRST_MOVE_RIGHT 的效果。
-    // 至少含基值先制（preemptive_level[owner] += priority）；条件先制效果由数据追加。
-    std::vector<SkillEffectNode> selection_effects_;
 
     // 技能可用性修饰列表：
     // 典型用途：魂印/印记带来的“PP=0 仍可释放”或“禁止无视PP”。
@@ -296,8 +332,10 @@ public:
     std::vector<std::pair<int, CarryEffectFn>> carryEffects;
 
 private:
-    // 解析程序在装载期一次性发布；每个解析效果持有同一程序和自己的根索引。
-    std::shared_ptr<const ParsedEffectProgram> parsed_program_;
+    // 不可变体（克隆优化 P1）：装配期由 loadSkills 一次性构建并发布，此后战斗期
+    // 只读、跨拷贝共享。shared_ptr<const> = 编译期兜底，任何持有者都改不了；
+    // NSDMI 空体是保险丝（正常路径 loadSkills 会整体替换）。
+    std::shared_ptr<const SharedSkillBody> body_ = std::make_shared<SharedSkillBody>();
 };
 
 #endif // SKILLS_H

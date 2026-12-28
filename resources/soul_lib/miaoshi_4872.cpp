@@ -52,7 +52,7 @@ MiaoShiState& miaoshi_state(BattleContext* ctx, int owner) {
     if (it == storage.end()) {
         it = storage.emplace(key, MiaoShiState{}).first;
     }
-    return std::any_cast<MiaoShiState&>(it->second);
+    return storage_cast<MiaoShiState&>(it->second);
 }
 
 // 读两态（1=怀生菩怜 / 2=拒赦怒威；0=未进入）。存她自己的 soulmark_storage（pet 级）。
@@ -252,7 +252,7 @@ EffectResult soulmark_4872_after_action_miaoshi(BattleContext* ctx, const Effect
         return EffectResult::kOk;   // 只在怀生菩怜态生效
     }
     const int target = 1 - owner;
-    if (ctx->getPet(target).hp <= 0) {
+    if (ctx->getPet(target).hp() <= 0) {
         return EffectResult::kOk;
     }
     // 随机挑一种弱化类异常（按 battle_effects 分组的 Efftype==1；0..35 内已实装的）
@@ -285,7 +285,7 @@ EffectResult soulmark_4872_after_action_miaoshi(BattleContext* ctx, const Effect
             continue;   // 场下 = 非登场槽
         }
         ElfPet& mate = ctx->seerRobot[owner].elfPets[slot];
-        if (mate.hp <= 0 || mate.hp >= mate.numericalBase[NumericalPropertyIndex::HP]) {
+        if (mate.hp() <= 0 || mate.hp() >= mate.numericalBase[NumericalPropertyIndex::HP]) {
             continue;
         }
         if (g_core && g_core->heal_amount) {

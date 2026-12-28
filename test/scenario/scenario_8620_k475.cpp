@@ -44,7 +44,7 @@
 //   - rand 纪律：全载体 must_hit+crit0（命中/暴击链零抽）；637/546 无概率行参
 //     （模板无 % 字面，确定性施加）；正向档 stat_change 与免弱档 stat_drop 均
 //     不耗 rand——等级断言全部确定性。
-#include <any>
+#include <utils/flat_storage.h>
 #include <string>
 #include <cstdlib>
 #include <iostream>
@@ -105,7 +105,7 @@ int storage_int(BattleContext& ctx, int key, int fallback) {
     if (it == ctx.plugin_storage.end()) {
         return fallback;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : fallback;
 }
 
@@ -134,8 +134,8 @@ ElfPet carrier_pet(int id, const char* name, int carrier, int speed, int atk) {
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = kMaxHp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/kMaxHp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/kMaxHp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -156,13 +156,13 @@ ElfPet foe_pet(int id, const char* name, int speed, SoulMark mark = {}) {
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = kMaxHp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, std::move(mark),
-                  CommonTrait{}, base, /*initial_hp=*/kMaxHp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, std::move(mark),
+                  CommonTrait{}, base, /*initial_hp=*/kMaxHp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
 void set_onstage_hp(ScenarioBattle& b, int side, int v) {
-    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp = v;
+    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp() = v;
 }
 
 // 给对手铺异常（回合外直调，K463 同款；duration=3 覆盖当回合）。
@@ -180,7 +180,7 @@ void run_round(ScenarioBattle& b, BattleFsm::ActionType a0, int i0,
     b.submit_operation(1, a1, i1);
     b.drive();
     while (b.state() == State::CHOOSE_AFTER_DEATH) {
-        const int dead = b.ctx().getPet(0).hp <= 0 ? 0 : 1;
+        const int dead = b.ctx().getPet(0).hp() <= 0 ? 0 : 1;
         b.submit_operation(dead, BattleFsm::ActionType::CHOOSE_PET,
                            dead == 0 ? 1 : 1);
         b.drive();
@@ -576,13 +576,13 @@ int main() {
         BattleContext& ctx = b.ctx();
         setup_anomaly(b, 1, kBurn);
         set_onstage_hp(b, 1, kMaxHp - 200);   // 压血量使 +150 回血可观测（不满血 clamp）
-        const int hp0 = ctx.getPet(0).hp;
+        const int hp0 = ctx.getPet(0).hp();
         ctx.debug_step_mode = true;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.step_past(State::BATTLE_ROUND_START);
         ctx.debug_step_mode = false;
-        CHECK_EQ(ctx.getPet(1).hp, kMaxHp - 200 + 150,
+        CHECK_EQ(ctx.getPet(1).hp(), kMaxHp - 200 + 150,
                  "T8620.o soul 637 ROUND_START 回血=150（K10 形态真跑）");
         b.drive();
         CHECK_EQ(lvl(ctx, 1, kEngSpd), -1, "T8620.o moves 637 速度-1（同局门开）");
@@ -591,7 +591,7 @@ int main() {
         ElfPet& host = ctx.seerRobot[1].elfPets[ctx.on_stage[1]];
         CHECK(host.soulmark_storage.count(63709) == 1,
               "T8620.o soulmark_storage 63709 武器化（soul 侧键在分容器）");
-        CHECK(ctx.getPet(0).hp < hp0,
+        CHECK(ctx.getPet(0).hp() < hp0,
               "T8620.o soul 637 受击 1/3 反弹真跑（印主掉血）");
     }
 

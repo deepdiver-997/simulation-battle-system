@@ -81,7 +81,7 @@ int main() {
         b.drive();
         CHECK(ctx.has_active_abnormal_status(1, kPoison),
               "T2230.a 1000：命中掷骰落地中毒（sbs_srand(1) 种子）");
-        const int loss = kMaxHp - ctx.getPet(1).hp;
+        const int loss = kMaxHp - ctx.getPet(1).hp();
         const int hit = loss - kMaxHp / 8;   // 减毒 tick（=100000）
         CHECK(hit >= 278 && hit <= 328,
               "T2230.a 1000：红伤带（扣 tick 后实测 " + std::to_string(hit) + "，无固伤混杂）");
@@ -95,13 +95,13 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);          // R1 自方不出手
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 对手开免疫
         b.drive();
-        const int hp1 = ctx.getPet(1).hp;
+        const int hp1 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 自方载体命中
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
         CHECK(ctx.has_active_abnormal_status(1, 15) == false,
               "T2230.b 1000：免疫期异常不落地");
-        const int loss2 = hp1 - ctx.getPet(1).hp;
+        const int loss2 = hp1 - ctx.getPet(1).hp();
         CHECK(loss2 >= 521 && loss2 <= 578,
               "T2230.b 1000：红伤 [321,378] + 兜底恰 200（实测 " + std::to_string(loss2) + "）");
     }
@@ -114,7 +114,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 自方载体（必 miss）
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int loss = kMaxHp - ctx.getPet(1).hp;
+        const int loss = kMaxHp - ctx.getPet(1).hp();
         CHECK_EQ(loss, 0,
                  "T2230.c 1000：miss 无红伤无固伤（实测掉 " + std::to_string(loss) + "）");
         CHECK(ctx.has_active_abnormal_status(1, kPoison) == false,

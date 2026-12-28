@@ -55,7 +55,7 @@ void emit_hp_exhausted(BattleContext* ctx, int actor, int target, DamageKind kin
     if (!ctx || target < 0 || target > 1) {
         return;
     }
-    if (ctx->seerRobot[target].elfPets[ctx->on_stage[target]].hp > 0) {
+    if (ctx->seerRobot[target].elfPets[ctx->on_stage[target]].hp() > 0) {
         return;   // 没死：非预死亡（护盾/护罩吃掉、掉血未致死）
     }
     BattleEvent ev{EventType::EVENT_HP_EXHAUSTED, actor, target,
@@ -68,6 +68,20 @@ void emit_hp_exhausted(BattleContext* ctx, int actor, int target, DamageKind kin
     // 与 EVENT_BEFORE_SKILL_HIT 锚点同一先例；drain 会连带投递队列中既有事件
     // （与锚点先例同性质，accept）。
     ctx->event_center_.drain(ctx, ctx->roundCount);
+}
+
+LethalDamageNotice capture_damage_landing(const BattleContext* ctx, int actor, int target,
+                                          DamageKind kind) {
+    return {actor, target, ctx->on_stage[target], ctx->watcher_valid_id[target],
+            ctx->roundCount, ctx->currentState, kind};
+}
+
+void finish_damage_exhaustion(BattleContext* ctx, const LethalDamageNotice& hit, int hp_before) {
+    if (hp_before > 0 && ctx->seerRobot[hit.side].elfPets[hit.slot].hp() == 0 &&
+        !ctx->dispatch_lethal_damage(hit)) {
+        return;
+    }
+    emit_hp_exhausted(ctx, hit.actor, hit.side, hit.kind);
 }
 
 // 同归标志落点（与信号分离）：**必须在 EVENT_TAKE_DAMAGE emit 之前**写——
@@ -191,7 +205,7 @@ static ApplyAnomalyResult apply_anomaly_impl(BattleContext* ctx,
     ElfPet& pet = ctx->getPet(target);
 
     // [2] 目标存活检查
-    if (pet.hp <= 0) {
+    if (pet.hp() <= 0) {
         return ApplyAnomalyResult::TARGET_DEFEATED;
     }
 
@@ -497,6 +511,51 @@ ApplyAnomalyResult apply_anomaly_raw(BattleContext* ctx,
 // （池 helper anomaly_pool_control/all 是头内联，见 battle_primitives.h）
 // ----------------------------------------------------------------
 
+namespace {
+
+// 附加异常路径的复用缓冲栈（线程内，嵌套安全）。
+// 为什么是栈而不是单块 thread_local：③ 里逐个 apply_anomaly，其间可能再触发一次附加
+// （弹回/连锁/转化），内层若共用同一块缓冲会把外层正在用的候选袋覆盖掉。
+// 取用即弹出、归还即压回，容量随用随长；每层一块，稳态零分配。
+class PoolScratch {
+public:
+    PoolScratch() {
+        auto& stacks = scratch_stacks();
+        if (!stacks.first.empty()) {
+            pool_ = std::move(stacks.first.back());
+            stacks.first.pop_back();
+        }
+        if (!stacks.second.empty()) {
+            options_ = std::move(stacks.second.back());
+            stacks.second.pop_back();
+        }
+    }
+    ~PoolScratch() {
+        auto& stacks = scratch_stacks();
+        stacks.first.push_back(std::move(pool_));
+        stacks.second.push_back(std::move(options_));
+    }
+    PoolScratch(const PoolScratch&) = delete;
+    PoolScratch& operator=(const PoolScratch&) = delete;
+    std::vector<int>& pool() { return pool_; }
+    std::vector<ChanceOption>& options() {
+        options_.clear();
+        return options_;
+    }
+
+private:
+    static std::pair<std::vector<std::vector<int>>, std::vector<std::vector<ChanceOption>>>&
+    scratch_stacks() {
+        static thread_local std::pair<std::vector<std::vector<int>>,
+                                      std::vector<std::vector<ChanceOption>>> stacks;
+        return stacks;
+    }
+    std::vector<int> pool_;
+    std::vector<ChanceOption> options_;
+};
+
+}  // namespace
+
 RandomAnomalyResult attach_random_anomalies(BattleContext* ctx,
                                             int target,
                                             const std::vector<int>& base_pool,
@@ -510,11 +569,16 @@ RandomAnomalyResult attach_random_anomalies(BattleContext* ctx,
         return out;
     }
     // ① 解析池（⊕池改写票，授予序折叠 + 去重保序——都在 resolve_anomaly_pool 里）。
-    const std::vector<int> pool = ctx->rule_center_.resolve_anomaly_pool(ctx, base_pool);
-    if (pool.empty()) {
+    // 缓冲从线程内缓冲**栈**取（不是单块 thread_local）：apply_anomaly 里可能再触发一次
+    // 附加（弹回/连锁），嵌套调用会把单块缓冲覆盖掉。解析结果直接当 ③ 的候选袋就地打乱
+    // ——原先这里还要再拷一份 bag，加上解析内部的两块临时 vector，每次附加共 3 次分配。
+    PoolScratch scratch;
+    std::vector<int>& bag = scratch.pool();
+    ctx->rule_center_.resolve_anomaly_pool(ctx, base_pool, bag);
+    if (bag.empty()) {
         return out;
     }
-    out.requested = std::min(count, static_cast<int>(pool.size()));
+    out.requested = std::min(count, static_cast<int>(bag.size()));
     // ② 概率门：整个子句一次（同插件侧 roll_percent 语义：<100 时消耗一次百分比掷点）。
     // ⚠️ 掷骰**之前**先过闸门（亮节族）——与三个施加原语的 chance_pct 是同一道门。
     //    这是"整子句一次"的那次判定，故闸门在这里问；③ 里的逐只 apply_anomaly 传 -1
@@ -539,9 +603,8 @@ RandomAnomalyResult attach_random_anomalies(BattleContext* ctx,
     }
     out.rolled = 1;
     // ③ 不重复挑选（部分 Fisher-Yates）。候选池已去重，按当前后缀顺序用异常 ID 掷骰。
-    std::vector<int> bag = pool;
-    std::vector<ChanceOption> options;
-    options.reserve(bag.size());
+    // bag 就是 ① 的复用缓冲（就地打乱）；options 同样从缓冲栈取。
+    std::vector<ChanceOption>& options = scratch.options();
     for (int pick = 0; pick < out.requested; ++pick) {
         const auto first = bag.begin() + pick;
         options.clear();
@@ -576,7 +639,7 @@ int anomaly_max_hp(const ElfPet& pet) {
         max_hp = pet.numericalProperties[NumericalPropertyIndex::HP];
     }
     if (max_hp <= 0) {
-        max_hp = pet.hp;
+        max_hp = pet.hp();
     }
     return max_hp;
 }
@@ -607,12 +670,12 @@ void deal_anomaly_damage(BattleContext* ctx, int target, const ElfPet& pet,
         case AbnormalDamageTier::Fixed:       kind = DamageKind::FIXED; break;
         case AbnormalDamageTier::None:        return;
     }
-    const int hp_before = pet.hp;
+    const int hp_before = pet.hp();
     deal_damage(ctx, target, amount, kind, actor);
     // 寄生（官方 3/4）："同时对手会恢复等量的体力"——按**实际扣掉的量**回给对面。
     if (profile.heal_opponent_equal && actor >= 0 && actor != target) {
         const ElfPet& pet_after = ctx->getPet(target);
-        const int actual = hp_before - pet_after.hp;
+        const int actual = hp_before - pet_after.hp();
         if (actual > 0) {
             heal_amount(ctx, actor, actual);
         }
@@ -692,7 +755,7 @@ int tick_abnormal_statuses(BattleContext* ctx, int target) {
         return 0;
     }
     ElfPet& pet = ctx->getPet(target);
-    if (pet.hp <= 0) {
+    if (pet.hp() <= 0) {
         return 0;   // 已倒地：异常随换宠/清场处理，不在结算点造伤害
     }
 
@@ -713,7 +776,7 @@ int tick_abnormal_statuses(BattleContext* ctx, int target) {
                                       ChanceSingleton::ConsumeDraw)) {
             continue;
         }
-        if (pet.hp <= 0) {
+        if (pet.hp() <= 0) {
             break;   // 前一条已经打死（串联伤害不越过死亡）
         }
         deal_anomaly_damage(ctx, target, pet, p, /*actor=*/1 - target);
@@ -753,7 +816,7 @@ int tick_abnormal_statuses(BattleContext* ctx, int target) {
     for (int i = 0; i < expired_count; ++i) {
         const int id = expired[i];
         const AbnormalDamageProfile p = abnormal_damage_profile(static_cast<AbnormalStatusId>(id));
-        if (p.timing != AbnormalDamageTiming::OnExpire || pet.hp <= 0) {
+        if (p.timing != AbnormalDamageTiming::OnExpire || pet.hp() <= 0) {
             continue;
         }
         if (p.chance_pct < 100
@@ -939,18 +1002,18 @@ OffFieldTrueDamageResult deal_off_field_true_damage(BattleContext* ctx, int side
         return OffFieldTrueDamageResult::INVALID;
     }
     ElfPet& pet = ctx->seerRobot[side].elfPets[slot];
-    if (pet.hp <= 0) {
+    if (pet.hp() <= 0) {
         return OffFieldTrueDamageResult::INVALID;
     }
     if (ctx->off_field_stats_protected(side, slot)) {
         return OffFieldTrueDamageResult::PROTECTED;   // 保护规则不是抗性，真伤照旧被挡
     }
-    const bool would_kill = pet.hp - amount <= residue_floor;
-    pet.hp = std::max(residue_floor, pet.hp - amount);
-    if (pet.hp <= 0) {
+    const bool would_kill = pet.hp() - amount <= residue_floor;
+    pet.hp() = std::max(residue_floor, pet.hp() - amount);
+    if (pet.hp() <= 0) {
         // 击杀走死亡漏斗：EVENT_DEATH + 拦截器（圣光灵神式场下复活照常响应）
         defeat_pet(ctx, side, slot, actor, DefeatCause::DAMAGE);
-        return ctx->seerRobot[side].elfPets[slot].hp <= 0 ? OffFieldTrueDamageResult::DEFEATED
+        return ctx->seerRobot[side].elfPets[slot].hp() <= 0 ? OffFieldTrueDamageResult::DEFEATED
                                                           : OffFieldTrueDamageResult::DEALT;
     }
     return would_kill ? OffFieldTrueDamageResult::RESIDUE : OffFieldTrueDamageResult::DEALT;
@@ -1013,6 +1076,8 @@ BreakResult break_round_effects(BattleContext* ctx, int target) {
 // ----------------------------------------------------------------
 static void run_pink_damage(BattleContext* ctx, int target, int amount,
                             DamageKind kind, int actor) {
+    // 和实际落血的 pet 一起绑定，避免管线回调切宠后拿新登场槽重认受害者。
+    const auto hit = capture_damage_landing(ctx, actor, target, kind);
     ElfPet& pet = ctx->getPet(target);
 
     int value = amount;
@@ -1049,12 +1114,12 @@ static void run_pink_damage(BattleContext* ctx, int target, int amount,
     }
 
     // 扣血
-    const int hp_before = pet.hp;
-    pet.hp -= r.final;
-    if (pet.hp < 0) {
-        pet.hp = 0;
+    const int hp_before = pet.hp();
+    pet.hp() -= r.final;
+    if (pet.hp() < 0) {
+        pet.hp() = 0;
     }
-    const int actual_damage = hp_before - pet.hp;
+    const int actual_damage = hp_before - pet.hp();
 
     // 落血记录（弹伤族数据源）：粉伤档位照实记，读方按 kind 排除（粉伤斩杀不弹）。
     ctx->last_landed_hit[target][ctx->on_stage[target]] = {actor, actual_damage,
@@ -1069,7 +1134,7 @@ static void run_pink_damage(BattleContext* ctx, int target, int amount,
     //    免得 watcher 靠 `ev.state` 反推这是不是粉伤时点。
     ctx->event_center_.emit(BattleEvent{EventType::EVENT_TAKE_PINK_DAMAGE, actor, target,
                                         actual_damage, static_cast<int>(ctx->currentState)});
-    emit_hp_exhausted(ctx, actor, target, kind);
+    finish_damage_exhaustion(ctx, hit, hp_before);
     // 受到伤害事件（第三方"受到攻击伤害后/受高伤/受低伤"监听），amount = 实际扣血。
     // 带上 emit 当时的 FSM 时点：watcher 在 drain 时才跑，那时 currentState 已经推进，
     // 靠 ctx->currentState 判不出"是攻击伤害还是粉伤"（见 BattleEvent::state）。
@@ -1112,7 +1177,7 @@ void deal_damage(BattleContext* ctx, int target, int amount,
         return;
     }
     ElfPet& pet = ctx->getPet(target);
-    if (pet.hp <= 0) {
+    if (pet.hp() <= 0) {
         // 已倒地目标被伤害结算命中：**0 血状态检测**（2026-09-30 死亡模型，②范围即时
         // 免死的检测面——"范围内检测到 0 血就消耗免死"）。发预死亡信号让信号回调型
         // 免死（如帝皇之御）有机会拉起；随后本段伤害不落地（early return 保持）。
@@ -1146,12 +1211,13 @@ void deal_damage(BattleContext* ctx, int target, int amount,
     }
 
     // 扣血
-    const int hp_before = pet.hp;
-    pet.hp -= remaining;
-    if (pet.hp < 0) {
-        pet.hp = 0;
+    const auto hit = capture_damage_landing(ctx, actor, target, kind);
+    const int hp_before = pet.hp();
+    pet.hp() -= remaining;
+    if (pet.hp() < 0) {
+        pet.hp() = 0;
     }
-    const int actual_damage = hp_before - pet.hp;
+    const int actual_damage = hp_before - pet.hp();
 
     // 死亡归因：记下"这一槽最后的伤害是谁造成的"，供 EVENT_DEATH 带出击杀方
     // （空元之录的"自身击败对手后 / 己方其他精灵被击败后"两条归因条款靠它区分）。
@@ -1194,8 +1260,14 @@ void deal_damage(BattleContext* ctx, int target, int amount,
     BattleEvent take_damage_ev{EventType::EVENT_TAKE_DAMAGE, actor, target,
                                actual_damage, static_cast<int>(ctx->currentState)};
     take_damage_ev.damage_kind = static_cast<int>(kind);
+    if (kind == DamageKind::NORMAL) {
+        take_damage_ev.target_stage = {hit.slot, hit.stage_epoch};
+        if (actor >= 0 && actor <= 1) {
+            take_damage_ev.actor_stage = {ctx->on_stage[actor], ctx->watcher_valid_id[actor]};
+        }
+    }
     ctx->event_center_.emit(take_damage_ev);
-    emit_hp_exhausted(ctx, actor, target, kind);
+    finish_damage_exhaustion(ctx, hit, hp_before);
 }
 
 // 真实伤害入口（插件可调）：走 deal_damage(TRUE)，返回"发生了什么"。
@@ -1204,7 +1276,7 @@ FixedDamageResult deal_true_damage(BattleContext* ctx, int target, int amount, i
         return FixedDamageResult::INVALID_PARAM;
     }
     deal_damage(ctx, target, amount, DamageKind::TRUE_DMG, actor);
-    return ctx->getPet(target).hp <= 0 ? FixedDamageResult::TARGET_DEFEATED
+    return ctx->getPet(target).hp() <= 0 ? FixedDamageResult::TARGET_DEFEATED
                                        : FixedDamageResult::SUCCESS;
 }
 
@@ -1267,7 +1339,7 @@ FixedDamageResult deal_attribute_damage(BattleContext* ctx, int target, int poin
     if (!ctx || target < 0 || target > 1 || points <= 0 || !element) {
         return FixedDamageResult::INVALID_PARAM;
     }
-    if (ctx->getPet(target).hp <= 0) {
+    if (ctx->getPet(target).hp() <= 0) {
         return FixedDamageResult::TARGET_DEFEATED;
     }
     const int defender_elem[2] = {ctx->ws.view_elementalAttributes[target][0],
@@ -1305,7 +1377,7 @@ FixedDamageResult deal_attribute_damage(BattleContext* ctx, int target, int poin
     // 落血走 `deal_damage(ATTRIBUTE)`：**跳过护盾吸收** → 扣血 → EVENT_TAKE_DAMAGE + 死亡归因。
     // ⚠️ 不复用 apply_resolved_damage —— 它读 `ctx->resolvedDamage`（此刻已恢复成在途值）。
     deal_damage(ctx, target, final_amount, DamageKind::ATTRIBUTE, actor);
-    return ctx->getPet(target).hp <= 0 ? FixedDamageResult::TARGET_DEFEATED
+    return ctx->getPet(target).hp() <= 0 ? FixedDamageResult::TARGET_DEFEATED
                                        : FixedDamageResult::SUCCESS;
 }
 
@@ -1336,7 +1408,7 @@ FixedDamageResult deal_pink_damage(BattleContext* ctx, int target, int amount,
         return FixedDamageResult::SUCCESS;   // 已"处理"，但不造成伤害
     }
     deal_damage(ctx, target, amount, kind, actor);
-    return ctx->getPet(target).hp <= 0 ? FixedDamageResult::TARGET_DEFEATED
+    return ctx->getPet(target).hp() <= 0 ? FixedDamageResult::TARGET_DEFEATED
                                        : FixedDamageResult::SUCCESS;
 }
 
@@ -1350,7 +1422,7 @@ HpZeroResult force_hp_to_zero(BattleContext* ctx, int target, int actor) {
         return HpZeroResult::INVALID_PARAM;
     }
     ElfPet& pet = ctx->getPet(target);
-    const int hp_before = pet.hp;
+    const int hp_before = pet.hp();
     if (hp_before <= 0) {
         return HpZeroResult::TARGET_DOWN;   // 目标本已倒地：无事发生、不发事件
     }
@@ -1370,7 +1442,7 @@ HpZeroResult force_hp_to_zero(BattleContext* ctx, int target, int actor) {
     if (short_circuited) {
         return HpZeroResult::CONVERTED;
     }
-    pet.hp = 0;
+    pet.hp() = 0;
     // 死亡归因：秒杀也记来源方（actor 由调用点给出）——空元之录"自身击败对手后"要靠它。
     if (actor >= 0 && actor <= 1) {
         ctx->last_damage_actor[target][ctx->on_stage[target]] = actor;
@@ -1525,18 +1597,20 @@ static int heal_impl(BattleContext* ctx, int target, int heal_amount) {
     }
     // 封回血：本时点覆盖内封锁体力回复（位覆盖仿魂免——coverage 全置位=闭环恒封；
     // 只含部分时点=低级，未覆盖时点的恢复有效）。
-    if (ctx->is_immune(target, ImmunityType::HEAL_BLOCK, ctx->currentState)) {
+    if (ctx->is_heal_blocked_all(target, t_slot)
+        || ctx->is_immune(target, ImmunityType::HEAL_BLOCK, ctx->currentState)) {
         ctx->ws.last_heal_amount[target] = 0;
         return 0;
     }
-    // 恢复效果修正%（正=提升，负=降低；封回血=-100 等价归零）。
+    // 恢复效果修正%（正=提升，负=降低；净修正 -100 时归零，不等于上面的硬封）。
     // 星赎(38)「**体力恢复效果提升30%**」（官方 effect_des 38；2026-09-18 扩表后接入）：
     // 与本修正**同通道相加**。
     // ⚠️ 只能在这里**读异常**，不能写成 `ctx->heal_mod_pct[o] += 30` —— 那是 context 级、
     //    跨回合不清（只在换宠/clearAllEffects 清）→ 会变成 30/60/90… 每回合累加。
     // ⚠️ 顺带：`heal_impl` 是吸血/吸取与一切恢复的必经点 → 星赎对它们一并生效；
     //    嗑药不走这里（`seer-robot.cpp` 直写 hp），符合"药是玩家操作"的既有口径。
-    int heal_mod = ctx->heal_mod_pct[target];
+    int64_t heal_mod = ctx->heal_mod_pct[target];
+    heal_mod += ctx->rule_center_.heal_modifier_pct(target, t_slot, ctx->roundCount);
     if (ctx->has_active_abnormal_status(target,
             static_cast<int>(AbnormalStatusId::StarRedemption))) {
         heal_mod += 30;
@@ -1546,19 +1620,19 @@ static int heal_impl(BattleContext* ctx, int target, int heal_amount) {
     // 触到 = 场景为"不被红伤轻易打死"无脑堆了超大 HP，报错逼场景改用 ≤2000 万的
     // 合理量级（旧实现这里 int 乘法溢出变负、再被 <0 守卫整笔归零，K332 实证：
     // 20,000,000 放行 / 24,000,000 归零，阈值 INT_MAX/100）。
-    const int64_t scaled = static_cast<int64_t>(heal_amount) * (100 + heal_mod) / 100;
-    if (scaled > std::numeric_limits<int>::max()) {
+    const int64_t scale_pct = std::max<int64_t>(0, 100 + heal_mod);
+    constexpr int64_t kMaxNumerator = (static_cast<int64_t>(std::numeric_limits<int>::max()) + 1) * 100 - 1;
+    if (scale_pct > kMaxNumerator / heal_amount) {
         throw std::runtime_error(
             "heal_impl: 恢复量溢出 —— " + std::to_string(heal_amount) +
-            " ×(100+" + std::to_string(heal_mod) + ")/100 = " +
-            std::to_string(scaled) + " 超 int 上限。实际对局不可能出现；"
-            "多为场景堆了超大 HP，请改用 ≤2000 万量级的合理数值");
+            " ×(100+" + std::to_string(heal_mod) + ")/100 超 int 上限。实际对局不可能出现；"
+            "若是场景堆了超大 HP，请改用 ≤2000 万量级的合理数值。");
     }
-    heal_amount = scaled < 0 ? 0 : static_cast<int>(scaled);
+    heal_amount = static_cast<int>(heal_amount * scale_pct / 100);
     const int max_hp = pet.numericalBase[NumericalPropertyIndex::HP];
-    const int hp_before = pet.hp;
-    pet.hp = std::min(max_hp, pet.hp + heal_amount);
-    const int actual = pet.hp - hp_before;
+    const int hp_before = pet.hp();
+    pet.hp() = static_cast<int>(std::min<int64_t>(max_hp, static_cast<int64_t>(pet.hp()) + heal_amount));
+    const int actual = pet.hp() - hp_before;
     ctx->ws.last_heal_amount[target] = actual;
     // 体力恢复落地事件（精灵王线 K3）：蛊类"对手每次回血后插入真伤"的检测点。
     // 只认实际恢复量 > 0——封回血/减疗吞掉的不算"恢复了"（解析 190：减疗期间不触发蛊）。
@@ -1605,11 +1679,40 @@ int reset_hp(BattleContext* ctx, int target, int pct) {
     if (pct > 100) {
         pct = 100;
     }
-    const int before = pet.hp;
+    const int before = pet.hp();
     // 重置 ≠ 恢复（见头文件口径）：刻意不走 heal_impl——不查封回血、不吃恢复修正、
     // 不记 last_heal_amount、不发 EVENT_HEAL_RESTORED（回血触发不认体力重置）。
-    pet.hp = max_hp * pct / 100;
-    return pet.hp - before;
+    pet.hp() = max_hp * pct / 100;
+    return pet.hp() - before;
+}
+
+void swap_hp_ratios(BattleContext* ctx) {
+    if (!ctx) return;
+    const auto live_pet = [ctx](int side) -> ElfPet* {
+        const int slot = ctx->on_stage[side];
+        auto& roster = ctx->seerRobot[side].elfPets;
+        if (slot < 0 || slot >= static_cast<int>(roster.size()) || ctx->is_death_registered(side, slot)) {
+            return nullptr;
+        }
+        auto& pet = roster[slot];
+        return pet.id >= 0 && pet.hp() > 0 ? &pet : nullptr;
+    };
+    auto* first = live_pet(0);
+    auto* second = live_pet(1);
+    if (!first || !second) return;
+    const int max_first = first->numericalBase[NumericalPropertyIndex::HP];
+    const int max_second = second->numericalBase[NumericalPropertyIndex::HP];
+    if (max_first <= 0 || max_second <= 0) return;
+
+    const auto scaled_hp = [](int hp, int before_max, int after_max) {
+        const int64_t scaled = int64_t{std::min(hp, before_max)} * after_max / before_max;
+        // Positive proportions stay alive even if the integral HP display would round to 0.
+        return std::max(1, static_cast<int>(scaled));
+    };
+    const int new_first = scaled_hp(second->hp(), max_second, max_first);
+    const int new_second = scaled_hp(first->hp(), max_first, max_second);
+    first->hp() = new_first;
+    second->hp() = new_second;
 }
 
 int clear_stat_boosts(BattleContext* ctx, int target) {
@@ -1896,9 +1999,9 @@ void grant_guaranteed_first(BattleContext* ctx, int owner, int tier) {
     // duration=2 保证活到下一回合(N+1)。先手权处每回合 memset → 只在下一回合生效；断回合可移除它。
     Effect e(999201, 0, 0, 0, EffectArgs(std::vector<int>{owner, owner ^ 1, tier}),
              &effect_set_guaranteed_first);  // 必先授予（全参构造，Effect 无默认构造）
-    auto ce = std::make_unique<ContinuousEffect>(e, State::BATTLE_FIRST_MOVE_RIGHT, owner,
-                                                 /*duration_rounds=*/2, ctx->roundCount);
-    ce->once_ = true;
+    ContinuousEffect ce(e, State::BATTLE_FIRST_MOVE_RIGHT, owner, /*duration_rounds=*/2,
+                        ctx->roundCount);
+    ce.once_ = true;
     ctx->register_skill_effect(State::BATTLE_FIRST_MOVE_RIGHT, owner, std::move(ce));
 }
 
@@ -1907,7 +2010,7 @@ FixedDamageResult fixed_damage(BattleContext* ctx, int target, int amount) {
         return FixedDamageResult::INVALID_PARAM;
     }
     ElfPet& pet = ctx->getPet(target);
-    if (pet.hp <= 0) {
+    if (pet.hp() <= 0) {
         // 已倒地目标被固伤结算命中：0 血状态检测（②范围即时免死检测面，与
         // deal_damage 尸体分支同口径，2026-09-30 哈莫链复刻）。
         emit_hp_exhausted(ctx, -1, target, DamageKind::FIXED);
@@ -2019,7 +2122,7 @@ DrainHpResult drain_hp(BattleContext* ctx, int actor, int target, int fraction_d
         return DrainHpResult::INVALID_PARAM;
     }
     ElfPet& defender = ctx->getPet(target);
-    if (defender.hp <= 0) {
+    if (defender.hp() <= 0) {
         return DrainHpResult::TARGET_DEFEATED;
     }
     // ⚠️ 必须读 numericalBase（体力上限的权威槽）：numericalProperties[HP] 被 `hp` 成员
@@ -2040,7 +2143,7 @@ DrainHpResult drain_hp_amount(BattleContext* ctx, int actor, int target, int amo
         return DrainHpResult::INVALID_PARAM;
     }
     ElfPet& defender = ctx->getPet(target);
-    if (defender.hp <= 0) {
+    if (defender.hp() <= 0) {
         return DrainHpResult::TARGET_DEFEATED;
     }
     // 臣服(31)：吸取属"固定伤害 + 回等量体力" → 伤害被拦时**也不该回血**
@@ -2096,7 +2199,7 @@ int count_dead(const BattleContext* ctx, int side, DeadScope scope) {
         if (exclude_on_stage && slot == on_stage_slot) {
             continue;
         }
-        if (ctx->seerRobot[side].elfPets[slot].hp <= 0) {
+        if (ctx->seerRobot[side].elfPets[slot].hp() <= 0) {
             ++n;
         }
     }
@@ -2128,8 +2231,8 @@ int reduce_max_hp_pct(BattleContext* ctx, int side, int slot, int pct, int floor
         after = floor;
     }
     max_hp = after;
-    if (pet.hp > max_hp) {
-        pet.hp = max_hp;   // 上限降到当前体力以下 → 同步压低（不可能高于上限）
+    if (pet.hp() > max_hp) {
+        pet.hp() = max_hp;   // 上限降到当前体力以下 → 同步压低（不可能高于上限）
     }
     return after;
 }
@@ -2166,8 +2269,8 @@ int reduce_max_hp_flat(BattleContext* ctx, int side, int slot, int amount, int f
         after = floor;
     }
     max_hp = after;
-    if (pet.hp > max_hp) {
-        pet.hp = max_hp;   // 上限降到当前体力以下 → 同步压低
+    if (pet.hp() > max_hp) {
+        pet.hp() = max_hp;   // 上限降到当前体力以下 → 同步压低
     }
     return after;
 }
@@ -2184,12 +2287,13 @@ int raise_max_hp_flat(BattleContext* ctx, int side, int slot, int amount) {
     return pet.numericalBase[NumericalPropertyIndex::HP];   // 提升上限不动当前体力
 }
 
-DefeatResult defeat_pet(BattleContext* ctx, int side, int slot, int actor, DefeatCause cause) {
+DefeatResult defeat_pet(BattleContext* ctx, int side, int slot, int actor, DefeatCause cause,
+                        DefeatReactionPolicy reactions) {
     if (!ctx || side < 0 || side > 1 || slot < 0 || slot >= 6) {
         return DefeatResult::INVALID;
     }
     ElfPet& pet = ctx->seerRobot[side].elfPets[slot];
-    if (pet.hp > 0) {
+    if (pet.hp() > 0) {
         return DefeatResult::NOT_DOWN;   // 还没倒：调用方应先把体力打到 0
     }
     if (ctx->pet_death_notified[side][slot]) {
@@ -2206,17 +2310,19 @@ DefeatResult defeat_pet(BattleContext* ctx, int side, int slot, int actor, Defea
         if (cause == DefeatCause::HP_CONSUME && !ic.sees_hp_consume) {
             continue;
         }
-        if (ic.fn(ctx, side, slot, actor, cause) && pet.hp > 0) {
+        if (ic.fn(ctx, side, slot, actor, cause) && pet.hp() > 0) {
             return DefeatResult::INTERCEPTED;   // 拦下且已落地（hp 已写回 > 0）
         }
     }
     ctx->pet_death_notified[side][slot] = true;
+    ctx->pet_defeat_reactions[side][slot] = reactions;
     // 目标真死：解除其身上全部消耗体力印记（"直到挂上印记的精灵死亡或切走为止"）
     ctx->clear_hp_consume_marks(side, slot);
     BattleEvent ev{EventType::EVENT_DEATH, actor, side, 0};
     ev.state = static_cast<int>(ctx->currentState);
     ev.slot = slot;
     ev.cause = static_cast<int>(cause);
+    ev.defeat_reactions = reactions;
     ctx->event_center_.emit(ev);
     // 击败对手信号（EVENT_OPPONENT_DEFEATED，J323 2026-11-05 补 emit）——与上面
     // EVENT_DEATH **同点成对**发出：DEATH 是"倒下方视角"，本条是"击败方视角"。
@@ -2243,6 +2349,9 @@ int revive_pet(BattleContext* ctx, int side, int slot, int hp) {
     if (ctx->is_vanished(side, slot)) {
         return -1;   // 官方 idx=251：重生复活"被消逝的精灵除外"——消逝不可逆
     }
+    if (ctx->is_heal_blocked_all(side, slot)) {
+        return -1;   // 没有成功复活，也不能复位这只精灵的死亡登记。
+    }
     ElfPet& pet = ctx->seerRobot[side].elfPets[slot];
     // 空位守卫（同 heal_impl）：复活扫描（如重生之翼随机复活）不得选中空位——
     // max_hp=0 会钳回 0（数值无害）但会白耗一次复活名额。
@@ -2253,9 +2362,9 @@ int revive_pet(BattleContext* ctx, int side, int slot, int hp) {
     if (hp > max_hp) {
         hp = max_hp;
     }
-    pet.hp = hp;
+    pet.hp() = hp;
     // 复位死亡登记：一只宠一生可"死亡 → 复活 → 再死"，第二次要能再发 EVENT_DEATH。
-    ctx->pet_death_notified[side][slot] = false;
+    ctx->reset_pet_defeat(side, slot);
     return hp;
 }
 
@@ -2267,11 +2376,12 @@ VanishResult vanish_spirit(BattleContext* ctx, int side, int slot, int actor) {
         return VanishResult::ALREADY_VANISHED;   // 先到先得：后到的消逝方拿不到收益
     }
     ElfPet& pet = ctx->seerRobot[side].elfPets[slot];
-    pet.hp = 0;                                              // 消逝蕴含阵亡
+    pet.hp() = 0;                                              // 消逝蕴含阵亡
     pet.numericalBase[NumericalPropertyIndex::HP] = 0;       // 官方"体力上限直接变成 0/0"
     // 登记为"阵亡已处理"，但**不发 EVENT_DEATH**：消逝不是死亡——否则会误触发
     // 击败/亡语类效果（官方 idx=149 #5 额外精灵死亡不触发击败效果同源）。
     ctx->pet_death_notified[side][slot] = true;
+    ctx->pet_defeat_reactions[side][slot] = DefeatReactionPolicy::Normal;
     BattleEvent ev{EventType::EVENT_VANISH, actor, side, 0};
     ev.state = static_cast<int>(ctx->currentState);
     ev.slot = slot;
@@ -2292,7 +2402,7 @@ int vanish_dead_spirits(BattleContext* ctx, int side, int count, bool include_ex
         if (ctx->is_vanished(side, slot)) {
             continue;
         }
-        if (ctx->seerRobot[side].elfPets[slot].hp > 0) {
+        if (ctx->seerRobot[side].elfPets[slot].hp() > 0) {
             continue;   // 只消逝**已阵亡**的（"令对方全部阵亡精灵消逝"）
         }
         if (vanish_spirit(ctx, side, slot, -1) == VanishResult::VANISHED) {
@@ -2348,10 +2458,10 @@ void sync_pending_deaths(BattleContext* ctx) {
             if (ctx->is_vanished(side, slot)) {
                 continue;   // 消逝不是死亡事件，不给它补发
             }
-            if (ctx->seerRobot[side].elfPets[slot].hp > 0) {
+            if (ctx->seerRobot[side].elfPets[slot].hp() > 0) {
                 // 曾经死过又活着 = 被复活过 → 复位登记，允许"再死一次"能再通知
                 if (ctx->pet_death_notified[side][slot]) {
-                    ctx->pet_death_notified[side][slot] = false;
+                    ctx->reset_pet_defeat(side, slot);
                 }
                 continue;
             }

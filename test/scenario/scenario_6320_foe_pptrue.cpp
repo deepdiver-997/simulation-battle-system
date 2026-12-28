@@ -10,7 +10,7 @@
 //   - 零损失档 → 0 值、不结算；审计槽精确断言前提。
 #include <iostream>
 #include <string>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/numerical-properties.h>
 #include <entities/pet_factory.h>
@@ -56,7 +56,7 @@ int stor(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : 0;
 }
 
@@ -91,12 +91,12 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         seed_foe_pp_loss(ctx);
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         self_round(b);
         CHECK_EQ(stor(ctx, kLostPpKey + 0), 15, "T6320.a 对手已损失 PP 总和 15");
         CHECK_EQ(stor(ctx, kFixedKey + 0), 375, "T6320.a 15×25 = 375 固定伤害");
         CHECK_EQ(stor(ctx, kTrueKey + 0), 0, "T6320.a 未免疫 → 不转真");
-        const int loss = hp_before - ctx.getPet(1).hp;
+        const int loss = hp_before - ctx.getPet(1).hp();
         CHECK(loss >= 375 && loss <= 378,
               "T6320.a 掉血 = 固伤375 + 红伤1~2，实测 " + std::to_string(loss));
     }
@@ -110,11 +110,11 @@ int main() {
         ctx.grant_immunity(/*owner=*/1, ImmunityType::PINK_DAMAGE, coverage_all(),
                            /*anomaly_mask=*/0, /*duration_rounds=*/0,
                            /*source_id=*/6320, /*soul_immunity=*/false);
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         self_round(b);
         CHECK_EQ(stor(ctx, kFixedKey + 0), 375, "T6320.b 固定伤害段仍申报 375");
         CHECK_EQ(stor(ctx, kTrueKey + 0), 375, "T6320.b 被免疫 → 等量真伤 375");
-        const int loss = hp_before - ctx.getPet(1).hp;
+        const int loss = hp_before - ctx.getPet(1).hp();
         CHECK(loss >= 375 && loss <= 378,
               "T6320.b 掉血 = 真伤375 + 红伤1~2，实测 " + std::to_string(loss));
     }
@@ -127,10 +127,10 @@ int main() {
         seed_foe_pp_loss(ctx);
         ctx.getPet(1).hood_bank_.add(/*priority=*/0, 1000, /*source_id=*/63201,
                                      /*duration=*/0);
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         self_round(b);
         CHECK_EQ(stor(ctx, kTrueKey + 0), 0, "T6320.c 护罩吸收 ≠ 免疫 → 不转真");
-        const int loss = hp_before - ctx.getPet(1).hp;
+        const int loss = hp_before - ctx.getPet(1).hp();
         CHECK(loss <= 5, "T6320.c 掉血仅红伤 1~2（实测 " + std::to_string(loss) + "）");
         const int hood = ctx.getPet(1).hood_bank_.total();
         CHECK(hood >= 620 && hood <= 630,
@@ -142,12 +142,12 @@ int main() {
         ScenarioBattle b(make_party(mk_self()), make_party(mk_foe()));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         self_round(b);
         CHECK_EQ(stor(ctx, kLostPpKey + 0), 0, "T6320.d 全额 PP → 损失 0");
         CHECK_EQ(stor(ctx, kFixedKey + 0), 0, "T6320.d 固定伤害 0");
         CHECK_EQ(stor(ctx, kTrueKey + 0), 0, "T6320.d 不转真");
-        const int loss = hp_before - ctx.getPet(1).hp;
+        const int loss = hp_before - ctx.getPet(1).hp();
         CHECK(loss <= 5, "T6320.d 仅红伤 1~2（实测 " + std::to_string(loss) + "）");
     }
 

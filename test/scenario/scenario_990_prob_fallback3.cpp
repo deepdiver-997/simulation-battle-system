@@ -12,7 +12,7 @@
 //     无 rand 消费 → 掷点前 rand 序列干净。若引擎改动插入 rand 消费者，此块会确定性
 //     失败（非假绿），届时按偏移重校准。
 //   - 1488 天敌门槛 = 水(2) vs 草(1) 铺设（scenario_540 同款）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 
@@ -75,7 +75,7 @@ int level_sum(BattleContext& ctx, int side) {
 
 int audit_1274(BattleContext& ctx, int owner) {
     const auto it = ctx.plugin_storage.find(990127410 + owner);
-    return it == ctx.plugin_storage.end() ? -1 : std::any_cast<int>(it->second);
+    return it == ctx.plugin_storage.end() ? -1 : storage_cast<int>(it->second);
 }
 
 // setup 直授：对手 ANOMALY 次免票（counts）——"未触发"强制器（场景 900 同款）。
@@ -239,8 +239,8 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 25053
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 拍打
             b.drive();
-            const int self_loss = 99999 - ctx.getPet(0).hp;
-            const int foe_loss = 99999 - ctx.getPet(1).hp;
+            const int self_loss = 99999 - ctx.getPet(0).hp();
+            const int foe_loss = 99999 - ctx.getPet(1).hp();
             CHECK(self_loss > 0, "T994.a 前置：掷歪回合对手攻击落地（受伤 " +
                                      std::to_string(self_loss) + "）");
             CHECK_EQ(foe_loss, self_loss,
@@ -258,8 +258,8 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 99999, "T994.b 1024：掷中免攻（对手攻击被免疫）");
-            CHECK_EQ(ctx.getPet(1).hp, 99999, "T994.b 1024：掷中回合无兜底粉伤");
+            CHECK_EQ(ctx.getPet(0).hp(), 99999, "T994.b 1024：掷中免攻（对手攻击被免疫）");
+            CHECK_EQ(ctx.getPet(1).hp(), 99999, "T994.b 1024：掷中回合无兜底粉伤");
         }
         std::cout << "  [T994] 1024 免疫窗掷点两半 通过 (seed " << seed_fail << "/"
                   << seed_hit << ")\n";

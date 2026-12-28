@@ -12,7 +12,7 @@
 //     +300（本体）/回满（伙伴 5000 哨兵）。
 //   - 害怕注入：无；boss：is_boss_challenge 全节点不注册面。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <cstdlib>
 #include <iostream>
@@ -66,7 +66,7 @@ ElfPet foe_pet() {
 ElfPet bench_pet(int hp) {
     ElfPet p = make_pet(3, "队友", {kHit, kAttr, kHit, kHit, kHit},
                         /*speed=*/100, /*atk=*/1, 300000);
-    p.hp = hp;
+    p.hp() = hp;
     return p;
 }
 
@@ -85,7 +85,7 @@ int foe_hit_round_parked(ScenarioBattle& b) {
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.ctx().debug_step_mode = false;
     b.step_until(State::BATTLE_ROUND_END);
-    return b.ctx().getPet(0).hp;
+    return b.ctx().getPet(0).hp();
 }
 
 void idle_round(ScenarioBattle& b) {
@@ -104,7 +104,7 @@ int ledger_next_read(ScenarioBattle& b) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -122,16 +122,16 @@ int main() {
                          make_party(foe_pet()));
         b.start();
         b.ctx().seed_rng(7350);
-        b.ctx().getPet(0).hp = 500000;   // R1 ROUND_START 前置 → 快照 500000
-        const int hp0 = b.ctx().getPet(0).hp;
+        b.ctx().getPet(0).hp() = 500000;   // R1 ROUND_START 前置 → 快照 500000
+        const int hp0 = b.ctx().getPet(0).hp();
         foe_hit_round(b);   // 对手打一下 → ① 回 300000
-        const int hp1 = b.ctx().getPet(0).hp;
+        const int hp1 = b.ctx().getPet(0).hp();
         // raw ∈ [87,102] → hp1 = 500000 - D + 300000
         CHECK(in_band(hp1 - hp0, 300000 - 102, 300000 - 87), "T7350 ①回血恰 1/3");
         CHECK_EQ(ledger_next_read(b), 0, "T7350 ②未触（回血后仍 > 半血，前值口径）");
-        const int hp2 = b.ctx().getPet(0).hp;
+        const int hp2 = b.ctx().getPet(0).hp();
         idle_round(b);   // 无伤 → 不触发
-        CHECK_EQ(b.ctx().getPet(0).hp, hp2, "T7350 无伤回合不回血");
+        CHECK_EQ(b.ctx().getPet(0).hp(), hp2, "T7350 无伤回合不回血");
         std::cout << "  [T7350] 低血回血1/3+无伤门 通过\n";
     }
 
@@ -141,22 +141,22 @@ int main() {
                          make_party(foe_pet()));
         b.start();
         b.ctx().seed_rng(7351);
-        b.ctx().getPet(0).hp = 100000;   // 回血后 399xxx < 450000 → ② armed
+        b.ctx().getPet(0).hp() = 100000;   // 回血后 399xxx < 450000 → ② armed
         foe_hit_round(b);
         CHECK_EQ(ledger_next_read(b), 50, "T7351 R1 ②账本 armed");
-        const int hp1 = b.ctx().getPet(0).hp;
+        const int hp1 = b.ctx().getPet(0).hp();
         int hp_atk = foe_hit_round_parked(b);   // R2：减半受击（停泊读，回血未跑）
         const int loss2 = hp1 - hp_atk;
         CHECK(in_band(loss2, 43, 51), "T7352 R2 减半带 [43,51]");
         b.drive();   // 跑完 R2（①回血 + ②前值再武装：阶段末前值仍 < 半血）
         CHECK_EQ(ledger_next_read(b), 50, "T7351 R2 末前值口径再 armed（低血持续盾）");
-        const int hp2 = b.ctx().getPet(0).hp;
+        const int hp2 = b.ctx().getPet(0).hp();
         hp_atk = foe_hit_round_parked(b);   // R3：仍减半（R2 末再武装）
         const int loss3 = hp2 - hp_atk;
         CHECK(in_band(loss3, 43, 51), "T7351 R3 减半带（再武装轮）");
         b.drive();   // R3 末：阶段末前值 > 半血 → 解除
         CHECK_EQ(ledger_next_read(b), 0, "T7351 R3 末解除");
-        const int hp3 = b.ctx().getPet(0).hp;
+        const int hp3 = b.ctx().getPet(0).hp();
         hp_atk = foe_hit_round_parked(b);   // R4：回全额
         const int loss4 = hp3 - hp_atk;
         CHECK(in_band(loss4, 87, 102), "T7351 R4 全额带（低血解除后）");
@@ -171,10 +171,10 @@ int main() {
             ScenarioBattle b(make_party(mark_pet({3, 2, 50, 50, 3, 50, 300, 1})),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 50;   // 必被 [87,102] 一刀带走
+            b.ctx().getPet(0).hp() = 50;   // 必被 [87,102] 一刀带走
             b.ctx().seed_rng(s);
             foe_hit_round(b);
-            if (b.ctx().getPet(0).hp > 0) {
+            if (b.ctx().getPet(0).hp() > 0) {
                 seed_revive = s;
             }
         }
@@ -182,14 +182,14 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({3, 2, 50, 50, 3, 50, 300, 1})),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 50;
+        b.ctx().getPet(0).hp() = 50;
         b.ctx().seed_rng(seed_revive);
         foe_hit_round(b);   // R1：致死 → 重生回满
-        CHECK_EQ(b.ctx().getPet(0).hp, kMaxHp, "T7352 重生回满");
+        CHECK_EQ(b.ctx().getPet(0).hp(), kMaxHp, "T7352 重生回满");
         CHECK(b.ctx().plugin_storage[kLedgerReviveUntil + 0].has_value(),
               "T7352 减半窗账本置位");
         for (int r = 2; r <= 3; ++r) {   // R2/R3：窗内减半（停泊读损失）
-            const int hp0 = b.ctx().getPet(0).hp;
+            const int hp0 = b.ctx().getPet(0).hp();
             const int hp_atk = foe_hit_round_parked(b);
             const int loss = hp0 - hp_atk;
             char msg[64];
@@ -198,7 +198,7 @@ int main() {
             b.drive();   // 跑完本回合（①回血回满）
         }
         {   // R4：窗过期（until=0+3 → rc3 起全额）
-            const int hp0 = b.ctx().getPet(0).hp;
+            const int hp0 = b.ctx().getPet(0).hp();
             const int hp_atk = foe_hit_round_parked(b);
             const int loss = hp0 - hp_atk;
             CHECK(in_band(loss, 87, 102), "T7352 R4 窗过期全额");
@@ -217,10 +217,10 @@ int main() {
                                          bench_pet(1000)};
             ScenarioBattle b(own, make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 50;
+            b.ctx().getPet(0).hp() = 50;
             b.ctx().seed_rng(s);
             foe_hit_round(b);
-            if (b.ctx().getPet(0).hp <= 0) {
+            if (b.ctx().getPet(0).hp() <= 0) {
                 seed_fail = s;
             }
         }
@@ -231,12 +231,12 @@ int main() {
                                      bench_pet(1000)};
         ScenarioBattle b(own, make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 50;
+        b.ctx().getPet(0).hp() = 50;
         b.ctx().seed_rng(seed_fail);
         foe_hit_round(b);
-        CHECK_EQ(b.ctx().getPet(0).hp, 0, "T7353 印主真死");
-        CHECK_EQ(b.ctx().seerRobot[0].elfPets[1].hp, 1300, "T7353 bench1 +300");
-        CHECK_EQ(b.ctx().seerRobot[0].elfPets[2].hp, 1300, "T7353 bench2 +300");
+        CHECK_EQ(b.ctx().getPet(0).hp(), 0, "T7353 印主真死");
+        CHECK_EQ(b.ctx().seerRobot[0].elfPets[1].hp(), 1300, "T7353 bench1 +300");
+        CHECK_EQ(b.ctx().seerRobot[0].elfPets[2].hp(), 1300, "T7353 bench2 +300");
         std::cout << "  [T7353] 掷歪 bench+300 通过 (seed " << seed_fail << ")\n";
     }
 
@@ -247,22 +247,22 @@ int main() {
                           make_party(foe_pet()));
         b1.start();
         b1.ctx().seed_rng(7354);
-        b1.ctx().getPet(0).hp = 400000;
-        const int hp0 = b1.ctx().getPet(0).hp;
+        b1.ctx().getPet(0).hp() = 400000;
+        const int hp0 = b1.ctx().getPet(0).hp();
         foe_hit_round(b1);
-        CHECK(in_band(b1.ctx().getPet(0).hp - hp0, 450000 - 102, 450000 - 87),
+        CHECK(in_band(b1.ctx().getPet(0).hp() - hp0, 450000 - 102, 450000 - 87),
               "T7354 伙伴行①回血恰 1/2");
 
         // ② 前值口径判别：hp0=100000 → 回血后 549xxx > 半血，但**前值** < 半血 → armed
         ScenarioBattle b2(make_party(mark_pet({2, 2, 50, 50, 3, 50, 5000, 1})),
                           make_party(foe_pet()));
         b2.start();
-        b2.ctx().getPet(0).hp = 100000;
+        b2.ctx().getPet(0).hp() = 100000;
         foe_hit_round(b2);
         const auto it = b2.ctx().plugin_storage.find(kLedgerNextPct + 0);
-        CHECK(it != b2.ctx().plugin_storage.end() && std::any_cast<int>(it->second) == 50,
+        CHECK(it != b2.ctx().plugin_storage.end() && storage_cast<int>(it->second) == 50,
               "T7354 伙伴行②前值口径 armed（回血后口径则为死代码）");
-        const int hp1 = b2.ctx().getPet(0).hp;
+        const int hp1 = b2.ctx().getPet(0).hp();
         const int hp_atk = foe_hit_round_parked(b2);
         const int loss = hp1 - hp_atk;
         CHECK(in_band(loss, 43, 51), "T7354 伙伴行②减半带");
@@ -278,10 +278,10 @@ int main() {
                                          bench_pet(1000)};
             ScenarioBattle b(own, make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 50;
+            b.ctx().getPet(0).hp() = 50;
             b.ctx().seed_rng(s);
             foe_hit_round(b);
-            if (b.ctx().getPet(0).hp <= 0) {
+            if (b.ctx().getPet(0).hp() <= 0) {
                 seed_fail = s;
             }
         }
@@ -292,10 +292,10 @@ int main() {
                                      bench_pet(1000)};
         ScenarioBattle b(own, make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 50;
+        b.ctx().getPet(0).hp() = 50;
         b.ctx().seed_rng(seed_fail);
         foe_hit_round(b);
-        CHECK_EQ(b.ctx().seerRobot[0].elfPets[1].hp, 300000, "T7354 bench 回满（哨兵）");
+        CHECK_EQ(b.ctx().seerRobot[0].elfPets[1].hp(), 300000, "T7354 bench 回满（哨兵）");
         std::cout << "  [T7354] 伙伴行 1/2+前值+回满 通过 (seed " << seed_fail << ")\n";
     }
 
@@ -306,10 +306,10 @@ int main() {
         b.ctx().is_boss_challenge = true;
         b.start();
         b.ctx().seed_rng(7355);
-        b.ctx().getPet(0).hp = 500000;
-        const int hp0 = b.ctx().getPet(0).hp;
+        b.ctx().getPet(0).hp() = 500000;
+        const int hp0 = b.ctx().getPet(0).hp();
         foe_hit_round(b);
-        const int loss = hp0 - b.ctx().getPet(0).hp;
+        const int loss = hp0 - b.ctx().getPet(0).hp();
         CHECK(in_band(loss, 87, 102), "T7355 boss：无回血（纯伤害带）");
         CHECK_EQ(ledger_next_read(b), -1, "T7355 boss：②账本未建（节点未注册）");
         std::cout << "  [T7355] boss 全门 通过\n";

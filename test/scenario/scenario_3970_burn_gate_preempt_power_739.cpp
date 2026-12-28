@@ -70,9 +70,9 @@ int main() {
         BattleContext& ctx = b.ctx();
         CHECK_EQ(apply_anomaly(&ctx, 1, kBurn, 5, 0), ApplyAnomalyResult::SUCCESS,
                  "T3970.a 预铺对手烧伤");
-        const int foe_hp0 = ctx.getPet(1).hp;
+        const int foe_hp0 = ctx.getPet(1).hp();
         one_round(b);
-        const int d1 = foe_hp0 - ctx.getPet(1).hp;
+        const int d1 = foe_hp0 - ctx.getPet(1).hp();
         CHECK(d1 > 120, "T3970.a 烧伤门 → 威力 ×2（[124,198]）");
         std::cout << "  [T3970.a] 烧伤门威力翻倍 通过（d1=" << d1 << "）\n";
     }
@@ -95,9 +95,9 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(100)), make_party(foe_pet(101)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int foe_hp0 = ctx.getPet(1).hp;
+        const int foe_hp0 = ctx.getPet(1).hp();
         one_round(b);
-        const int d1 = foe_hp0 - ctx.getPet(1).hp;
+        const int d1 = foe_hp0 - ctx.getPet(1).hp();
         CHECK(d1 > 85 && d1 < 104, "T3970.c 无烧伤 → 常规威力");
         CHECK(ctx.preemptive_right == PreemptiveRight::SEER_ROBOT_2,
               "T3970.c 无烧伤 → 对手先手（101>100）");

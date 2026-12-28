@@ -113,7 +113,7 @@ EffectResult j23_36_kill_probe(BattleContext* c, const EffectArgs& a) {
     if (c->ws.skill_exec_result[self] != SkillExecResult::HIT) {
         return EffectResult::kOk;
     }
-    if (c->getPet(opp).hp <= 0) {
+    if (c->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;   // 已被本次攻击打死：无需再秒（2295 存活门）
     }
     if (roll_skill_percent(*c, 36, 0, self, opp, pct)) {
@@ -124,6 +124,11 @@ EffectResult j23_36_kill_probe(BattleContext* c, const EffectArgs& a) {
 
 // ── 36 —— 命中时{0}%的概率秒杀对方 ──
 EffectResult effect_36_hit_chance_kill(BattleContext* ctx, const EffectArgs& args) {
+    // Distinguish the self-owned after-action payload from the DB cast.
+    if (args.int_count == 3 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 3) {
+        return j23_36_kill_probe(ctx, args);
+    }
     EFFECT_ARG_GUARD(ctx != nullptr, 36, args, "需要 ctx");
     EFFECT_ARG_GUARD(args.int_args != nullptr && args.int_count >= 3, 36, args,
                      "布局=[owner,target,pct]");
@@ -137,7 +142,7 @@ EffectResult effect_36_hit_chance_kill(BattleContext* ctx, const EffectArgs& arg
     const std::vector<int> payload{self, 1 - self, pct};
     for (const State st :
          {State::BATTLE_FIRST_AFTER_ACTION, State::BATTLE_SECOND_AFTER_ACTION}) {
-        Effect probe(36, 0, self, -1, EffectArgs(payload), &j23_36_kill_probe);
+        Effect probe(36, 0, self, -1, EffectArgs(payload, {0}, {3}), &effect_36_hit_chance_kill);
         auto ce = std::make_unique<ContinuousEffect>(probe, st, self, /*duration=*/1,
                                                      ctx->roundCount);
         ce->source_id_ = 36;
@@ -150,4 +155,4 @@ EffectResult effect_36_hit_chance_kill(BattleContext* ctx, const EffectArgs& arg
 
 SKILL_EFFECT(97, effect_97_frozen_power_double)
 SKILL_EFFECT(500, effect_500_fear_damage_double)
-SKILL_EFFECT(36, effect_36_hit_chance_kill)
+SKILL_EFFECT_AUDITED(36, effect_36_hit_chance_kill)

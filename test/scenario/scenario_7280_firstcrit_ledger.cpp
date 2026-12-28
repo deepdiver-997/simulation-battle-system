@@ -88,22 +88,22 @@ void foe_always_crit(BattleContext& ctx, bool on) {   // 对手爆次精确驱�
 // 印主攻击、对手 NONE；返回当刀伤害（对对手）
 int holder_strike(ScenarioBattle& b) {
     BattleContext& ctx = b.ctx();
-    const int hp_before = ctx.getPet(1).hp;
+    const int hp_before = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
-    return hp_before - ctx.getPet(1).hp;
+    return hp_before - ctx.getPet(1).hp();
 }
 
 // 对手攻击、印主 NONE（对手爆次驱动的正解——holder_strike 里对手 NONE 永不出爆，
 // a24-kprod 勘误：前手 .c/.f/.e 用 holder_strike 等"对手拉平"系驱动错位）
 int foe_strike(ScenarioBattle& b) {
     BattleContext& ctx = b.ctx();
-    const int hp_before = ctx.getPet(0).hp;
+    const int hp_before = ctx.getPet(0).hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    return hp_before - ctx.getPet(0).hp;
+    return hp_before - ctx.getPet(0).hp();
 }
 
 // 双方都攻击（e 块"同回合对爆"用）
@@ -257,18 +257,18 @@ int main() {
         ScenarioBattle b(make_party(mark_pet_attr({1, 0})), make_party(foe_fast));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 500000;
+        ctx.getPet(0).hp() = 500000;
         foe_always_crit(ctx, true);
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 4);   // 缩头
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         CHECK(!ctx.has_active_abnormal_status(1, kIncinerate),
               "T7280.d 爆次未高于对手不得被焚烬");
-        const int net = ctx.getPet(0).hp - hp_before;
+        const int net = ctx.getPet(0).hp() - hp_before;
         CHECK(net >= 96600 && net <= 97100,
               "T7280.d 回血差值带失配：hp_before=" << hp_before << " hp_after="
-                  << ctx.getPet(0).hp << " net=" << net);
+                  << ctx.getPet(0).hp() << " net=" << net);
         std::cout << "  [T7280.d] 2518 爆次低于→回血 100000（净 " << net
                   << "）通过\n";
     }

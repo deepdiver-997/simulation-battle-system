@@ -129,7 +129,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int low_hp = ctx.getPet(0).hp;
+            const int low_hp = ctx.getPet(0).hp();
             CHECK(low_hp * 3 < 900, "T2312.a 前置：hp<1/3（实测 " + std::to_string(low_hp) +
                                         "）");
             // R2：我施放（低体门成立，开窗）

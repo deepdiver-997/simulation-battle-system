@@ -12,7 +12,7 @@
 //
 // 存放位置 = **各 pet 自己的 soulmark_storage**（下场保留——锚点窗口/击杀挂起/固伤记录
 // 都要跨切换存活）。镜像对战两边各有一只同名精灵时天然按 pet 隔离。
-#include <any>
+#include <utils/flat_storage.h>
 #include <map>
 
 #include <fsm/battleContext.h>   // wing_adjust_layers 授/撤票用（inline，插件可调）
@@ -48,19 +48,19 @@ constexpr int kHamoWatchersKey = 7150900;          // watcher 只挂一次（0/1
 constexpr int kHamoHandleWindow = 7150091;
 
 // ── int 发布槽读写助手（缺 key 视为 0 / def）─────────────────────
-inline int hamo_wing_get(const std::map<int, std::any>& storage, int key, int def = 0) {
+inline int hamo_wing_get(const FlatStorage& storage, int key, int def = 0) {
     const auto it = storage.find(key);
     if (it == storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
-inline void hamo_wing_set(std::map<int, std::any>& storage, int key, int value) {
+inline void hamo_wing_set(FlatStorage& storage, int key, int value) {
     storage[key] = value;
 }
 
-inline int wing_layers(const std::map<int, std::any>& storage) {
+inline int wing_layers(const FlatStorage& storage) {
     return hamo_wing_get(storage, kWingLayersKey);
 }
 
@@ -73,7 +73,7 @@ inline void wing_adjust_layers(BattleContext* ctx, int owner, int slot, int delt
     if (!ctx || owner < 0 || owner > 1 || slot < 0 || slot > 5 || delta == 0) {
         return;
     }
-    std::map<int, std::any>& storage = ctx->seerRobot[owner].elfPets[slot].soulmark_storage;
+    FlatStorage& storage = ctx->seerRobot[owner].elfPets[slot].soulmark_storage;
     const int old_layers = wing_layers(storage);
     int new_layers = old_layers + delta;
     if (new_layers < 0) {

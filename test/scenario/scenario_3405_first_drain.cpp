@@ -61,12 +61,12 @@ int main() {
         sbs_srand(7);
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 50000;
+        ctx.seerRobot[0].elfPets[0].hp() = 50000;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        const int foe_loss = kMaxHp - ctx.getPet(1).hp;
-        CHECK_EQ(ctx.getPet(0).hp, 50300, "T3405 1362：先手吸取 300 精确回血");
+        const int foe_loss = kMaxHp - ctx.getPet(1).hp();
+        CHECK_EQ(ctx.getPet(0).hp(), 50300, "T3405 1362：先手吸取 300 精确回血");
         CHECK_EQ(foe_loss, 300,
                  "T3405 1362：属性技载体无伤害阶段 → 对手恰失吸取的 300");
         std::cout << "  [T3405] 先手吸取300 通过 (foe_loss=" << foe_loss << ")\n";
@@ -82,7 +82,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 50000, "T3406 1362：后手 → 不吸取（hp 不动）");
+        CHECK_EQ(ctx.getPet(0).hp(), 50000, "T3406 1362：后手 → 不吸取（hp 不动）");
         std::cout << "  [T3406] 后手短路 通过\n";
     }
 
@@ -93,11 +93,11 @@ int main() {
         sbs_srand(7);
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 50000;
+        ctx.seerRobot[0].elfPets[0].hp() = 50000;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 50300, "T3407 1362：丰岁百香祝吸取 300 精确回血");
+        CHECK_EQ(ctx.getPet(0).hp(), 50300, "T3407 1362：丰岁百香祝吸取 300 精确回血");
         std::cout << "  [T3407] 丰岁百香祝吸取300 通过\n";
     }
 

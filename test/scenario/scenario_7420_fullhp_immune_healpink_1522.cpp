@@ -88,7 +88,7 @@ int flag_read(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -115,7 +115,7 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({3, 50, 1}, 1)),
                          make_party(foe_pet(1)));
         b.start();
-        b.ctx().getPet(0).hp = 600000;   // R2 RS 将采样未满
+        b.ctx().getPet(0).hp() = 600000;   // R2 RS 将采样未满
         idle_round(b);                   // R1 空 转；R2 RS：未满 → 不挂票
         CHECK(flag_read(b, kLedgerNotFull + 0) == 1, "T7420 未满旗置位");
         CHECK(try_apply_anomaly(&b.ctx(), 0, kFear, /*duration=*/3, /*actor=*/1),
@@ -130,16 +130,16 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({3, 50, 1}, 1)),
                          make_party(foe_pet(1)));
         b.start();
-        b.ctx().getPet(0).hp = 600000;   // R2 RS 采样未满
+        b.ctx().getPet(0).hp() = 600000;   // R2 RS 采样未满
         idle_round(b);                   // R1：旗未立（RS 见满）→ 无分支
-        CHECK_EQ(b.ctx().getPet(0).hp, 600000, "T7421 R1 无分支不动账");
+        CHECK_EQ(b.ctx().getPet(0).hp(), 600000, "T7421 R1 无分支不动账");
         b.ctx().debug_step_mode = true;
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.ctx().debug_step_mode = false;
         b.step_past(State::BATTLE_ROUND_END);   // R2 RE 已执行：heal→900000，pink→600000
         CHECK_EQ(b.ctx().ws.last_heal_amount[0], 300000, "T7421 heal 恰 max/3");
-        CHECK_EQ(b.ctx().getPet(0).hp, 600000, "T7421 等量固伤回扣（900000-300000）");
+        CHECK_EQ(b.ctx().getPet(0).hp(), 600000, "T7421 等量固伤回扣（900000-300000）");
         std::cout << "  [T7421] 未满回血1/3+等量固伤 通过\n";
     }
     {
@@ -148,7 +148,7 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({3, 50, 1}, 1)),
                          make_party(foe_pet(1)));
         b.start();
-        b.ctx().getPet(0).hp = 800000;
+        b.ctx().getPet(0).hp() = 800000;
         idle_round(b);
         b.ctx().debug_step_mode = true;
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
@@ -156,7 +156,7 @@ int main() {
         b.ctx().debug_step_mode = false;
         b.step_past(State::BATTLE_ROUND_END);
         CHECK_EQ(b.ctx().ws.last_heal_amount[0], 100000, "T7421 封顶实际恢复 100000");
-        CHECK_EQ(b.ctx().getPet(0).hp, 800000,
+        CHECK_EQ(b.ctx().getPet(0).hp(), 800000,
                  "T7421 等量=实际恢复量（800000+100000-100000）");
         std::cout << "  [T7421] 封顶档等量语义 通过\n";
     }
@@ -167,13 +167,13 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({3, 50, 1}, /*atk=*/300)),
                          make_party(foe_pet(300)));
         b.start();   // R1 RS：满体 → 旗未立、门关
-        const int hp_foe0 = b.ctx().getPet(1).hp;
-        b.ctx().getPet(0).hp = 899000;   // RS 后置血 → 本回合无回血分支、吸血不封顶
+        const int hp_foe0 = b.ctx().getPet(1).hp();
+        b.ctx().getPet(0).hp() = 899000;   // RS 后置血 → 本回合无回血分支、吸血不封顶
         self_strike_round(b);
-        const int gain = b.ctx().getPet(0).hp - 899000;
+        const int gain = b.ctx().getPet(0).hp() - 899000;
         CHECK(in_band(gain, 43, 51), "T7422 吸血 50% 带 [43,51]：gain="
               << gain);
-        const int foe_loss = hp_foe0 - b.ctx().getPet(1).hp;
+        const int foe_loss = hp_foe0 - b.ctx().getPet(1).hp();
         CHECK(in_band(foe_loss, 87, 102), "T7422 门关对手纯红伤 [87,102]：loss="
               << foe_loss);
         std::cout << "  [T7422] 吸血50%门关 通过 (gain=" << gain
@@ -191,12 +191,12 @@ int main() {
         b.ctx().abnormal_status_end_round[1][kFear] = 3;   // 开局前点害怕（覆盖 R1 起）
         b.start();
         CHECK(flag_read(b, kLedgerOppAnom + 0) == 1, "T7423 RS 采样对手异常（旗=1）");
-        const int hp_foe0 = b.ctx().getPet(1).hp;
-        b.ctx().getPet(0).hp = 899000;
+        const int hp_foe0 = b.ctx().getPet(1).hp();
+        b.ctx().getPet(0).hp() = 899000;
         self_strike_round(b);   // R1：门开 → 吸血 L + 附加等量粉伤
-        const int gain = b.ctx().getPet(0).hp - 899000;   // RE 回血+固伤净零
+        const int gain = b.ctx().getPet(0).hp() - 899000;   // RE 回血+固伤净零
         CHECK(in_band(gain, 43, 51), "T7423 吸血带 [43,51]：gain=" << gain);
-        const int foe_loss = hp_foe0 - b.ctx().getPet(1).hp;
+        const int foe_loss = hp_foe0 - b.ctx().getPet(1).hp();
         CHECK(in_band(foe_loss, 130, 153), "T7423 门开 D+L [130,153]：loss="
               << foe_loss);
         CHECK(in_band(foe_loss - gain, 87, 102),
@@ -211,12 +211,12 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({3, 70, 1}, 300)),
                          make_party(foe_pet(300)));
         b.start();
-        const int hp_foe0 = b.ctx().getPet(1).hp;
-        b.ctx().getPet(0).hp = 899000;
+        const int hp_foe0 = b.ctx().getPet(1).hp();
+        b.ctx().getPet(0).hp() = 899000;
         self_strike_round(b);
-        const int gain = b.ctx().getPet(0).hp - 899000;
+        const int gain = b.ctx().getPet(0).hp() - 899000;
         CHECK(in_band(gain, 60, 71), "T7424 吸血 70% 带 [60,71]：gain=" << gain);
-        const int foe_loss = hp_foe0 - b.ctx().getPet(1).hp;
+        const int foe_loss = hp_foe0 - b.ctx().getPet(1).hp();
         CHECK(in_band(foe_loss, 87, 102), "T7424 门关纯红伤 [87,102]：loss="
               << foe_loss);
         std::cout << "  [T7424] 伙伴行70% 通过 (gain=" << gain << ")\n";
@@ -229,11 +229,11 @@ int main() {
                          make_party(foe_pet(300)));
         b.ctx().is_boss_challenge = true;
         b.start();
-        const int hp_foe0 = b.ctx().getPet(1).hp;
-        b.ctx().getPet(0).hp = 899000;
+        const int hp_foe0 = b.ctx().getPet(1).hp();
+        b.ctx().getPet(0).hp() = 899000;
         self_strike_round(b);   // 先打（异常后铺——害怕会影响行动，勿污染伤害面）
-        CHECK_EQ(b.ctx().getPet(0).hp - 899000, 0, "T7425 boss 无吸血");
-        const int foe_loss = hp_foe0 - b.ctx().getPet(1).hp;
+        CHECK_EQ(b.ctx().getPet(0).hp() - 899000, 0, "T7425 boss 无吸血");
+        const int foe_loss = hp_foe0 - b.ctx().getPet(1).hp();
         CHECK(in_band(foe_loss, 87, 102), "T7425 boss 无附加固伤 [87,102]：loss="
               << foe_loss);
         CHECK(try_apply_anomaly(&b.ctx(), 0, kFear, 3, 1),

@@ -185,11 +185,11 @@ int main() {
                          scenario::make_party(foe()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(1).hp = 5000;   // 对手压到 5000，吸取有肉
+        ctx.getPet(1).hp() = 5000;   // 对手压到 5000，吸取有肉
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(1).hp, 5000 - 200, "T4 核心：吸取对手 200 点体力");
+        CHECK_EQ(ctx.getPet(1).hp(), 5000 - 200, "T4 核心：吸取对手 200 点体力");
         std::cout << "  [T4] 870 吸取 200 通过\n";
     }
 
@@ -208,13 +208,13 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         CHECK(has_seal_entry(ctx, 1055), "T5 核心：消除成功 → SEAL_ATTACK 票已授");
-        CHECK(ctx.getPet(0).hp < 100000, "T5 顺序：本回合对手攻击不受封（下 1 回合才封）");
+        CHECK(ctx.getPet(0).hp() < 100000, "T5 顺序：本回合对手攻击不受封（下 1 回合才封）");
         // 第 2 回合：对手攻击被无效（SKILL_INVALID → 0 伤）
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, hp_before,
+        CHECK_EQ(ctx.getPet(0).hp(), hp_before,
                  "T5 核心：下 1 回合对手攻击技能无效（0 伤落地）");
         std::cout << "  [T5] 1055 消提升→下回合封攻击 通过\n";
     }
@@ -226,13 +226,13 @@ int main() {
         ScenarioBattle b(party, scenario::make_party(foe()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[1].hp = 150;   // 场下队友压血
-        ctx.seerRobot[0].elfPets[2].hp = 0;     // 阵亡场下队友：不复活
+        ctx.seerRobot[0].elfPets[1].hp() = 150;   // 场下队友压血
+        ctx.seerRobot[0].elfPets[2].hp() = 0;     // 阵亡场下队友：不复活
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(ctx.seerRobot[0].elfPets[1].hp, 250, "T6 核心：场下队友 +100");
-        CHECK_EQ(ctx.seerRobot[0].elfPets[2].hp, 0, "T6 回血不复活：阵亡队友保持 0");
+        CHECK_EQ(ctx.seerRobot[0].elfPets[1].hp(), 250, "T6 核心：场下队友 +100");
+        CHECK_EQ(ctx.seerRobot[0].elfPets[2].hp(), 0, "T6 回血不复活：阵亡队友保持 0");
         std::cout << "  [T6] 1955 场下回复 通过\n";
     }
 
@@ -268,7 +268,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(100000 - ctx.getPet(1).hp, 1 + 200,
+        CHECK_EQ(100000 - ctx.getPet(1).hp(), 1 + 200,
                  "T8 首用：主伤 1 + 当前体力 20% 粉伤（首用=base，不预递增）");
         std::cout << "  [T8] 1072 首用 通过（应为 " << 1 + 200 << "）\n";
     }
@@ -284,11 +284,11 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        ctx.getPet(0).hp = 1000;   // 复位：对手本能一击的 1 点红伤会让 25% 档取整掉 1（999×25%=249）
+        ctx.getPet(0).hp() = 1000;   // 复位：对手本能一击的 1 点红伤会让 25% 档取整掉 1（999×25%=249）
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int total = 100000 - ctx.getPet(1).hp;
+        const int total = 100000 - ctx.getPet(1).hp();
         CHECK_EQ(total, (1 + 200) + (1 + 250),
                  "T8b 核心：连用第二把 25%（20%+5%）—— 20000+25000=45000 粉伤 + 2 主伤");
         std::cout << "  [T8b] 1072 连用递增 通过（" << total << "）\n";
@@ -305,9 +305,9 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         // 窗口内：直调粉伤原语 → 100 → 130
-        const int hp1 = ctx.getPet(1).hp;
+        const int hp1 = ctx.getPet(1).hp();
         (void)deal_pink_damage(&ctx, 1, 100, DamageKind::FIXED, 0);
-        CHECK_EQ(hp1 - ctx.getPet(1).hp, 130, "T9 核心：窗口内粉伤提升 30%（100→130）");
+        CHECK_EQ(hp1 - ctx.getPet(1).hp(), 130, "T9 核心：窗口内粉伤提升 30%（100→130）");
         std::cout << "  [T9] 1469 粉伤提升窗口 通过\n";
     }
 

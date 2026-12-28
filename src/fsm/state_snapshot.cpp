@@ -134,7 +134,7 @@ void snapshot_record(const BattleContext& ctx, std::string_view phase) {
     c.put("fsm.state", static_cast<int>(ctx.currentState));
     c.put("fsm.round", ctx.roundCount);
     c.put("fsm.cur", ctx.current_player_id_);
-    c.putb("fsm.empty", ctx.is_empty);
+    c.putb("fsm.empty", !ctx.input_pending());
 
     // ── workspace 全字段（声明序）──
     for (int i = 0; i < 2; ++i) {
@@ -308,8 +308,15 @@ void snapshot_record(const BattleContext& ctx, std::string_view phase) {
             if (t.immunity_alias != 0) {
                 std::snprintf(key, sizeof key, "tk[%zu].alias", i); c.put(key, t.immunity_alias);
             }
-            if (t.category == RuleCategory::ANOMALY_REFLECT_COUNTS) {
+            if (t.category == RuleCategory::ANOMALY_REFLECT_COUNTS || t.category == RuleCategory::HEAL_MOD_PCT
+                || t.category == RuleCategory::HEAL_BLOCK_ALL) {
                 std::snprintf(key, sizeof key, "tk[%zu].cat", i); c.put(key, static_cast<int>(t.category));
+            }
+            if (t.category == RuleCategory::HEAL_MOD_PCT) {
+                std::snprintf(key, sizeof key, "tk[%zu].healPct", i); c.put(key, t.heal_mod_pct);
+            }
+            if (t.category == RuleCategory::HEAL_MOD_PCT || t.category == RuleCategory::HEAL_BLOCK_ALL) {
+                std::snprintf(key, sizeof key, "tk[%zu].start", i); c.put(key, t.register_round);
             }
             std::snprintf(key, sizeof key, "tk[%zu].vid", i); c.put(key, t.source_valid_id);
             std::snprintf(key, sizeof key, "tk[%zu].tgt", i); c.put(key, t.target);
@@ -329,13 +336,12 @@ void snapshot_record(const BattleContext& ctx, std::string_view phase) {
             const ElfPet& pet = ctx.seerRobot[side].elfPets[slot];
             char key[80];
             std::snprintf(key, sizeof key, "pet[%d][%d].id", side, slot); c.put(key, pet.id);
-            std::snprintf(key, sizeof key, "pet[%d][%d].hp", side, slot); c.put(key, pet.hp);
-            std::snprintf(key, sizeof key, "pet[%d][%d].shield", side, slot); c.put(key, pet.shield);
+            std::snprintf(key, sizeof key, "pet[%d][%d].hp", side, slot); c.put(key, pet.hp());
             std::snprintf(key, sizeof key, "pet[%d][%d].cover", side, slot); c.put(key, pet.cover);
             std::snprintf(key, sizeof key, "pet[%d][%d].locked", side, slot); c.putb(key, pet.is_locked);
             std::snprintf(key, sizeof key, "pet[%d][%d].dsm", side, slot); c.put(key, pet.damage_suppress_mask);
-            std::snprintf(key, sizeof key, "pet[%d][%d].spking", side, slot); c.putb(key, pet.is_spirit_king);
-            std::snprintf(key, sizeof key, "pet[%d][%d].hpckit", side, slot); c.putb(key, pet.has_hp_consume_kit);
+            std::snprintf(key, sizeof key, "pet[%d][%d].spking", side, slot); c.putb(key, pet_storage::has_flag(pet.soulmark_storage, pet_storage::kSpiritKingFlag));
+            std::snprintf(key, sizeof key, "pet[%d][%d].hpckit", side, slot); c.putb(key, pet_storage::has_flag(pet.soulmark_storage, pet_storage::kHpConsumeKit));
             std::snprintf(key, sizeof key, "pet[%d][%d].elem", side, slot);
             char pair[32];
             std::snprintf(pair, sizeof pair, "%d,%d", pet.elementalAttributes[0], pet.elementalAttributes[1]);

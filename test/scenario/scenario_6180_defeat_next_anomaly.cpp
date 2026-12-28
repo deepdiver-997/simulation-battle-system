@@ -12,7 +12,7 @@
 //     门闭对照（前锋干净）绝对值 0 异常。
 //   - 变异判据：拆掉状态门 → T6180.a/T6180.c 转红；拆掉概率门 → 门闭块转红；
 //     拆掉 ENTER_STAGE 消费 → 落地审计/异常断言转红。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <entities/pet_factory.h>
@@ -45,7 +45,7 @@ int storage_int(BattleContext& ctx, int key, int fallback) {
     if (it == ctx.plugin_storage.end()) {
         return fallback;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : fallback;
 }
 

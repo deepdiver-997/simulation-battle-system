@@ -9,7 +9,7 @@
 //     完即读）。审计槽 991587100（击败门）/991587200（实际写入值）佐证前提。
 #include <iostream>
 #include <string>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/numerical-properties.h>
 #include <entities/pet_factory.h>
@@ -55,7 +55,7 @@ int stor(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : 0;
 }
 

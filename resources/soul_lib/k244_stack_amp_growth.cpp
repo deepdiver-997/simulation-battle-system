@@ -43,7 +43,7 @@ K244Runtime& k244_runtime(BattleContext* ctx, int owner) {
     if (!storage.count(kMarkId)) {
         storage[kMarkId] = K244Runtime{};
     }
-    return std::any_cast<K244Runtime&>(storage[kMarkId]);
+    return storage_cast<K244Runtime&>(storage[kMarkId]);
 }
 
 K244Row k244_read_row(BattleContext* ctx, int owner) {
@@ -86,7 +86,7 @@ EffectResult k244_842_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     const int owner = a.owner;
-    if (!onstage_has_soul_mark(ctx, owner, kMarkId) || ctx->getPet(owner).hp <= 0) {
+    if (!onstage_has_soul_mark(ctx, owner, kMarkId) || ctx->getPet(owner).hp() <= 0) {
         return EffectResult::kOk;
     }
     ++k244_runtime(ctx, owner).stacks;

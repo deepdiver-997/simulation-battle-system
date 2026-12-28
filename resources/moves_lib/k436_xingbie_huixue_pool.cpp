@@ -109,7 +109,7 @@ int storage_int_local(BattleContext* ctx, int key, int def = 0) {
     if (it == ctx->plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -139,7 +139,7 @@ EffectResult effect_898_gender_cond_heal(BattleContext* ctx, const EffectArgs& a
 
     // 生存门（426 2344 自体门同式）：受益目标 owner 已倒 → 整条跳过（不经 heal，
     // 防"奶活"裸路径；登记前时点 owner 必活，场景不可构造——头注记档）。
-    if (ctx->getPet(owner).hp <= 0) {
+    if (ctx->getPet(owner).hp() <= 0) {
         set_storage_int_local(ctx, key898(owner, 6), 2);
         return EffectResult::kOk;
     }
@@ -161,9 +161,9 @@ EffectResult effect_898_gender_cond_heal(BattleContext* ctx, const EffectArgs& a
         set_storage_int_local(ctx, key898(owner, 6), 3);
         return EffectResult::kOk;
     }
-    const int hp_before = ctx->getPet(owner).hp;
+    const int hp_before = ctx->getPet(owner).hp();
     const HealResult r = g_core->heal_amount(ctx, owner, amount);
-    const int hp_after = ctx->getPet(owner).hp;
+    const int hp_after = ctx->getPet(owner).hp();
     set_storage_int_local(ctx, key898(owner, 3), static_cast<int>(r));
     set_storage_int_local(ctx, key898(owner, 4), hp_after - hp_before);
     set_storage_int_local(ctx, key898(owner, 7), hp_after);

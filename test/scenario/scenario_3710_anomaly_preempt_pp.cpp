@@ -113,7 +113,7 @@ int main() {
         one_round(b, BattleFsm::ActionType::NONE, BattleFsm::ActionType::NONE);
         CHECK_EQ(ctx.getPet(1).skills[0].pp, 0, "T3710.c 一轮后对手 PP 全零（旗挂下回合）");
         one_round(b, BattleFsm::ActionType::SELECT_SKILL, BattleFsm::ActionType::NONE);
-        CHECK_EQ(ctx.getPet(1).hp, 0,
+        CHECK_EQ(ctx.getPet(1).hp(), 0,
                  "T3710.c 追击回合用技 → 对手全部体力被消耗（atk=1 不可能打出 0 血，必为追击）");
         std::cout << "  [T3710.c] 全零追击 通过\n";
     }

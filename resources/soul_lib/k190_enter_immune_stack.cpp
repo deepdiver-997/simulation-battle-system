@@ -82,7 +82,7 @@ K190Runtime& k190_runtime(BattleContext* ctx, int owner) {
     if (!storage.count(kMarkId)) {
         storage[kMarkId] = K190Runtime{};
     }
-    return std::any_cast<K190Runtime&>(storage[kMarkId]);
+    return storage_cast<K190Runtime&>(storage[kMarkId]);
 }
 
 EffectResult k190_870_enter(BattleContext* ctx, const SoulNodeArgs& a) {
@@ -95,7 +95,7 @@ EffectResult k190_870_enter(BattleContext* ctx, const SoulNodeArgs& a) {
     ElfPet& foe = ctx->getPet(opp);
 
     // ① 出场低血门 → 免疫并反弹异常（191 定版配对，窗长 db[0]）。
-    if (self.hp > 0 && foe.hp > 0 && self.hp < foe.hp) {
+    if (self.hp() > 0 && foe.hp() > 0 && self.hp() < foe.hp()) {
         const HostRow row = host_row(ctx, a, 870);
         const int rounds = db_at(row, 0, 2);
         if (rounds > 0) {
@@ -129,7 +129,7 @@ EffectResult k190_870_enter(BattleContext* ctx, const SoulNodeArgs& a) {
                 }
                 ElfPet& s = wctx->getPet(owner);
                 ElfPet& f = wctx->getPet(wctx->opponent(owner));
-                const int delta = (s.hp > 0 && f.hp > 0 && s.hp < f.hp) ? 2 : 1;
+                const int delta = (s.hp() > 0 && f.hp() > 0 && s.hp() < f.hp()) ? 2 : 1;
                 (void)g_core->stat_change(wctx, owner, /*stat=*/2, delta);   // 防御
                 (void)g_core->stat_change(wctx, owner, /*stat=*/3, delta);   // 特防
             },

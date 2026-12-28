@@ -97,9 +97,9 @@ int main() {
                                                  /*atk=*/2400)),
                              make_party(foe_pet()));
             b.start();
-            const int foe_hp0 = b.ctx().getPet(1).hp;
+            const int foe_hp0 = b.ctx().getPet(1).hp();
             use_round(b);
-            const int final = foe_hp0 - b.ctx().getPet(1).hp;
+            const int final = foe_hp0 - b.ctx().getPet(1).hp();
             // 带外扩 ±12：atk2400 面板缩放有整除舍入（实测 1382=2×691 < 2×696，
             // 禁止拿比例锚单边界当带——常识速查 §五勘误同源）。
             const bool did_crit = in_band(final, 1376, 1644);
@@ -130,17 +130,17 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({0, 1, 100, 0, 200, 4, 1})),
                          make_party(foe_pet()));
         b.start();
-        int hp0 = b.ctx().getPet(1).hp;
+        int hp0 = b.ctx().getPet(1).hp();
         use_round(b);
-        int final = hp0 - b.ctx().getPet(1).hp;
+        int final = hp0 - b.ctx().getPet(1).hp();
         CHECK(in_band(final, 87, 102), "T7171 R1：0% 档不暴（普通带）");
-        hp0 = b.ctx().getPet(1).hp;
+        hp0 = b.ctx().getPet(1).hp();
         use_round(b);
-        final = hp0 - b.ctx().getPet(1).hp;
+        final = hp0 - b.ctx().getPet(1).hp();
         CHECK(in_band(final, 174, 204), "T7171 R2：补偿 100% 必暴（暴击带）");
-        hp0 = b.ctx().getPet(1).hp;
+        hp0 = b.ctx().getPet(1).hp();
         use_round(b);
-        final = hp0 - b.ctx().getPet(1).hp;
+        final = hp0 - b.ctx().getPet(1).hp();
         CHECK(in_band(final, 87, 102), "T7171 R3：补偿单回合（戳不续期复常）");
         std::cout << "  [T7171] 补偿必暴+单回合窗 通过\n";
     }
@@ -151,12 +151,12 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({50, 1, 100, 50, 200, 4, 1})),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 1000;   // 压低：吸血/吸取全可见
-        const int holder0 = b.ctx().getPet(0).hp;
-        const int foe0 = b.ctx().getPet(1).hp;
+        b.ctx().getPet(0).hp() = 1000;   // 压低：吸血/吸取全可见
+        const int holder0 = b.ctx().getPet(0).hp();
+        const int foe0 = b.ctx().getPet(1).hp();
         use_round(b);
-        const int holder_gain = b.ctx().getPet(0).hp - holder0;
-        const int foe_loss = foe0 - b.ctx().getPet(1).hp;
+        const int holder_gain = b.ctx().getPet(0).hp() - holder0;
+        const int foe_loss = foe0 - b.ctx().getPet(1).hp();
         // 吸取锚：800000/4 = 200000 精确；heal = final/2 ∈ [43,102]（<200 → 必吸取）。
         CHECK(in_band(holder_gain - 200000, 43, 102),
                    "T7172 吸血 = 终伤50%（含暴击档）");
@@ -174,12 +174,12 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({50, 1, 100, 50, 200, 4, 1}, /*atk=*/2400)),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 100000;
-        const int holder0 = b.ctx().getPet(0).hp;
-        const int foe0 = b.ctx().getPet(1).hp;
+        b.ctx().getPet(0).hp() = 100000;
+        const int holder0 = b.ctx().getPet(0).hp();
+        const int foe0 = b.ctx().getPet(1).hp();
         use_round(b);
-        const int holder_gain = b.ctx().getPet(0).hp - holder0;
-        const int foe_loss = foe0 - b.ctx().getPet(1).hp;
+        const int holder_gain = b.ctx().getPet(0).hp() - holder0;
+        const int foe_loss = foe0 - b.ctx().getPet(1).hp();
         CHECK(holder_gain >= 300,
                    "T7173 heal = final/2 ≥ 300（>200 阈值 → 无吸取支）");
         CHECK(foe_loss < 300000,
@@ -195,10 +195,10 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({50, 1, 100, 50, 200, 4, 1}, /*atk=*/1)),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 1000;
-        const int holder0 = b.ctx().getPet(0).hp;
+        b.ctx().getPet(0).hp() = 1000;
+        const int holder0 = b.ctx().getPet(0).hp();
         use_round(b);
-        const int gain = b.ctx().getPet(0).hp - holder0;
+        const int gain = b.ctx().getPet(0).hp() - holder0;
         // atk1 载体 final 1~2、暴击 ×2 → heal = final×50/100 ∈ [0,2]（70% 行可暴击）。
         CHECK(gain >= 200000 && gain <= 200002,
                    "T7174 row937 分母4：吸取 200000（+heal[0,2]）");
@@ -208,10 +208,10 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({70, 1, 100, 50, 200, 3, 1}, /*atk=*/1)),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 1000;
-        const int holder0 = b.ctx().getPet(0).hp;
+        b.ctx().getPet(0).hp() = 1000;
+        const int holder0 = b.ctx().getPet(0).hp();
         use_round(b);
-        const int gain = b.ctx().getPet(0).hp - holder0;
+        const int gain = b.ctx().getPet(0).hp() - holder0;
         CHECK(gain >= 266666 && gain <= 266668,
                    "T7174 row1475 分母3：吸取 266666（伙伴行随行变强锚，+heal[0,2]）");
         std::cout << "  [T7174] 吸取分母 4/3 行参锚 通过\n";
@@ -223,14 +223,14 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({50, 1, 100, 50, 200, 4, 1})),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 1000;
-        const int holder0 = b.ctx().getPet(0).hp;
-        const int foe0 = b.ctx().getPet(1).hp;
+        b.ctx().getPet(0).hp() = 1000;
+        const int holder0 = b.ctx().getPet(0).hp();
+        const int foe0 = b.ctx().getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        CHECK_EQ(b.ctx().getPet(0).hp, holder0, "T7175 NONE：无吸血无回复");
-        CHECK_EQ(b.ctx().getPet(1).hp, foe0, "T7175 NONE：无伤害");
+        CHECK_EQ(b.ctx().getPet(0).hp(), holder0, "T7175 NONE：无吸血无回复");
+        CHECK_EQ(b.ctx().getPet(1).hp(), foe0, "T7175 NONE：无伤害");
         const int preempt = read_preempt(b);
         CHECK_EQ(preempt, 0, "T7175 NONE：无补偿先制");
         std::cout << "  [T7175] NONE 回合不申报 通过\n";
@@ -243,12 +243,12 @@ int main() {
                          make_party(foe_pet()));
         b.ctx().is_boss_challenge = true;
         b.start();
-        b.ctx().getPet(0).hp = 1000;
-        const int holder0 = b.ctx().getPet(0).hp;
-        const int foe0 = b.ctx().getPet(1).hp;
+        b.ctx().getPet(0).hp() = 1000;
+        const int holder0 = b.ctx().getPet(0).hp();
+        const int foe0 = b.ctx().getPet(1).hp();
         use_round(b);
-        const int holder_gain = b.ctx().getPet(0).hp - holder0;
-        const int foe_loss = foe0 - b.ctx().getPet(1).hp;
+        const int holder_gain = b.ctx().getPet(0).hp() - holder0;
+        const int foe_loss = foe0 - b.ctx().getPet(1).hp();
         CHECK_EQ(holder_gain, 0, "T7176 boss：吸血句不挂（无回复无吸取）");
         CHECK(in_band(foe_loss, 87, 204),
                    "T7176 boss：暴击句照常（终伤落双带）");
@@ -261,9 +261,9 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({50, 1, 100, 50, 200, 4, 1})),
                          make_party(foe_pet()));
         b.start();
-        const int foe0 = b.ctx().getPet(1).hp;
+        const int foe0 = b.ctx().getPet(1).hp();
         use_round(b, 1);   // 虚空之遗（属性技，无伤害阶段）
-        CHECK_EQ(b.ctx().getPet(1).hp, foe0, "T7177 属性技无伤害阶段");
+        CHECK_EQ(b.ctx().getPet(1).hp(), foe0, "T7177 属性技无伤害阶段");
         const int preempt = read_preempt(b);
         CHECK_EQ(preempt, 0, "T7177 属性技不申报 → 无补偿先制");
         std::cout << "  [T7177] 属性技不申报 通过\n";

@@ -13,7 +13,7 @@
 //     固伤份额确实来自 1309，而非技能自身伤害。
 #include <iostream>
 #include <string>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/numerical-properties.h>
 #include <entities/pet_factory.h>
@@ -70,7 +70,7 @@ int stor(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : 0;
 }
 
@@ -94,9 +94,9 @@ int main() {
                          make_party(mk_foe(kElemWater, /*hp=*/20000)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         run_skill(b, 0);
-        const int drop = hp_before - ctx.getPet(1).hp;
+        const int drop = hp_before - ctx.getPet(1).hp();
         CHECK_EQ(stor(ctx, kFixedKey + 0), 300,
                  "T6390.a 天敌 → 固伤翻倍 150×2=300（审计槽）");
         CHECK(drop >= 300 && drop <= 320,
@@ -109,9 +109,9 @@ int main() {
                          make_party(mk_foe(kElemWater, /*hp=*/20000)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         run_skill(b, 0);
-        const int drop = hp_before - ctx.getPet(1).hp;
+        const int drop = hp_before - ctx.getPet(1).hp();
         CHECK_EQ(stor(ctx, kFixedKey + 0), 150,
                  "T6390.b 非天敌 → 固伤 150 不翻倍（审计槽）");
         CHECK(drop >= 150 && drop <= 170,
@@ -124,9 +124,9 @@ int main() {
                          make_party(mk_foe(kElemWater, /*hp=*/20000)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         run_skill(b, 0);
-        const int drop = hp_before - ctx.getPet(1).hp;
+        const int drop = hp_before - ctx.getPet(1).hp();
         CHECK_EQ(stor(ctx, kFixedKey + 0), 0, "T6390.c 无 1309 → 审计槽 0");
         CHECK(drop < 15,
               "T6390.c 对照组掉血仅技能自身伤害（实测 " + std::to_string(drop) + "）");

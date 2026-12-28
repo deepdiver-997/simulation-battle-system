@@ -16,10 +16,10 @@ ElfPet demo_pet(int id, const std::string& name, int speed, SoulMark mark = {}) 
 }
 
 int hit_defender(Battle& battle) {
-    const int hp_before = battle.ctx().getPet(0).hp;
+    const int hp_before = battle.ctx().getPet(0).hp();
     battle.submit(0, BattleFsm::ActionType::NONE, -1);
     battle.submit(1, BattleFsm::ActionType::SELECT_SKILL, 0);
-    return hp_before - battle.ctx().getPet(0).hp;
+    return hp_before - battle.ctx().getPet(0).hp();
 }
 }
 

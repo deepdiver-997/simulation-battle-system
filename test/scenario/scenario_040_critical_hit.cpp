@@ -98,16 +98,16 @@ int main() {
     {
         scenario::ScenarioBattle plain = make_battle(kZhuangJi);
         plain.start();
-        const int hp_before_plain = plain.ctx().getPet(1).hp;
+        const int hp_before_plain = plain.ctx().getPet(1).hp();
         strike(plain);
-        const int dmg_plain = hp_before_plain - plain.ctx().getPet(1).hp;
+        const int dmg_plain = hp_before_plain - plain.ctx().getPet(1).hp();
 
         scenario::ScenarioBattle crit = make_battle(kZhuangJi);
         scenario::set_crit_sixteenths(crit.ctx().getPet(0), 16);   // 必定暴击
         crit.start();
-        const int hp_before_crit = crit.ctx().getPet(1).hp;
+        const int hp_before_crit = crit.ctx().getPet(1).hp();
         strike(crit);
-        const int dmg_crit = hp_before_crit - crit.ctx().getPet(1).hp;
+        const int dmg_crit = hp_before_crit - crit.ctx().getPet(1).hp();
 
         CHECK(plain.ctx().crit_happened[0] == false, "C2) 对照：暴击率 0 → 不暴击");
         // 2 倍暴击 + 红伤 ±15% 随机 → 暴击伤害必然 > 1.5 倍、< 2.5 倍
@@ -178,10 +178,10 @@ int main() {
         // 守方挂狮盔（封攻击技能，1 次），source=1（挂载方=被封方的对手）
         seal_skill(&ctx, /*source=*/1, /*target=*/0, /*effect_id=*/70040,
                    /*attribute=*/false, /*attack=*/true, /*count=*/1);
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         strike(b);
-        CHECK_EQ(ctx.getPet(1).hp, 3000, "C4) 守方未被伤害（未出手攻击）");
-        CHECK_EQ(ctx.getPet(0).hp, hp_before, "C4) 攻击被盔挡下 → 0 伤害");
+        CHECK_EQ(ctx.getPet(1).hp(), 3000, "C4) 守方未被伤害（未出手攻击）");
+        CHECK_EQ(ctx.getPet(0).hp(), hp_before, "C4) 攻击被盔挡下 → 0 伤害");
         CHECK_EQ(ctx.ability_levels[1][kDefenseStat], 0,
                  "C4) 但暴击照样发生 → 对手防御正等级被破");
         std::cout << "  [C4] 打盔: 伤害 0、防御 4→" << ctx.ability_levels[1][kDefenseStat]

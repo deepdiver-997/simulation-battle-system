@@ -23,7 +23,7 @@
 //      同一 SKILL_EFFECT(929) 注册（注册面按效果 id 命中），37150/37385 的 929 路径
 //      与其余四载体逐字节一致。
 // 断言种子无关（等式断言不吃浮动；make_pet 清 crit_rate；必中短路命中掷骰不耗 rand）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <iostream>
 
@@ -99,13 +99,13 @@ LegRead run_leg(int carrier_skill, int foe_skill, int foe_atk, unsigned seed,
     b.start();
     BattleContext& ctx = b.ctx();
     LegRead r;
-    r.low = half_hp ? ctx.getPet(0).hp / 2 : ctx.getPet(0).hp;
-    ctx.getPet(0).hp = r.low;
+    r.low = half_hp ? ctx.getPet(0).hp() / 2 : ctx.getPet(0).hp();
+    ctx.getPet(0).hp() = r.low;
     if (shield_qty > 0) {
         ctx.getPet(0).shield_bank_.add(/*priority=*/0, shield_qty,
                                        /*source_id=*/91003, /*duration=*/0);
     }
-    r.foe_hp0 = ctx.getPet(1).hp;
+    r.foe_hp0 = ctx.getPet(1).hp();
     sbs_srand(seed);
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, foe_op, foe_op == BattleFsm::ActionType::NONE ? -1 : 0);
@@ -113,7 +113,7 @@ LegRead run_leg(int carrier_skill, int foe_skill, int foe_atk, unsigned seed,
     auto read = [&](int slot) {
         const auto it = ctx.plugin_storage.find(kAudit929 + 0 * 16 + slot);
         if (it == ctx.plugin_storage.end()) return -99;
-        const int* v = std::any_cast<int>(&it->second);
+        const int* v = storage_cast<int>(&it->second);
         return v ? *v : -99;
     };
     r.mult = read(0);
@@ -122,8 +122,8 @@ LegRead run_leg(int carrier_skill, int foe_skill, int foe_atk, unsigned seed,
     r.healed = read(3);
     r.uses = read(8);
     r.skip = read(9);
-    r.my_final = ctx.getPet(0).hp;
-    r.foe_final = ctx.getPet(1).hp;
+    r.my_final = ctx.getPet(0).hp();
+    r.foe_final = ctx.getPet(1).hp();
     return r;
 }
 

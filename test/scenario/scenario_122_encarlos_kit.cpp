@@ -129,7 +129,7 @@ int main() {
                                        SoulMark(kMark, "英卡洛斯", "光之惩戒"))), solo(target(6000)));
         b.start();
         run_round(b);
-        const int hp1 = b.ctx().getPet(1).hp;
+        const int hp1 = b.ctx().getPet(1).hp();
         CHECK(hp1 < 4000, "C1：粉伤 1/3（2000）已附加在红伤之外");
         run_round(b);
         CHECK_EQ(b.ctx().ability_level(1, 2), 0, "C1：下回合属性技能无效（封属生效）");
@@ -140,7 +140,7 @@ int main() {
                                        SoulMark(kMark, "英卡洛斯", "光之惩戒"))), solo(target(6000)));
         b.start();
         run_round(b);
-        const int drained = 6000 - b.ctx().getPet(1).hp;
+        const int drained = 6000 - b.ctx().getPet(1).hp();
         CHECK(drained > 2100, "C2：吸取 1/3 已附加在红伤之外");
         CHECK(drained < 2250, "C2：红伤部分在 148~175（<280 分支）");
         run_round(b);
@@ -183,11 +183,11 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();   // 跑完整回合（死亡被拦 → 行动照常 → ROUND_END 解控）
-        CHECK_EQ(b.ctx().getPet(1).hp, 1, "E：首次死亡被圣光祝福拦下，残留1体力");
-        CHECK_EQ(std::any_cast<int>(b.ctx().seerRobot[1].elfPets[0].on_stage_storage[kBoostChargeKey]),
+        CHECK_EQ(b.ctx().getPet(1).hp(), 1, "E：首次死亡被圣光祝福拦下，残留1体力");
+        CHECK_EQ(storage_cast<int>(b.ctx().seerRobot[1].elfPets[0].on_stage_storage[kBoostChargeKey]),
                  3, "E：下3次攻击增伤已装填");
         std::cout << "[probe] curemark=" << (b.ctx().plugin_storage.count(990116409 + 1)
-                                           ? std::any_cast<int>(b.ctx().plugin_storage[990116409 + 1]) : -9)
+                                           ? storage_cast<int>(b.ctx().plugin_storage[990116409 + 1]) : -9)
                   << " blind=" << b.ctx().has_active_abnormal_status(1, static_cast<int>(AbnormalStatusId::Blind))
                   << " round=" << b.ctx().roundCount << std::endl;
         CHECK_EQ(b.ctx().has_active_abnormal_status(1, static_cast<int>(AbnormalStatusId::Blind)),
@@ -209,7 +209,7 @@ int main() {
                           filler(4), filler(5), filler(6)});
         b.start();
         run_round(b);   // 击杀 → 祝福：hp1 + 3 层增伤
-        CHECK_EQ(b.ctx().getPet(1).hp, 1, "G 前置：祝福已触发");
+        CHECK_EQ(b.ctx().getPet(1).hp(), 1, "G 前置：祝福已触发");
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);
         b.drive();   // 中切下场

@@ -43,7 +43,7 @@ K240Runtime& k240_runtime(BattleContext* ctx, int owner) {
     if (!storage.count(kMarkId)) {
         storage[kMarkId] = K240Runtime{};
     }
-    return std::any_cast<K240Runtime&>(storage[kMarkId]);
+    return storage_cast<K240Runtime&>(storage[kMarkId]);
 }
 
 int k240_read_pct(BattleContext* ctx, int owner) {

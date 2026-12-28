@@ -56,16 +56,16 @@ int main() {
                          make_party(foe_pet({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        int prev = 999999 - ctx.getPet(1).hp;
+        int prev = 999999 - ctx.getPet(1).hp();
         for (int r = 1; r <= 4; ++r) {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 施放/R2+ 拍打
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 999999 - ctx.getPet(1).hp;
+            const int loss = 999999 - ctx.getPet(1).hp();
             const int delta = loss - prev;
             prev = loss;
             std::fprintf(stderr, "[TRACE] R%d delta=%d red=%d me=%d\n", r, delta,
-                         ctx.resolvedDamage.final, ctx.getPet(0).hp);
+                         ctx.resolvedDamage.final, ctx.getPet(0).hp());
             if (r == 1) {
                 CHECK_EQ(delta, 400, "T2730.a R1 首跳：无提升翻倍 -400（实测 " +
                                          std::to_string(delta) + "）");
@@ -91,12 +91,12 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 高速移动（造正槽）
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        int prev = 999999 - ctx.getPet(1).hp;
+        int prev = 999999 - ctx.getPet(1).hp();
         for (int r = 2; r <= 3; ++r) {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // 落英缤纷/R3 拍打
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 999999 - ctx.getPet(1).hp;
+            const int loss = 999999 - ctx.getPet(1).hp();
             const int delta = loss - prev;
             prev = loss;
             const int red = ctx.resolvedDamage.final;

@@ -94,7 +94,7 @@ EffectResult effect_624_purge_then_flat_reduce(BattleContext* ctx, const EffectA
     const int start = ctx->round_effect_start_round(self, rounds, EffectWindowKind::InRounds);
     auto win = std::make_shared<Win>(start, start + rounds);
     if (ctx->plugin_storage.count(key)) {
-        *std::any_cast<std::shared_ptr<Win>>(ctx->plugin_storage[key]) = *win;
+        *storage_cast<std::shared_ptr<Win>>(ctx->plugin_storage[key]) = *win;
         return EffectResult::kOk;   // 重复使用=刷新窗口，不叠加（463 同形）
     }
     ctx->plugin_storage[key] = win;

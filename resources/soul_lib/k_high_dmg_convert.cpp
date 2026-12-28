@@ -303,7 +303,7 @@ EffectResult k404_1409_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
     const int max_hp = resolve_pet_max_hp(me);
     const int denom = db_at(live_row_db(ctx, owner, kMark1409), 0, 2);
     // 存活 + 体力低于最大体力的 1/db[0]（严格低于）。
-    if (me.hp <= 0 || max_hp <= 0 || denom <= 0 || me.hp * denom >= max_hp) {
+    if (me.hp() <= 0 || max_hp <= 0 || denom <= 0 || me.hp() * denom >= max_hp) {
         return EffectResult::kOk;
     }
     write_int(ctx, base + k1409OnceUsed, 1);
@@ -312,7 +312,7 @@ EffectResult k404_1409_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
         (void)g_core->dispel_active_anomalies(ctx, owner);
     }
     // ② 恢复自身全部体力 → ③ 造成**等量**固伤（实际恢复量读数，记档①）。
-    const int missing = max_hp - me.hp;
+    const int missing = max_hp - me.hp();
     if (missing > 0) {
         (void)g_core->heal_amount(ctx, owner, missing);
         const int healed = ctx->ws.last_heal_amount[owner];
@@ -363,7 +363,7 @@ EffectResult k404_1638_enter(BattleContext* ctx, const SoulNodeArgs& a) {
                 return;
             }
             // 判定：本段（免减后）≥ 自身当前体力（判定时点血未扣，记档⑤）。
-            const int cur_hp = c->getPet(owner).hp;
+            const int cur_hp = c->getPet(owner).hp();
             if (r.final < cur_hp || cur_hp <= 0) {
                 return;
             }
@@ -589,7 +589,7 @@ EffectResult k404_2494_enter(BattleContext* ctx, const SoulNodeArgs& a) {
             if (!onstage_has_soul_mark(c, owner, kMark2494)) {
                 return;
             }
-            if (c->getPet(owner).hp <= 0) {
+            if (c->getPet(owner).hp() <= 0) {
                 return;   // 致死击不恢复（箫澈 2099「体力为0不触发」同守卫：事件晚
                           // drain 时点 hp 已落地 0，此时回血会在死亡登记前复活宿主）
             }
@@ -618,7 +618,7 @@ EffectResult k404_2494_death(BattleContext* ctx, const SoulNodeArgs& a) {
     }
     const int owner = a.owner;
     const int slot = ctx->on_stage[owner];
-    if (slot < 0 || slot > 5 || ctx->seerRobot[owner].elfPets[slot].hp > 0) {
+    if (slot < 0 || slot > 5 || ctx->seerRobot[owner].elfPets[slot].hp() > 0) {
         return EffectResult::kOk;   // 宿主未倒（死亡时点桶）
     }
     const int epoch = ctx->pipeline_valid_id[owner];

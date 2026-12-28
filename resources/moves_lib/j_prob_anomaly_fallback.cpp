@@ -207,7 +207,7 @@ EffectResult effect_1231_chance_or_maxhp_pink(BattleContext* ctx, const EffectAr
     if (j3_try_main(ctx, owner, target, args.int_args[2], args.int_args[3])) {
         return EffectResult::kOk;
     }
-    if (denom > 0 && g_core->deal_pink_damage && ctx->getPet(target).hp > 0) {
+    if (denom > 0 && g_core->deal_pink_damage && ctx->getPet(target).hp() > 0) {
         g_core->deal_pink_damage(ctx, target, max_hp_of(ctx, target) / denom,
                                  DamageKind::PERCENT_VALUE, owner);
     }
@@ -367,7 +367,7 @@ EffectResult effect_1788_chance_or_selfhp_pink(BattleContext* ctx, const EffectA
     if (j3_try_main(ctx, owner, target, args.int_args[2], args.int_args[3])) {
         return EffectResult::kOk;
     }
-    if (pct <= 0 || ctx->getPet(target).hp <= 0) {
+    if (pct <= 0 || ctx->getPet(target).hp() <= 0) {
         return EffectResult::kOk;
     }
     const int amount = max_hp_of(ctx, owner) * pct / 100;
@@ -696,4 +696,4 @@ SKILL_EFFECT(2068, effect_2068_chance_or_round_end_break);
 SKILL_EFFECT(2096, effect_2096_chance_or_attack_immune);
 SKILL_EFFECT(2176, effect_2176_chance_or_best_pp_zero);
 SKILL_EFFECT(2530, effect_2530_chance_or_self_dispel);
-SKILL_EFFECT(2533, effect_2533_chance_or_pp_restore);
+SKILL_EFFECT_AUDITED(2533, effect_2533_chance_or_pp_restore);

@@ -63,13 +63,13 @@ int main() {
             make_party(mk_pet(2, "对手", {kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa}, 100, 1)));
         b.start();
         BattleContext& ctx = b.ctx();
-        int prev = ctx.getPet(1).hp;
+        int prev = ctx.getPet(1).hp();
         int loss_r1 = 0, loss_r2 = 0, loss_r3 = 0, loss_r4 = 0;
         for (int r = 0; r < 4; ++r) {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, r == 0 ? 0 : 1);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int now = ctx.getPet(1).hp;
+            const int now = ctx.getPet(1).hp();
             (r == 0 ? loss_r1 : r == 1 ? loss_r2 : r == 2 ? loss_r3 : loss_r4) = prev - now;
             prev = now;
         }
@@ -93,13 +93,13 @@ int main() {
                 make_party(mk_pet(2, "对手", {kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa}, 100, 1)));
             b.start();
             BattleContext& ctx = b.ctx();
-            const int foe_hp0 = ctx.getPet(1).hp;
+            const int foe_hp0 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(foe_hp0 - ctx.getPet(1).hp, 33333,
+            CHECK_EQ(foe_hp0 - ctx.getPet(1).hp(), 33333,
                      "T2581.a 1885：吸 1/3=33333（实测 " +
-                         std::to_string(foe_hp0 - ctx.getPet(1).hp) + "）");
+                         std::to_string(foe_hp0 - ctx.getPet(1).hp()) + "）");
             CHECK(!ctx.has_active_abnormal_status(1, /*害怕=*/6),
                   "T2581.a 1885：无免粉不触发补偿");
         }

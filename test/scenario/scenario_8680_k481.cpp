@@ -17,7 +17,7 @@
 //     crit0；28743：2189 100% 申报制短路；29349：191/1226 窗武装零抽）——攻击
 //     只剩伤害浮动 1 抽，全部断言走 PP/等级/审计槽，不依赖伤害面。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <cstdint>
 #include <iostream>
@@ -58,7 +58,7 @@ int audit_int(BattleContext& ctx, int key, int def) {
     if (it == ctx.plugin_storage.end()) {
         return def;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : def;
 }
 
@@ -82,8 +82,8 @@ ElfPet skill_pet(int id, const char* name, const std::array<int, 5>& skill_ids, 
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -105,7 +105,7 @@ void set_boost(ScenarioBattle& b, int side, int slot, int level) {
 int next_replacement_slot(ScenarioBattle& b, int side) {
     for (int s = 0; s < 6; ++s) {
         if (s != b.ctx().on_stage[side]
-            && b.ctx().seerRobot[side].elfPets[s].hp > 0) {
+            && b.ctx().seerRobot[side].elfPets[s].hp() > 0) {
             return s;
         }
     }
@@ -119,7 +119,7 @@ void run_round(ScenarioBattle& b, BattleFsm::ActionType a0, int i0,
     b.submit_operation(1, a1, i1);
     b.drive();
     while (b.state() == State::CHOOSE_AFTER_DEATH) {
-        const int dead = b.ctx().getPet(0).hp <= 0 ? 0 : 1;
+        const int dead = b.ctx().getPet(0).hp() <= 0 ? 0 : 1;
         b.submit_operation(dead, BattleFsm::ActionType::CHOOSE_PET,
                            next_replacement_slot(b, dead));
         b.drive();
@@ -324,8 +324,8 @@ int main() {
         base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
         base[NumericalPropertyIndex::SPEED] = 300;
         base[NumericalPropertyIndex::HP] = kMaxHp;
-        ElfPet p1(1, "变档", {0, 0}, 0, Gender::NONE, SoulMark{}, CommonTrait{}, base,
-                  kMaxHp, 0, 0, false, std::move(skills));
+        ElfPet p1(1, "变档", {0, 0}, Gender::NONE, SoulMark{}, CommonTrait{}, base,
+                  kMaxHp, 0, false, std::move(skills));
         ScenarioBattle b(make_party(p1),
                          make_party(skill_pet(2, "对手", {kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa},
                                               100, 1, kMaxHp)));
@@ -417,7 +417,7 @@ int main() {
         CHECK_EQ(audit_int(ctx, k2035Base + 0 * 16 + 11, 0), 0, "T8680.g IMMUNE 掩码=0");
         CHECK_EQ(audit_int(ctx, k2035Base + 0 * 16 + 12, 0), 0, "T8680.g AT_FLOOR 掩码=0");
         CHECK_EQ(audit_int(ctx, k2035BridgeBase, 0), 0, "T8680.g 桥 pending 已排空");
-        CHECK(ctx.seerRobot[1].elfPets[0].hp <= 0, "T8680.g 前置：对手原在场宠已被击杀（死后换宠补位）");
+        CHECK(ctx.seerRobot[1].elfPets[0].hp() <= 0, "T8680.g 前置：对手原在场宠已被击杀（死后换宠补位）");
         check_all_slots(b, 1, 0, "T8680.g 换宠后 fresh 等级 0");
         std::cout << "  [T8680.g] 2035 击杀回合降属不施加（桥生存门） 通过\n";
     }
@@ -439,9 +439,9 @@ int main() {
             set_boost(b, 0, 5, 1);   // 命中槽提升：门开、伤害面零扰动
         }
         BattleContext& ctx = b.ctx();
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
-        const int loss = hp0 - ctx.getPet(1).hp;
+        const int loss = hp0 - ctx.getPet(1).hp();
         if (rep == 0) {
             CHECK_EQ(audit_int(ctx, k728Base + 0 * 16 + 0, -1), 5, "T8680.h {0} 回显=5");
             CHECK_EQ(audit_int(ctx, k728Base + 0 * 16 + 1, -1), 1, "T8680.h 提升门开（命中槽算提升）");
@@ -476,7 +476,7 @@ int main() {
             set_boost(b, 0, 0, -2);   // 纯负等级：不是提升态
         }
         BattleContext& ctx = b.ctx();
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
         CHECK_EQ(audit_int(ctx, k728Base + 0 * 16 + 1, -1), 0,
                  "T8680.i 局" + std::to_string(rep) + " 门闭");
@@ -484,7 +484,7 @@ int main() {
                  "T8680.i 局" + std::to_string(rep) + " 零 tick");
         CHECK_EQ(audit_int(ctx, k728Base + 0 * 16 + 6, 0), 0,
                  "T8680.i 局" + std::to_string(rep) + " 零武装");
-        CHECK_EQ(hp0 - ctx.getPet(1).hp, control_loss,
+        CHECK_EQ(hp0 - ctx.getPet(1).hp(), control_loss,
                  "T8680.i 局" + std::to_string(rep) + " 掉血=纯攻击伤害（同 seed 对照）");
     }
     std::cout << "  [T8680.i] 728 门负测（无提升/纯负等级） 通过\n";
@@ -501,13 +501,13 @@ int main() {
         b.start();
         b.ctx().seed_rng(23);
         BattleContext& ctx = b.ctx();
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
         CHECK_EQ(ctx.ability_levels[0][0], 1, "T8680.j 763 攻+1（互补腿已开火）");
         CHECK_EQ(ctx.ability_levels[0][4], 1, "T8680.j 763 速+1");
         CHECK_EQ(audit_int(ctx, k728Base + 0 * 16 + 1, -1), 0, "T8680.j 728 门闭（施放时点判读）");
         CHECK_EQ(audit_int(ctx, k728Base + 0 * 16 + 5, 0), 0, "T8680.j 零 tick（回合末有提升不补触发）");
-        CHECK_EQ(hp0 - ctx.getPet(1).hp, control_loss,
+        CHECK_EQ(hp0 - ctx.getPet(1).hp(), control_loss,
                  "T8680.j 掉血=纯攻击伤害（同 seed 对照——无 1/4 抽血）");
         std::cout << "  [T8680.j] 728 门时点甄别（施放快照、回合末不补触发） 通过\n";
     }

@@ -91,7 +91,7 @@ EffectResult k277_610_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     const ElfPet& self = ctx->getPet(owner);
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return EffectResult::kOk;   // 恢复不是重生（合并 K281 的存活守卫）。
     }
     const int max_hp = resolve_pet_max_hp(self);
@@ -103,7 +103,7 @@ EffectResult k277_610_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     // 翻倍门：自身体力 < 最大体力的 1/gate_denom（严格小于；整数式免除法截断）。
-    if (static_cast<long long>(self.hp) * gate_denom < max_hp) {
+    if (static_cast<long long>(self.hp()) * gate_denom < max_hp) {
         heal = heal * kDoubleMult;
     }
     (void)g_core->heal_amount(ctx, owner, heal);

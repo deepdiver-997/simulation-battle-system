@@ -63,11 +63,11 @@ int main() {
     std::cout << "  [31272 王酷] 低伤害(<300) → 对手焚烬\n";
 
     // ── 回合 2：诸邪皆伏 → 对手受到随机 200~400 固定伤害 + 红伤。
-    const int opp_hp_before = ctx.getPet(1).hp;
+    const int opp_hp_before = ctx.getPet(1).hp();
     battle.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
     battle.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     battle.drive();
-    const int taken = opp_hp_before - ctx.getPet(1).hp;
+    const int taken = opp_hp_before - ctx.getPet(1).hp();
     CHECK(taken >= 200, "诸邪皆伏 683: 对手至少受 200 固定伤害");
     CHECK(taken <= 400 + 400, "诸邪皆伏 683: 固定伤害上限 400(+红伤)");
     std::cout << "  [31271 诸邪] 对手掉血=" << taken << "(200~400 固定+红伤)\n";

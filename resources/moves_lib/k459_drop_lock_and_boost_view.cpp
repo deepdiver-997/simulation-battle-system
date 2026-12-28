@@ -157,7 +157,7 @@ EffectResult effect_2075_undeathed_bridge(BattleContext* ctx, const EffectArgs& 
         return EffectResult::kOk;
     }
     // "未击败对手"门：对手在场宠 hp>0（582/1049 同判据）——被本次攻击击败则不授。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key_of(k2075AuditBase, self, 0), 0);
         return EffectResult::kOk;
     }
@@ -231,7 +231,7 @@ EffectResult effect_1804_view_restore(BattleContext* ctx, const EffectArgs& args
     }
     const int mask = storage_int_local(ctx, audit_key_of(k1804AuditBase, self, 4));
     const auto snap_it = ctx->plugin_storage.find(audit_key_of(k1804AuditBase, self, 12));
-    if (const auto* snap = std::any_cast<std::array<int, 6>>(&snap_it->second)) {
+    if (const auto* snap = storage_cast<std::array<int, 6>>(&snap_it->second)) {
         for (int i = 0; i < BattleContext::kAbilityLevelSlotCount; ++i) {
             if (mask & (1 << i)) {
                 ctx->ws.view_levels[opp][i] = (*snap)[i];   // 只回写被钳槽位

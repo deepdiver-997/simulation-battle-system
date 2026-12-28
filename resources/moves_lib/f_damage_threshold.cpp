@@ -45,11 +45,13 @@ namespace {
 
 // ── 桥接节点：只在当前回合跑一次（E3 475/effect_batch8 同款，本地一份）──────────
 inline void register_once_this_round(BattleContext* ctx, State trigger, int owner,
-                                     int effect_id, std::vector<int> ints, EffectFn fn) {
+                                     int effect_id, std::vector<int> ints, EffectFn fn, bool grouped_args) {
     if (!ctx || owner < 0 || owner > 1 || !fn) {
         return;
     }
-    Effect e(effect_id, 0, owner, /*rounds=*/1, EffectArgs(std::move(ints)), fn);
+    const int width = static_cast<int>(ints.size());
+    auto args = grouped_args ? EffectArgs(std::move(ints), {0}, {width}) : EffectArgs(std::move(ints));
+    Effect e(effect_id, 0, owner, /*rounds=*/1, std::move(args), fn);
     auto ce = std::make_unique<ContinuousEffect>(e, trigger, owner, /*duration=*/1,
                                                  ctx->roundCount);
     ce->source_id_ = effect_id;
@@ -60,10 +62,10 @@ inline void register_once_this_round(BattleContext* ctx, State trigger, int owne
 // ⚠️ ints 按值传参逐桶拷贝——循环里 move 会把第二条搬空（FIRST 桶吃 full args、
 //    SECOND 桶 int_count=0 的坑，场景 640 T2b 抓到过）。
 inline void register_threshold_bridge(BattleContext* ctx, int owner, int effect_id,
-                                      std::vector<int> ints, EffectFn fn) {
+                                      std::vector<int> ints, EffectFn fn, bool grouped_args = false) {
     for (const State st :
          {State::BATTLE_FIRST_AFTER_ACTION, State::BATTLE_SECOND_AFTER_ACTION}) {
-        register_once_this_round(ctx, st, owner, effect_id, ints, fn);
+        register_once_this_round(ctx, st, owner, effect_id, ints, fn, grouped_args);
     }
 }
 
@@ -170,13 +172,18 @@ EffectResult effect_1066_low_damage_fixed(BattleContext* ctx, const EffectArgs& 
 
 // ── 594 —— 造成的伤害低于{0}时{1}%令对手{2} ────────────────────────────────────
 EffectResult effect_594_low_damage_anomaly(BattleContext* ctx, const EffectArgs& args) {
+    // The grouped five-int bridge is distinct from the ungrouped DB cast.
+    if (args.int_count == 5 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 5) {
+        return effect_594_bridge_tick(ctx, args);
+    }
     EFFECT_ARG_GUARD(ctx != nullptr, 594, args, "需要 ctx");
     EFFECT_ARG_GUARD(args.int_count >= 5, 594, args,
                      "594 布局=[owner,target,threshold,chance,anomaly]（int_count>=5）");
     register_threshold_bridge(ctx, args.int_args[0], 594,
                               {args.int_args[0], args.int_args[1], args.int_args[2],
                                args.int_args[3], args.int_args[4]},
-                              &effect_594_bridge_tick);
+                              &effect_594_low_damage_anomaly, /*grouped_args=*/true);
     return EffectResult::kOk;
 }
 
@@ -184,4 +191,4 @@ EffectResult effect_594_low_damage_anomaly(BattleContext* ctx, const EffectArgs&
 
 SKILL_EFFECT(1106, effect_1106_high_damage_anomaly);
 SKILL_EFFECT(1066, effect_1066_low_damage_fixed);
-SKILL_EFFECT(594, effect_594_low_damage_anomaly);
+SKILL_EFFECT_AUDITED(594, effect_594_low_damage_anomaly);

@@ -26,7 +26,7 @@
 //     「受攻伤→抵挡1次」票链，击杀轮无票可挡，死亡路径干净）。
 //   · 曝 = attach_bao + set_defeat_effects_suppressed 白盒等价面（8032 同款：
 //     真实永沐挂曝已在 8031 端到端覆盖）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <vector>
 
@@ -55,7 +55,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -125,7 +125,7 @@ int main() {
         ScenarioBattle b(std_battle());
         b.start();
         preset_marks(b);
-        b.ctx().seerRobot[0].elfPets[0].hp = 1;
+        b.ctx().seerRobot[0].elfPets[0].hp() = 1;
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 重击手收头
         b.drive();
@@ -147,7 +147,7 @@ int main() {
         meiheweite_bao::attach_bao(&b.ctx(), 0, b.ctx().on_stage[0]);   // 白盒挂曝
         b.ctx().set_defeat_effects_suppressed(0, true);
         CHECK_EQ(b.ctx().is_defeat_effects_suppressed(0), true, "T8033b 前置：压制位武装");
-        b.ctx().seerRobot[0].elfPets[0].hp = 1;
+        b.ctx().seerRobot[0].elfPets[0].hp() = 1;
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
@@ -165,6 +165,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::CHOOSE_PET, 0);   // 主动切回（魂印再激活）
         b.drive();
         CHECK_EQ(b.ctx().on_stage[0], 0, "T8033b 前置：沧岚重新登场");
+        b.submit_operation(1, BattleFsm::ActionType::NONE, 0);  // 收齐切宠窗口，下回合出招
         b.ctx().seerRobot[0].elfPets[0].shield_bank_.consume(999);   // 再入场盾白盒清掉
         // 一次性 AMP 观测探针：本次红伤的加算增伤 = 25×锁定水道数（8 道 → +200%）。
         bool probed = false;

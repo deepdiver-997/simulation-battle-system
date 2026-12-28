@@ -36,7 +36,7 @@ EffectResult k302_735_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
     }
     const int opp = 1 - owner;
     ElfPet& foe = ctx->getPet(opp);
-    if (foe.hp <= 0 || ctx->getPet(owner).hp <= 0) {
+    if (foe.hp() <= 0 || ctx->getPet(owner).hp() <= 0) {
         return EffectResult::kOk;
     }
     int points = 150;
@@ -48,7 +48,7 @@ EffectResult k302_735_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
             points = db[0];
         }
     }
-    const int dmg = (points > foe.hp) ? foe.hp : points;   // 吸取不越过对手存量
+    const int dmg = (points > foe.hp()) ? foe.hp() : points;   // 吸取不越过对手存量
     if (dmg <= 0) {
         return EffectResult::kOk;
     }

@@ -106,12 +106,12 @@ int main() {
                          scenario::make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 2500;   // 留出回血空间
+        ctx.getPet(0).hp() = 2500;   // 留出回血空间
         use_skill0(b, /*foe_slot=*/0);   // 守方用锋利（属性技，不产生新的伤害结算）
         // 攻方吸取的红伤从守方掉血反推（ws 快照会被后续技能执行清掉，不可事后读）
-        const int dealt = 4000 - ctx.getPet(1).hp;
+        const int dealt = 4000 - ctx.getPet(1).hp();
         CHECK(dealt > 0, "T1 前提：吸取打出红伤");
-        CHECK_EQ(ctx.getPet(0).hp, 2500 + dealt / 2, "T1 吸取：恢复损伤的一半");
+        CHECK_EQ(ctx.getPet(0).hp(), 2500 + dealt / 2, "T1 吸取：恢复损伤的一半");
         std::cout << "  [T1] effect 1 通过（dealt=" << dealt << "）\n";
     }
 
@@ -124,7 +124,7 @@ int main() {
         use_skill0(b);
         CHECK_EQ(ctx.getPet(1).numericalBase[NumericalPropertyIndex::HP], 3990,
                  "T2 战斗时最高HP 降低 10 点（削减同步压当前体力、下限钳1）");
-        CHECK(ctx.getPet(1).hp < 4000, "T2 当前体力同步下压");
+        CHECK(ctx.getPet(1).hp() < 4000, "T2 当前体力同步下压");
         std::cout << "  [T2] effect 38 通过\n";
     }
 
@@ -191,11 +191,11 @@ int main() {
                          scenario::make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(1).hp = 1;      // 残血对手（max 4000 / cur 1）
-        ctx.getPet(0).hp = 1200;   // 预留回血空间（回满会 clamp，别贴上限）
+        ctx.getPet(1).hp() = 1;      // 残血对手（max 4000 / cur 1）
+        ctx.getPet(0).hp() = 1200;   // 预留回血空间（回满会 clamp，别贴上限）
         use_skill0(b);
-        CHECK(ctx.getPet(1).hp <= 0, "T6 前提：对手被击败");
-        CHECK_EQ(ctx.getPet(0).hp, 1200 + 1000, "T6 击败对手：恢复自身最大体力 1/3");
+        CHECK(ctx.getPet(1).hp() <= 0, "T6 前提：对手被击败");
+        CHECK_EQ(ctx.getPet(0).hp(), 1200 + 1000, "T6 击败对手：恢复自身最大体力 1/3");
         std::cout << "  [T6] effect 66 通过\n";
     }
 
@@ -205,9 +205,9 @@ int main() {
                          scenario::make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(1).hp = 1;      // 残血对手（max 4000 / cur 1）
+        ctx.getPet(1).hp() = 1;      // 残血对手（max 4000 / cur 1）
         use_skill0(b);
-        CHECK(ctx.getPet(1).hp <= 0, "T7 前提：对手在场宠被击败");
+        CHECK(ctx.getPet(1).hp() <= 0, "T7 前提：对手在场宠被击败");
         // 死后补位：守方选下一只出战
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);
         b.drive();
@@ -222,11 +222,11 @@ int main() {
                          scenario::make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 2900;   // 3000-100
+        ctx.getPet(0).hp() = 2900;   // 3000-100
         use_skill0(b, /*foe_slot=*/0);   // 守方用锋利（属性技）：不回打，隔离回血观测
-        const int dealt = 4000 - ctx.getPet(1).hp;
+        const int dealt = 4000 - ctx.getPet(1).hp();
         CHECK(dealt > 0, "T8 前提：打出红伤");
-        CHECK_EQ(ctx.getPet(0).hp, 2900 + dealt / 8, "T8 造成伤害的 1/8 恢复自己HP");
+        CHECK_EQ(ctx.getPet(0).hp(), 2900 + dealt / 8, "T8 造成伤害的 1/8 恢复自己HP");
         std::cout << "  [T8] effect 89 通过（dealt=" << dealt << "）\n";
     }
 
@@ -274,7 +274,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         use_skill0(b);   // 攻方先手：光涌之爪（效果立即生效）→ 守方用槽1 吸取（特殊攻击）
         CHECK_EQ(ctx.ws.hit_rate_mod[1], 0.0f, "T11 攻方 hit_rate_mod 归零");
-        CHECK_EQ(ctx.getPet(0).hp, 3000, "T11 守方特殊攻击必定 miss（自身不掉血）");
+        CHECK_EQ(ctx.getPet(0).hp(), 3000, "T11 守方特殊攻击必定 miss（自身不掉血）");
         std::cout << "  [T11] effect 106 通过\n";
     }
 
@@ -284,12 +284,12 @@ int main() {
                          scenario::make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 2800;   // 预留净增空间（贴 max 会 clamp）
+        ctx.getPet(0).hp() = 2800;   // 预留净增空间（贴 max 会 clamp）
         use_skill0(b);   // 攻方先手挂转化窗口 → 守方拍打打过来
         const int taken = ctx.ws.raw_attack_damage[1];
         CHECK(taken > 0, "T12 前提：守方打出攻击伤害");
         // 净增口径：受击落地后回 2×落伤 = 净增该伤害值（文件头口径注；官方若为净零改系数）
-        CHECK_EQ(ctx.getPet(0).hp, 2800 + taken, "T12 伤害转化为体力（净增）");
+        CHECK_EQ(ctx.getPet(0).hp(), 2800 + taken, "T12 伤害转化为体力（净增）");
         std::cout << "  [T12] effect 128 通过（taken=" << taken << "）\n";
     }
 
@@ -299,10 +299,10 @@ int main() {
                          scenario::make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 2500;
+        ctx.getPet(0).hp() = 2500;
         REQUIRE(stat_drop(&ctx, 0, /*攻击=*/0, 2, 1) == StatDropResult::SUCCESS);
         use_skill0(b, /*foe_slot=*/0);   // 守方用锋利：不回打，隔离回满断言
-        CHECK_EQ(ctx.getPet(0).hp, 3000, "T13 恢复全部体力");
+        CHECK_EQ(ctx.getPet(0).hp(), 3000, "T13 恢复全部体力");
         CHECK_EQ(ctx.ability_level(0, 0), 0, "T13 消除所有能力下降");
         CHECK(ctx.has_active_abnormal_status(0, kSleep), "T13 自身进入睡眠（2回合）");
         std::cout << "  [T13] effect 155 通过\n";
@@ -332,10 +332,10 @@ int main() {
                          scenario::make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(1).hp = 1;      // 残血对手（max 4000 / cur 1）
+        ctx.getPet(1).hp() = 1;      // 残血对手（max 4000 / cur 1）
         REQUIRE(apply_anomaly(&ctx, 1, kBurn, 5, 0) == ApplyAnomalyResult::SUCCESS);
         use_skill0(b);
-        CHECK(ctx.getPet(1).hp <= 0, "T15 前提：烧伤的对手被击败");
+        CHECK(ctx.getPet(1).hp() <= 0, "T15 前提：烧伤的对手被击败");
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);
         b.drive();
         CHECK(ctx.has_active_abnormal_status(1, kBurn),
@@ -379,7 +379,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
             b.drive();
-            plain_drop = 3000 - ctx.getPet(0).hp;
+            plain_drop = 3000 - ctx.getPet(0).hp();
             CHECK(plain_drop > 0, "T18 对照前提：守方特殊攻击有落血");
         }
         // 载体（类别码 1=特殊、25%）→ 守方吸取落血 ×0.75
@@ -389,7 +389,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         use_skill0(b);   // 攻方先手：立即写减伤槽 → 守方吸取（特殊）伤害 ×0.75
         CHECK_EQ(ctx.ws.damage_reduce_mul[0][0], 25, "T18 乘算减伤槽写入 25");
-        const int reduced_drop = 3000 - ctx.getPet(0).hp;
+        const int reduced_drop = 3000 - ctx.getPet(0).hp();
         CHECK(reduced_drop > 0 && reduced_drop < plain_drop,
               "T18 行为：减伤后落血低于对照（" << reduced_drop << " < " << plain_drop << "）");
         CHECK(std::fabs(static_cast<double>(reduced_drop) / plain_drop - 0.75) <= 0.2,
@@ -429,9 +429,9 @@ int main() {
                              scenario::make_party(foe_pet()));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 2600;
+            ctx.getPet(0).hp() = 2600;
             use_skill0(b, /*foe_slot=*/0);
-            CHECK_EQ(ctx.getPet(0).hp, 2600, "T21 对照：无提升可消 → 不恢复");
+            CHECK_EQ(ctx.getPet(0).hp(), 2600, "T21 对照：无提升可消 → 不恢复");
         }
         // 对手有提升 → 清除 + 回满
         {
@@ -441,7 +441,7 @@ int main() {
             BattleContext& ctx = b.ctx();
             (void)ctx;
             REQUIRE(stat_change(&ctx, 1, /*攻击=*/0, 2) == StatChangeResult::SUCCESS);
-            ctx.getPet(0).hp = 2600;
+            ctx.getPet(0).hp() = 2600;
             // 守方用拍打（不污染对手等级断言）；单步推进到本方 SKILL_EFFECT 之后断言，
             // 再放行整回合——否则守方反击会污染"回满"断言。
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -451,7 +451,7 @@ int main() {
             b.ctx().debug_step_mode = false;
             BattleContext& ctx2 = b.ctx();
             CHECK_EQ(ctx2.ability_level(1, 0), 0, "T21 对手能力提升被消除");
-            CHECK_EQ(ctx2.getPet(0).hp, 3000, "T21 消除成功：恢复 100% 体力");
+            CHECK_EQ(ctx2.getPet(0).hp(), 3000, "T21 消除成功：恢复 100% 体力");
             b.drive();
         }
         std::cout << "  [T21] effect 660 通过\n";
@@ -464,10 +464,10 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         REQUIRE(stat_drop(&ctx, 0, /*攻击=*/0, 3, 1) == StatDropResult::SUCCESS);
-        ctx.getPet(0).hp = 2600;
+        ctx.getPet(0).hp() = 2600;
         use_skill0(b, /*foe_slot=*/0);
         CHECK_EQ(ctx.ability_level(0, 0), 0, "T22 自身能力下降被解除");
-        CHECK_EQ(ctx.getPet(0).hp, 3000, "T22 解除成功：恢复 100% 体力");
+        CHECK_EQ(ctx.getPet(0).hp(), 3000, "T22 解除成功：恢复 100% 体力");
         std::cout << "  [T22] effect 660 通过\n";
     }
 

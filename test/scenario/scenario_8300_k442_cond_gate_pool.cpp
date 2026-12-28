@@ -22,7 +22,7 @@
 //     能力槽 → 审计精确 65）+ 混链载体（38112：1542 全属性-1 污染对手计数 → 审计
 //     自洽断言 dmg == opp_sum×50，纯链载体已证公式）。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <vector>
 
@@ -60,7 +60,7 @@ constexpr int kAudit1773 = 1017730000;
 int audit_int(BattleContext& ctx, int base, int owner, int slot, int def = -99) {
     const auto it = ctx.plugin_storage.find(base + owner * 16 + slot);
     if (it == ctx.plugin_storage.end()) return def;
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 int a558(BattleContext& ctx, int o, int s)  { return audit_int(ctx, kAudit558, o, s); }
@@ -116,9 +116,9 @@ int main() {
                          scenario::make_party(foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;   // 压当前体力（最大 400000 不变）
+        ctx.getPet(0).hp() = 1000;   // 压当前体力（最大 400000 不变）
         run_cast(b, 0, 20261115);  // R1 均衡之光
-        CHECK_EQ(ctx.getPet(0).hp, 1200, "T1 核心：净槽门开 → 恢复恰 +200");
+        CHECK_EQ(ctx.getPet(0).hp(), 1200, "T1 核心：净槽门开 → 恢复恰 +200");
         CHECK_EQ(a558(ctx, 0, 0), 200, "T1 行参 n=200");
         CHECK_EQ(a558(ctx, 0, 1), 0, "T1 自身提升种数=0");
         CHECK_EQ(a558(ctx, 0, 2), 0, "T1 自身下降种数=0");
@@ -135,10 +135,10 @@ int main() {
                          scenario::make_party(foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         REQUIRE(stat_change(&ctx, 0, 0, 1) == StatChangeResult::SUCCESS);  // 自身攻击 +1
         run_cast(b, 0, 20261115);
-        CHECK_EQ(ctx.getPet(0).hp, 1000, "T2 核心：带提升 → 不恢复");
+        CHECK_EQ(ctx.getPet(0).hp(), 1000, "T2 核心：带提升 → 不恢复");
         CHECK_EQ(a558(ctx, 0, 1), 1, "T2 提升种数=1");
         CHECK_EQ(a558(ctx, 0, 3), 0, "T2 门判定=闭");
         CHECK_EQ(a558(ctx, 0, 4), 0, "T2 heal 实绩=0");
@@ -151,10 +151,10 @@ int main() {
                          scenario::make_party(foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         REQUIRE(stat_change(&ctx, 0, 2, -1) == StatChangeResult::SUCCESS);  // 自身防御 -1
         run_cast(b, 0, 20261115);
-        CHECK_EQ(ctx.getPet(0).hp, 1000, "T3 核心：带下降 → 不恢复");
+        CHECK_EQ(ctx.getPet(0).hp(), 1000, "T3 核心：带下降 → 不恢复");
         CHECK_EQ(a558(ctx, 0, 2), 1, "T3 下降种数=1");
         CHECK_EQ(a558(ctx, 0, 3), 0, "T3 门判定=闭");
         std::cout << "  [T3] 558 门闭·下降向通过\n";
@@ -177,9 +177,9 @@ int main() {
                          scenario::make_party(foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 500;
+        ctx.getPet(0).hp() = 500;
         run_cast(b, 0, 20261116);
-        CHECK_EQ(ctx.getPet(0).hp, 800, "T4 核心：attr 载体 558[300] → +300 精确");
+        CHECK_EQ(ctx.getPet(0).hp(), 800, "T4 核心：attr 载体 558[300] → +300 精确");
         CHECK_EQ(a558(ctx, 0, 0), 300, "T4 行参 n=300（逐载体行参消费）");
         CHECK_EQ(a558(ctx, 0, 4), 300, "T4 heal 实绩=300");
         std::cout << "  [T4] 558 变体载体腿（29059 attr）通过\n";
@@ -189,9 +189,9 @@ int main() {
                          scenario::make_party(foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 500;
+        ctx.getPet(0).hp() = 500;
         run_cast(b, 0, 20261116);
-        CHECK_EQ(ctx.getPet(0).hp, 800, "T4b 核心：物攻载体 558[300] → +300 精确");
+        CHECK_EQ(ctx.getPet(0).hp(), 800, "T4b 核心：物攻载体 558[300] → +300 精确");
         CHECK_EQ(a558(ctx, 0, 9), 0, "T4b 无跳过");
         std::cout << "  [T4b] 558 变体载体腿（37754 物攻）通过\n";
     }
@@ -204,11 +204,11 @@ int main() {
                          scenario::make_party(foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 300000;   // 仍高于 1/2 → 门开；回血观测不被 clamp
-        const int foe0 = ctx.getPet(1).hp;
+        ctx.getPet(0).hp() = 300000;   // 仍高于 1/2 → 门开；回血观测不被 clamp
+        const int foe0 = ctx.getPet(1).hp();
         run_cast(b, 0, 20261117);
-        CHECK_EQ(foe0 - ctx.getPet(1).hp, 200, "T5 核心：对手 -200 精确（attr pow0 零红伤噪声）");
-        CHECK_EQ(ctx.getPet(0).hp, 300200, "T5 核心：自身 +200（全额字面口径）");
+        CHECK_EQ(foe0 - ctx.getPet(1).hp(), 200, "T5 核心：对手 -200 精确（attr pow0 零红伤噪声）");
+        CHECK_EQ(ctx.getPet(0).hp(), 300200, "T5 核心：自身 +200（全额字面口径）");
         CHECK_EQ(a1540(ctx, 0, 0), 2, "T5 行参 denom=2");
         CHECK_EQ(a1540(ctx, 0, 1), 200, "T5 行参 amount=200");
         CHECK_EQ(a1540(ctx, 0, 2), 1, "T5 门判定=开");
@@ -225,10 +225,10 @@ int main() {
                          scenario::make_party(foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 200000;
-        const int foe0 = ctx.getPet(1).hp;
+        ctx.getPet(0).hp() = 200000;
+        const int foe0 = ctx.getPet(1).hp();
         run_cast(b, 0, 20261117);
-        CHECK_EQ(foe0 - ctx.getPet(1).hp, 0, "T6 核心：恰 1/2 不触发（严格高于）");
+        CHECK_EQ(foe0 - ctx.getPet(1).hp(), 0, "T6 核心：恰 1/2 不触发（严格高于）");
         CHECK_EQ(a1540(ctx, 0, 2), 0, "T6 门判定=闭");
         CHECK_EQ(a1540(ctx, 0, 3), 0, "T6 固伤实参=0");
         std::cout << "  [T6] 1540 边界腿（恰等不取）通过\n";
@@ -241,11 +241,11 @@ int main() {
                          scenario::make_party(foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 300000;
-        ctx.getPet(1).hp = 150;
+        ctx.getPet(0).hp() = 300000;
+        ctx.getPet(1).hp() = 150;
         run_cast(b, 0, 20261117);
-        CHECK_EQ(ctx.getPet(1).hp, 0, "T7 对手归零（150 < 200 全扣）");
-        CHECK_EQ(ctx.getPet(0).hp, 300200, "T7 核心：回血仍 +200 全额（非按实扣 150）");
+        CHECK_EQ(ctx.getPet(1).hp(), 0, "T7 对手归零（150 < 200 全扣）");
+        CHECK_EQ(ctx.getPet(0).hp(), 300200, "T7 核心：回血仍 +200 全额（非按实扣 150）");
         CHECK_EQ(a1540(ctx, 0, 4), 150, "T7 对手实扣=150");
         CHECK_EQ(a1540(ctx, 0, 5), 200, "T7 核心：回血实绩=200（字面全额）");
         std::cout << "  [T7] 1540 部分吸取腿（实扣 150/回血 200）通过\n";
@@ -258,9 +258,9 @@ int main() {
                          scenario::make_party(foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 300000;
+        ctx.getPet(0).hp() = 300000;
         run_cast(b, 0, 20261117);
-        CHECK(ctx.getPet(1).hp < 600000, "T8 对手掉血（红伤+吸取）");
+        CHECK(ctx.getPet(1).hp() < 600000, "T8 对手掉血（红伤+吸取）");
         CHECK_EQ(a1540(ctx, 0, 3), 300, "T8 核心：固伤实参=300（行参逐载体消费）");
         CHECK_EQ(a1540(ctx, 0, 4), 300, "T8 对手实扣=300（满血全扣）");
         CHECK_EQ(a1540(ctx, 0, 5), 300, "T8 回血实绩=300");
@@ -278,7 +278,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         run_cast(b, 0, 20261118);
-        baseline1448 = 600000 - ctx.getPet(1).hp;
+        baseline1448 = 600000 - ctx.getPet(1).hp();
         CHECK(baseline1448 > 0, "T9 对照伤害 > 0（atk=20 物140 基线）");
         CHECK_EQ(a1448(ctx, 0, 2), 0, "T9 门判定=闭（满血）");
         CHECK_EQ(a1448(ctx, 0, 5), 0, "T9 开闸次数=0");
@@ -291,9 +291,9 @@ int main() {
                          scenario::make_party(foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 100000;   // 压当前体力（伤害公式不读自身 hp，红伤基线不变）
+        ctx.getPet(0).hp() = 100000;   // 压当前体力（伤害公式不读自身 hp，红伤基线不变）
         run_cast(b, 0, 20261118);    // 同 seed
-        const int dmg = 600000 - ctx.getPet(1).hp;
+        const int dmg = 600000 - ctx.getPet(1).hp();
         CHECK_EQ(a1448(ctx, 0, 2), 1, "T9b 门判定=开");
         CHECK_EQ(a1448(ctx, 0, 3), 200000, "T9b 阈值=max/2=200000");
         CHECK_EQ(a1448(ctx, 0, 4), 100000, "T9b 实测自身 hp=100000");
@@ -311,9 +311,9 @@ int main() {
                          scenario::make_party(foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 200000;
+        ctx.getPet(0).hp() = 200000;
         run_cast(b, 0, 20261118);    // 同 seed
-        const int dmg = 600000 - ctx.getPet(1).hp;
+        const int dmg = 600000 - ctx.getPet(1).hp();
         CHECK_EQ(dmg, baseline1448, "T10 核心：恰 1/2 不触发 → 伤害=对照（严格低于）");
         CHECK_EQ(a1448(ctx, 0, 2), 0, "T10 门判定=闭");
         CHECK_EQ(a1448(ctx, 0, 3), 200000, "T10 阈值=200000");
@@ -331,7 +331,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         run_cast(b, 0, 20261119);
-        baseline33774 = 600000 - ctx.getPet(1).hp;
+        baseline33774 = 600000 - ctx.getPet(1).hp();
         CHECK(baseline33774 > 0, "T11 对照伤害 > 0");
         CHECK_EQ(a1448(ctx, 0, 2), 0, "T11 满血门闭");
     }
@@ -341,9 +341,9 @@ int main() {
                          scenario::make_party(foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 100000;
+        ctx.getPet(0).hp() = 100000;
         run_cast(b, 0, 20261119);    // 同 seed
-        const int dmg = 600000 - ctx.getPet(1).hp;
+        const int dmg = 600000 - ctx.getPet(1).hp();
         CHECK_EQ(a1448(ctx, 0, 5), 1, "T11 开闸次数=1");
         CHECK(dmg >= 2 * baseline33774 - 2 && dmg <= 2 * baseline33774 + 2,
               "T11 核心：变体载体同样翻倍（实际 " + std::to_string(dmg) + " vs 2×"
@@ -364,9 +364,9 @@ int main() {
         REQUIRE(stat_change(&ctx, 0, 0, -2) == StatChangeResult::SUCCESS);  // 自身攻击 -2
         REQUIRE(stat_change(&ctx, 0, 2, -1) == StatChangeResult::SUCCESS);  // 自身防御 -1
         REQUIRE(stat_change(&ctx, 1, 1, -1) == StatChangeResult::SUCCESS);  // 对手特攻 -1
-        const int foe0 = ctx.getPet(1).hp;
+        const int foe0 = ctx.getPet(1).hp();
         run_cast(b, 0, 20261120);   // 施放 1：1773 先计数（自身 3+对手 1）→ 200；随后 1115 解除自身
-        CHECK_EQ(foe0 - ctx.getPet(1).hp, 200, "T12 核心：总和 4 × 50 = 200 精确");
+        CHECK_EQ(foe0 - ctx.getPet(1).hp(), 200, "T12 核心：总和 4 × 50 = 200 精确");
         CHECK_EQ(a1773(ctx, 0, 1), 3, "T12 自身下降等级总和=3（-2+-1 求和非计种）");
         CHECK_EQ(a1773(ctx, 0, 2), 1, "T12 对手下降等级总和=1");
         CHECK_EQ(a1773(ctx, 0, 3), 4, "T12 总和=4");
@@ -374,7 +374,7 @@ int main() {
         CHECK_EQ(level(ctx, 0, 0), 0, "T12 链尾 1115 已解除自身下降（攻击槽归零）");
 
         run_cast(b, 0, 20261121);   // 施放 2：自身净 → 只剩对手 1 级 → 50
-        CHECK_EQ(foe0 - ctx.getPet(1).hp, 250, "T12 核心：第二次只计对手 1 × 50 = 50（累计 250）");
+        CHECK_EQ(foe0 - ctx.getPet(1).hp(), 250, "T12 核心：第二次只计对手 1 × 50 = 50（累计 250）");
         CHECK_EQ(a1773(ctx, 0, 1), 0, "T12 第二次自身总和=0");
         CHECK_EQ(a1773(ctx, 0, 4), 50, "T12 第二次固伤=50");
         std::cout << "  [T12] 1773 公式腿（4×50=200 → 1×50=50）通过\n";
@@ -386,9 +386,9 @@ int main() {
                          scenario::make_party(foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int foe0 = ctx.getPet(1).hp;
+        const int foe0 = ctx.getPet(1).hp();
         run_cast(b, 0, 20261120);
-        CHECK_EQ(foe0 - ctx.getPet(1).hp, 0, "T13 核心：零下降 → 零固伤");
+        CHECK_EQ(foe0 - ctx.getPet(1).hp(), 0, "T13 核心：零下降 → 零固伤");
         CHECK_EQ(a1773(ctx, 0, 3), 0, "T13 总和=0");
         CHECK_EQ(a1773(ctx, 0, 4), 0, "T13 固伤=0");
         std::cout << "  [T13] 1773 零下降腿通过\n";
@@ -403,7 +403,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         REQUIRE(stat_change(&ctx, 0, 4, -1) == StatChangeResult::SUCCESS);  // 自身特防 -1
         run_cast(b, 0, 20261122);
-        CHECK(ctx.getPet(1).hp < 600000, "T14 对手掉血（红伤+固伤）");
+        CHECK(ctx.getPet(1).hp() < 600000, "T14 对手掉血（红伤+固伤）");
         CHECK_EQ(a1773(ctx, 0, 1), 1, "T14 自身总和=1");
         CHECK_EQ(a1773(ctx, 0, 4), 65, "T14 核心：固伤=1×65=65（行参逐载体消费）");
         std::cout << "  [T14] 1773 变体载体腿（36280）通过\n";

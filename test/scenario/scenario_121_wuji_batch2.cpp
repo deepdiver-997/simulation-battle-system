@@ -56,7 +56,7 @@ int yaolt_of(const BattleContext& ctx, int side) {
     for (const ElfPet& pet : ctx.seerRobot[side].elfPets) {
         if (pet.soulMark.id == kWuji || pet.soulMark.monster_id == kWuji) {
             auto it = pet.soulmark_storage.find(kWujiYaoltKey);
-            return it == pet.soulmark_storage.end() ? -1 : std::any_cast<int>(it->second);
+            return it == pet.soulmark_storage.end() ? -1 : storage_cast<int>(it->second);
         }
     }
     return -1;
@@ -65,7 +65,7 @@ int yaolt_of(const BattleContext& ctx, int side) {
 int wuzhu_end_of(const BattleContext& ctx, int side) {
     const ElfPet& pet = ctx.seerRobot[side].elfPets[ctx.on_stage[side]];
     auto it = pet.on_stage_storage.find(kWujiWuzhuKey);
-    return it == pet.on_stage_storage.end() ? -1 : std::any_cast<int>(it->second);
+    return it == pet.on_stage_storage.end() ? -1 : storage_cast<int>(it->second);
 }
 
 }  // namespace
@@ -148,11 +148,11 @@ int main() {
             if (with_wuzhu) {
                 b.pet(1).on_stage_storage[kWujiWuzhuKey] = b.ctx().roundCount + 1;  // 1 回合
             }
-            const int hp0 = b.pet(1).hp;
+            const int hp0 = b.pet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            return hp0 - b.pet(1).hp;
+            return hp0 - b.pet(1).hp();
         };
         const int base = run(false);
         const int tested = run(true);
@@ -186,15 +186,15 @@ int main() {
                 // 负向变更走弱化原语（stat_change 只做增益方向，负 delta 不落）
                 (void)stat_drop(&ctx, 0, /*stat=*/0 /*攻击*/, -self_atk_drop, /*actor=*/0);
             }
-            b.pet(1).hp = foe_hp;
+            b.pet(1).hp() = foe_hp;
             if (with_wuzhu) {
                 b.pet(1).on_stage_storage[kWujiWuzhuKey] = ctx.roundCount + 3;
             }
-            const int hp0 = b.pet(1).hp;
+            const int hp0 = b.pet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            return hp0 - b.pet(1).hp;
+            return hp0 - b.pet(1).hp();
         };
         const int base = run(0, false, 0, 2000);
         const int ignored = run(2, false, 0, 2000);
@@ -214,7 +214,7 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             (void)stat_change(&ctx, 1, 2, 2);
-            b.pet(1).hp = 100;
+            b.pet(1).hp() = 100;
             b.pet(1).on_stage_storage[kWujiWuzhuKey] = ctx.roundCount + 3;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             ctx.debug_step_mode = true;
@@ -270,16 +270,16 @@ int main() {
             BattleContext& ctx = b.ctx();
             b.pet(1).shield_bank_.add(/*priority=*/0, /*quantity=*/500,
                                       /*source_id=*/9901, /*duration=*/99);
-            b.pet(1).hp = 1000;   // 半血：分档（受伤+50%）严格大于不触发，隔离五条之1/之4
+            b.pet(1).hp() = 1000;   // 半血：分档（受伤+50%）严格大于不触发，隔离五条之1/之4
             if (with_wuzhu) {
                 b.pet(1).on_stage_storage[kWujiWuzhuKey] = ctx.roundCount + 3;
             }
-            const int hp0 = b.pet(1).hp;
+            const int hp0 = b.pet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
             // rider 无视护盾承伤：两场盾都不吸收 → HP 损失 = 结算伤害
-            return hp0 - b.pet(1).hp;
+            return hp0 - b.pet(1).hp();
         };
         const int raw = run(false);
         const int boosted = run(true);

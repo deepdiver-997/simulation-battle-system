@@ -113,7 +113,7 @@ int main() {
                          scenario::make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(1).hp = 500;
+        ctx.getPet(1).hp() = 500;
         use0(b, /*foe_slot=*/2);
         CHECK_EQ(ctx.ws.skill_power_view[0], base_view * 2,
                  "T2 体力高于对手：威力视图翻倍（变威力）");
@@ -127,10 +127,10 @@ int main() {
                          scenario::make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1600;
+        ctx.getPet(0).hp() = 1600;
         use0(b);   // R1：用技能（1039 立即生效？——窗口 AFTER_ACTION tick 当回合即算）
         // R1 的 AFTER_ACTION tick：本回合用过技能 → 回 1/3
-        CHECK_EQ(ctx.getPet(0).hp, 1600 + 1000, "T3 R1：用技能恢复最大体力 1/3");
+        CHECK_EQ(ctx.getPet(0).hp(), 1600 + 1000, "T3 R1：用技能恢复最大体力 1/3");
         b.drive();
     }
     {
@@ -139,9 +139,9 @@ int main() {
                          scenario::make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         use0(b);
-        CHECK_EQ(ctx.getPet(0).hp, 3000, "T3 自然祝福：低于 1/2 → 直接回满");
+        CHECK_EQ(ctx.getPet(0).hp(), 3000, "T3 自然祝福：低于 1/2 → 直接回满");
         std::cout << "  [T3] 精灵之助/自然祝福 1039 通过\n";
     }
 
@@ -180,7 +180,7 @@ int main() {
                 break;
             }
         }
-        const int drop = 4000 - ctx.getPet(1).hp;
+        const int drop = 4000 - ctx.getPet(1).hp();
         // 倍率分支：红伤 ×2/×4（AMP_EXTRA）→ 掉血显著高于基础；固伤分支：+300
         if (multiplied) {
             CHECK(drop > 300, "T5 倍率分支：伤害翻倍以上（drop=" << drop << "）");
@@ -197,7 +197,7 @@ int main() {
                          scenario::make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 2400;
+        ctx.getPet(0).hp() = 2400;
         use0(b, /*foe_slot=*/0);   // R1 寒冰藤蔓（属性技，89 窗口挂上）；守方用锋利不回打
         // R2 用拍打打出红伤 → watcher 回血 dealt/2；单步到本方 AFTER_ACTION 后断言，
         // 再放行（守方反击会污染回血观测）。
@@ -206,9 +206,9 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.step_past(State::BATTLE_FIRST_AFTER_ACTION);
         ctx.debug_step_mode = false;
-        const int dealt = 4000 - ctx.getPet(1).hp;
+        const int dealt = 4000 - ctx.getPet(1).hp();
         CHECK(dealt > 0, "T6 前提：R2 打出红伤");
-        CHECK_EQ(ctx.getPet(0).hp, 2400 + dealt / 2, "T6 造成伤害的 1/2 恢复自己HP");
+        CHECK_EQ(ctx.getPet(0).hp(), 2400 + dealt / 2, "T6 造成伤害的 1/2 恢复自己HP");
         b.drive();
         std::cout << "  [T6] 寒冰藤蔓 89 通过（dealt=" << dealt << "）\n";
     }

@@ -89,12 +89,12 @@ int main() {
             make_party(mk_foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 4000;                  // 预置缺口（防回吸钳制）
+        ctx.getPet(0).hp() = 4000;                  // 预置缺口（防回吸钳制）
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        const int gain = ctx.getPet(0).hp - 4000;
-        const int foe_loss = 99999 - ctx.getPet(1).hp;
+        const int gain = ctx.getPet(0).hp() - 4000;
+        const int foe_loss = 99999 - ctx.getPet(1).hp();
         CHECK(gain >= 148 && gain <= 300,
               "T2071.a 1144：吸取=dealt（实测回 " + std::to_string(gain) + "）");
         CHECK(foe_loss >= 148 && foe_loss <= 304,

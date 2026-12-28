@@ -10,7 +10,7 @@
 //     R2/R3 tick 重写仍 miss；R4 窗口过期恢复命中。全程确定性。
 //   - 混链载体（33/57/695/433/599 兄弟全已实现、链全活）：断言只钉 654 半边
 //     （并行链陷阱守则），兄弟行为不在本单验收域。
-#include <any>
+#include <utils/flat_storage.h>
 #include <cmath>
 #include <iostream>
 
@@ -67,7 +67,7 @@ int stor(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : -999999;
 }
 
@@ -183,19 +183,19 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0); // R1 武装
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1); // 对手水枪
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 99999, "T7320.h R1：当回合直写 → 水枪即 miss");
+        CHECK_EQ(ctx.getPet(0).hp(), 99999, "T7320.h R1：当回合直写 → 水枪即 miss");
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1); // 填充拍打
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 99999, "T7320.h R2：tick 重写 → 仍 miss");
+        CHECK_EQ(ctx.getPet(0).hp(), 99999, "T7320.h R2：tick 重写 → 仍 miss");
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 99999, "T7320.h R3：窗口末回合（[R1,R3]）→ 仍 miss");
+        CHECK_EQ(ctx.getPet(0).hp(), 99999, "T7320.h R3：窗口末回合（[R1,R3]）→ 仍 miss");
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.drive();
-        CHECK(ctx.getPet(0).hp < 99999, "T7320.h R4：窗口过期 → 恢复命中");
+        CHECK(ctx.getPet(0).hp() < 99999, "T7320.h R4：窗口过期 → 恢复命中");
     }
 
     std::cout << "scenario_7320_miss_type_window PASS" << std::endl;

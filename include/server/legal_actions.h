@@ -54,7 +54,8 @@ struct LegalActions {
     std::string reason;
 
     // 预提交视角：没轮到他 / FSM 没在等输入时也给出技能/换宠/药剂清单（当下快照），
-    // 供前端开放双方操作台 —— 服务端的 pending 队列会把提前交的动作排到轮到时。
+    // 供前端开放双方操作台 —— 提前交的动作进 ctx 的输入缓冲区，FSM 按到达顺序解析
+    // （2026-12-21 起；见 Room::submit_action）。
     // 此时 can_act=false、must_choose_pet=false，usable 只反映 PP/锁定等本身门槛。
     bool prospective = false;
 

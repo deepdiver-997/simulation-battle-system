@@ -56,11 +56,11 @@ ElfPet defender(CommonTrait trait = {}, int hp = 4000) {
 // 打一回合，返回 (是否命中, 守方掉血)
 struct RoundOutcome { bool hit; int dmg; };
 RoundOutcome strike(ScenarioBattle& b) {
-    const int before = b.pet(1).hp;
+    const int before = b.pet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    const int dmg = before - b.pet(1).hp;
+    const int dmg = before - b.pet(1).hp();
     return {b.ctx().ws.skill_exec_result[0] == SkillExecResult::HIT, dmg};
 }
 

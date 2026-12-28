@@ -10,7 +10,7 @@
 //       审计 moved=2 / doubled=1，最终自身攻=6。
 //   - 断言读精确槽位，不用"等级和"。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/pet_factory.h>
 #include <entities/numerical-properties.h>
@@ -57,7 +57,7 @@ int storage_int(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -1;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -1;

@@ -118,9 +118,9 @@ int main() {
         g_power_view_after = -999;
         register_effect(ctx, 0, State::BATTLE_FIRST_AFTER_ACTION, &probe_power_view, 999047);
 
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         strike(b);
-        const int dmg = hp_before - ctx.getPet(1).hp;
+        const int dmg = hp_before - ctx.getPet(1).hp();
 
         CHECK_EQ(ctx.ws.skill_exec_result[0], SkillExecResult::SKILL_INVALID,
                  "V1) 技能被判无效（盔拦下）");
@@ -150,9 +150,9 @@ int main() {
         g_power_view_after = -999;
         register_effect(ctx, 0, State::BATTLE_FIRST_AFTER_ACTION, &probe_power_view, 999047);
 
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         strike(b);
-        const int dmg = hp_before - ctx.getPet(1).hp;
+        const int dmg = hp_before - ctx.getPet(1).hp();
         CHECK_EQ(ctx.ws.skill_exec_result[0], SkillExecResult::SKILL_INVALID, "V3b) 技能仍无效");
         CHECK_EQ(g_power_view_after, 50, "V3b) 特攻 200 < 260 → 一次都不翻，视图威力停在 50");
         CHECK_EQ(dmg, 0, "V3b) 没有「变威力」改写 → 打盔就是零伤害（这条路不会白给伤害）");
@@ -167,9 +167,9 @@ int main() {
         grant_armor(ctx);
         register_effect(ctx, 0, State::BATTLE_FIRST_SKILL_EFFECT, &pin_restraint, 999046);
 
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         strike(b);
-        const int dmg = hp_before - ctx.getPet(1).hp;
+        const int dmg = hp_before - ctx.getPet(1).hp();
         CHECK_EQ(ctx.ws.skill_exec_result[0], SkillExecResult::SKILL_INVALID, "V4) 技能无效");
         CHECK_EQ(dmg, 0, "V4) 对照：撞击无变威力词条 → 被盔拦下就是零伤害");
         std::cout << "  [V4] 对照（无变威力词条）: 打盔伤害=" << dmg << "（零）\n";
@@ -186,9 +186,9 @@ int main() {
         g_power_view_after = -999;
         register_effect(ctx, 0, State::BATTLE_FIRST_AFTER_ACTION, &probe_power_view, 999047);
 
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         strike(b);
-        const int dmg = hp_before - ctx.getPet(1).hp;
+        const int dmg = hp_before - ctx.getPet(1).hp();
         CHECK_EQ(ctx.ws.skill_exec_result[0], SkillExecResult::HIT, "V5) 无盔 → 技能正常命中");
         CHECK_EQ(g_power_view_after, 50, "V5) ★ 技能命中时 2501 **不跑**（只在 SKILL_INVALID 分支）");
         int lo = 0, hi = 0;

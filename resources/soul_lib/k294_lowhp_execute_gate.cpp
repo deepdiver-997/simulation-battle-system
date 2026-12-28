@@ -35,7 +35,7 @@ EffectResult k294_625_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
     }
     const int opp = 1 - owner;
     ElfPet& foe = ctx->getPet(opp);
-    if (foe.hp <= 0) {
+    if (foe.hp() <= 0) {
         return EffectResult::kOk;   // 存活门（已倒不重复）
     }
     int pct = 25;
@@ -48,7 +48,7 @@ EffectResult k294_625_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
         }
     }
     const int foe_max = resolve_pet_max_hp(foe);
-    if (foe.hp * 100 >= foe_max * pct) {
+    if (foe.hp() * 100 >= foe_max * pct) {
         return EffectResult::kOk;   // 未"低于"门限（严格小于，交叉相乘防截断）
     }
     (void)g_core->force_hp_to_zero(ctx, opp, owner);

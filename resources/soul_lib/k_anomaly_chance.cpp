@@ -335,7 +335,7 @@ EffectResult soulmark_662_arm(BattleContext* ctx, const EffectArgs& args) {
             }
             const ElfPet& self = wctx->getPet(owner);
             const int max_hp = resolve_pet_max_hp(self);
-            const int lost = std::max(0, max_hp - self.hp);
+            const int lost = std::max(0, max_hp - self.hp());
             // "每降低{档}点体力概率提升{步}%，最高{上限}%"——达赫迪/小卷同族，爬自身已损体力。
             const int pct = std::min(base_pct + lost / step_threshold * step_pct, cap_pct);
             wctx->plugin_storage[kAuditChanceKeyBase + owner] = pct;   // F9 审计槽

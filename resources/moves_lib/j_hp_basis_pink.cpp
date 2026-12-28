@@ -62,8 +62,8 @@ EffectResult effect_1229_hp_advantage_pink(BattleContext* ctx, const EffectArgs&
                      1229, args, "需要 owner/target ∈ {0,1}");
     EFFECT_ARG_GUARD(denom > 0, 1229, args, "需要 分母 > 0");
     ctx->plugin_storage[k1229PinkAuditBase + owner] = 0;
-    const int self_hp = ctx->getPet(owner).hp;
-    const int foe_hp = ctx->getPet(target).hp;
+    const int self_hp = ctx->getPet(owner).hp();
+    const int foe_hp = ctx->getPet(target).hp();
     if (self_hp <= foe_hp) {
         return EffectResult::kOk;   // 门：自身体力**高于**对手（严格）
     }
@@ -95,7 +95,7 @@ EffectResult effect_673_lost_hp_pct_pink(BattleContext* ctx, const EffectArgs& a
     EFFECT_ARG_GUARD(pct >= 0, 673, args, "需要 百分比 >= 0");
     ctx->plugin_storage[k673PinkAuditBase + owner] = 0;
     const int max_hp = max_hp_of(ctx, target);
-    const int lost = std::max(0, max_hp - ctx->getPet(target).hp);
+    const int lost = std::max(0, max_hp - ctx->getPet(target).hp());
     ctx->plugin_storage[k673LostAuditBase + owner] = lost;
     const bool statused = g_core && g_core->has_active_anomaly
                           && g_core->has_active_anomaly(ctx, target, status);
@@ -125,7 +125,7 @@ EffectResult j290_1045_tick(BattleContext* ctx, const EffectArgs& args) {
     if (owner < 0 || owner > 1 || target < 0 || target > 1 || denom <= 0) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(target).hp <= 0) {
+    if (ctx->getPet(target).hp() <= 0) {
         return EffectResult::kOk;   // 门：当回合未击败对手
     }
     const int pink = max_hp_of(ctx, owner) / denom;

@@ -10,16 +10,17 @@
   已含切换锁/死亡/凝滞瘫痪过滤），在「可用技能 / 可换精灵 / 可嗑药剂 / 空过(NONE)」
   里均匀采样。驱动走 `m_buffer` 提交路径，与真实客户端一致。药剂仅选技期可用，
   回合末死切不能嗑药；用户 2026-11-06 权威说明见
-  `docs_local/docs/02-效果系统/时点判定流程表.md`「选择使用技能 / 选择使用药剂」补充。
-- **可复现**：全随机源 = 引擎自有 `sbs_rand()`，`sbs_srand(seed)` 在队伍生成与每场对战前分别播种。
-  任何发现都能用 `--seed N` 单跑复现（`--show-party N` 查看该 seed 的双方阵容）。
+  `private/docs_local/docs/02-效果系统/时点判定流程表.md`「选择使用技能 / 选择使用药剂」补充。
+- **可复现**：队伍生成、驱动选动作和对局内判定各用一条独立的 `SbsRng` 流，起点均由命令行
+  seed 派生；确定性双跑每次重建驱动与对局流。`--seed N` 可复现当前版本的发现，
+  `--show-party N` 可查看该 seed 的双方阵容。
 - **零内核改动接入**：只依赖生产接口（ScenarioBattle 同款驱动路径 +
   `compute_legal_actions` + `PetFactory`），fuzz 引入的所有引擎侧修改都是**修复**，
   不是为 fuzz 打的洞。
 
-> **工作区约定**：夜跑由 `tools/night/fuzz_night.sh` 自管（专用 worktree
-> `agents/night-fuzz`，ASan 插件 deploy 与主工作区完全隔离）。人工调试时从
-> main-local 建临时 worktree 即可。历史教训（2026-09-30）：在共享目录里切分支，
+> **工作区约定**：从主 checkout 调用 `private/tools/night/fuzz_night.sh --worktree <专用工位>`。
+> 工位只提供源码，脚本不会切分支或在工位里部署插件；它使用本仓的实体 SQLite 和独立私有构建目录。
+> 历史教训（2026-09-30）：在共享目录里切分支，
 > 并行会话切回后 fuzz 提交被混进主线——分支必须配 worktree 用。
 > `scripts`/`reference` 软链与 `*.dylib` 为机器本地物，新 worktree 需重建软链
 > 并重跑三个 `*_plugin_deploy` 目标。
@@ -57,14 +58,35 @@ desync（见发现 #6）。新增目标时留意这一点。
 
 | 参数 | 说明 |
 |---|---|
-| `--from N` / `--count N` / `--seed S` | seed 区间；`--seed` = 单跑 |
+| `--from N` / `--count N` / `--seed S` | seed 区间；`--seed` 只选一个 seed，默认仍从头双跑 |
 | `--max-points P` | 决策点上限（默认 400；打满记 stalled，不算失败） |
-| `--no-determinism` | 关闭同 seed 双跑比对（提速 ~2×） |
+| `--no-determinism` | 关闭从头同 seed 双跑；不关闭显式开启的镜像 |
+| `--mirror` | 在普通随机阵容上额外尝试从决策点克隆，之后同步对拍 |
+| `--mirror-fixture` | 用已验证的工厂阵容代替随机阵容，并开启镜像；动作仍由 seed 驱动 |
 | `--allow-arg-fault` | 效果参数解包失效降级为计数（默认 exit 4） |
 | `--engine-logs` | 保留引擎 `[INFO]` 战斗日志（默认 stdout → /dev/null 静音） |
 | `--verbose` | 每个 seed 打一行结果 |
 
 fuzz 自身输出全走 **stderr**（stdout 可能被静音）。
+
+### 可选的克隆镜像
+
+```bash
+./build/sim_fuzz_battle --mirror-fixture --seed 1234 --verbose
+./build/sim_fuzz_battle --mirror --from 0 --count 100 --verbose
+```
+
+每局在第 `1 + seed % 4` 个决策点尝试挂影子，半收包也可以克隆。这个选择不消耗任何随机流；
+源局只抽一次动作，影子收到同一条动作。挂载成功后逐输入比对状态、事件、RNG 和结算。
+默认的从头双跑仍可作为独立对照。镜像下没有安装源局的终局计数回调，因此原摘要的
+`finish_callbacks=0`；镜像走到正常结算的次数单列为 `completed`。
+
+`SBS_FUZZ_MIRROR_SUMMARY` 单列 `attempted`（尝试）、`attached`（挂载）、`unsupported`
+（未获准）、`compared`（已成功对拍的输入数）、`completed`（对拍到正常结算的局数）。
+如果打得太快、在选定决策点前已结束，不计为尝试。未审计魂印或效果使随机阵容被拒时，
+源局照常继续；`--verbose` 输出每局拒绝原因。`compared=0` 以 exit 8 报告无覆盖，
+不当作通过。发现镜像分歧则以 exit 3 报告 seed、决策点、输入序号与动作；两边一致的
+原局动作拒绝单独输出，不当作镜像分歧。不带参数时不启用这些检查，不改夜跑摘要。
 
 ## oracle 分层（决定发现面的关键设计）
 
@@ -75,13 +97,12 @@ fuzz 自身输出全走 **stderr**（stdout 可能被静音）。
 | 内存/UB | ASan + UBSan（-fno-sanitize-recover），**全目标统一消毒** | 越界、UAF、有符号溢出等 | abort |
 | 不变量 | 每决策点断言：`hp ≤ 体力上限`（引擎 `reduce_max_hp_*` 自维护的那条）、
   `pp ≥ 0`、槽位界内、**已登记死亡 → hp ≤ 0**（死亡裁定权威） | 效果绕过原语直写状态 | abort |
-| 确定性 | 同 seed 双跑，逐决策点状态签名序列必须一致 | "确定性路径偷耗 sbs_rand()"、
-  跨局全局状态泄漏 | 3 |
+| 确定性 | 同 seed 双跑，逐决策点状态签名序列必须一致 | 随机流漂移或跨局状态泄漏导致的状态分歧 | 3 |
 | 效果参数 | `effect_arg_fail_fast`（同场景 harness 口径） | 解包失效=假绿 | 4 |
 | 非预期异常 | 非 `bad_any_cast` 的新异常逃逸到驱动层 | 引擎/效果契约破坏 | 5 |
 
-确定性双跑至今零命中——它没抓到 bug，但它**持续守护**着"确定性路径短路不消耗
-sbs_rand()"这条全库纪律，任何新效果破坏它都会立刻红。
+确定性双跑比较同 seed 的两次执行；它不能发现两次执行都发生的相同额外掷点，
+零消耗约定应由场景直接断言对局 RNG 状态。
 
 ## 发现总账（2026-09-30 首役 → 2026-10-03，累计 4 万+ seed）
 
@@ -171,7 +192,7 @@ container-overflow，与样本 1 仅 seed 不同。两样本锁死问题面：
 - `tools/run_regression.py` 的 335 场景测试是**确定性精确断言**（守口径）；
   fuzz 是**随机扫荡**（找场景想不到的交互）。两者互补，各自都有关键发现：
   场景 092 钉死亡语义，fuzz 抓活锁——先有 fuzz 发现，才有场景钉子。
-- 夜跑：`tools/night/fuzz_night.sh`（cron 02:30，专用 worktree 隔离，
+- 夜跑：`private/tools/night/fuzz_night.sh`（cron 02:30，专用 worktree 隔离，
   块崩=发现归档 `build/night/fuzz/crash-*/` 后继续）。
 
 ## 未来方向

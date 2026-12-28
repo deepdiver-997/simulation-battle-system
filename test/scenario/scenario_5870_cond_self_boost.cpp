@@ -14,7 +14,7 @@
 //       高伤（atk=1000，伤害 ~700 >200）→ 门闭，逐槽不变（绝对值）+ 审计 -1。
 //   - 等级断言全部按槽读取 `ctx.ability_levels[0][slot]`（本体等级；stat_change 同步视图）。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <string>
 #include <vector>
@@ -66,7 +66,7 @@ int audit(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -999;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -999;
@@ -96,13 +96,13 @@ StatTrial run_trial(int carrier, int atk, const std::array<int, 6>& preset) {
         ctx.ability_levels[0][i] = preset[static_cast<std::size_t>(i)];
     }
     StatTrial t;
-    const int foe_before = ctx.getPet(1).hp;
+    const int foe_before = ctx.getPet(1).hp();
     t.before = levels(ctx, 0);
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.drive();
     t.after = levels(ctx, 0);
-    t.dealt = foe_before - ctx.getPet(1).hp;
+    t.dealt = foe_before - ctx.getPet(1).hp();
     t.audit = audit(ctx, carrier == k763 ? k763Audit : k1425Audit);
     return t;
 }

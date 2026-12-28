@@ -68,7 +68,7 @@ constexpr int kWiredBase = 990161830;    // +owner：DETECT 票接线旗
 
 int stor_get(BattleContext* ctx, int key) {
     const auto it = ctx->plugin_storage.find(key);
-    return it == ctx->plugin_storage.end() ? 0 : std::any_cast<int>(it->second);
+    return it == ctx->plugin_storage.end() ? 0 : storage_cast<int>(it->second);
 }
 
 void stor_set(BattleContext* ctx, int key, int value) {
@@ -87,7 +87,7 @@ EffectResult k387_first_drain(BattleContext* ctx, const EffectArgs& args) {
     const int opp = 1 - owner;
     ElfPet& foe = ctx->getPet(opp);
     ElfPet& host = ctx->getPet(owner);
-    if (foe.hp <= 0 || host.hp <= 0) {
+    if (foe.hp() <= 0 || host.hp() <= 0) {
         return EffectResult::kOk;
     }
     const int slot = ctx->find_pet_with_soulmark(owner, kMarkId);
@@ -99,7 +99,7 @@ EffectResult k387_first_drain(BattleContext* ctx, const EffectArgs& args) {
     if (denom <= 0) {
         return EffectResult::kOk;
     }
-    const int dmg = std::min(resolve_pet_max_hp(foe) / denom, foe.hp);
+    const int dmg = std::min(resolve_pet_max_hp(foe) / denom, foe.hp());
     if (dmg <= 0) {
         return EffectResult::kOk;
     }
@@ -120,7 +120,7 @@ EffectResult k387_second_heal_amp(BattleContext* ctx, const EffectArgs& args) {
     const int opp = 1 - owner;
     ElfPet& foe = ctx->getPet(opp);
     ElfPet& host = ctx->getPet(owner);
-    if (host.hp <= 0) {
+    if (host.hp() <= 0) {
         return EffectResult::kOk;
     }
     const int slot = ctx->find_pet_with_soulmark(owner, kMarkId);
@@ -137,7 +137,7 @@ EffectResult k387_second_heal_amp(BattleContext* ctx, const EffectArgs& args) {
         return EffectResult::kOk;
     }
     (void)g_core->heal_amount(ctx, owner, heal);
-    if (foe.hp > 0) {
+    if (foe.hp() > 0) {
         (void)g_core->deal_pink_damage(ctx, opp, heal, DamageKind::PERCENT_VALUE, owner);
     }
     return EffectResult::kOk;

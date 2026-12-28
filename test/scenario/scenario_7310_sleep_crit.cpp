@@ -9,7 +9,7 @@
 //     申报通道已由审计槽精确锁死；crit_rate_add 的消费端（rate = base×mod+add）是
 //     内核既有掷骰路径（effect 32 蓄气族同通道、J146 441 已回归过），不重复验证。
 //   - 睡眠用 apply_anomaly(8) 直接铺设（scenario_6220 同法）；非睡眠异常（烧伤 2）作对照。
-#include <any>
+#include <utils/flat_storage.h>
 #include <cmath>
 #include <iostream>
 
@@ -62,7 +62,7 @@ int stor(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : -999999;
 }
 

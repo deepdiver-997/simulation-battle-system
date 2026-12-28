@@ -189,10 +189,10 @@ bool anomaly_landed(ApplyAnomalyResult r) {
 int hp_branch(BattleContext* ctx, int owner) {
     const ElfPet& self = ctx->getPet(owner);
     const ElfPet& foe = ctx->getPet(1 - owner);
-    if (self.hp > foe.hp) {
+    if (self.hp() > foe.hp()) {
         return 1;
     }
-    if (self.hp < foe.hp) {
+    if (self.hp() < foe.hp()) {
         return 2;
     }
     return 0;
@@ -234,7 +234,7 @@ EffectResult k791_round_start_steal(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     const int opp = 1 - owner;
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;   // 对手已倒地不结算（K401 口径）
     }
     const int moved = g_core->transfer_stat_boosts(ctx, opp, owner);
@@ -270,7 +270,7 @@ EffectResult k791_round_end_steal(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     const int opp = 1 - owner;
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;
     }
     const int moved = g_core->transfer_stat_boosts(ctx, opp, owner);
@@ -385,7 +385,7 @@ EffectResult k821_enter(BattleContext* ctx, const SoulNodeArgs& a) {
                 return;   // 窗外（窗长 1 回合，比较即过期——M6）
             }
             const int opp = 1 - owner;
-            if (c->getPet(opp).hp <= 0) {
+            if (c->getPet(opp).hp() <= 0) {
                 return;   // 对手已倒地不施加（K401 口径）
             }
             c->plugin_storage[kAuditFear821 + owner] = fear_pct;   // 掷前写申报值
@@ -479,7 +479,7 @@ EffectResult k1195_enter(BattleContext* ctx, const SoulNodeArgs& a) {
     if (owner < 0 || owner > 1) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(owner).hp <= 0) {
+    if (ctx->getPet(owner).hp() <= 0) {
         return EffectResult::kOk;
     }
     // epoch 守卫：开局 ENTER_EXIT 桶双触发（k401/k_guard 记档）——同 epoch 只处理一次。
@@ -525,7 +525,7 @@ EffectResult k1195_enter(BattleContext* ctx, const SoulNodeArgs& a) {
                 }
                 c->plugin_storage.erase(pit);   // 申报制：无论落地与否即耗（M7）
                 const int opp = 1 - owner;
-                if (c->getPet(opp).hp <= 0) {
+                if (c->getPet(opp).hp() <= 0) {
                     return;   // 对手已倒地不施加（K401 口径）
                 }
                 c->plugin_storage[kAuditFirst1195 + owner] = burn_pct;  // 掷前申报
@@ -576,7 +576,7 @@ EffectResult k1195_purge(BattleContext* ctx, const SoulNodeArgs& a) {
     if (!any_success) {
         return EffectResult::kOk;   // 消除任意一项成功才焚烬（行文字面）
     }
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;   // 对手已倒地不施加
     }
     ctx->plugin_storage[kAuditPurge1195 + owner] = 100;   // 掷前申报（恒 100）

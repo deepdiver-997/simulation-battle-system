@@ -123,7 +123,7 @@ int storage_int_local(BattleContext* ctx, int key, int def = 0) {
     if (it == ctx->plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -171,7 +171,7 @@ int k441_max_hp(const ElfPet& pet) {
         max_hp = pet.numericalProperties[NumericalPropertyIndex::HP];
     }
     if (max_hp <= 0) {
-        max_hp = pet.hp;
+        max_hp = pet.hp();
     }
     return max_hp;
 }
@@ -267,7 +267,7 @@ EffectResult effect_2233_opp_skill_anomaly_pink(BattleContext* ctx, const Effect
                 return;   // 只认对手用技（自己的技能不算）
             }
             // 生存门：对手已倒 → 不再结算（K422/K440 生存门口径）。
-            if (c->getPet(opp).hp <= 0) {
+            if (c->getPet(opp).hp() <= 0) {
                 set_storage_int_local(c, audit_key(k2233AuditBase, owner, 9), 2);
                 return;
             }
@@ -364,7 +364,7 @@ EffectResult effect_941_hp_pct_anomaly(BattleContext* ctx, const EffectArgs& arg
         return EffectResult::kOk;
     }
     // 生存门：对手已倒 → 整条跳过（K422/K440 口径）。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key(k941AuditBase, owner, 9), 2);
         return EffectResult::kOk;
     }
@@ -373,7 +373,7 @@ EffectResult effect_941_hp_pct_anomaly(BattleContext* ctx, const EffectArgs& arg
     const ElfPet& me = ctx->getPet(owner);
     const int max_hp = k441_max_hp(me);
     // 概率 = 出手时自身当前体力百分比（体力为 0 时按 0 申报 → 必不落地）。
-    const int pct = (max_hp > 0) ? (me.hp * 100 / max_hp) : 0;
+    const int pct = (max_hp > 0) ? (me.hp() * 100 / max_hp) : 0;
     set_storage_int_local(ctx, audit_key(k941AuditBase, owner, 1), pct);
     const ApplyAnomalyResult res = g_core->apply_anomaly_checked(
         ctx, opp, code, random_anomaly_duration(), owner, pct, ChanceSource::Skill);

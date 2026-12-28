@@ -35,7 +35,7 @@ int diwang_max_hp(const ElfPet& pet) {
         max_hp = pet.numericalProperties[NumericalPropertyIndex::HP];
     }
     if (max_hp <= 0) {
-        max_hp = pet.hp;
+        max_hp = pet.hp();
     }
     return max_hp;
 }
@@ -68,7 +68,7 @@ EffectResult effect_605_hp_compare_pink(BattleContext* ctx, const EffectArgs& ar
     const int pct = args.int_args[4];
     ElfPet& me = ctx->getPet(owner);
     ElfPet& opp = ctx->getPet(1 - owner);
-    const bool lower = me.hp < opp.hp;
+    const bool lower = me.hp() < opp.hp();
     if ((cmp == 1 && !lower) || (cmp == 2 && lower)) {
         return EffectResult::kOk;
     }
@@ -137,7 +137,7 @@ EffectResult effect_1128_defeat_seal(BattleContext* ctx, const EffectArgs& args)
     const int owner = args.int_args[0];
     const int target = args.int_args[1];
     const int counts = args.int_args[2];
-    if (ctx->getPet(target).hp > 0) {
+    if (ctx->getPet(target).hp() > 0) {
         return EffectResult::kOk;   // 未击败
     }
     if (g_core->seal_skill) {
@@ -170,7 +170,7 @@ EffectResult effect_1280_scaling_current_hp(BattleContext* ctx, const EffectArgs
     }
     if (g_core && g_core->deal_pink_damage) {
         ElfPet& me = ctx->getPet(owner);
-        g_core->deal_pink_damage(ctx, target, me.hp * pct / 100, DamageKind::PERCENT_VALUE,
+        g_core->deal_pink_damage(ctx, target, me.hp() * pct / 100, DamageKind::PERCENT_VALUE,
                                  owner);
     }
     return EffectResult::kOk;
@@ -260,9 +260,9 @@ EffectResult effect_1752_shield_drain_deathrattle(BattleContext* ctx, const Effe
                 return;   // 还有盾在（含这笔没破）——粗守卫，见交接文档
             }
             ElfPet& tgt = wctx->getPet(1 - owner);
-            const int before = tgt.hp;
+            const int before = tgt.hp();
             g_core->fixed_damage(wctx, 1 - owner, drain);
-            const int dealt = before - tgt.hp;
+            const int dealt = before - tgt.hp();
             if (dealt > 0 && g_core->heal_amount) {
                 g_core->heal_amount(wctx, owner, dealt);
             }
@@ -308,9 +308,9 @@ EffectResult effect_1803_on_invalid(BattleContext* ctx, const EffectArgs& args) 
             const int max_hp = diwang_max_hp(me);
             int heal = max_hp / 3;
             int rounds = 2;
-            if (me.hp < max_hp / 2) {
+            if (me.hp() < max_hp / 2) {
                 heal *= 2;          // 低于 1/2：恢复翻倍
-            } else if (me.hp > max_hp / 2) {
+            } else if (me.hp() > max_hp / 2) {
                 rounds += 1;        // 高于 1/2：失效回合 +1
             }
             g_core->heal_amount(wctx, owner, heal);
@@ -426,6 +426,11 @@ EffectResult effect_2320_after_action(BattleContext* ctx, const EffectArgs& args
 //    2161 同构互证；{2}~{6} 为 0/-1 填充）。{1}=弱化的能力槽下标（0=物攻，走能力下降
 //    通道查免弱 STAT_DROP——谱尼圣洁可挡，idx=190"弱化"+4399"附加能力下降状态"）。
 EffectResult effect_2320_pill(BattleContext* ctx, const EffectArgs& args) {
+    // The DB cast is flat; the two owner-scoped ticks carry an owned phase tag.
+    if (args.int_count == 4 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 4) {
+        return effect_2320_after_action(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 10) {
         return EffectResult::kOk;
     }
@@ -443,17 +448,23 @@ EffectResult effect_2320_pill(BattleContext* ctx, const EffectArgs& args) {
     // 回调天然只在 owner 行动后触发；被控跳过时整桶跳过，天然不算"使用技能"）。
     // 施放当回合即首回合（施放本身就是用技 → 当回合 AFTER_ACTION 完成首次弱化尝试）。
     const std::vector<int> payload{owner, target, stat, invalid_rounds};
-    register_round_effect(ctx, State::BATTLE_FIRST_AFTER_ACTION, owner, 2320, rounds,
-                          payload, &effect_2320_after_action);
-    register_round_effect(ctx, State::BATTLE_SECOND_AFTER_ACTION, owner, 2320, rounds,
-                          payload, &effect_2320_after_action);
+    // Keep common.h::register_round_effect semantics; its flat Args cannot carry the tag.
+    const auto kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(2320) : EffectWindowKind::InRounds;
+    const int start = ctx->round_effect_start_round(owner, rounds, kind);
+    for (const State timing : {State::BATTLE_FIRST_AFTER_ACTION, State::BATTLE_SECOND_AFTER_ACTION}) {
+        Effect effect(2320, 0, owner, rounds, EffectArgs(payload, {0}, {4}), &effect_2320_pill);
+        auto ce = std::make_unique<ContinuousEffect>(effect, timing, owner, rounds, start);
+        ce->source_id_ = 2320;
+        ctx->register_skill_effect(timing, owner, std::move(ce));
+    }
     return EffectResult::kOk;
 }
 
 }  // namespace
 
 SKILL_EFFECT(605, effect_605_hp_compare_pink);
-SKILL_EFFECT(1052, effect_1052_clear_then_buff);
+SKILL_EFFECT_AUDITED(1052, effect_1052_clear_then_buff);
 SKILL_EFFECT(1087, effect_1087_reverse_then_invalid);
 SKILL_EFFECT(1128, effect_1128_defeat_seal);
 SKILL_EFFECT(1280, effect_1280_scaling_current_hp);
@@ -463,4 +474,4 @@ SKILL_EFFECT(1752, effect_1752_shield_drain_deathrattle);
 SKILL_EFFECT(1803, effect_1803_on_invalid);
 SKILL_EFFECT(2318, effect_2318_explode_shield);
 SKILL_EFFECT(2319, effect_2319_fifth);
-SKILL_EFFECT(2320, effect_2320_pill);
+SKILL_EFFECT_AUDITED(2320, effect_2320_pill);

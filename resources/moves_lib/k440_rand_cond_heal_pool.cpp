@@ -150,7 +150,7 @@ int storage_int_local(BattleContext* ctx, int key, int def = 0) {
     if (it == ctx->plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -210,7 +210,7 @@ EffectResult effect_75_rand_fear_sleep_paralysis(BattleContext* ctx, const Effec
         return EffectResult::kOk;
     }
     // 生存门：目标已倒 → 整条跳过（K438/K439 口径）。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key(k75AuditBase, owner, 9), 1);
         return EffectResult::kOk;
     }
@@ -260,7 +260,7 @@ EffectResult k440_737_fallback_tick(BattleContext* ctx, const EffectArgs& args) 
     if (owner < 0 || owner > 1 || opp < 0 || opp > 1 || denom <= 0) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;   // 未击败门：击杀回合不兜底（644 同口径）
     }
     const int max_hp = ctx->getPet(opp).numericalBase[NumericalPropertyIndex::HP];
@@ -293,7 +293,7 @@ EffectResult effect_737_anomaly_roundend_fallback(BattleContext* ctx, const Effe
         return EffectResult::kOk;
     }
     // 生存门：目标已倒 → 整条跳过（含兜底）。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key(k737AuditBase, owner, 9), 1);
         return EffectResult::kOk;
     }
@@ -346,7 +346,7 @@ EffectResult effect_734_clean_foe_heal(BattleContext* ctx, const EffectArgs& arg
         return EffectResult::kOk;
     }
     // 生存门：对手已倒 → 整条跳过（门读对手态，对手已倒无判定意义，K438/K439 同口径）。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key(k734AuditBase, owner, 9), 1);
         return EffectResult::kOk;
     }
@@ -370,10 +370,10 @@ EffectResult effect_734_clean_foe_heal(BattleContext* ctx, const EffectArgs& arg
     } else {
         // 门开：对手净槽 → 恢复{0}点体力（半血观测防 clamp——坑集 §9 口径由场景保证）。
         set_storage_int_local(ctx, audit_key(k734AuditBase, owner, 3), 1);
-        const int hp0 = ctx->getPet(owner).hp;
+        const int hp0 = ctx->getPet(owner).hp();
         (void)g_core->heal_amount(ctx, owner, amount);
         set_storage_int_local(ctx, audit_key(k734AuditBase, owner, 4),
-                              ctx->getPet(owner).hp - hp0);
+                              ctx->getPet(owner).hp() - hp0);
     }
     bump_use_count(ctx, k734AuditBase, owner);
     set_storage_int_local(ctx, audit_key(k734AuditBase, owner, 9), 0);

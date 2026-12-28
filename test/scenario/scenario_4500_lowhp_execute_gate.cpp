@@ -71,13 +71,13 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         idle_round(b);   // 满血
-        CHECK_EQ(b.ctx().getPet(1).hp, kMaxHp,
+        CHECK_EQ(b.ctx().getPet(1).hp(), kMaxHp,
                  "T4500 625：满血 → 门闭存活");
-        b.ctx().getPet(1).hp = 200000;   // 恰 = 25%（"低于"不含等号）
+        b.ctx().getPet(1).hp() = 200000;   // 恰 = 25%（"低于"不含等号）
         idle_round(b);
-        CHECK_EQ(b.ctx().getPet(1).hp, 200000,
+        CHECK_EQ(b.ctx().getPet(1).hp(), 200000,
                  "T4500 625：恰 25% → 非'低于'，存活（实测 hp=" +
-                     std::to_string(b.ctx().getPet(1).hp) + "）");
+                     std::to_string(b.ctx().getPet(1).hp()) + "）");
         std::cout << "  [T4500] 门闭/边界严格 通过\n";
     }
 
@@ -86,11 +86,11 @@ int main() {
         sbs_srand(4501);
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(1).hp = 199999;
+        b.ctx().getPet(1).hp() = 199999;
         idle_round(b);
-        CHECK_EQ(b.ctx().getPet(1).hp, 0,
+        CHECK_EQ(b.ctx().getPet(1).hp(), 0,
                  "T4501 625：hp=199999 < 25% → 瞬杀（实测 hp=" +
-                     std::to_string(b.ctx().getPet(1).hp) + "）");
+                     std::to_string(b.ctx().getPet(1).hp()) + "）");
         std::cout << "  [T4501] 门开瞬杀 通过\n";
     }
 
@@ -101,11 +101,11 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.ctx().is_boss_challenge = true;
         b.start();
-        b.ctx().getPet(1).hp = 199999;
+        b.ctx().getPet(1).hp() = 199999;
         idle_round(b);
-        CHECK_EQ(b.ctx().getPet(1).hp, 199999,
+        CHECK_EQ(b.ctx().getPet(1).hp(), 199999,
                  "T4502 625：boss 无效 → 门开也不杀（实测 hp=" +
-                     std::to_string(b.ctx().getPet(1).hp) + "）");
+                     std::to_string(b.ctx().getPet(1).hp()) + "）");
         std::cout << "  [T4502] boss 无效门 通过\n";
     }
 

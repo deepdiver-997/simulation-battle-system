@@ -310,16 +310,16 @@ EffectResult k488_618_heal_tick(BattleContext* ctx, const EffectArgs& args) {
     if (ctx->roundCount < start) {
         return EffectResult::kOk;   // NextRounds 起点守卫（防御性；K474 armed_round 口径）
     }
-    if (ctx->getPet(owner).hp <= 0) {
+    if (ctx->getPet(owner).hp() <= 0) {
         return EffectResult::kOk;   // 已阵亡不结算（762 同款守卫）
     }
     if (!g_core || !g_core->heal_amount) {
         return EffectResult::kOk;
     }
     // 实得回复量 = hp delta（HealResult 只报成败不带量；heal_max_hp_fraction 同款取差）
-    const int before = ctx->getPet(owner).hp;
+    const int before = ctx->getPet(owner).hp();
     (void)g_core->heal_amount(ctx, owner, points);
-    const int healed = ctx->getPet(owner).hp - before;
+    const int healed = ctx->getPet(owner).hp() - before;
     set_storage_int_local(ctx, audit_key_of(k618AuditBase, owner, 5),
                           storage_int_local(ctx, audit_key_of(k618AuditBase, owner, 5)) + 1);
     set_storage_int_local(ctx, audit_key_of(k618AuditBase, owner, 6),
@@ -384,7 +384,7 @@ EffectResult effect_618_selfdestruct_heal_relay(BattleContext* ctx, const Effect
     if (!g_core) {
         return EffectResult::kOk;
     }
-    if (me.hp <= 0) {
+    if (me.hp() <= 0) {
         // 已死（反弹/反伤等）——自爆无从谈起（1276 同款守卫）
         set_storage_int_local(ctx, audit_key_of(k618AuditBase, self, 7), 2);
         return EffectResult::kOk;
@@ -409,7 +409,7 @@ EffectResult effect_618_selfdestruct_heal_relay(BattleContext* ctx, const Effect
 
     // ② 自爆链（1276 直系序）：hp 清 0 → HP_CONSUME 死亡漏斗收尾（618 无对
     //    手伤害子句，无 deal_pink_damage 段——与 1416 的唯一结构差）。
-    me.hp = 0;   // 消耗自身全部体力（自爆契约体力修正——拦截器见 defeat_pet 内生门）
+    me.hp() = 0;   // 消耗自身全部体力（自爆契约体力修正——拦截器见 defeat_pet 内生门）
     if (g_core->defeat_pet) {
         (void)g_core->defeat_pet(ctx, self, slot, /*actor=*/1 - self,
                                  DefeatCause::HP_CONSUME);   // 穿残留免死（自爆不触发免死）

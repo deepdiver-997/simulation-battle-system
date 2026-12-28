@@ -18,7 +18,6 @@
 //   C 乘序证明：×1.10 的基**含**刻印/称号 flat——若 % 只乘培养括号（不含 flat），
 //     结果差 ≥1（用真实面板值反推两种口径的期望值并断言只等号前者）；
 //   D 只乘一次：delta == 面板/10（不是 5 件 × 10% = 50%——per_suit 去重口径）；
-//   E 调试视图：equip_stat_pct[side] = {攻10, 特攻10}、flat 全 0。
 //
 // 确定性纪律：不走战斗 FSM（面板是 ctor 一次算定），无 rand。
 #include <array>
@@ -136,12 +135,7 @@ int main() {
         REQUIRE(stat(ctx.getPet(0).numericalBase, static_cast<int>(NumericalPropertyIndex::SPEED)) == panel[4]);
         REQUIRE(stat(ctx.getPet(0).numericalBase, static_cast<int>(NumericalPropertyIndex::HP)) == panel[5]);
 
-        // E 调试视图：pct 合计 = {攻10, 特攻10}、flat 全 0。
-        REQUIRE(ctx.equip_stat_pct[0][0] == 10 && ctx.equip_stat_pct[0][1] == 10);
-        for (int i = 0; i < 6; ++i) {
-            REQUIRE(ctx.equip_stat_flat[0][i] == 0);
-        }
-        std::cout << "  [B-E] 腐蚀者五件：攻" << panel[0] << "→" << got_atk << " 特攻"
+        std::cout << "  [B-D] 腐蚀者五件：攻" << panel[0] << "→" << got_atk << " 特攻"
                   << panel[1] << "→" << got_spatk << "（×1.10 一次，基含刻印/称号）✓"
                   << std::endl;
     }

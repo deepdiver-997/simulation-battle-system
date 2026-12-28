@@ -66,33 +66,33 @@ int main() {
 
     // ══ T3670 R1：减半 + 附伤 ══
     {
-        const int my0 = ctx.getPet(0).hp;
-        const int foe0 = ctx.getPet(1).hp;
+        const int my0 = ctx.getPet(0).hp();
+        const int foe0 = ctx.getPet(1).hp();
         exchange(b);
-        CHECK_EQ(my0 - ctx.getPet(0).hp, ctx.ws.raw_attack_damage[1] * 50 / 100,
+        CHECK_EQ(my0 - ctx.getPet(0).hp(), ctx.ws.raw_attack_damage[1] * 50 / 100,
                  "T3670 264：R1 受击减半（raw×50/100）");
-        CHECK_EQ(foe0 - ctx.getPet(1).hp, ctx.ws.raw_attack_damage[0] + 100,
+        CHECK_EQ(foe0 - ctx.getPet(1).hp(), ctx.ws.raw_attack_damage[0] + 100,
                  "T3670 264：R1 攻附 100 固定");
         std::cout << "  [T3670] R1 减半+附伤 通过\n";
     }
 
     // ══ T3671 R2：减半过期 + 附伤仍在 ══
     {
-        const int my0 = ctx.getPet(0).hp;
-        const int foe0 = ctx.getPet(1).hp;
+        const int my0 = ctx.getPet(0).hp();
+        const int foe0 = ctx.getPet(1).hp();
         exchange(b);
-        CHECK_EQ(my0 - ctx.getPet(0).hp, ctx.ws.raw_attack_damage[1],
+        CHECK_EQ(my0 - ctx.getPet(0).hp(), ctx.ws.raw_attack_damage[1],
                  "T3671 264：R2 减半过期（原伤）");
-        CHECK_EQ(foe0 - ctx.getPet(1).hp, ctx.ws.raw_attack_damage[0] + 100,
+        CHECK_EQ(foe0 - ctx.getPet(1).hp(), ctx.ws.raw_attack_damage[0] + 100,
                  "T3671 264：R2 附伤仍在（2 回合窗）");
         std::cout << "  [T3671] R2 减半过期附伤仍在 通过\n";
     }
 
     // ══ T3672 R3：附伤过期 ══
     {
-        const int foe0 = ctx.getPet(1).hp;
+        const int foe0 = ctx.getPet(1).hp();
         exchange(b);
-        CHECK_EQ(foe0 - ctx.getPet(1).hp, ctx.ws.raw_attack_damage[0],
+        CHECK_EQ(foe0 - ctx.getPet(1).hp(), ctx.ws.raw_attack_damage[0],
                  "T3672 264：R3 附伤过期（原伤）");
         std::cout << "  [T3672] R3 附伤过期 通过\n";
     }

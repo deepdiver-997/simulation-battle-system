@@ -61,7 +61,7 @@ ElfPet* jiyuan_pet(BattleContext* ctx, int owner) {
         return nullptr;
     }
     ElfPet& pet = ctx->seerRobot[owner].elfPets[slot];
-    if (pet.hp <= 0) {
+    if (pet.hp() <= 0) {
         return nullptr;
     }
     return &pet;
@@ -75,7 +75,7 @@ int suanli_of(const ElfPet& pet) {
 bool turbulence_of(const ElfPet& pet) {
     auto it = pet.on_stage_storage.find(kTurbulenceKey);
     return it != pet.on_stage_storage.end()
-        && std::any_cast<bool>(&it->second) && *std::any_cast<bool>(&it->second);
+        && storage_cast<bool>(&it->second) && *storage_cast<bool>(&it->second);
 }
 
 // 算力共振判定（解析帖）：自身特性 ∈ {瞬杀, 顽强, 回神} 且对方全队 6 只（含场下）

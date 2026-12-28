@@ -65,11 +65,11 @@ ElfPet buffing_self_pet() {
 
 int suanli_of(const ElfPet& pet) {
     auto it = pet.on_stage_storage.find(kSuanliKey);
-    return it == pet.on_stage_storage.end() ? -1 : std::any_cast<int>(it->second);
+    return it == pet.on_stage_storage.end() ? -1 : storage_cast<int>(it->second);
 }
 bool restricted_of(const ElfPet& pet) {
     auto it = pet.on_stage_storage.find(kRestrictedKey);
-    return it != pet.on_stage_storage.end() && std::any_cast<bool>(it->second);
+    return it != pet.on_stage_storage.end() && storage_cast<bool>(it->second);
 }
 
 }  // namespace
@@ -187,8 +187,8 @@ int main() {
         for (Skills& s : foe0.skills) {
             s.pp = 3;
         }
-        me.hp = 1000;
-        foe0.hp = 2000;
+        me.hp() = 1000;
+        foe0.hp() = 2000;
 
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -205,8 +205,8 @@ int main() {
             all_six_up = all_six_up && ctx.ws.view_levels[0][i] == 1;
         }
         CHECK(all_six_up, "T4-④ 全属性+1：六项等级（含命中）全为 +1");
-        CHECK_EQ(me.hp, 1200, "T4-⑤ 自身回 200（1000→1200；对手属性技无伤害）");
-        CHECK_EQ(foe0.hp, 1800, "T4-⑤ 对手吃 200 固定伤害（2000→1800；属性技不掉血隔离红伤）");
+        CHECK_EQ(me.hp(), 1200, "T4-⑤ 自身回 200（1000→1200；对手属性技无伤害）");
+        CHECK_EQ(foe0.hp(), 1800, "T4-⑤ 对手吃 200 固定伤害（2000→1800；属性技不掉血隔离红伤）");
         CHECK_EQ(suanli_of(me), 50, "T4 乱流期五条全发 → 不触发 +20 补偿；R1 后算力 50");
         std::cout << "  [T4] 五条 20% 乱流期全发（解异常/PP±1/全属性+1/回血+固定伤）通过\n";
     }
@@ -330,7 +330,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK_EQ(b.pet(1).hp, 0, "T8-对照 1000‰ 瞬杀命中 → 对手体力归零");
+            CHECK_EQ(b.pet(1).hp(), 0, "T8-对照 1000‰ 瞬杀命中 → 对手体力归零");
         }
         // ── 抑制组：扎克斯式抑制 001 的瞬杀 → 原语短路，不归零 ──
         // ⚠️ 宿主（湮灭之主·扎克斯）未落地，直接调内核 suppress_common_trait 预演联动；
@@ -350,7 +350,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK(b.pet(1).hp > 0, "T8-抑制 瞬杀被扎克斯挡下：原语短路不归零（必发不绕过抑制）");
+            CHECK(b.pet(1).hp() > 0, "T8-抑制 瞬杀被扎克斯挡下：原语短路不归零（必发不绕过抑制）");
             // 口径待拍板（§三.17，当前按"拥有"实现并锁现状）：自身瞬杀被抑制仍参与共振匹配
             const ElfPet& me = ctx.seerRobot[0].elfPets[ctx.on_stage[0]];
             CHECK(restricted_of(me) == false,

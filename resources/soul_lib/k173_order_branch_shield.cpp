@@ -81,7 +81,7 @@ int flag_get(ElfPet& pet, int key) {
     if (it == pet.soulmark_storage.end()) {
         return 0;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : 0;
 }
 
@@ -133,7 +133,7 @@ EffectResult soulmark_809_second_mover(BattleContext* ctx, const EffectArgs& arg
         return EffectResult::kOk;   // db[3]=后手分支开关（恒1）
     }
     ElfPet& host = ctx->seerRobot[owner].elfPets[ctx->on_stage[owner]];
-    if (host.hp <= 0) {
+    if (host.hp() <= 0) {
         return EffectResult::kOk;
     }
     if (db_at(row, 0, 0) > 0) {
@@ -155,7 +155,7 @@ EffectResult soulmark_809_round_end(BattleContext* ctx, const EffectArgs& args) 
         return EffectResult::kOk;
     }
     ElfPet& host = ctx->seerRobot[owner].elfPets[ctx->on_stage[owner]];
-    if (host.hp <= 0 || !flag_consume(host, k809ShieldFlagKey)) {
+    if (host.hp() <= 0 || !flag_consume(host, k809ShieldFlagKey)) {
         return EffectResult::kOk;
     }
     const HostRow row = host_row(ctx, args, 809);
@@ -177,7 +177,7 @@ EffectResult soulmark_809_fmr_preempt(BattleContext* ctx, const EffectArgs& args
         return EffectResult::kOk;
     }
     ElfPet& host = ctx->seerRobot[owner].elfPets[ctx->on_stage[owner]];
-    if (host.hp <= 0 || !flag_consume(host, k809PreemptFlagKey)) {
+    if (host.hp() <= 0 || !flag_consume(host, k809PreemptFlagKey)) {
         return EffectResult::kOk;
     }
     const HostRow row = host_row(ctx, args, 809);

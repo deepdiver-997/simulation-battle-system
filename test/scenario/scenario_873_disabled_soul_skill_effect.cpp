@@ -97,17 +97,17 @@ int main() {
         CHECK(has_46_ticket(ctx),
               "B 核心①：禁魂只禁魂——46 免伤票在 r0 末快照挂上（原观测为时点伪影）");
         // r1：对手攻击被挡（掉血=0）
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(hp_before - ctx.getPet(0).hp, 0, "B 核心②：46 票挡下攻击（掉血=0）");
+        CHECK_EQ(hp_before - ctx.getPet(0).hp(), 0, "B 核心②：46 票挡下攻击（掉血=0）");
         // r2：票已消费 → 攻击落地
-        const int hp_before_r2 = ctx.getPet(0).hp;
+        const int hp_before_r2 = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK(hp_before_r2 - ctx.getPet(0).hp > 0,
+        CHECK(hp_before_r2 - ctx.getPet(0).hp() > 0,
               "B 核心③：挡 1 次已消费，r2 攻击落地（次数语义闭合）");
         std::cout << "  [B] 禁魂：票挂上 → r1 挡下 → r2 落地 ✓\n";
     }

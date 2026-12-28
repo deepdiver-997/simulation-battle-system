@@ -131,7 +131,7 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
 
-        CHECK(ctx.getPet(1).hp <= 0, "A 前置：对手在场宠被击倒");
+        CHECK(ctx.getPet(1).hp() <= 0, "A 前置：对手在场宠被击倒");
         CHECK_EQ(static_cast<int>(ctx.currentState),
                  static_cast<int>(State::CHOOSE_AFTER_DEATH),
                  "A 前置：停在死切（死亡漏斗已收口）");
@@ -160,7 +160,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 拍打队友
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK(ctx.getPet(1).hp > 0, "B2 前置：R2 队友存活（非击败回合）");
+        CHECK(ctx.getPet(1).hp() > 0, "B2 前置：R2 队友存活（非击败回合）");
         CHECK_EQ(g_opp_defeats.size(), 1,
                  "B2 ★ 死切补位 + 非击败回合：不收到新事件（对账网不重发、零误发）");
         CHECK_EQ(g_pair_ledger.size(), 2, "B2 ★ 成对账本不增长");
@@ -179,7 +179,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 互拍
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK(ctx.getPet(0).hp > 0 && ctx.getPet(1).hp > 0,
+        CHECK(ctx.getPet(0).hp() > 0 && ctx.getPet(1).hp() > 0,
               "B1 前置：双方均存活（无人被击败）");
         CHECK_EQ(g_opp_defeats.size(), 0,
                  "B1 ★ 非击败回合：EVENT_OPPONENT_DEFEATED 探针全程静默");

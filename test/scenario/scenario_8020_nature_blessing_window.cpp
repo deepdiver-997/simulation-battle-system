@@ -45,7 +45,7 @@ int aint(BattleContext& ctx, int owner, int slot, int def = 0) {
     if (it == ctx.plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -81,7 +81,7 @@ int main() {
                         scenario::make_party(foe({kZero, kZero, kZero, kZero, kZero})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;   // 缺口 99000 > 400 → 实际治疗 == 名义
+        ctx.getPet(0).hp() = 1000;   // 缺口 99000 > 400 → 实际治疗 == 名义
         ctx.seed_rng(424242);
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -102,7 +102,7 @@ int main() {
         CHECK_EQ(aint(ctx, 0, 10, -1), 0, "T1 无拒绝（rej=0）");
         CHECK_EQ(aint(ctx, 0, 11), 1, "T1 受击事件回合+1=1（roundCount 0）");
         CHECK_EQ(aint(ctx, 0, 12), 1, "T1 治疗尝试数=1");
-        CHECK_EQ(ctx.getPet(0).hp, 1399, "T1 hp=1000-1(power0 保底伤,钉种子)+400");
+        CHECK_EQ(ctx.getPet(0).hp(), 1399, "T1 hp=1000-1(power0 保底伤,钉种子)+400");
         std::cout << "  [T1] 37119 窗建立+回血+审计链 通过\n";
     }
 
@@ -118,7 +118,7 @@ int main() {
         b.drive();
         CHECK_EQ(aint(ctx, 0, 4), 0, "T2 合格事件数=0（属性技无伤害阶段）");
         CHECK_EQ(aint(ctx, 0, 11), 0, "T2 无受击事件记录（回调未进）");
-        CHECK_EQ(ctx.getPet(0).hp, 100000, "T2 我方零掉血（属性技不进伤害管线）");
+        CHECK_EQ(ctx.getPet(0).hp(), 100000, "T2 我方零掉血（属性技不进伤害管线）");
         std::cout << "  [T2] 属性技不合格 通过\n";
     }
 
@@ -132,7 +132,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();   // R0：武装窗 [0,5)（对手属性技，无事件）
-        CHECK_EQ(ctx.getPet(0).hp, 100000, "T3 前置：R0 无掉血");
+        CHECK_EQ(ctx.getPet(0).hp(), 100000, "T3 前置：R0 无掉血");
         // R1 前直调粉伤（deal_damage FIXED，同 pink 路径 emit 点，actor=对手）→ drain 投递
         deal_damage(&ctx, 0, 100, DamageKind::FIXED, 1);
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
@@ -141,7 +141,7 @@ int main() {
         CHECK_EQ(aint(ctx, 0, 10, -1), 3, "T3 拒绝原因=3（非红伤）");
         CHECK_EQ(aint(ctx, 0, 4), 0, "T3 合格事件数=0（粉伤不算「受到攻击伤害」）");
         CHECK_EQ(aint(ctx, 0, 12), 0, "T3 无治疗尝试");
-        CHECK_EQ(ctx.getPet(0).hp, 99900, "T3 hp=100000-100（粉伤落地但不触发回血）");
+        CHECK_EQ(ctx.getPet(0).hp(), 99900, "T3 hp=100000-100（粉伤落地但不触发回血）");
         std::cout << "  [T3] 粉伤不合格 通过\n";
     }
 
@@ -156,7 +156,7 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();   // R0：武装窗 [0,5)（对手属性技，无事件）
         CHECK_EQ(aint(ctx, 0, 1, -1), 5, "T4 前置：窗终点=5");
-        ctx.getPet(0).hp = 1000;   // 压低血量：缺口 > 400 → 治疗不被满血钳制
+        ctx.getPet(0).hp() = 1000;   // 压低血量：缺口 > 400 → 治疗不被满血钳制
         ctx.seed_rng(7);
         for (int r = 0; r < 3; ++r) {   // R1..R3：双方 NONE（零抽取空转回合）
             b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
@@ -173,7 +173,7 @@ int main() {
         CHECK_EQ(aint(ctx, 0, 5), 1, "T4 末回合（4<5）仍合格");
         CHECK_EQ(aint(ctx, 0, 7, -1), 0, "T4 末回合档位=0（r=17<50）");
         CHECK_EQ(aint(ctx, 0, 9), 200, "T4 末回合治疗 200");
-        const int hp_last = ctx.getPet(0).hp;
+        const int hp_last = ctx.getPet(0).hp();
         CHECK(hp_last >= 1199 && hp_last <= 1200,
               "T4 hp=1000-伤害(0~1)+200");
         // R6（roundCount=5）：窗过期受击 → 拒绝原因 2、零治疗（钉种子 424242：hit-only 伤害=1）
@@ -183,7 +183,7 @@ int main() {
         b.drive();
         CHECK_EQ(aint(ctx, 0, 10, -1), 2, "T6 拒绝原因=2（窗已过期）");
         CHECK_EQ(aint(ctx, 0, 4), 1, "T4 合格事件数仍=1（过期事件不合格）");
-        CHECK_EQ(ctx.getPet(0).hp, hp_last - 1, "T4 过期后受击零治疗（再掉 1 点保底伤）");
+        CHECK_EQ(ctx.getPet(0).hp(), hp_last - 1, "T4 过期后受击零治疗（再掉 1 点保底伤）");
         std::cout << "  [T4] 窗过期 通过\n";
     }
 
@@ -195,7 +195,7 @@ int main() {
                                                  /*speed=*/200)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         ctx.seed_rng(424242);
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -204,7 +204,7 @@ int main() {
         CHECK_EQ(aint(ctx, 0, 1, -1), 6, "T5 窋终点=1+5");
         CHECK_EQ(aint(ctx, 0, 4), 0, "T5 当回合受击不合格（对手先手：事件先于观察者注册投递）");
         CHECK_EQ(aint(ctx, 0, 11), 0, "T5 该事件未进回调（evr=0）");
-        CHECK_EQ(ctx.getPet(0).hp, 999, "T5 R1 掉 1 点、无治疗");
+        CHECK_EQ(ctx.getPet(0).hp(), 999, "T5 R1 掉 1 点、无治疗");
         // R2（roundCount=1 = 窗起点）：窗内首回合受击 → 治疗（钉种子 424242：hit-only draw2=17→200）
         ctx.seed_rng(424242);
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
@@ -213,7 +213,7 @@ int main() {
         CHECK_EQ(aint(ctx, 0, 4), 1, "T5 R2 合格");
         CHECK_EQ(aint(ctx, 0, 7, -1), 0, "T5 R2 档位=0（r=17<50）");
         CHECK_EQ(aint(ctx, 0, 9), 200, "T5 R2 治疗 200");
-        CHECK_EQ(ctx.getPet(0).hp, 1198, "T5 hp=999-1+200（钉种子伤害=1）");
+        CHECK_EQ(ctx.getPet(0).hp(), 1198, "T5 hp=999-1+200（钉种子伤害=1）");
         std::cout << "  [T5] 后手顺延 通过\n";
     }
 
@@ -223,7 +223,7 @@ int main() {
                         scenario::make_party(foe({kAttr, kZero, kZero, kZero, kZero})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         ctx.seed_rng(424242);
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -243,7 +243,7 @@ int main() {
         b.drive();
         CHECK_EQ(aint(ctx, 0, 12), 1, "T6 治疗尝试数=1（一次受击恰一次治疗——双观察者会=2）");
         CHECK_EQ(aint(ctx, 0, 8), 300, "T6 名义 300（r=50）");
-        CHECK(aint(ctx, 0, 9) == 300 && ctx.getPet(0).hp >= 1299 && ctx.getPet(0).hp <= 1300,
+        CHECK(aint(ctx, 0, 9) == 300 && ctx.getPet(0).hp() >= 1299 && ctx.getPet(0).hp() <= 1300,
               "T6 单次治疗落地（1000-伤害(0~1)+300）");
         std::cout << "  [T6] 刷新不叠观察者 通过\n";
     }
@@ -254,7 +254,7 @@ int main() {
                         scenario::make_party(foe({kAttr, kZero, kZero, kZero, kZero})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         ctx.seed_rng(424242);
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -289,8 +289,8 @@ int main() {
                                                  /*speed=*/100, /*atk=*/100)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;
-        ctx.getPet(1).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
+        ctx.getPet(1).hp() = 1000;
         ctx.seed_rng(424242);
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -303,7 +303,7 @@ int main() {
         CHECK_EQ(aint(ctx, 0, 8), 400, "T8 R0 己方名义 400（钉种子 424242 第 3 抽=93）");
         // 对手 R0 的武装出手（根系 45 威力 atk100）对我 ~37 实伤（钉种子确定性），
         // hp0 = 1000 - 37 + 400 = 1363
-        CHECK_EQ(ctx.getPet(0).hp, 1363, "T8 R0 己方 hp=1000-37(对手根系实伤,钉种子)+400");
+        CHECK_EQ(ctx.getPet(0).hp(), 1363, "T8 R0 己方 hp=1000-37(对手根系实伤,钉种子)+400");
         // R1：双方 power-0 互拍 → 两窗各自合格、各自掷档（己方第 2 次、对方第 1 次）
         ctx.seed_rng(424242);
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
@@ -317,9 +317,9 @@ int main() {
         CHECK_EQ(aint(ctx, 1, 9), 200, "T8 R1 对方实际=名义");
         CHECK_EQ(aint(ctx, 0, 8), 300, "T8 R1 己方名义 300（第 4 抽 r=70）");
         CHECK_EQ(aint(ctx, 0, 9), 300, "T8 R1 己方实际=名义");
-        CHECK(ctx.getPet(1).hp >= 1159 && ctx.getPet(1).hp <= 1170,
+        CHECK(ctx.getPet(1).hp() >= 1159 && ctx.getPet(1).hp() <= 1170,
               "T8 对方 hp=1000-我方根系实伤(35±浮动)-power0伤(0~1)+200（治疗量已由审计 act 精确锁定）");
-        CHECK(ctx.getPet(0).hp >= 1662 && ctx.getPet(0).hp <= 1663,
+        CHECK(ctx.getPet(0).hp() >= 1662 && ctx.getPet(0).hp() <= 1663,
               "T8 己方 hp=1363-power0伤(0~1)+300");
         std::cout << "  [T8] 双方镜像隔离 通过\n";
     }

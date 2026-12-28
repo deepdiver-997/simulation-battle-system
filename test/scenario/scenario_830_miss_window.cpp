@@ -87,7 +87,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         both_act(b, 0, 0);   // 我先手暗影护体；对手拍打（物理）后手命中判定
-        CHECK_EQ(ctx.getPet(0).hp, 99999, "T1 核心：当回合物理攻击必 miss（hp 不变）");
+        CHECK_EQ(ctx.getPet(0).hp(), 99999, "T1 核心：当回合物理攻击必 miss（hp 不变）");
         std::cout << "  [T1] 78 当回合物理 miss 通过\n";
     }
 
@@ -98,7 +98,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         both_act(b, 0, 1);   // 对手水枪（特攻）
-        CHECK(ctx.getPet(0).hp < 99999, "T2 核心：特攻不受 78 拦截（照常命中）");
+        CHECK(ctx.getPet(0).hp() < 99999, "T2 核心：特攻不受 78 拦截（照常命中）");
         std::cout << "  [T2] 78 特攻照中通过\n";
     }
 
@@ -110,7 +110,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         self_skill(b, 0);   // R1 武装（对手 NONE）
         both_act(b, 1, 0);  // R2 对手拍打
-        CHECK_EQ(ctx.getPet(0).hp, 99999, "T3 核心：窗口内 R2 物理必 miss");
+        CHECK_EQ(ctx.getPet(0).hp(), 99999, "T3 核心：窗口内 R2 物理必 miss");
         std::cout << "  [T3] 78 窗口 R2 物理 miss 通过\n";
     }
 
@@ -123,9 +123,9 @@ int main() {
         self_skill(b, 0);       // R1 武装
         both_act(b, 1, 0);      // R2 窗口内 miss
         both_act(b, 1, 0);      // R3 窗口内（第 3 回合）miss
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         both_act(b, 1, 0);      // R4 窗口已过
-        CHECK(ctx.getPet(0).hp < hp_before, "T4 核心：窗口过期后物理恢复命中");
+        CHECK(ctx.getPet(0).hp() < hp_before, "T4 核心：窗口过期后物理恢复命中");
         std::cout << "  [T4] 78 窗口过期恢复通过\n";
     }
 
@@ -141,7 +141,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         self_skill(b, 0);       // R1 武装（窗口 [R1,R2]）
         both_act(b, 1, 0);      // R2 拍打（物理）
-        CHECK_EQ(ctx.getPet(0).hp, 99999, "T5 核心：物理必 miss");
+        CHECK_EQ(ctx.getPet(0).hp(), 99999, "T5 核心：物理必 miss");
         std::cout << "  [T5] 432 物理 miss 通过\n";
     }
 
@@ -153,7 +153,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         self_skill(b, 0);       // R1 武装
         both_act(b, 1, 1);      // R2 水枪（特攻）
-        CHECK_EQ(ctx.getPet(0).hp, 99999, "T5b 核心：特攻也必 miss（全类型判据）");
+        CHECK_EQ(ctx.getPet(0).hp(), 99999, "T5b 核心：特攻也必 miss（全类型判据）");
         std::cout << "  [T5b] 432 特攻 miss 通过\n";
     }
 
@@ -165,7 +165,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         self_skill(b, 0);       // R1 武装
         both_act(b, 1, 2);      // R2 燕返（must_hit）
-        CHECK(ctx.getPet(0).hp < 99999, "T6 核心：必中技能有效（穿透必 miss 窗口）");
+        CHECK(ctx.getPet(0).hp() < 99999, "T6 核心：必中技能有效（穿透必 miss 窗口）");
         std::cout << "  [T6] 432 必中穿透通过\n";
     }
 
@@ -177,10 +177,10 @@ int main() {
         BattleContext& ctx = b.ctx();
         self_skill(b, 0);       // R1 武装（载体特攻150 打对手，对手 hp=99999 扛住）
         both_act(b, 1, 0);      // R2 窗口内 miss
-        CHECK_EQ(ctx.getPet(0).hp, 99999, "T7 前提：窗口内 miss");
-        const int hp_before = ctx.getPet(0).hp;
+        CHECK_EQ(ctx.getPet(0).hp(), 99999, "T7 前提：窗口内 miss");
+        const int hp_before = ctx.getPet(0).hp();
         both_act(b, 1, 0);      // R3 窗口已过
-        CHECK(ctx.getPet(0).hp < hp_before, "T7 核心：窗口过期后恢复命中（第二载体）");
+        CHECK(ctx.getPet(0).hp() < hp_before, "T7 核心：窗口过期后恢复命中（第二载体）");
         std::cout << "  [T7] 432 第二载体窗口过期通过\n";
     }
 

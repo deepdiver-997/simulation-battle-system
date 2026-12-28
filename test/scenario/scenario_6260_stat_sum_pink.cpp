@@ -13,7 +13,7 @@
 //     k=1 两跳应为 60000→50400→42336（叠加形会是 35563）。
 #include <iostream>
 #include <string>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/numerical-properties.h>
 #include <entities/pet_factory.h>
@@ -63,7 +63,7 @@ int stor(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : 0;
 }
 
@@ -91,13 +91,13 @@ int main() {
             ScenarioBattle b(make_party(mk_self(k876Skill)), make_party(mk_foe()));
             b.start();
             BattleContext& ctx = b.ctx();
-            const int hp_before = ctx.getPet(1).hp;
+            const int hp_before = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
             b.drive();
             CHECK_EQ(stor(ctx, k876Sum), 500, "T6260.a 876：三属性视图总和 500");
             CHECK_EQ(stor(ctx, k876Pink), 100, "T6260.a 876：500×20% = 100 粉伤");
-            const int loss = hp_before - ctx.getPet(1).hp;
+            const int loss = hp_before - ctx.getPet(1).hp();
             CHECK(loss >= 100 && loss <= 105,
                   "T6260.a 876：对手掉血 = 粉伤100 + 红伤1~2，实测 " + std::to_string(loss));
         }
@@ -106,13 +106,13 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             set_speed_stage(ctx, 0, 2);
-            const int hp_before = ctx.getPet(1).hp;
+            const int hp_before = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
             b.drive();
             CHECK_EQ(stor(ctx, k876Sum), 800, "T6260.b 876：速度+2 → 总和 800");
             CHECK_EQ(stor(ctx, k876Pink), 160, "T6260.b 876：800×20% = 160 粉伤");
-            const int loss = hp_before - ctx.getPet(1).hp;
+            const int loss = hp_before - ctx.getPet(1).hp();
             CHECK(loss >= 160 && loss <= 165,
                   "T6260.b 876：对手掉血 = 粉伤160 + 红伤1~2，实测 " + std::to_string(loss));
         }
@@ -135,7 +135,7 @@ int main() {
             CHECK_EQ(stor(ctx, k812Ticks), 1, "T6261.a 812：R1 跳 1 次");
             CHECK_EQ(max_hp(ctx, 1), 40200,
                      "T6261.a 812：60000 削 33% 上取整 → 40200");
-            CHECK_EQ(ctx.getPet(1).hp, 40200, "T6261.a 812：当前体力同步压低到新上限");
+            CHECK_EQ(ctx.getPet(1).hp(), 40200, "T6261.a 812：当前体力同步压低到新上限");
 
             b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
             b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
@@ -192,7 +192,7 @@ int main() {
             b.drive();
             CHECK_EQ(stor(ctx, k812Pct), 100, "T6261.d 812：6 段 × 100/6 = 100");
             CHECK_EQ(max_hp(ctx, 1), 1, "T6261.d 812：100% 削到 floor 1");
-            CHECK_EQ(ctx.getPet(1).hp, 1, "T6261.d 812：当前体力同步到 1");
+            CHECK_EQ(ctx.getPet(1).hp(), 1, "T6261.d 812：当前体力同步到 1");
         }
     }
 

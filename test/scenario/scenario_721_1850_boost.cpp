@@ -35,22 +35,22 @@ int main() {
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    const int foe_before = ctx.getPet(1).hp;
+    const int foe_before = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 普攻（应 +50%）
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    const int boosted = foe_before - ctx.getPet(1).hp;
+    const int boosted = foe_before - ctx.getPet(1).hp();
     // 基线场：对手无票 → 消除失败 → 不授予 → R2 同口径普攻
     ScenarioBattle c(make_party(atk_pet()), make_party(def_pet()));
     c.start();
     c.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     c.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     c.drive();
-    const int base_before = c.ctx().getPet(1).hp;
+    const int base_before = c.ctx().getPet(1).hp();
     c.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
     c.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     c.drive();
-    const int base = base_before - c.ctx().getPet(1).hp;
+    const int base = base_before - c.ctx().getPet(1).hp();
     // 断言：+50% 增伤生效（随机浮动 85%~100% → 比例 ∈ [1.27, 1.5]；未修复时 ≈1.0）
     CHECK(boosted > base * 115 / 100,
           "721 核心：下1次攻击 +50% 增伤落地（修复 off-by-one 后比例 >1.15）");

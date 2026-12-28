@@ -57,7 +57,7 @@ inline bool opposing_party_has_alive_yanshou(const BattleContext* ctx, int side)
     }
     const int opp = 1 - side;
     for (const ElfPet& pet : ctx->seerRobot[opp].elfPets) {
-        if (pet.id == kVirtualBurnSourcePetId && pet.hp > 0
+        if (pet.id == kVirtualBurnSourcePetId && pet.hp() > 0
             && pet.numericalBase[NumericalPropertyIndex::HP] > 0) {
             return true;
         }

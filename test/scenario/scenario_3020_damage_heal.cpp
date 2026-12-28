@@ -80,13 +80,13 @@ int main() {
                              make_party(plain_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.seerRobot[0].elfPets[0].hp = 50000;   // 留回血空间
+            ctx.seerRobot[0].elfPets[0].hp() = 50000;   // 留回血空间
             sbs_srand(7);
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int foe_loss = 99999 - ctx.getPet(1).hp;
-            const int self_gain = ctx.getPet(0).hp - 50000;
+            const int foe_loss = 99999 - ctx.getPet(1).hp();
+            const int self_gain = ctx.getPet(0).hp() - 50000;
             if (side == 0) {
                 marked_loss = foe_loss;
                 marked_heal = self_gain;
@@ -113,7 +113,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK(ctx.getPet(0).hp <= 99999, "T3021 363：回血钳 max");
+        CHECK(ctx.getPet(0).hp() <= 99999, "T3021 363：回血钳 max");
         std::cout << "  [T3021] 363 回血钳 max 通过\n";
     }
 

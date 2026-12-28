@@ -77,13 +77,13 @@ constexpr int kAudit1339 = 1003390000;
 int a640(BattleContext& ctx, int owner, int slot, int def = 0) {
     const auto it = ctx.plugin_storage.find(kAudit640 + owner * 16 + slot);
     if (it == ctx.plugin_storage.end()) return def;
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 int a1339(BattleContext& ctx, int owner, int slot, int def = 0) {
     const auto it = ctx.plugin_storage.find(kAudit1339 + owner * 16 + slot);
     if (it == ctx.plugin_storage.end()) return def;
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -176,7 +176,7 @@ int main() {
               "T1 疲惫落地");
         CHECK_EQ(ctx.get_abnormal_status_end_round(1, static_cast<int>(AbnormalStatusId::Fatigue)),
                  2, "T1 end_round==2（{2}=2 驱动时长，roundCount 0 基）");
-        CHECK(ctx.getPet(1).hp < kFoeMax, "T1 物理140 落伤");
+        CHECK(ctx.getPet(1).hp() < kFoeMax, "T1 物理140 落伤");
         std::cout << "  [T1] 640 天敌直通+时长2 通过\n";
     }
 
@@ -201,7 +201,7 @@ int main() {
             CHECK(ctx.has_active_abnormal_status(1, static_cast<int>(AbnormalStatusId::Fatigue)) ==
                       false,
                   "T2a 疲惫未落地");
-            CHECK_EQ(ctx.getPet(1).hp, kFoeMax - 250, "T2a 29 固伤 250 精确落地（无异常无方差）");
+            CHECK_EQ(ctx.getPet(1).hp(), kFoeMax - 250, "T2a 29 固伤 250 精确落地（无异常无方差）");
             std::cout << "  [T2a] 640 天敌假 declared=40 拒 通过\n";
         }
         // 天敌真：对手草克自身水（同一 seed、同一抽 60，只差天敌位）。
@@ -241,7 +241,7 @@ int main() {
               "T3 疲惫落地");
         CHECK_EQ(ctx.get_abnormal_status_end_round(1, static_cast<int>(AbnormalStatusId::Fatigue)),
                  3, "T3 end_round==3（{2}=3 与 T1 的 2 对照 → 时长是 {2} 驱动）");
-        CHECK_EQ(ctx.getPet(1).hp, kFoeMax, "T3 属性技零红伤（1046 条件假不附加）");
+        CHECK_EQ(ctx.getPet(1).hp(), kFoeMax, "T3 属性技零红伤（1046 条件假不附加）");
         std::cout << "  [T3] 640 {2}=3 时长直证 通过\n";
     }
 
@@ -251,7 +251,7 @@ int main() {
                         scenario::make_party(foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = kMyMax - 500;   // 预扣 500（让 671 的回血可见，不封顶）
+        ctx.getPet(0).hp() = kMyMax - 500;   // 预扣 500（让 671 的回血可见，不封顶）
         b.ctx().seed_rng(62);
         cast_round(b, 0);
         CHECK_EQ(static_cast<int>(minstd_draw(62, 1) % 100), 34, "T4 闭式核验 d1=34");
@@ -260,13 +260,13 @@ int main() {
                  "T4 r=34<35 → SUCCESS");
         CHECK(ctx.has_active_abnormal_status(1, static_cast<int>(AbnormalStatusId::Infection)),
               "T4 感染落地");
-        const int foe_loss = kFoeMax - ctx.getPet(1).hp;
+        const int foe_loss = kFoeMax - ctx.getPet(1).hp();
         CHECK(foe_loss > 0, "T4 特150 落伤（671 折算前提）");
         // 671 已注册（f_misc_family.cpp:517）：640 先落地 → 671 条件"对手处于异常状态"
         // 被喂真 → AFTER_ACTION 桥回血 floor(伤害×50/100)。640 先于 671 是链序语义。
-        CHECK_EQ(ctx.getPet(0).hp, kMyMax - 500 + foe_loss * 50 / 100,
+        CHECK_EQ(ctx.getPet(0).hp(), kMyMax - 500 + foe_loss * 50 / 100,
                  "T4 671 良性同链：回血 = 伤害×50/100（640 落地喂真条件；实测 341→170）"
-                 "（实际 self=" + std::to_string(ctx.getPet(0).hp) + " 期望=" +
+                 "（实际 self=" + std::to_string(ctx.getPet(0).hp()) + " 期望=" +
                  std::to_string(kMyMax - 500 + foe_loss * 50 / 100) + "）");
         std::cout << "  [T4] 640 感染 + 671 同链回血 通过（foe_loss=" << foe_loss << "）\n";
     }

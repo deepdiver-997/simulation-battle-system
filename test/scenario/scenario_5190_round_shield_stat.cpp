@@ -96,14 +96,14 @@ int main() {
                          make_party(foe_pet(kFoeHp)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp -= 1000;   // 压血测回复（不撞满血封顶）
+        ctx.getPet(0).hp() -= 1000;   // 压血测回复（不撞满血封顶）
         idle_round(b);
-        CHECK_EQ(ctx.getPet(0).hp, kOwnHp - 1000 + 200,
+        CHECK_EQ(ctx.getPet(0).hp(), kOwnHp - 1000 + 200,
                  "T5191 951：R1 回合末回复 200（实测 " +
-                     std::to_string(ctx.getPet(0).hp) + "）");
-        CHECK_EQ(ctx.getPet(1).hp, kFoeHp - 200,
+                     std::to_string(ctx.getPet(0).hp()) + "）");
+        CHECK_EQ(ctx.getPet(1).hp(), kFoeHp - 200,
                  "T5191 951：R1 对手等量固定伤害 200（实测 " +
-                     std::to_string(ctx.getPet(1).hp) + "）");
+                     std::to_string(ctx.getPet(1).hp()) + "）");
         for (int i = 0; i < 6; ++i) {
             CHECK_EQ(ctx.ability_levels[0][i], 1,
                      "T5191 951：R1 自身全属性 +1（槽 " + std::to_string(i) +
@@ -115,9 +115,9 @@ int main() {
                      "T5191 951：R2 自身全属性 +2（槽 " + std::to_string(i) +
                          "，实测" + levels6(ctx, 0) + "）");
         }
-        CHECK_EQ(ctx.getPet(1).hp, kFoeHp - 400,
+        CHECK_EQ(ctx.getPet(1).hp(), kFoeHp - 400,
                  "T5191 951：R2 再造成 200 固伤（实测 " +
-                     std::to_string(ctx.getPet(1).hp) + "）");
+                     std::to_string(ctx.getPet(1).hp()) + "）");
         std::cout << "  [T5191] 951 高体全属性 + 回合末回复/固伤 通过\n";
     }
 
@@ -131,8 +131,8 @@ int main() {
         idle_round(b);
         CHECK_EQ(ctx.getPet(0).shield_bank_.total(), 0,
                  "T5192 无印：护盾 0");
-        CHECK_EQ(ctx.getPet(0).hp, kOwnHp, "T5192 无印：印主体力不变");
-        CHECK_EQ(ctx.getPet(1).hp, kFoeHp, "T5192 无印：对手体力不变");
+        CHECK_EQ(ctx.getPet(0).hp(), kOwnHp, "T5192 无印：印主体力不变");
+        CHECK_EQ(ctx.getPet(1).hp(), kFoeHp, "T5192 无印：对手体力不变");
         for (int i = 0; i < 6; ++i) {
             CHECK_EQ(ctx.ability_levels[0][i], 0,
                      "T5192 无印：自身等级 0（实测" + levels6(ctx, 0) + "）");

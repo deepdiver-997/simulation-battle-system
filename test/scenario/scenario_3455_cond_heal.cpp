@@ -67,11 +67,11 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(plain_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 5000;
+        ctx.seerRobot[0].elfPets[0].hp() = 5000;
         ctx.ability_levels[0][0] = -1;
-        const int my0 = ctx.getPet(0).hp;
+        const int my0 = ctx.getPet(0).hp();
         idle_round(b);
-        CHECK_EQ(ctx.getPet(0).hp - my0, 150, "T3455 295：负槽档 → +150 精确");
+        CHECK_EQ(ctx.getPet(0).hp() - my0, 150, "T3455 295：负槽档 → +150 精确");
         std::cout << "  [T3455] 负槽档回血 通过\n";
     }
 
@@ -80,11 +80,11 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(/*hp=*/200)), make_party(plain_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 100;
+        ctx.seerRobot[0].elfPets[0].hp() = 100;
         REQUIRE(try_apply_anomaly(&ctx, 0, kBurn, /*duration=*/2, /*actor=*/1));
-        const int my0 = ctx.getPet(0).hp;
+        const int my0 = ctx.getPet(0).hp();
         idle_round(b);
-        CHECK(ctx.getPet(0).hp > my0, "T3456 295：异常档 → 回血方向成立（净=150-tick，封顶 200）");
+        CHECK(ctx.getPet(0).hp() > my0, "T3456 295：异常档 → 回血方向成立（净=150-tick，封顶 200）");
         std::cout << "  [T3456] 异常档回血 通过\n";
     }
 
@@ -93,10 +93,10 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(plain_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 5000;
-        const int my0 = ctx.getPet(0).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 5000;
+        const int my0 = ctx.getPet(0).hp();
         idle_round(b);
-        CHECK_EQ(ctx.getPet(0).hp, my0, "T3457 295：双净档 → 不回血");
+        CHECK_EQ(ctx.getPet(0).hp(), my0, "T3457 295：双净档 → 不回血");
         std::cout << "  [T3457] 双净档对照 通过\n";
     }
 

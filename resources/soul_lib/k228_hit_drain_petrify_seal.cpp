@@ -65,7 +65,7 @@ K228Runtime& k228_runtime(BattleContext* ctx, int owner) {
     if (!storage.count(kMarkId)) {
         storage[kMarkId] = K228Runtime{};
     }
-    return std::any_cast<K228Runtime&>(storage[kMarkId]);
+    return storage_cast<K228Runtime&>(storage[kMarkId]);
 }
 
 // 行参解码（⚠️ db[0..1] 是真参，见文件头——必须原序读，禁走 bind 后的节点行参）。
@@ -145,7 +145,7 @@ EffectResult k228_1456_arm(BattleContext* ctx, const SoulNodeArgs& a) {
                 return;
             }
             ElfPet& self = wctx->getPet(owner);
-            if (self.hp <= 0) {
+            if (self.hp() <= 0) {
                 return;   // 已倒地不结算（记档）
             }
             if (side_has_any_boost(wctx, ev.actor)) {
@@ -157,9 +157,9 @@ EffectResult k228_1456_arm(BattleContext* ctx, const SoulNodeArgs& a) {
                 const int max_hp = resolve_pet_max_hp(self);
                 const int amount = row.heal_denom > 0 ? max_hp / row.heal_denom : 0;
                 if (amount > 0) {
-                    const int hp_before = self.hp;
+                    const int hp_before = self.hp();
                     (void)g_core->heal_amount(wctx, owner, amount);
-                    const int healed = self.hp - hp_before;
+                    const int healed = self.hp() - hp_before;
                     if (healed > 0) {
                         (void)g_core->deal_pink_damage(wctx, ev.actor, healed,
                                                        DamageKind::FIXED, owner);

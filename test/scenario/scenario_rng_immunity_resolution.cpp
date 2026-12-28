@@ -34,8 +34,7 @@ int main() {
     const std::array<Skills, 5> skills{empty, empty, empty, empty, empty};
     numerical_properties stats{};
     stats[NumericalPropertyIndex::HP] = 500;
-    const ElfPet pet(1, "rng fixture", {0, 0}, 0, Gender::NONE, {}, {}, stats, 500,
-                     0, 0, false, skills);
+    const ElfPet pet(1, "rng fixture", {0, 0}, Gender::NONE, {}, {}, stats, 500, 0, false, skills);
     const auto roster = scenario::make_party(pet);
     const SeerRobot robots[]{SeerRobot(roster), SeerRobot(roster)};
     scenario::StubControlBlock control;

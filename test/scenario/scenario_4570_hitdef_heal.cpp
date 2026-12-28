@@ -72,7 +72,7 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet(/*atk=*/100)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 100000;
+        ctx.getPet(0).hp() = 100000;
         round_pair(b, /*foe_attacks=*/true);
         CHECK_EQ(ctx.ability_levels[0][2], 1,
                  "T4570 1052：受击 → 防御 +1（实测 lv=" +
@@ -80,7 +80,7 @@ int main() {
         CHECK_EQ(ctx.ability_levels[0][3], 1,
                  "T4570 1052：受击 → 特防 +1（实测 lv=" +
                      std::to_string(ctx.ability_levels[0][3]) + "）");
-        const int hp = ctx.getPet(0).hp;
+        const int hp = ctx.getPet(0).hp();
         CHECK(hp >= 99900 && hp < 100000,
               "T4570 1052：受击当回合不回血（实测 hp=" + std::to_string(hp) + "）");
         std::cout << "  [T4570] 受击双防/不回血 通过\n";
@@ -92,11 +92,11 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet(/*atk=*/1)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 100000;
+        ctx.getPet(0).hp() = 100000;
         round_pair(b, /*foe_attacks=*/false);
-        CHECK_EQ(ctx.getPet(0).hp, 300000,
+        CHECK_EQ(ctx.getPet(0).hp(), 300000,
                  "T4571 1052：当回合未受击 → 回血 1/4 = 200000（实测 hp=" +
-                     std::to_string(ctx.getPet(0).hp) + "）");
+                     std::to_string(ctx.getPet(0).hp()) + "）");
         std::cout << "  [T4571] 未受击回血 通过\n";
     }
 
@@ -106,13 +106,13 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet(/*atk=*/100)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 100000;
+        ctx.getPet(0).hp() = 100000;
         round_pair(b, /*foe_attacks=*/true);   // R1：受击
-        const int after_r1 = ctx.getPet(0).hp;
+        const int after_r1 = ctx.getPet(0).hp();
         round_pair(b, /*foe_attacks=*/false);  // R2：未受击 → 回血（旗已清）
-        CHECK_EQ(ctx.getPet(0).hp, after_r1 + 200000,
+        CHECK_EQ(ctx.getPet(0).hp(), after_r1 + 200000,
                  "T4572 1052：R2 未受击 → 回血 200000（实测 hp=" +
-                     std::to_string(ctx.getPet(0).hp) + "，R1 末 " +
+                     std::to_string(ctx.getPet(0).hp()) + "，R1 末 " +
                      std::to_string(after_r1) + "）");
         std::cout << "  [T4572] 旗重计回血 通过\n";
     }

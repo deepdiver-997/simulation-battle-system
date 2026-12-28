@@ -44,7 +44,7 @@ EffectResult effect_1533_low_damage_true(BattleContext* ctx, const EffectArgs& a
     if (self < 0 || self > 1 || target < 0 || target > 1 || threshold <= 0) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(target).hp <= 0) {
+    if (ctx->getPet(target).hp() <= 0) {
         return EffectResult::kOk;   // 已被打死：不再补真伤（避免多出一条归因）
     }
     const int dealt = ctx->ws.raw_attack_damage[self];
@@ -326,12 +326,12 @@ EffectResult effect_971_tick(BattleContext* ctx, const EffectArgs& args) {
     if (drain <= 0) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(self).hp * low_denom < max_hp_of(ctx, self)) {
+    if (ctx->getPet(self).hp() * low_denom < max_hp_of(ctx, self)) {
         drain *= 2;   // 自身体力低于 1/{2} → 吸取翻倍
     }
-    const int hp_before = ctx->getPet(target).hp;
+    const int hp_before = ctx->getPet(target).hp();
     g_core->deal_pink_damage(ctx, target, drain, DamageKind::FIXED, self);
-    const int received = hp_before - ctx->getPet(target).hp;
+    const int received = hp_before - ctx->getPet(target).hp();
     if (received > 0 && g_core->heal_amount) {
         g_core->heal_amount(ctx, self, received);
     }
@@ -339,6 +339,12 @@ EffectResult effect_971_tick(BattleContext* ctx, const EffectArgs& args) {
 }
 
 EffectResult effect_971_round_drain(BattleContext* ctx, const EffectArgs& args) {
+    // Like 693, use an owned slice to distinguish a window tick from a DB cast.
+    // The two timing buckets can then copy the same audited ID and function as the cast.
+    if (args.int_count == 4 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 4) {
+        return effect_971_tick(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 5) {
         return EffectResult::kOk;
     }
@@ -349,11 +355,17 @@ EffectResult effect_971_round_drain(BattleContext* ctx, const EffectArgs& args) 
     if (self < 0 || self > 1 || rounds <= 0 || denom <= 0 || low_denom <= 0) {
         return EffectResult::kOk;
     }
-    const std::vector<int> tick_args{self, 1 - self, denom, low_denom};
-    register_round_effect(ctx, State::BATTLE_FIRST_SKILL_EFFECT, self, 971, rounds,
-                          tick_args, &effect_971_tick);
-    register_round_effect(ctx, State::BATTLE_SECOND_SKILL_EFFECT, self, 971, rounds,
-                          tick_args, &effect_971_tick);
+    const auto window_kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(971)
+        : EffectWindowKind::InRounds;
+    const int start = ctx->round_effect_start_round(self, rounds, window_kind);
+    for (const auto timing : {State::BATTLE_FIRST_SKILL_EFFECT, State::BATTLE_SECOND_SKILL_EFFECT}) {
+        Effect effect(971, 0, self, rounds, EffectArgs({self, 1 - self, denom, low_denom}, {0}, {4}),
+                      &effect_971_round_drain);
+        ContinuousEffect tick(std::move(effect), timing, self, rounds, start);
+        tick.source_id_ = 971;
+        ctx->register_skill_effect(timing, self, std::move(tick));
+    }
     return EffectResult::kOk;
 }
 
@@ -361,6 +373,11 @@ EffectResult effect_971_round_drain(BattleContext* ctx, const EffectArgs& args) 
 //       [AFTER_ACTION；1218「未击败对手则下{0}回合自身先制+{1}」同款，
 //       kongyuan_skills.cpp——"未击败"在伤害落地后判（1307 归位口径）] ──
 EffectResult effect_984_no_ko_next_priority(BattleContext* ctx, const EffectArgs& args) {
+    // Tagged ticks keep the registered cast identity across cloning.
+    if (args.int_count == 3 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 3) {
+        return effect_move_right_priority_bonus(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 3) {
         return EffectResult::kOk;
     }
@@ -370,11 +387,16 @@ EffectResult effect_984_no_ko_next_priority(BattleContext* ctx, const EffectArgs
     if (self < 0 || self > 1 || opp < 0 || opp > 1 || bonus <= 0) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;   // 已击败对手 → 不给先制
     }
-    register_next_rounds_effect(ctx, State::BATTLE_FIRST_MOVE_RIGHT, self, 984, /*rounds=*/1,
-                                {self, 0, bonus}, &effect_move_right_priority_bonus);
+    const auto timing = State::BATTLE_FIRST_MOVE_RIGHT;
+    constexpr int duration = 1;
+    const int start = ctx->round_effect_start_round(self, duration, EffectWindowKind::NextRounds);
+    Effect effect(984, 0, self, duration, EffectArgs({self, 0, bonus}, {0}, {3}), &effect_984_no_ko_next_priority);
+    ContinuousEffect node(std::move(effect), timing, self, duration, start);
+    node.source_id_ = 984;
+    ctx->register_skill_effect(timing, self, std::move(node));
     return EffectResult::kOk;
 }
 
@@ -417,11 +439,11 @@ EffectResult effect_270210_yuanshen_mianban(BattleContext* ctx, const EffectArgs
 SKILL_EFFECT(1532, effect_1532_shenyin_crit_or_pp);       // 神游·浩渺星河：神印联动
 SKILL_EFFECT(1536, effect_1536_all_stats_shenyin_double); // 神之宣告：全属性+神印翻倍
 SKILL_EFFECT(600, effect_600_gender_damage_or_fatigue);   // 真神信仰：性别条件增伤/疲惫
-SKILL_EFFECT(847, effect_847_gain_shield);                // 神之佑：附加护盾
+SKILL_EFFECT_AUDITED(847, effect_847_gain_shield);                // 神之佑：附加护盾
 SKILL_EFFECT(1346, effect_1346_roundly_stats);            // 神之佑：每回合概率全属性
-SKILL_EFFECT(1440, effect_1440_count_anomaly_immune);     // 神之束缚：次数型免异常
-SKILL_EFFECT(971, effect_971_round_drain);                // 神之宣告：逐回合吸取窗口
-SKILL_EFFECT(984, effect_984_no_ko_next_priority);        // 神游·浩渺星河：未击败先制
+SKILL_EFFECT_AUDITED(1440, effect_1440_count_anomaly_immune);     // 神之束缚：次数型免异常
+SKILL_EFFECT_AUDITED(971, effect_971_round_drain);        // 神之宣告：逐回合吸取窗口
+SKILL_EFFECT_AUDITED(984, effect_984_no_ko_next_priority);        // 神游·浩渺星河：未击败先制
 SKILL_EFFECT(270210, effect_270210_yuanshen_mianban);     // 神之宣告：免断 n-1 元神特判
 
 }  // namespace

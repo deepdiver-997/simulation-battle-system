@@ -58,7 +58,7 @@ EffectResult effect_1225_drain_if_stat_drop(BattleContext* ctx, const EffectArgs
         return EffectResult::kOk;   // 门：对手不处于能力下降
     }
     const int amount = max_hp_of(ctx, target) / denom;
-    if (amount <= 0 || ctx->getPet(target).hp <= 0) {
+    if (amount <= 0 || ctx->getPet(target).hp() <= 0) {
         ctx->plugin_storage[kAuditBase + owner] = 0;
         return EffectResult::kOk;
     }

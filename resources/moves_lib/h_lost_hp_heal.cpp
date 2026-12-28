@@ -51,7 +51,7 @@ EffectResult effect_509_heal_lost_hp(BattleContext* ctx, const EffectArgs& args)
     // 分子 = 已损失体力（max − current，43 的分子分母互换）；整型除法向下取整。
     const ElfPet& pet = ctx->getPet(owner);
     const int max_hp = pet.numericalBase[NumericalPropertyIndex::HP];
-    const int lost = max_hp - pet.hp;
+    const int lost = max_hp - pet.hp();
     const int amount = lost / denom;
     (void)g_core->heal_amount(ctx, owner, amount);   // amount<=0（满血）由原语出口统一处理
     return EffectResult::kOk;

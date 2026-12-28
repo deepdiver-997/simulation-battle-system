@@ -50,7 +50,7 @@ K232Runtime& k232_runtime(BattleContext* ctx, int owner) {
     if (!storage.count(kMarkId)) {
         storage[kMarkId] = K232Runtime{};
     }
-    return std::any_cast<K232Runtime&>(storage[kMarkId]);
+    return storage_cast<K232Runtime&>(storage[kMarkId]);
 }
 
 // 行参解码（db[0..1] 随行变，原序读 owned_int_args；越界/非法回退行1缺省 [35,50,3]）。
@@ -158,7 +158,7 @@ EffectResult k232_834_on_hit(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;   // 命中时对手不在睡（醒睡钩子在桶后，本时点仍未醒）
     }
     ElfPet& self = ctx->getPet(owner);
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return EffectResult::kOk;
     }
     const K232Row row = k232_read_row(ctx, owner);

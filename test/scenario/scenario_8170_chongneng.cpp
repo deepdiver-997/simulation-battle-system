@@ -66,7 +66,7 @@ constexpr int kAudit42 = 1000420000;
 int a42(BattleContext& ctx, int owner, int slot, int def = 0) {
     const auto it = ctx.plugin_storage.find(kAudit42 + owner * 16 + slot);
     if (it == ctx.plugin_storage.end()) return def;
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 bool has42(BattleContext& ctx, int owner, int slot) {
@@ -111,7 +111,7 @@ void round_both(ScenarioBattle& b, int self_slot, int foe_slot) {
 // 对手 hp 快照差（电磁炮/雷光击/拍打都可对表）。
 int foe_loss(ScenarioBattle& b, int& last_hp) {
     BattleContext& ctx = b.ctx();
-    const int now = ctx.getPet(1).hp;
+    const int now = ctx.getPet(1).hp();
     const int d = last_hp - now;
     last_hp = now;
     return d;
@@ -300,22 +300,22 @@ int main() {
         CHECK_EQ(a42(ctx, 0, 2, -1), 2, "T6 0 侧时长=2");
         CHECK_EQ(a42(ctx, 1, 2, -1), 2, "T6 1 侧时长=2");
         round_both(b, 1, 1);   // R2：0 侧电磁炮 / 1 侧雷光击——双方各翻各的
-        const int d_to_foe = last1 - ctx.getPet(1).hp;   // 我打对手（0 侧窗）
-        const int d_to_self = last0 - ctx.getPet(0).hp;  // 对手打我（1 侧窗）
-        last1 = ctx.getPet(1).hp;
-        last0 = ctx.getPet(0).hp;
+        const int d_to_foe = last1 - ctx.getPet(1).hp();   // 我打对手（0 侧窗）
+        const int d_to_self = last0 - ctx.getPet(0).hp();  // 对手打我（1 侧窗）
+        last1 = ctx.getPet(1).hp();
+        last0 = ctx.getPet(0).hp();
         CHECK_EQ(a42(ctx, 0, 3, -1), 170, "T6 0 侧翻倍=85×2=170");
         CHECK_EQ(a42(ctx, 1, 3, -1), 180, "T6 1 侧翻倍=90×2=180");
         CHECK_EQ(a42(ctx, 0, 4), 1, "T6 0 侧计数=1");
         CHECK_EQ(a42(ctx, 1, 4), 1, "T6 1 侧计数=1");
         CHECK(d_to_foe > 0 && d_to_self > 0, "T6 前提：双向攻击落地");
         round_both(b, 1, 1);   // R3：0 侧窗（R1..R2）过期；1 侧后手顺延窗（R2..R3）仍在
-        const int d_to_foe3 = last1 - ctx.getPet(1).hp;
-        last1 = ctx.getPet(1).hp;
-        last0 = ctx.getPet(0).hp;   // R3 内 1 侧仍在窗（顺延）→ 快照同步，R4 差值才纯净
+        const int d_to_foe3 = last1 - ctx.getPet(1).hp();
+        last1 = ctx.getPet(1).hp();
+        last0 = ctx.getPet(0).hp();   // R3 内 1 侧仍在窗（顺延）→ 快照同步，R4 差值才纯净
         CHECK(d_to_foe3 > 0, "T6 前提：R3 落地");
         round_both(b, 1, 1);   // R4：1 侧窗也过期
-        const int d_to_self4 = last0 - ctx.getPet(0).hp;
+        const int d_to_self4 = last0 - ctx.getPet(0).hp();
         CHECK(d_to_self4 > 0, "T6 前提：R4 落地");
         const double r_foe = static_cast<double>(d_to_foe) / static_cast<double>(d_to_foe3);
         const double r_self = static_cast<double>(d_to_self) / static_cast<double>(d_to_self4);
@@ -399,7 +399,7 @@ int main() {
             b.drive();
             round_self_cast_or_attack(b, 1);
             for (int i = 0; i < 6; ++i) slots1[i] = a42(ctx, 0, i, -1);
-            hp_r3_a = ctx.getPet(1).hp;
+            hp_r3_a = ctx.getPet(1).hp();
         }
         {
             ScenarioBattle b(scenario::make_party(caster({kLeiZhao, kDianCiPao, kPaDa, kPaDa, kPaDa})),
@@ -415,7 +415,7 @@ int main() {
                 CHECK_EQ(a42(ctx, 0, i, -1), slots1[i],
                          "T10 确定性：slot " + std::to_string(i) + " 全等");
             }
-            CHECK_EQ(ctx.getPet(1).hp, hp_r3_a, "T10 确定性：hp 轨迹全等");
+            CHECK_EQ(ctx.getPet(1).hp(), hp_r3_a, "T10 确定性：hp 轨迹全等");
         }
         std::cout << "  [T10] 8179 同 seed 审计链全等 通过\n";
     }

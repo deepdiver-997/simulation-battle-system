@@ -73,12 +73,12 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(row1)), make_party(foe_pet(1)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 4000;   // < max/2
-        const int hp0 = ctx.getPet(0).hp;
-        const int foe_hp0 = ctx.getPet(1).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 4000;   // < max/2
+        const int hp0 = ctx.getPet(0).hp();
+        const int foe_hp0 = ctx.getPet(1).hp();
         one_round(b, BattleFsm::ActionType::SELECT_SKILL, BattleFsm::ActionType::NONE);
-        CHECK_EQ(ctx.getPet(0).hp - hp0, 99999 / 3, "T3780.a 回复 = 对手 max/3");
-        const int foe_delta = foe_hp0 - ctx.getPet(1).hp;
+        CHECK_EQ(ctx.getPet(0).hp() - hp0, 99999 / 3, "T3780.a 回复 = 对手 max/3");
+        const int foe_delta = foe_hp0 - ctx.getPet(1).hp();
         CHECK(foe_delta > 33390 && foe_delta < 33440,
               "T3780.a 对手掉血 = 红伤带 + 吸取 33333");
         std::cout << "  [T3780.a] 低体吸取 通过（对手掉血=" << foe_delta << "）\n";
@@ -89,12 +89,12 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(row1)), make_party(foe_pet(1)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 99500;   // ≥ max/2
-        const int hp0 = ctx.getPet(0).hp;
-        const int foe_hp0 = ctx.getPet(1).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 99500;   // ≥ max/2
+        const int hp0 = ctx.getPet(0).hp();
+        const int foe_hp0 = ctx.getPet(1).hp();
         one_round(b, BattleFsm::ActionType::SELECT_SKILL, BattleFsm::ActionType::NONE);
-        CHECK_EQ(ctx.getPet(0).hp, hp0, "T3780.b 非低体不回复");
-        const int foe_delta = foe_hp0 - ctx.getPet(1).hp;
+        CHECK_EQ(ctx.getPet(0).hp(), hp0, "T3780.b 非低体不回复");
+        const int foe_delta = foe_hp0 - ctx.getPet(1).hp();
         CHECK(foe_delta > 85 && foe_delta < 104, "T3780.b 对手只吃红伤（无吸取，raw 带 [87,102]）");
         std::cout << "  [T3780.b] 低体门负例 通过\n";
     }
@@ -104,10 +104,10 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(row1)), make_party(foe_pet(1)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 99999 / 2;   // 49999 不低于 int 49999
-        const int hp0 = ctx.getPet(0).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 99999 / 2;   // 49999 不低于 int 49999
+        const int hp0 = ctx.getPet(0).hp();
         one_round(b, BattleFsm::ActionType::SELECT_SKILL, BattleFsm::ActionType::NONE);
-        CHECK_EQ(ctx.getPet(0).hp, hp0, "T3780.f 恰在门限（≥ int max/2）不吸取");
+        CHECK_EQ(ctx.getPet(0).hp(), hp0, "T3780.f 恰在门限（≥ int max/2）不吸取");
         std::cout << "  [T3780.f] 门界严格小于 通过\n";
     }
 
@@ -116,17 +116,17 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(row1)), make_party(foe_pet(300)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp0 = ctx.getPet(0).hp;   // 满体力开场
+        const int hp0 = ctx.getPet(0).hp();   // 满体力开场
         one_round(b, BattleFsm::ActionType::NONE, BattleFsm::ActionType::SELECT_SKILL);
-        const int d1 = hp0 - ctx.getPet(0).hp;
+        const int d1 = hp0 - ctx.getPet(0).hp();
         CHECK(d1 > 85 && d1 < 104, "T3780.c R1 满体受击全额（装填）");
-        const int hp1 = ctx.getPet(0).hp;
+        const int hp1 = ctx.getPet(0).hp();
         one_round(b, BattleFsm::ActionType::NONE, BattleFsm::ActionType::SELECT_SKILL);
-        const int d2 = hp1 - ctx.getPet(0).hp;
+        const int d2 = hp1 - ctx.getPet(0).hp();
         CHECK(d2 > 42 && d2 < 53, "T3780.c R2 下 1 次减伤 50%（raw[87,102]×0.5）");
-        const int hp2 = ctx.getPet(0).hp;
+        const int hp2 = ctx.getPet(0).hp();
         one_round(b, BattleFsm::ActionType::NONE, BattleFsm::ActionType::SELECT_SKILL);
-        const int d3 = hp2 - ctx.getPet(0).hp;
+        const int d3 = hp2 - ctx.getPet(0).hp();
         CHECK(d3 > 85 && d3 < 104, "T3780.c R3 票已耗回全额（且击后非满体不再装填）");
         std::cout << "  [T3780.c] 满体三连击减伤 通过（" << d1 << "/" << d2 << "/" << d3 << "）\n";
     }
@@ -136,14 +136,14 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(row1)), make_party(foe_pet(300)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 99500;   // 非满
-        const int hp0 = ctx.getPet(0).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 99500;   // 非满
+        const int hp0 = ctx.getPet(0).hp();
         one_round(b, BattleFsm::ActionType::NONE, BattleFsm::ActionType::SELECT_SKILL);
-        const int d1 = hp0 - ctx.getPet(0).hp;
+        const int d1 = hp0 - ctx.getPet(0).hp();
         CHECK(d1 > 85 && d1 < 104, "T3780.d R1 非满体全额（不装填）");
-        const int hp1 = ctx.getPet(0).hp;
+        const int hp1 = ctx.getPet(0).hp();
         one_round(b, BattleFsm::ActionType::NONE, BattleFsm::ActionType::SELECT_SKILL);
-        const int d2 = hp1 - ctx.getPet(0).hp;
+        const int d2 = hp1 - ctx.getPet(0).hp();
         CHECK(d2 > 85 && d2 < 104, "T3780.d R2 仍全额（无票可耗）");
         std::cout << "  [T3780.d] 满体门负例 通过\n";
     }
@@ -153,11 +153,11 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(row2)), make_party(foe_pet(300)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp0 = ctx.getPet(0).hp;
+        const int hp0 = ctx.getPet(0).hp();
         one_round(b, BattleFsm::ActionType::NONE, BattleFsm::ActionType::SELECT_SKILL);
-        const int hp1 = ctx.getPet(0).hp;
+        const int hp1 = ctx.getPet(0).hp();
         one_round(b, BattleFsm::ActionType::NONE, BattleFsm::ActionType::SELECT_SKILL);
-        const int d2 = hp1 - ctx.getPet(0).hp;
+        const int d2 = hp1 - ctx.getPet(0).hp();
         CHECK(d2 > 29 && d2 < 37, "T3780.e row2 下 1 次减伤 65%（raw×0.35）");
         std::cout << "  [T3780.e] row2 减伤 65% 通过（d2=" << d2 << "）\n";
     }

@@ -293,7 +293,7 @@ EffectResult k403_1772_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     const int opp = 1 - a.owner;
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;                       // 对手无在场活体不挂（K367 口径）
     }
     const HostRow row = host_row(ctx, a, 1772);
@@ -392,11 +392,11 @@ EffectResult k403_1680_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;                       // 本回合门未达（无戳/旧戳）
     }
     ctx->plugin_storage.erase(it);                      // 一次性消费
-    if (ctx->getPet(owner).hp <= 0) {
+    if (ctx->getPet(owner).hp() <= 0) {
         return EffectResult::kOk;                       // 阵亡不结（K367 口径）
     }
     const int opp = 1 - owner;
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;
     }
     const HostRow row = host_row(ctx, a, 1680);
@@ -471,10 +471,10 @@ EffectResult k403_1856_enter(BattleContext* ctx, const SoulNodeArgs& a) {
             if (has_last && last >= 0 && last == type) {
                 const int opp = 1 - owner;
                 ElfPet& foe = c->getPet(opp);
-                if (drain_denom > 0 && foe.hp > 0) {
+                if (drain_denom > 0 && foe.hp() > 0) {
                     int drain = resolve_pet_max_hp(foe) / drain_denom;
-                    if (drain > foe.hp) {
-                        drain = foe.hp;             // 吸取不越过存量（K302/K338 口径）
+                    if (drain > foe.hp()) {
+                        drain = foe.hp();             // 吸取不越过存量（K302/K338 口径）
                     }
                     if (drain > 0) {
                         (void)g_core->deal_pink_damage(c, opp, drain, DamageKind::FIXED,

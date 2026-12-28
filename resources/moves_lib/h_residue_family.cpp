@@ -81,7 +81,7 @@ EffectResult effect_506_lethal_residue_next_round(BattleContext* ctx, const Effe
         if (c->roundCount != start) {
             return false;   // 窗口=恰"下回合"一回合（其余回合自然哑火）
         }
-        c->seerRobot[side].elfPets[slot].hp = residue;   // "残留{0}点体力"（契约：写回 >0）
+        c->seerRobot[side].elfPets[slot].hp() = residue;   // "残留{0}点体力"（契约：写回 >0）
         return true;
     };
     g_core->register_death_interceptor(ctx, ic);
@@ -170,5 +170,5 @@ EffectResult effect_545_high_damage_anomaly_window(BattleContext* ctx, const Eff
 
 SKILL_EFFECT(506, effect_506_lethal_residue_next_round);
 SKILL_EFFECT(508, effect_508_next_hit_flat_reduce);
-SKILL_EFFECT(135, effect_135_damage_floor);
+SKILL_EFFECT_AUDITED(135, effect_135_damage_floor);
 SKILL_EFFECT(545, effect_545_high_damage_anomaly_window);

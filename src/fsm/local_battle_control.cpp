@@ -3,7 +3,6 @@
 #include <fsm/battleContext.h>
 #include <fsm/chance_dispatch.h>
 
-#include <algorithm>
 #include <exception>
 #include <limits>
 #include <utility>
@@ -16,41 +15,7 @@ LocalBattleControl::RunResult failed_run(std::string error) {
     result.report.diagnostic = std::move(error);
     return result;
 }
-
-std::string compare_step(const BattleContext& source, const BattleContext& shadow,
-                         const BattleCloneResult& primary, const BattleCloneResult& replay) {
-    if (primary.ok != replay.ok || primary.error != replay.error) {
-        return "submit result differs (primary: " + (primary.ok ? "ok" : primary.error) +
-               "; shadow: " + (replay.ok ? "ok" : replay.error) + ")";
-    }
-    if (source.currentState != shadow.currentState || source.roundCount != shadow.roundCount ||
-        source.current_player_id_ != shadow.current_player_id_ || source.need_input() != shadow.need_input() ||
-        source.operation_collected != shadow.operation_collected || source.failed_attempts != shadow.failed_attempts) {
-        return "decision state differs";
-    }
-    if (source.finish_flag != shadow.finish_flag ||
-        source.finish_alive_snapshot[0] != shadow.finish_alive_snapshot[0] ||
-        source.finish_alive_snapshot[1] != shadow.finish_alive_snapshot[1]) {
-        return "terminal state differs";
-    }
-    if (source.rng().state() != shadow.rng().state()) return "battle RNG differs";
-    if (source.tape_.overflowed() || shadow.tape_.overflowed()) return "event tape reached its sample limit";
-
-    const auto& a = source.tape_.samples();
-    const auto& b = shadow.tape_.samples();
-    const auto [left, right] = std::mismatch(a.begin(), a.end(), b.begin(), b.end());
-    if (left != a.end() && right != b.end()) {
-        return "event tape differs at sample " + std::to_string(left->seq) +
-               " (state " + std::to_string(left->state) + ")";
-    }
-    if (left != a.end() || right != b.end() || source.tape_.next_seq() != shadow.tape_.next_seq()) {
-        return "event tape length differs at sample " +
-               std::to_string(left != a.end() ? left->seq : right != b.end() ? right->seq : source.tape_.next_seq());
-    }
-    if (source.getFullStateJson() != shadow.getFullStateJson()) return "diagnostic snapshot differs";
-    return {};
 }
-}  // namespace
 
 LocalBattleControl::OpenResult LocalBattleControl::insert(std::unique_ptr<BattleCloneBranch> battle,
                                                         std::uint64_t inputs) {
@@ -139,7 +104,7 @@ LocalBattleControl::SubmitResult LocalBattleControl::submit(Id id, int player, B
     std::string detail;
     try {
         const auto replay = branch.submit(player, action, index);
-        detail = compare_step(source.battle->context(), branch.context(), primary, replay);
+        detail = compare_battle_mirror_step(source.battle->context(), branch.context(), primary, replay);
     } catch (const std::exception& e) {
         detail = std::string("mirror step threw: ") + e.what();
     } catch (...) {
@@ -241,8 +206,8 @@ std::optional<LocalBattleControl::View> LocalBattleControl::inspect(Id id) const
     const auto it = entries_.find(id);
     if (it == entries_.end()) return std::nullopt;
     const auto& ctx = std::as_const(*it->second.battle).context();
-    const std::array<int, 2> hp{ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp,
-                                ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp};
+    const std::array<int, 2> hp{ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp(),
+                                ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp()};
     return View{ctx.currentState, ctx.roundCount, ctx.need_input() ? ctx.current_player_id_ : -1,
                 ctx.finish_flag, hp, ctx.getStateJson()};
 }

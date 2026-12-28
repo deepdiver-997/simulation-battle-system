@@ -61,13 +61,13 @@ int main() {
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.drive();
-    const int p1_after_r1 = ctx.getPet(1).hp;
+    const int p1_after_r1 = ctx.getPet(1).hp();
 
     // R2：窗口内出招 → 附加 300 固定伤
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.drive();
-    const int p1_r2_loss = p1_after_r1 - ctx.getPet(1).hp;
+    const int p1_r2_loss = p1_after_r1 - ctx.getPet(1).hp();
     CHECK(p1_r2_loss >= 295 && p1_r2_loss <= 320,
           "T1 核心：1531 窗口内每回合出招附加 300 固定伤（修复前恒为基线 1~2）");
 
@@ -75,11 +75,11 @@ int main() {
     b.submit_operation(0, BattleFsm::ActionType::NONE, 0);   // R3 过渡
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.drive();
-    const int p1_before_r4 = ctx.getPet(1).hp;
+    const int p1_before_r4 = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.drive();
-    const int p1_r4_loss = p1_before_r4 - ctx.getPet(1).hp;
+    const int p1_r4_loss = p1_before_r4 - ctx.getPet(1).hp();
     CHECK(p1_r4_loss >= 1 && p1_r4_loss <= 8,
           "T2 核心：窗口过期后不再附加（掉血回到撞击基线）");
 

@@ -8,7 +8,7 @@
 //   - T5800.b：每回合开始半血（50000/99999）→ 有效概率 50 → 40 刀落地数在 [8,32]。
 //   - T5800.c：满体单刀停泊读快照 → addPct == 100。
 //   - 每回合重置 hp/PP（统计测试口径；非实现缺陷）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <entities/pet_factory.h>
@@ -55,12 +55,12 @@ int audit_int(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -1;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : -1;
 }
 
 void prepare_round(BattleContext& ctx, int self_hp) {
-    ctx.getPet(0).hp = self_hp;
+    ctx.getPet(0).hp() = self_hp;
     Skills& s = ctx.getPet(0).skills[0];
     s.pp = s.maxPP;
 }

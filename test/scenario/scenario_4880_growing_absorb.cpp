@@ -73,34 +73,34 @@ int main() {
     ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
     b.start();
     BattleContext& ctx = b.ctx();
-    ctx.getPet(0).hp = 1000000;
+    ctx.getPet(0).hp() = 1000000;
 
     idle_round(b);   // R1：吸 1/9 = 888888
-    CHECK_EQ(ctx.getPet(0).hp, 1000000 + 888888,
+    CHECK_EQ(ctx.getPet(0).hp(), 1000000 + 888888,
              "T4880 688：R1 吸收 1/9（自身实测 hp=" +
-                 std::to_string(ctx.getPet(0).hp) + "）");
-    CHECK_EQ(ctx.getPet(1).hp, kMaxHp - 888888,
+                 std::to_string(ctx.getPet(0).hp()) + "）");
+    CHECK_EQ(ctx.getPet(1).hp(), kMaxHp - 888888,
              "T4880 688：R1 对手 -888888（实测 " +
-                 std::to_string(ctx.getPet(1).hp) + "）");
+                 std::to_string(ctx.getPet(1).hp()) + "）");
     idle_round(b);   // R2：2/9 = 1777777
-    CHECK_EQ(ctx.getPet(0).hp, 1000000 + 888888 + 1777777,
+    CHECK_EQ(ctx.getPet(0).hp(), 1000000 + 888888 + 1777777,
              "T4880 688：R2 吸收 2/9（自身实测 hp=" +
-                 std::to_string(ctx.getPet(0).hp) + "）");
+                 std::to_string(ctx.getPet(0).hp()) + "）");
     idle_round(b);   // R3：3/9 达 1/3 上限 → 吸取落、回血同额落地
-    CHECK_EQ(ctx.getPet(0).hp, 1000000 + 888888 + 1777777 + 2666666,
+    CHECK_EQ(ctx.getPet(0).hp(), 1000000 + 888888 + 1777777 + 2666666,
              "T4880 688：R3 吸收 3/9 回血落地（溢出修复后，实测 hp=" +
-                 std::to_string(ctx.getPet(0).hp) + "）");
-    CHECK_EQ(ctx.getPet(1).hp, kMaxHp - 888888 - 1777777 - 2666666,
+                 std::to_string(ctx.getPet(0).hp()) + "）");
+    CHECK_EQ(ctx.getPet(1).hp(), kMaxHp - 888888 - 1777777 - 2666666,
              "T4880 688：R3 对手 -2666666（实测 " +
-                 std::to_string(ctx.getPet(1).hp) + "）");
+                 std::to_string(ctx.getPet(1).hp()) + "）");
     idle_round(b);   // R4：封顶 3/9 → 累计吸取 1/9+2/9+3/9+3/9=1.0×max 已超自身 max
                      // → heal_impl 钳到满血（min(max_hp, hp+heal)，溢出修复保护路径）
-    CHECK_EQ(ctx.getPet(0).hp, kMaxHp,
+    CHECK_EQ(ctx.getPet(0).hp(), kMaxHp,
              "T4880 688：R4 累计吸取钳到满血（实测 hp=" +
-                 std::to_string(ctx.getPet(0).hp) + "）");
-    CHECK_EQ(ctx.getPet(1).hp, kMaxHp - 888888 - 1777777 - 2666666 - 2666666,
+                 std::to_string(ctx.getPet(0).hp()) + "）");
+    CHECK_EQ(ctx.getPet(1).hp(), kMaxHp - 888888 - 1777777 - 2666666 - 2666666,
              "T4880 688：R4 封顶吸取继续（实测对手 hp=" +
-                 std::to_string(ctx.getPet(1).hp) + "）");
+                 std::to_string(ctx.getPet(1).hp()) + "）");
 
     std::cout << "scenario_4880 PASS (K332 增长吸取族)" << std::endl;
     return 0;

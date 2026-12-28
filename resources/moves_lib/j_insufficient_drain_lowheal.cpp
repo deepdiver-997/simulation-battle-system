@@ -72,7 +72,7 @@ EffectResult effect_997_lowhp_heal_reflect(BattleContext* ctx, const EffectArgs&
         return EffectResult::kOk;
     }
     const int max_hp = max_hp_of(ctx, self);
-    if (ctx->getPet(self).hp >= max_hp / denom_gate) {
+    if (ctx->getPet(self).hp() >= max_hp / denom_gate) {
         return EffectResult::kOk;   // 门：自身体力低于 1/{0}（严格小于）
     }
     const int heal = max_hp / denom_heal;

@@ -67,13 +67,13 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 载体
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int h1 = ctx.getPet(1).hp;
+            const int h1 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);           // R2 双 NONE
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(h1 - ctx.getPet(1).hp, 200,
+            CHECK_EQ(h1 - ctx.getPet(1).hp(), 200,
                      "T1900.a 838：下回合开场附加 200（实测 " +
-                         std::to_string(h1 - ctx.getPet(1).hp) + "）");
+                         std::to_string(h1 - ctx.getPet(1).hp()) + "）");
         }
         // b) 对照：R1 一击击败（换宠登场满血）→ 门关 → 无附加
         {
@@ -83,7 +83,7 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             for (int slot = 0; slot < 6; ++slot) {
-                ctx.seerRobot[1].elfPets[slot].hp = 500;   // 全队低血：一击可败
+                ctx.seerRobot[1].elfPets[slot].hp() = 500;   // 全队低血：一击可败
             }
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 击败
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
@@ -96,9 +96,9 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);           // R2 双 NONE
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(1).hp, 500,
+            CHECK_EQ(ctx.getPet(1).hp(), 500,
                   "T1900.b 838 对照：击败门关 → 新宠无附加（实测 " +
-                      std::to_string(ctx.getPet(1).hp) + "）");
+                      std::to_string(ctx.getPet(1).hp()) + "）");
         }
         std::cout << "  [T1900] 838 未击败固伤 通过\n";
     }
@@ -114,16 +114,16 @@ int main() {
             BattleContext& ctx = b.ctx();
             (void)stat_change(&ctx, 1, 0, 2);          // 对手攻击 +2
             (void)stat_change(&ctx, 1, 3, 2);          // 特防 +2
-            ctx.getPet(0).hp = 3000;                   // 预置缺口
+            ctx.getPet(0).hp() = 3000;                   // 预置缺口
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
             CHECK_EQ(ctx.ability_levels[1][0], -2,
                      "T1901.a 前置：对手提升被反转（槽0 实测 " +
                          std::to_string(ctx.ability_levels[1][0]) + "）");
-            CHECK_EQ(ctx.getPet(0).hp, kMaxHp,
+            CHECK_EQ(ctx.getPet(0).hp(), kMaxHp,
                      "T1901.a 778：反转成功 → 回满（实测 " +
-                         std::to_string(ctx.getPet(0).hp) + "）");
+                         std::to_string(ctx.getPet(0).hp()) + "）");
         }
         // b) 对照：对手无提升 → 反转不成立 → 不回
         {
@@ -132,13 +132,13 @@ int main() {
                 make_party(mk_foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 3000;
+            ctx.getPet(0).hp() = 3000;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 3000,
+            CHECK_EQ(ctx.getPet(0).hp(), 3000,
                      "T1901.b 778 对照：无提升不反转不回（实测 " +
-                         std::to_string(ctx.getPet(0).hp) + "）");
+                         std::to_string(ctx.getPet(0).hp()) + "）");
         }
         std::cout << "  [T1901] 778 反转回满 通过\n";
     }

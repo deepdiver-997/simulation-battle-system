@@ -19,7 +19,7 @@
 //     见对手已死跳过）；1669 载体兄弟 39/843/971/1531/886 只动对手 PP/先制视图/
 //     对手体力，不动己方能力等级与存活数。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <db/official_data_repository.h>
@@ -55,7 +55,7 @@ int audit_key(int base, int owner, int slot) { return base + owner * 16 + slot; 
 
 int stor(BattleContext& ctx, int key) {
     const auto it = ctx.plugin_storage.find(key);
-    return it == ctx.plugin_storage.end() ? 0 : std::any_cast<int>(it->second);
+    return it == ctx.plugin_storage.end() ? 0 : storage_cast<int>(it->second);
 }
 
 // 载体宠：carrier 技能 + 拍打填充；命中链确定性（accuracy=100 + must_hit）、暴击关。
@@ -76,8 +76,8 @@ ElfPet carrier_pet(int id, const std::string& name, int carrier_skill,
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -103,20 +103,20 @@ ElfPet carrier2_pet(int id, const std::string& name, int skill_a, int skill_b,
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
 // 把对手在场宠 hp 直改（击杀驱动前奏）
 void set_onstage_hp(ScenarioBattle& b, int side, int v) {
-    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp = v;
+    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp() = v;
 }
 
 // 杀掉 side 前 count 个替补槽（on_stage=0 固定）→ 出战阵容存活数 = 6-count
 void kill_bench(ScenarioBattle& b, int side, int count) {
     for (int slot = 1; slot <= count; ++slot) {
-        b.ctx().seerRobot[side].elfPets[slot].hp = 0;
+        b.ctx().seerRobot[side].elfPets[slot].hp() = 0;
     }
 }
 
@@ -126,7 +126,7 @@ int next_replacement_slot(ScenarioBattle& b, int side) {
         if (slot == b.ctx().on_stage[side]) {
             continue;
         }
-        if (b.ctx().seerRobot[side].elfPets[slot].hp > 0) {
+        if (b.ctx().seerRobot[side].elfPets[slot].hp() > 0) {
             return slot;
         }
     }
@@ -140,7 +140,7 @@ void run_round(ScenarioBattle& b, BattleFsm::ActionType a0, int i0,
     b.submit_operation(1, a1, i1);
     b.drive();
     if (b.state() == State::CHOOSE_AFTER_DEATH) {
-        const int dead_side = b.ctx().getPet(0).hp <= 0 ? 0 : 1;
+        const int dead_side = b.ctx().getPet(0).hp() <= 0 ? 0 : 1;
         b.submit_operation(dead_side, BattleFsm::ActionType::CHOOSE_PET,
                            next_replacement_slot(b, dead_side));
         b.drive();
@@ -154,7 +154,7 @@ void run_round_both_deaths(ScenarioBattle& b, BattleFsm::ActionType a0, int i0,
     b.submit_operation(1, a1, i1);
     b.drive();
     while (b.state() == State::CHOOSE_AFTER_DEATH) {
-        const int dead = b.ctx().getPet(0).hp <= 0 ? 0 : 1;
+        const int dead = b.ctx().getPet(0).hp() <= 0 ? 0 : 1;
         b.submit_operation(dead, BattleFsm::ActionType::CHOOSE_PET,
                            next_replacement_slot(b, dead));
         b.drive();
@@ -194,12 +194,12 @@ int main() {
                          make_party(plain_pet(2, "敌", 100, 1, 99999)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 100;                     // 压缺口（1/2 非"回满"可观测）
+        ctx.getPet(0).hp() = 100;                     // 压缺口（1/2 非"回满"可观测）
         int before[6];
         snapshot_levels(ctx, 0, before);
         set_onstage_hp(b, 1, 1);                    // 击杀驱动
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(ctx.getPet(0).hp, 100 + 99999 / 2,
+        CHECK_EQ(ctx.getPet(0).hp(), 100 + 99999 / 2,
                  "T8510 回血=最大体力 1/2（49999，非全恢复非缺口喂满）");
         check_levels(ctx, 0, before, 1, "T8510");
         CHECK_EQ(stor(ctx, audit_key(kA2166Base, 0, 0)), 1, "T8510 触发计数=1");
@@ -218,12 +218,12 @@ int main() {
                              make_party(plain_pet(2, "敌", 100, 1, 99999)));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 100;
+            ctx.getPet(0).hp() = 100;
             int before[6];
             snapshot_levels(ctx, 0, before);
             set_onstage_hp(b, 1, 1);
             run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1, BattleFsm::ActionType::NONE, 0);
-            CHECK_EQ(ctx.getPet(0).hp, 100, "T8511.a 未武装击败：不回血");
+            CHECK_EQ(ctx.getPet(0).hp(), 100, "T8511.a 未武装击败：不回血");
             check_levels(ctx, 0, before, 0, "T8511.a");
             CHECK_EQ(stor(ctx, audit_key(kA2166Base, 0, 0)), 0, "T8511.a 无触发");
         }
@@ -232,12 +232,12 @@ int main() {
                              make_party(plain_pet(2, "敌", 100, 1, 99999)));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 100;
+            ctx.getPet(0).hp() = 100;
             int before[6];
             snapshot_levels(ctx, 0, before);
             run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
-            CHECK(ctx.getPet(1).hp > 0, "T8511.b 前置：对手存活");
-            CHECK_EQ(ctx.getPet(0).hp, 100, "T8511.b 武装未击败：不回血");
+            CHECK(ctx.getPet(1).hp() > 0, "T8511.b 前置：对手存活");
+            CHECK_EQ(ctx.getPet(0).hp(), 100, "T8511.b 武装未击败：不回血");
             check_levels(ctx, 0, before, 0, "T8511.b");
             CHECK_EQ(stor(ctx, audit_key(kA2166Base, 0, 0)), 0, "T8511.b 无触发");
             CHECK_EQ(stor(ctx, audit_key(kA2166Base, 0, 3)), 1, "T8511.b 武装旗在");
@@ -249,9 +249,9 @@ int main() {
             BattleContext& ctx = b.ctx();
             run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
             CHECK_EQ(stor(ctx, audit_key(kA2166Base, 0, 3)), 1, "T8511.c R1 武装");
-            ctx.getPet(0).hp = 1;                    // R2 对手先手拍死武装宠
+            ctx.getPet(0).hp() = 1;                    // R2 对手先手拍死武装宠
             run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
-            CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp, 0,
+            CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp(), 0,
                      "T8511.c 武装宠被击败（阵亡槽 hp=0；死切后 getPet 已是替补）");
             CHECK_EQ(stor(ctx, audit_key(kA2166Base, 0, 0)), 0,
                      "T8511.c 被击败：无触发（actor 过滤 + 窗惰性双保险）");
@@ -267,12 +267,12 @@ int main() {
                          make_party(plain_pet(2, "敌", 100, 1, 99999)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 100;
+        ctx.getPet(0).hp() = 100;
         int before[6];
         snapshot_levels(ctx, 0, before);
         set_onstage_hp(b, 1, 1);
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(ctx.getPet(0).hp, max_hp_of_pet(ctx.getPet(0)), "T8512 {0}=1 全恢复");
+        CHECK_EQ(ctx.getPet(0).hp(), max_hp_of_pet(ctx.getPet(0)), "T8512 {0}=1 全恢复");
         check_levels(ctx, 0, before, 1, "T8512");
         CHECK_EQ(stor(ctx, audit_key(kA2166Base, 0, 1)), 99999 - 100,
                  "T8512 实际回血=恰缺口（1709 桥未抢先回血）");
@@ -289,11 +289,11 @@ int main() {
                          make_party(plain_pet(2, "敌", 100, 1, 1)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 100;                     // 压缺口（亡语必杀）
+        ctx.getPet(0).hp() = 100;                     // 压缺口（亡语必杀）
         struct Obs { int type; int hp0; };          // type: 0=DEATH 1=OPP_DEFEATED
         std::vector<Obs> timeline;
         auto record = [&timeline, &ctx](int type) {
-            timeline.push_back({type, ctx.getPet(0).hp});
+            timeline.push_back({type, ctx.getPet(0).hp()});
         };
         // 亡语：对手死亡时（ev.target==1）用合法原语击倒击败方（once，真漏斗触发）
         ctx.event_center_.register_watcher(
@@ -332,7 +332,7 @@ int main() {
         CHECK_EQ(timeline[1].type, 1, "T8513 OPPONENT_DEFEATED 同波紧随");
         CHECK_EQ(timeline[1].hp0, 0,
                  "T8513 窗口证据：OPPONENT_DEFEATED 投递时击败方 hp=0");
-        CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp, 0,
+        CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp(), 0,
                  "T8513 存活门：亡语击倒者不回血（阵亡槽保持 0；死切后 getPet 已是替补）");
         CHECK_EQ(stor(ctx, audit_key(kA2166Base, 0, 0)), 0, "T8513 存活门：无触发计数");
         CHECK_EQ(stor(ctx, audit_key(kA2166Base, 0, 1)), 0, "T8513 存活门：无回血审计");
@@ -345,7 +345,7 @@ int main() {
                          make_party(plain_pet(2, "敌", 100, 1, 1)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 100;                     // 压缺口（反射真伤必杀）
+        ctx.getPet(0).hp() = 100;                     // 压缺口（反射真伤必杀）
         ctx.event_center_.register_watcher(
             EventType::EVENT_TAKE_DAMAGE, 1, ctx.roundCount, /*duration_rounds=*/0,
             /*once=*/false,
@@ -361,8 +361,8 @@ int main() {
         set_onstage_hp(b, 1, 1);
         run_round_both_deaths(b, BattleFsm::ActionType::SELECT_SKILL, 0,
                               BattleFsm::ActionType::NONE, 0);
-        CHECK(ctx.getPet(0).hp > 0, "T8514 前置：武装宠被内核同归保护存活");
-        CHECK_EQ(ctx.getPet(0).hp, 1 + 99999 / 2,
+        CHECK(ctx.getPet(0).hp() > 0, "T8514 前置：武装宠被内核同归保护存活");
+        CHECK_EQ(ctx.getPet(0).hp(), 1 + 99999 / 2,
                  "T8514 同归存活者击败成立 → 1 血起回 1/2（1+49999）");
         check_levels(ctx, 0, before, 1, "T8514");
         CHECK_EQ(stor(ctx, audit_key(kA2166Base, 0, 0)), 1, "T8514 触发计数=1");
@@ -385,7 +385,7 @@ int main() {
             CHECK_EQ(stor(ctx, audit_key(kA2166Base, 0, 0)), 0, "T8515 R1 无触发（己）");
             CHECK_EQ(stor(ctx, audit_key(kA2166Base, 1, 0)), 0, "T8515 R1 无触发（对）");
             // R2 己方施放当回合击败（对手在场 hp=1）→ 己方 +1 档（显式回满 → 缺口 0）
-            ctx.getPet(0).hp = max_hp_of_pet(ctx.getPet(0));   // R1 互殴缺口清零
+            ctx.getPet(0).hp() = max_hp_of_pet(ctx.getPet(0));   // R1 互殴缺口清零
             set_onstage_hp(b, 1, 1);
             int before0[6];
             snapshot_levels(ctx, 0, before0);
@@ -396,12 +396,12 @@ int main() {
             CHECK_EQ(stor(ctx, audit_key(kA2166Base, 1, 0)), 0, "T8515.R2 对手方无触发");
             // R3 对手替补"施放当回合击败"（窗=1 → 武装与击杀同回合）：
             // 己方在场压 1、替补压缺口 → 替补施放 37745 击败 → 对手方得奖励（镜像对称）
-            ctx.getPet(1).hp = 500;
+            ctx.getPet(1).hp() = 500;
             set_onstage_hp(b, 0, 1);
             int before1[6];
             snapshot_levels(ctx, 1, before1);
             run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
-            CHECK_EQ(ctx.getPet(1).hp, 500 + 99999 / 2, "T8515.R3 对手击败→对手回 1/2");
+            CHECK_EQ(ctx.getPet(1).hp(), 500 + 99999 / 2, "T8515.R3 对手击败→对手回 1/2");
             check_levels(ctx, 1, before1, 1, "T8515.R3 对手");
             CHECK_EQ(stor(ctx, audit_key(kA2166Base, 1, 0)), 1, "T8515.R3 对手方触发=1");
             std::cout << "  [T8515.a] 2166 镜像双边武装 通过\n";
@@ -411,14 +411,14 @@ int main() {
                              make_party(plain_pet(2, "敌", 100, 1, 99999)));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 100;
+            ctx.getPet(0).hp() = 100;
             ctx.grant_immunity(0, ImmunityType::HEAL_BLOCK, coverage_all(),
                                /*duration_rounds=*/0, /*counts=*/0, /*source_id=*/8515);
             int before[6];
             snapshot_levels(ctx, 0, before);
             set_onstage_hp(b, 1, 1);
             run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
-            CHECK_EQ(ctx.getPet(0).hp, 100, "T8515.b 封回血：体力不恢复");
+            CHECK_EQ(ctx.getPet(0).hp(), 100, "T8515.b 封回血：体力不恢复");
             check_levels(ctx, 0, before, 1, "T8515.b");
             CHECK_EQ(stor(ctx, audit_key(kA2166Base, 0, 1)), 0, "T8515.b 实际回血审计=0");
             CHECK_EQ(stor(ctx, audit_key(kA2166Base, 0, 2)), 1, "T8515.b boost 值照记");
@@ -433,7 +433,7 @@ int main() {
                          make_party(plain_pet(2, "敌", 100, 1, 99999)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 100;
+        ctx.getPet(0).hp() = 100;
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
         CHECK_EQ(stor(ctx, audit_key(kA2166Base, 0, 3)), 1, "T8516 R1 武装");
         CHECK_EQ(ctx.event_center_.watch_count(EventType::EVENT_OPPONENT_DEFEATED), 1,
@@ -442,7 +442,7 @@ int main() {
         int before[6];
         snapshot_levels(ctx, 0, before);
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1, BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(ctx.getPet(0).hp, 100, "T8516 R2 跨回合击败：不回血（窗=1 惰性）");
+        CHECK_EQ(ctx.getPet(0).hp(), 100, "T8516 R2 跨回合击败：不回血（窗=1 惰性）");
         check_levels(ctx, 0, before, 0, "T8516");
         CHECK_EQ(stor(ctx, audit_key(kA2166Base, 0, 0)), 0, "T8516 R2 无触发");
         CHECK_EQ(ctx.event_center_.watch_count(EventType::EVENT_OPPONENT_DEFEATED), 0,
@@ -558,10 +558,10 @@ int main() {
             CHECK_EQ(stor(ctx, audit_key(kA1669Base, 0, 1)), 2, "T8519.b 1669 总值=2");
             CHECK_EQ(stor(ctx, audit_key(kA1669Base, 0, 4)), 1, "T8519.b 1669 施放计数=1");
             // R2：压缺口 → 37745 击败 → 2166 回 1/2 + 全属性再 +1
-            ctx.getPet(0).hp = 300;
+            ctx.getPet(0).hp() = 300;
             set_onstage_hp(b, 1, 1);
             run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1, BattleFsm::ActionType::NONE, 0);
-            CHECK_EQ(ctx.getPet(0).hp, 300 + 99999 / 2, "T8519.b R2 2166 回 1/2");
+            CHECK_EQ(ctx.getPet(0).hp(), 300 + 99999 / 2, "T8519.b R2 2166 回 1/2");
             check_levels(ctx, 0, before, 3, "T8519.b R2 累计 2+1");
             CHECK_EQ(stor(ctx, audit_key(kA2166Base, 0, 0)), 1, "T8519.b 2166 触发=1");
             CHECK_EQ(stor(ctx, audit_key(kA2166Base, 0, 1)), 99999 / 2, "T8519.b 2166 回血审计");

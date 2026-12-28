@@ -87,7 +87,7 @@ EffectResult k368_372_round_heal(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     ElfPet& self = ctx->getPet(a.owner);
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return EffectResult::kOk;
     }
     const HostRow row = host_row(ctx, a, kMarkId);

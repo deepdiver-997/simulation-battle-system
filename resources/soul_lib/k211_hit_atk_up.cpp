@@ -72,7 +72,7 @@ K211Runtime& k211_runtime(BattleContext* ctx, int owner) {
     if (!storage.count(kMarkId)) {
         storage[kMarkId] = K211Runtime{};
     }
-    return std::any_cast<K211Runtime&>(storage[kMarkId]);
+    return storage_cast<K211Runtime&>(storage[kMarkId]);
 }
 
 EffectResult k211_315_arm(BattleContext* ctx, const SoulNodeArgs& a) {

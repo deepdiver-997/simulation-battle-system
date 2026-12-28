@@ -98,12 +98,12 @@ int main() {
         CHECK_EQ(ctx.preemptive_right, PreemptiveRight::SEER_ROBOT_2,
                  "T4220 366：满血 → 先制门不生效，速度序（对手 101 先）");
 
-        ctx.getPet(0).hp = 49999;   // 49999×2=99998 < 99999 → 小于 1/2
+        ctx.getPet(0).hp() = 49999;   // 49999×2=99998 < 99999 → 小于 1/2
         round_both_attack(b);   // R2：低体 → 先制+2 压过速度
         CHECK_EQ(ctx.preemptive_right, PreemptiveRight::SEER_ROBOT_1,
                  "T4220 366：hp<1/2 → 先制+2 翻转 pr（印主先）");
 
-        ctx.getPet(0).hp = 50000;   // 50000×2=100000 ≥ 99999 → 恰在半线上方
+        ctx.getPet(0).hp() = 50000;   // 50000×2=100000 ≥ 99999 → 恰在半线上方
         round_both_attack(b);   // R3：FMR 时点评估门（回合内被打下去也不回头翻）
         CHECK_EQ(ctx.preemptive_right, PreemptiveRight::SEER_ROBOT_2,
                  "T4220 366：hp 恰 ≥1/2 → 门不生效，速度序回归");

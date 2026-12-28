@@ -48,7 +48,7 @@ EffectResult effect_1210_chance_anomaly_low_hp_double(BattleContext* ctx, const 
     EFFECT_ARG_GUARD(is_valid_abnormal_status_id(anomaly), 1210, args, "需要合法异常 id");
 
     int declared = pct;
-    if (ctx->getPet(self).hp < ctx->getPet(opp).hp) {
+    if (ctx->getPet(self).hp() < ctx->getPet(opp).hp()) {
         declared = (declared > 50) ? 100 : declared * 2;   // 概率翻倍，封顶 100
     }
     ctx->plugin_storage[k1210PctBase + self * 2] = declared;

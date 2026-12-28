@@ -46,7 +46,7 @@ constexpr int kFlagAnyBase = 990153200;   // 任意伤害旗
 bool j153_flag(const BattleContext* ctx, int base, int side) {
     const auto it = ctx->plugin_storage.find(
         static_cast<unsigned long long>(base + ctx->roundCount * 2 + side));
-    return it != ctx->plugin_storage.end() && std::any_cast<int>(it->second) != 0;
+    return it != ctx->plugin_storage.end() && storage_cast<int>(it->second) != 0;
 }
 
 // 语义序值类型码 → ws 属性（0攻/2特攻/4速；4399 双互证，文件头记档）。
@@ -98,9 +98,9 @@ EffectResult j153_819_tick(BattleContext* ctx, const EffectArgs& args) {
     if (value <= 0) {
         return EffectResult::kOk;
     }
-    const int before = ctx->getPet(opp).hp;
+    const int before = ctx->getPet(opp).hp();
     (void)g_core->fixed_damage(ctx, opp, value * pct / 100);
-    const int dealt = before - ctx->getPet(opp).hp;
+    const int dealt = before - ctx->getPet(opp).hp();
     if (dealt > 0) {
         (void)g_core->heal_amount(ctx, self, dealt);   // 恢复等量（按实际落地）
     }

@@ -80,7 +80,7 @@ int main() {
             ScenarioBattle b(make_party(mk_owner()), make_party(mk_foe()));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(1).hp = 350;   // 只压当前体力
+            ctx.getPet(1).hp() = 350;   // 只压当前体力
             use_carrier(b);
             CHECK_EQ(ctx.ability_levels[0][0], 0,
                      "T5260.b 487：hp==350 严格门不触发（实测 " +
@@ -90,7 +90,7 @@ int main() {
             ScenarioBattle b(make_party(mk_owner()), make_party(mk_foe()));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(1).hp = 100;
+            ctx.getPet(1).hp() = 100;
             use_carrier(b);
             CHECK_EQ(ctx.ability_levels[0][0], 0,
                      "T5260.c 487：hp=100 不触发（实测 " +

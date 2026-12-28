@@ -104,7 +104,7 @@ int main() {
         std::cout << "  [A3] 连续高体判定 → 窗口无缝续上，仍挡" << std::endl;
 
         // A4 打到低体 → 本轮判定 low → 锚点只撤不授 → 回合后落地
-        ctx.getPet(0).hp = 2000;   // 对手 3000 → low（且吃一轮烧/打仍存活）
+        ctx.getPet(0).hp() = 2000;   // 对手 3000 → low（且吃一轮烧/打仍存活）
         play_round(b);
         REQUIRE(try_apply_anomaly(&ctx, 0, kFear, 2, 1));
         std::cout << "  [A4] 判定链断裂（低体）→ 锚点不续窗，异常落地" << std::endl;
@@ -117,12 +117,12 @@ int main() {
                          lead_party(plain_pet(/*hp=*/3000)));
         BattleContext& ctx = b.ctx();
         b.start();
-        ctx.getPet(0).hp = 1000;   // 低体（上限 3000 的 1/3 处）
-        const int hp_before = ctx.getPet(0).hp;
+        ctx.getPet(0).hp() = 1000;   // 低体（上限 3000 的 1/3 处）
+        const int hp_before = ctx.getPet(0).hp();
 
         // B1 双方均不出手（NONE）→ 命中前锚点不响 → 不确认 → 不回血
         play_round(b, BattleFsm::ActionType::NONE, BattleFsm::ActionType::NONE);
-        CHECK_EQ(ctx.getPet(0).hp, hp_before, "B1) 双方均不出手 → 低体回血不触发");
+        CHECK_EQ(ctx.getPet(0).hp(), hp_before, "B1) 双方均不出手 → 低体回血不触发");
         std::cout << "  [B1] 双方均不出手 → 不确认不回血" << std::endl;
 
         // B2 王哈自己出手（对手 NONE）→ "任意一方"命中前确认 → 扣减点后回 1/3
@@ -130,7 +130,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        const int healed = ctx.getPet(0).hp - hp_before;
+        const int healed = ctx.getPet(0).hp() - hp_before;
         // 回血基数 = 限定效果补丁后的上限：3000 × 1.2 = 3600 → 1/3 = 1200
         //（顺手验证战前补丁 STAT_MODIFY 的 +20% 上限——8000 档见 C 组减伤对照）
         CHECK_EQ(healed, 1200, "B2) 低体回血 = 补丁后上限(3600) 的 1/3");
@@ -147,28 +147,28 @@ int main() {
             ScenarioBattle b(lead_party(plain_pet(5000, /*speed=*/50, /*atk=*/10)),
                              lead_party(plain_pet(5000, /*speed=*/200, /*atk=*/200)));
             b.start();
-            const int before = b.ctx().getPet(0).hp;
+            const int before = b.ctx().getPet(0).hp();
             play_round(b);
-            base_damage = before - b.ctx().getPet(0).hp;
+            base_damage = before - b.ctx().getPet(0).hp();
             REQUIRE(base_damage > 0);
         }
         ScenarioBattle b(lead_party(hamo_pet(/*hp=*/5000, /*speed=*/50)),
                          lead_party(plain_pet(/*hp=*/3000, /*speed=*/200, /*atk=*/200)));
         BattleContext& ctx = b.ctx();
         b.start();
-        const int full_before = ctx.getPet(0).hp;
+        const int full_before = ctx.getPet(0).hp();
         play_round(b);   // 满体力受击（6000 vs 3000，恒高体 → 低体回血不干扰）
-        const int full_taken = full_before - ctx.getPet(0).hp;
+        const int full_taken = full_before - ctx.getPet(0).hp();
         // 满体力：×(100-75)/100 × 80/100（两段各自取整）。
         // ⚠️ 伤害带随机浮动（sbs_rand），对照战斗与本战斗的掷点不同 → 紧区间 ±2。
         const int expect_full = base_damage * 25 / 100 * 80 / 100;
         CHECK(full_taken >= expect_full - 2 && full_taken <= expect_full + 2,
               "C1) 满体力减伤 75% + 限定 20%（乘法）");
 
-        ctx.getPet(0).hp = 4500;   // 补丁后上限 6000 的 75% → 减伤 75-15×2=45（且仍高于对手，不触发低体回血）
-        const int half_before = ctx.getPet(0).hp;
+        ctx.getPet(0).hp() = 4500;   // 补丁后上限 6000 的 75% → 减伤 75-15×2=45（且仍高于对手，不触发低体回血）
+        const int half_before = ctx.getPet(0).hp();
         play_round(b);
-        const int half_taken = half_before - ctx.getPet(0).hp;
+        const int half_taken = half_before - ctx.getPet(0).hp();
         const int expect_half = base_damage * 55 / 100 * 80 / 100;
         CHECK(half_taken >= expect_half - 2 && half_taken <= expect_half + 2,
               "C2) 体力 75% → 减伤降档 45% + 限定 20%");
@@ -280,16 +280,16 @@ int main() {
         BattleContext& ctx = b.ctx();
         b.start();
         // 战斗开始（arm 已记录开局体力）后杀掉 1、2 号位
-        ctx.seerRobot[0].elfPets[1].hp = 0;
-        ctx.seerRobot[0].elfPets[2].hp = 0;
+        ctx.seerRobot[0].elfPets[1].hp() = 0;
+        ctx.seerRobot[0].elfPets[2].hp() = 0;
         play_round(b);   // 对手先手一击杀重生
         settle_death_choice(b, 0, 3);
         int revived = 0;
         for (int slot = 1; slot <= 2; ++slot) {
-            if (ctx.seerRobot[0].elfPets[slot].hp > 0) {
+            if (ctx.seerRobot[0].elfPets[slot].hp() > 0) {
                 ++revived;
                 // lead_party 的队友 = 默认 plain_pet（上限 3000）→ 开局记录值 3000（idx=224）
-                CHECK_EQ(ctx.seerRobot[0].elfPets[slot].hp, 3000,
+                CHECK_EQ(ctx.seerRobot[0].elfPets[slot].hp(), 3000,
                          "F) 复活体力 = 游戏开始时记录值（idx=224）");
             }
         }
@@ -303,14 +303,14 @@ int main() {
         BattleContext& ctx = b.ctx();
         b.start();
         wing_adjust_layers(&ctx, 0, 0, 4);
-        const int wing_hp = ctx.getPet(0).hp;
-        const int opp_hp = ctx.getPet(1).hp;
+        const int wing_hp = ctx.getPet(0).hp();
+        const int opp_hp = ctx.getPet(1).hp();
         deal_pink_damage(&ctx, 0, 300, DamageKind::FIXED, 1);
-        CHECK_EQ(ctx.getPet(0).hp, wing_hp, "G1) ≥4 层：固定伤害被免疫");
+        CHECK_EQ(ctx.getPet(0).hp(), wing_hp, "G1) ≥4 层：固定伤害被免疫");
         CHECK_EQ(hamo_wing_get(ctx.getPet(0).soulmark_storage, kWingPinkDebtKey), 300,
                  "G1) 等量记录（下场保留槽）");
         play_round(b, BattleFsm::ActionType::NONE, BattleFsm::ActionType::NONE);
-        CHECK_EQ(ctx.getPet(1).hp, opp_hp - 300, "G2) 回合结束反弹等量固伤");
+        CHECK_EQ(ctx.getPet(1).hp(), opp_hp - 300, "G2) 回合结束反弹等量固伤");
         CHECK_EQ(hamo_wing_get(ctx.getPet(0).soulmark_storage, kWingPinkDebtKey), 0,
                  "G2) 记录清零");
         std::cout << "  [G] ≥4 层：免疫+记录 300 → 回合结束反弹 300" << std::endl;

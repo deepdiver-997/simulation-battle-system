@@ -150,6 +150,10 @@ EffectResult effect_1428_roundly_drop(BattleContext* ctx, const EffectArgs& args
 }
 
 EffectResult effect_1428_all_down_then_roundly(BattleContext* ctx, const EffectArgs& args) {
+    if (args.int_count == 2 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 2) {
+        return effect_1428_roundly_drop(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 4 || !g_core || !g_core->stat_drop) {
         return EffectResult::kOk;
     }
@@ -168,8 +172,14 @@ EffectResult effect_1428_all_down_then_roundly(BattleContext* ctx, const EffectA
         g_core->stat_drop(ctx, opp, i, 1, owner);
     }
     // 每回合半边：回合类，注册到 ROUND_START 桶。
-    register_round_effect(ctx, State::BATTLE_ROUND_START, owner, 1428, rounds,
-                          {owner, opp}, &effect_1428_roundly_drop);
+    constexpr State timing = State::BATTLE_ROUND_START;
+    const EffectWindowKind kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(1428) : EffectWindowKind::InRounds;
+    const int start = ctx->round_effect_start_round(owner, rounds, kind);
+    Effect tick(1428, 0, owner, rounds, EffectArgs({owner, opp}, {0}, {2}), &effect_1428_all_down_then_roundly);
+    ContinuousEffect node(std::move(tick), timing, owner, rounds, start);
+    node.source_id_ = 1428;
+    ctx->register_skill_effect(timing, owner, std::move(node));
     return EffectResult::kOk;
 }
 
@@ -209,19 +219,19 @@ EffectResult effect_2076_drain_tick_fixed(BattleContext* ctx, const EffectArgs& 
         return EffectResult::kOk;
     }
     ElfPet& victim_pet = ctx->seerRobot[victim].elfPets[ctx->on_stage[victim]];
-    if (victim_pet.hp <= 0) {
+    if (victim_pet.hp() <= 0) {
         return EffectResult::kOk;
     }
     int amount = max_hp_of(ctx, victim) / denom;
     if (amount <= 0) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(self).hp < max_hp_of(ctx, self) / low_denom) {
+    if (ctx->getPet(self).hp() < max_hp_of(ctx, self) / low_denom) {
         amount *= 2;   // 自身体力低于 1/{2} → 效果翻倍
     }
-    const int before = victim_pet.hp;
+    const int before = victim_pet.hp();
     g_core->fixed_damage(ctx, victim, amount);
-    const int dealt = before - victim_pet.hp;
+    const int dealt = before - victim_pet.hp();
     if (dealt > 0) {
         if (g_core->heal_amount) {
             g_core->heal_amount(ctx, self, dealt);   // 吸取 = 回自身（吃封回血/恢复修正）
@@ -239,14 +249,14 @@ EffectResult effect_2076_drain_tick_fixed(BattleContext* ctx, const EffectArgs& 
             continue;
         }
         ElfPet& mate = ctx->seerRobot[self].elfPets[slot];
-        if (mate.hp <= 0) {
+        if (mate.hp() <= 0) {
             continue;   // 存活才回
         }
         int cap = mate.numericalBase[NumericalPropertyIndex::HP];
         if (cap <= 0) {
-            cap = mate.hp;
+            cap = mate.hp();
         }
-        mate.hp = std::min(cap, mate.hp + team_heal);
+        mate.hp() = std::min(cap, mate.hp() + team_heal);
     }
     return EffectResult::kOk;
 }
@@ -391,7 +401,7 @@ EffectResult effect_2213_resolve(BattleContext* ctx, const EffectArgs& args) {
     }
     const int slot = ctx->on_stage[owner];
     ElfPet& self = ctx->seerRobot[owner].elfPets[slot];
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return EffectResult::kOk;   // 结算前已死（反弹/反伤等）——自爆无从谈起，不动
     }
     // ① 传承照常挂起（自爆效果不打折扣，防同归只救命）。
@@ -400,11 +410,11 @@ EffectResult effect_2213_resolve(BattleContext* ctx, const EffectArgs& args) {
     // ② 死亡检测同时看对手（用户终版口径）：对手已死（被本次攻击打死）→ 本次**不登记
     //    死亡、不发 EVENT_DEATH 广播**，直接强制留 1 点体力；对手还活着才走死亡漏斗
     //    （defeat_pet 契约 = 调用方先把体力打到 0；HP_CONSUME 不响应免疫秒杀、穿残留免死）。
-    if (ctx->seerRobot[opp].elfPets[ctx->on_stage[opp]].hp <= 0) {
-        self.hp = 1;
+    if (ctx->seerRobot[opp].elfPets[ctx->on_stage[opp]].hp() <= 0) {
+        self.hp() = 1;
         return EffectResult::kOk;
     }
-    self.hp = 0;
+    self.hp() = 0;
     g_core->defeat_pet(ctx, owner, slot, /*actor=*/opp, DefeatCause::HP_CONSUME);
 
     // 己方下一次上场（换宠）落盾+罩（监听器只挂一次）。
@@ -444,7 +454,7 @@ EffectResult effect_2213_self_destruct(BattleContext* ctx, const EffectArgs& arg
     }
     const int slot = ctx->on_stage[owner];
     ElfPet& self = ctx->seerRobot[owner].elfPets[slot];
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return EffectResult::kOk;
     }
     // 随技能附赠的封属：一旦使用出来就生效（TEAM 域——自爆死亡后封属仍在，随回合 tick 递减）。
@@ -455,7 +465,7 @@ EffectResult effect_2213_self_destruct(BattleContext* ctx, const EffectArgs& arg
                        /*chance_pct=*/100, /*consumed_when_pierced=*/false);
     // 消耗值在技能结算时点捕获（AFTER_ACTION 结算时用）；降体力本体推迟到
     // 本方 AFTER_ACTION（伤害结算之后）——见 effect_2213_resolve 的防同归于尽口径。
-    const int consumed = self.hp;
+    const int consumed = self.hp();
     for (const State st :
          {State::BATTLE_FIRST_AFTER_ACTION, State::BATTLE_SECOND_AFTER_ACTION}) {
         Effect e(2213, 0, owner, /*left_round=*/1,
@@ -765,9 +775,9 @@ SKILL_EFFECT(1848, effect_1848_drop_priority);
 //    std::any 的 type_info/manager 是各 TU 独立实例，内核 generic 解码 any_cast<int>
 //    对插件写入的值必抛 bad_any_cast（2026-11-23 实证值恒 "?"）。同 dylib 读写才安全。
 namespace {
-bool mistike_decode_int(const std::any& stored, DecodedValue& out) {
+bool mistike_decode_int(const StorageValue& stored, DecodedValue& out) {
     try {
-        std::snprintf(out.text, sizeof(out.text), "%d", std::any_cast<int>(stored));
+        std::snprintf(out.text, sizeof(out.text), "%d", storage_cast<int>(stored));
         return true;
     } catch (...) {
         return false;
@@ -779,9 +789,9 @@ STATE_DISPLAY_FN(4676001, "蚩庸之锁层数(方1)", mistike_decode_int);
 STATE_DISPLAY_FN(4676500, "蚩庸之锁槽位(方0)", mistike_decode_int);
 STATE_DISPLAY_FN(4676501, "蚩庸之锁槽位(方1)", mistike_decode_int);          // 心朽魂凋：对手有下降→先制+2（选择期）
 SKILL_EFFECT(449, effect_449_conditional_anomaly);      // 心朽魂凋：对手有下降→100%疲惫
-SKILL_EFFECT(1684, effect_1684_lock_drops);             // 心朽魂凋：对手下降不可解除/反转
-SKILL_EFFECT(1428, effect_1428_all_down_then_roundly);  // 心朽魂凋：全属性-1+每回合三项-1
-SKILL_EFFECT(1338, effect_1338_all_up_maybe_double);    // 魂劫骇咒：全属性+1（对手有下降翻倍）
+SKILL_EFFECT_AUDITED(1684, effect_1684_lock_drops);             // 心朽魂凋：对手下降不可解除/反转
+SKILL_EFFECT_AUDITED(1428, effect_1428_all_down_then_roundly);  // 心朽魂凋：全属性-1+每回合三项-1
+SKILL_EFFECT_AUDITED(1338, effect_1338_all_up_maybe_double);    // 魂劫骇咒：全属性+1（对手有下降翻倍）
 SKILL_EFFECT(2076, effect_2076_drain_window);           // 魂劫骇咒：4回合每技吸取1/3
 SKILL_EFFECT(1471, effect_1471_clear_then_fatigue);     // 溃梦灵言：消强→疲惫/未触发回1/3
 SKILL_EFFECT(2212, effect_2212_guard_window);           // 溃梦灵言：受击疲惫控+挡伤
@@ -789,6 +799,6 @@ SKILL_EFFECT(2148, effect_2148_side_anomaly_immune);    // 堕之盛响：己方
 SKILL_EFFECT(2211, effect_2211_add_locks);              // 蚩庸之锁：附加/超上限先制-1
 SKILL_EFFECT(2213, effect_2213_self_destruct);          // 堕之盛响：自爆传承盾罩
 SKILL_EFFECT(2214, effect_2214_locks_zero_pp);          // 王技：每层锁→随机攻击技PP归零
-SKILL_EFFECT(1114, effect_1114_break_then_zero_pp);     // 王技：消回合成功→随机2项PP归零
-SKILL_EFFECT(907, effect_907_reverse_then_zero_pp);     // 王技：反转下降→随机2项PP归零
+SKILL_EFFECT_AUDITED(1114, effect_1114_break_then_zero_pp);     // 王技：消回合成功→随机2项PP归零
+SKILL_EFFECT_AUDITED(907, effect_907_reverse_then_zero_pp);     // 王技：反转下降→随机2项PP归零
 SKILL_EFFECT(1827, effect_1827_defeat_seal);            // 王技：击败→对手下1次属性技能无效

@@ -48,7 +48,7 @@ EffectResult k336_690_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     const int opp = 1 - owner;
-    if (ctx->getPet(opp).hp <= 0 || ctx->getPet(owner).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0 || ctx->getPet(owner).hp() <= 0) {
         return EffectResult::kOk;
     }
     int fixed = 200;

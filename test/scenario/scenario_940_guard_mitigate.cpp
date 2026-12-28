@@ -49,11 +49,11 @@ int probe_red_loss(int defender_id, const SoulMark& mark) {
     BattleContext& ctx = b.ctx();
     ctx.seed_rng(20260916);   // 对照局对齐：每次探针同一 rand 序
     b.start();
-    const int hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+    const int hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    return hp0 - ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+    return hp0 - ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
 }
 
 }  // namespace
@@ -83,9 +83,9 @@ int main() {
                          scenario::make_party(attacker_pet(2)));
         BattleContext& ctx = b.ctx();
         b.start();
-        const int hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+        const int hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
         deal_pink_damage(&ctx, 0, 200, DamageKind::FIXED, 1);
-        CHECK_EQ(hp0 - ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp, 190,
+        CHECK_EQ(hp0 - ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp(), 190,
                  "C2 effect254 粉伤 REDUCE_EXTRA 5%（200→190）");
     }
     // ══ D effect 317：pct 在 db[1]（[100,25] → 25%）═════════════════════════

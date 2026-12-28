@@ -69,17 +69,17 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);          // R1 自方挨刀
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 对手拍打
         b.drive();
-        const int hp1_self = ctx.getPet(0).hp;
+        const int hp1_self = ctx.getPet(0).hp();
         const int taken1 = kMaxHp - hp1_self;
         CHECK(taken1 >= 205632 && taken1 <= 241920,
               "T2250.a 前置：R1 承伤带留足缺口（实测 " + std::to_string(taken1) + "）");
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 自方载体
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int foe_loss = kMaxHp - ctx.getPet(1).hp;
+        const int foe_loss = kMaxHp - ctx.getPet(1).hp();
         CHECK(foe_loss >= 200343 && foe_loss <= 200403,
               "T2250.a 844：对手掉红伤带+恰 200000（实测 " + std::to_string(foe_loss) + "）");
-        const int self_gain = ctx.getPet(0).hp - hp1_self;
+        const int self_gain = ctx.getPet(0).hp() - hp1_self;
         CHECK_EQ(self_gain, 200000,
                  "T2250.a 844：自身恰回 200000（实测 " + std::to_string(self_gain) + "）");
     }
@@ -91,7 +91,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 自方载体（必暴）
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int foe_loss = kMaxHp - ctx.getPet(1).hp;
+        const int foe_loss = kMaxHp - ctx.getPet(1).hp();
         CHECK(foe_loss >= 686 && foe_loss <= 806,
               "T2250.b 844：暴击局只吃暴击红伤带（×2）无吸取（实测 " + std::to_string(foe_loss) + "）");
     }
@@ -103,7 +103,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int foe_loss = kMaxHp - ctx.getPet(1).hp;
+        const int foe_loss = kMaxHp - ctx.getPet(1).hp();
         CHECK_EQ(foe_loss, 0,
                  "T2250.c 844：miss 无红伤无吸取（实测 " + std::to_string(foe_loss) + "）");
     }

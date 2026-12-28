@@ -39,7 +39,7 @@
 //    需在 tools/check_storage_keys.py 的 intentional-shared 备案加行（4697000 先例）。
 #include <typeinfo>
 
-#include <any>
+#include <utils/flat_storage.h>
 #include <map>
 
 #include <fsm/battleContext.h>
@@ -65,7 +65,7 @@ inline bool has_bao(const BattleContext* ctx, int side, int slot) {
     }
     const auto it = ctx->plugin_storage.find(bao_key(side, slot));
     return it != ctx->plugin_storage.end() && it->second.type() == typeid(int)
-           && std::any_cast<int>(it->second) == 1;
+           && storage_cast<int>(it->second) == 1;
 }
 
 // 挂曝（重复附加 = 刷新，不叠加——官方"附加曝"无叠层语义）。返回挂后状态。

@@ -106,7 +106,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 99999 - ctx.getPet(1).hp;
+            const int loss = 99999 - ctx.getPet(1).hp();
             const int red = ctx.resolvedDamage.final;
             CHECK_EQ(loss, red + 50,
                      "T1372.a 413：对手有提升 → +50 固伤（loss=" + std::to_string(loss) +
@@ -120,7 +120,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 99999 - ctx.getPet(1).hp;
+            const int loss = 99999 - ctx.getPet(1).hp();
             const int red = ctx.resolvedDamage.final;
             CHECK_EQ(loss, red, "T1372.b 413 门：无提升无固伤（loss==red）");
         }

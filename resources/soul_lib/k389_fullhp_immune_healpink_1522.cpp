@@ -147,9 +147,9 @@ EffectResult k389_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     ElfPet& self = ctx->getPet(owner);
-    const bool alive = self.hp > 0;
+    const bool alive = self.hp() > 0;
     const int max_hp = alive ? resolve_pet_max_hp(self) : 0;
-    const bool full = alive && self.hp >= max_hp;
+    const bool full = alive && self.hp() >= max_hp;
     if (full) {
         ctx->grant_immunity(owner, ImmunityType::ANOMALY, coverage_all(),
                             /*anomaly_mask=*/0, /*duration_rounds=*/1,
@@ -177,7 +177,7 @@ EffectResult k389_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;   // 回合开始满体 → 本分支不武装
     }
     ElfPet& self = ctx->getPet(owner);
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return EffectResult::kOk;   // 倒地不恢复（K384 同款）
     }
     const HostRow row = host_row(ctx, a, kMarkId);

@@ -74,10 +74,10 @@ EffectResult effect_72_miss_self_destruct(BattleContext* ctx, const EffectArgs& 
     }
     const int slot = ctx->on_stage[self];
     ElfPet& me = ctx->seerRobot[self].elfPets[slot];
-    if (me.hp <= 0) {
+    if (me.hp() <= 0) {
         return EffectResult::kOk;   // 生存门：已死（反弹/反伤等）——自灭无从谈起
     }
-    me.hp = 0;   // 失去全部体力（体力修正通道——自爆族既定形态，59/2213/1276 同式）
+    me.hp() = 0;   // 失去全部体力（体力修正通道——自爆族既定形态，59/2213/1276 同式）
     const DefeatResult r = g_core->defeat_pet(ctx, self, slot, /*actor=*/1 - self,
                                               DefeatCause::HP_CONSUME);
     ctx->plugin_storage[k72ExecAudit + self] = 1;

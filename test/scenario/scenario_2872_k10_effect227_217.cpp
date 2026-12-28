@@ -81,7 +81,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp, 1,
+        CHECK_EQ(ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp(), 1,
                  "B 首回合致命伤 → 保留 1 点体力");
     }
 

@@ -31,7 +31,7 @@
 //     C3 负等级不闭门照睡 / C4 回合桶闭门 / C5 回合票闭门（两种回合类桶各一）/
 //     C6 概率 0 档在位即消费（ROLL_FAILED、不睡眠）/ C7 对手异常免疫（TARGET_IMMUNE，
 //     全链跑通非绕过）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <memory>
 #include <vector>
@@ -74,7 +74,7 @@ constexpr int k2547Base = 1025470000;
 int audit_int(BattleContext& ctx, int base, int owner, int slot, int def = 0) {
     const auto it = ctx.plugin_storage.find(base + owner * 16 + slot);
     if (it == ctx.plugin_storage.end()) return def;
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 int a2466(BattleContext& ctx, int s) { return audit_int(ctx, k2466Base, 0, s, -99); }
@@ -291,14 +291,14 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         REQUIRE(stat_change(&ctx, 1, 0, 2) == StatChangeResult::SUCCESS);
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         ctx.getPet(1).shield_bank_.add(/*priority=*/0, 999999999, /*source_id=*/999006,
                                        /*duration=*/0);
         run_cast(b, 0, 20261232);
         CHECK_EQ(a2466(ctx, 2), 1, "A4 暴击实测=1");
         CHECK_EQ(a2466(ctx, 0), 1, "A4 核心：BreakResult=NO_EFFECTS（无回合类靶如实档）");
         CHECK_EQ(a2466(ctx, 1), 1, "A4 核心：消强实清=1");
-        CHECK_EQ(ctx.getPet(1).hp, hp0, "A4 核心：盾吸收——对手 hp 不动照触发");
+        CHECK_EQ(ctx.getPet(1).hp(), hp0, "A4 核心：盾吸收——对手 hp 不动照触发");
         CHECK_EQ(level(ctx, 1, 0), 0, "A4 核心：对手攻槽归零");
         std::cout << "  [A4] 2466 盾吸收照触发腿通过\n";
     }

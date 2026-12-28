@@ -209,7 +209,7 @@ EffectResult effect_516_low_hp_double_boost(BattleContext* ctx, const EffectArgs
                      "需要 stat_change 原语");
     // "体力值低于1/{6}"=当前 hp < max/{denom}（严格），低体 → 本效果强化翻倍（1344 口径
     // 自限：只翻本效果）。boost 基准 = 旗标值（全库切片 0/1）。
-    const bool low_hp = ctx->getPet(owner).hp < max_hp_of(ctx, owner) / denom;
+    const bool low_hp = ctx->getPet(owner).hp() < max_hp_of(ctx, owner) / denom;
     for (int i = 0; i < 6; ++i) {
         const int flag = args.int_args[2 + i];
         if (flag > 0) {
@@ -226,4 +226,4 @@ SKILL_EFFECT(446, effect_446_random_three_up)
 SKILL_EFFECT(472, effect_472_anomaly_drain)
 SKILL_EFFECT(154, effect_154_anomaly_drain)
 SKILL_EFFECT(555, effect_555_crit_anomaly_immune)
-SKILL_EFFECT(516, effect_516_low_hp_double_boost)
+SKILL_EFFECT_AUDITED(516, effect_516_low_hp_double_boost)

@@ -50,7 +50,7 @@ EffectResult execute_both_soul_effect(BattleContext* ctx, const EffectArgs&) {
     ctx->plugin_storage[kExecuteOnceKey] = 1;
     for (int side = 0; side < 2; ++side) {
         const int slot = ctx->on_stage[side];
-        if (slot >= 0 && slot < 6 && ctx->seerRobot[side].elfPets[slot].hp > 0) {
+        if (slot >= 0 && slot < 6 && ctx->seerRobot[side].elfPets[slot].hp() > 0) {
             force_hp_to_zero(ctx, side, /*actor=*/-1);
         }
     }
@@ -82,25 +82,25 @@ int main() {
         BattleContext& ctx = b.ctx();
         b.start();
         ElfPet& corpse = ctx.seerRobot[0].elfPets[ctx.on_stage[0]];
-        corpse.hp = 0;
+        corpse.hp() = 0;
         REQUIRE(defeat_pet(&ctx, 0, ctx.on_stage[0], /*actor=*/1, DefeatCause::EFFECT)
                 == DefeatResult::DEFEATED);
         CHECK(ctx.pet_death_notified[0][ctx.on_stage[0]], "A 裁决登记成立");
 
         const HealResult r1 = heal_amount(&ctx, 0, 100);
-        CHECK_EQ(ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp, 0,
+        CHECK_EQ(ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp(), 0,
                  "A 登记后 heal_amount 无法奶活");
         CHECK_EQ(ctx.ws.last_heal_amount[0], 0, "A last_heal_amount 归零（监听方不误触发）");
         CHECK(r1 == HealResult::SUCCESS, "A 调用本身合法（参数无错，效果被封闭）");
         heal(&ctx, 0, 4);
-        CHECK_EQ(ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp, 0,
+        CHECK_EQ(ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp(), 0,
                  "A 比例恢复（heal）同样封闭");
 
         // 复活通道独立：真实复位（D5 允许亡语复活结算的载体）。
         REQUIRE(revive_pet(&ctx, 0, ctx.on_stage[0], 50) == 50);
         CHECK(!ctx.pet_death_notified[0][ctx.on_stage[0]], "A 复活复位死亡登记");
         const HealResult r2 = heal_amount(&ctx, 0, 10);
-        CHECK_EQ(ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp, 60, "A 复活后治疗恢复可用");
+        CHECK_EQ(ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp(), 60, "A 复活后治疗恢复可用");
         CHECK_EQ(ctx.ws.last_heal_amount[0], 10, "A 复活后 last_heal_amount 记实际量");
         CHECK(r2 == HealResult::SUCCESS, "A 复活后 heal_amount 正常返回");
         std::cout << "  [A] 登记后治疗封闭；复活复位后恢复可用 ✓" << std::endl;
@@ -138,7 +138,7 @@ int main() {
         b.drive();
         CHECK_EQ(ctx.on_stage[0], 1, "B 0 方替补在场");
         CHECK_EQ(ctx.on_stage[1], 1, "B 1 方替补在场");
-        CHECK(ctx.seerRobot[0].elfPets[1].hp > 0 && ctx.seerRobot[1].elfPets[1].hp > 0,
+        CHECK(ctx.seerRobot[0].elfPets[1].hp() > 0 && ctx.seerRobot[1].elfPets[1].hp() > 0,
               "B 双方替补活体在场");
         CHECK(ctx.currentState == State::OPERATION_CHOOSE_SKILL_MEDICAMENT,
               "B 推进到下一回合选择期");

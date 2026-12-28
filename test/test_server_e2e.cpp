@@ -9,13 +9,22 @@
 //
 // 依赖：必须在仓库根运行（与场景测试同）—— 相对路径加载
 // scripts/data/processed/seer_unity.sqlite 与 resources/<lib>/liblib_1.dylib。
+// Room 影子测试依赖当前构建部署的插件（moves_plugin_deploy 等）来加载已审计词条。
 
 #include <net/framing.h>
+#include <server/legal_actions.h>
 #include <server/protocol.h>
 
+#include "scenario/scenario_harness.h"
+
+#include <entities/numerical-properties.h>
 #include <entities/pet_factory.h>
+#include <fsm/state.h>
 #include <net/reactor.h>
+#include <server/room.h>
 #include <server/service.h>
+#include <server/session.h>
+#include <thread_pool/thread_pool_base.h>
 
 #include <arpa/inet.h>
 #include <netinet/in.h>
@@ -27,11 +36,17 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <chrono>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <deque>
+#include <functional>
+#include <memory>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -265,6 +280,525 @@ bool tape_hp(const std::string& tape_payload, int& hp0, int& hp1) {
     return true;
 }
 
+// Drive real Room jobs one at a time; the socket tests below cover delivery.
+class ManualPool final : public ThreadPoolBase {
+public:
+    void start() override { running_ = true; }
+    void stop(bool wait_for_tasks) override {
+        if (wait_for_tasks) {
+            while (run_one()) {}
+        }
+        jobs_.clear();
+        running_ = false;
+    }
+    std::size_t thread_count() const override { return 0; }
+    bool is_running() const override { return running_; }
+    std::size_t queued() const { return jobs_.size(); }
+
+    bool run_one() {
+        if (jobs_.empty()) {
+            return false;
+        }
+        auto job = std::move(jobs_.front());
+        jobs_.pop_front();
+        job();
+        return true;
+    }
+
+protected:
+    void post_impl(std::function<void()> job) override { jobs_.push_back(std::move(job)); }
+
+private:
+    bool running_ = false;
+    std::deque<std::function<void()>> jobs_;
+};
+
+using ShadowState = server::Room::ShadowState;
+using Action = proto::ActionType;
+
+BattleCreateRequest room_shadow_lineup() {
+    BattleCreateRequest lineup;
+    for (auto* party : {&lineup.side1, &lineup.side2}) {
+        for (auto& pet : *party) {
+            pet.pet_id = -1;
+        }
+    }
+    // Same naturally learned bars as the registered clone fixture. No stat or effect overrides.
+    lineup.side1[0].pet_id = 6;
+    lineup.side1[0].chosen_skills_id = {20010, 10004, 10018, 10024, 10027};
+    lineup.side2[0].pet_id = 12;
+    lineup.side2[0].chosen_skills_id = {10037, 10001, 10008, 10009, 10033};
+    lineup.side2[1].pet_id = 120;
+    lineup.side2[1].chosen_skills_id = {10001, 10088, 10297, 10354, 10355};
+    return lineup;
+}
+
+struct ShadowRoomFixture {
+    explicit ShadowRoomFixture(server::BattleService& service) {
+        pool->start();
+        auto session = std::make_shared<server::Session>(1, net::ConnectionPtr{}, service);
+        check(room->attach_seat(0, session), "null-connection session occupies the solo seat");
+        session->bind_room(room, 0);
+    }
+    // A queued Room job holds a strong reference to the Room, which owns the pool.
+    ~ShadowRoomFixture() { pool->stop(false); }
+
+    bool provision(const BattleCreateRequest& lineup) {
+        std::string error;
+        const bool submitted = room->submit_lineup(lineup, error);
+        const bool ok = submitted && error.empty() && room->battle_started() && pool->queued() == 1;
+        check(ok, "factory lineup provisions Room and queues the initial run: " + error);
+        return ok;
+    }
+
+    bool waiting_for(int player) const {
+        return room->is_waiting_for_input() && room->waiting_player() == player;
+    }
+
+    void submit(int player, Action action, int index) {
+        room->submit_action(0, player, static_cast<int>(action), index);
+    }
+
+    bool attach_shadow() {
+        const auto before = room->full_state_json();
+        std::string error;
+        const bool started = room->start_shadow(error);
+        const auto report = room->shadow_report();
+        const bool ok = started && report.state == ShadowState::Active && report.compared == 0 &&
+                        report.snapshot == before && room->full_state_json() == before;
+        check(ok, "shadow attaches at the parked decision without changing primary: " + error);
+        return ok;
+    }
+
+    void expect_attach_refused(const std::string& when, const std::string& error_detail = {}) {
+        const auto before = room->full_state_json();
+        const auto previous = room->shadow_report();
+        const auto queued = pool->queued();
+        const int player = room->waiting_player();
+        const bool waiting = room->is_waiting_for_input();
+        std::string error;
+        const bool started = room->start_shadow(error);
+        const auto report = room->shadow_report();
+        check(!started && !error.empty() && error.find(error_detail) != std::string::npos &&
+                  report.state == ShadowState::Off && report.compared == previous.compared &&
+                  report.reason == previous.reason && report.snapshot == previous.snapshot &&
+                  room->full_state_json() == before && pool->queued() == queued &&
+                  room->waiting_player() == player && room->is_waiting_for_input() == waiting,
+              "shadow attach refuses " + when + " without mutation: " + error);
+    }
+
+    std::shared_ptr<ManualPool> pool = std::make_shared<ManualPool>();
+    server::RoomPtr room = std::make_shared<server::Room>(1234, pool, 1);
+};
+
+void test_room_shadow_replay(server::BattleService& service) {
+    std::printf("\n== Room shadow: packet replay, retry, active switch and normal finish ==\n");
+    ShadowRoomFixture fixture(service);
+    fixture.expect_attach_refused("before provisioning");
+    if (!fixture.provision(room_shadow_lineup())) {
+        return;
+    }
+    fixture.expect_attach_refused("with the initial run still queued");
+    if (!fixture.pool->run_one() || !fixture.waiting_for(0)) {
+        check(false, "primary opens at player 0's decision");
+        return;
+    }
+
+    auto& room = *fixture.room;
+    const int initial_pp = nlohmann::json::parse(room.full_state_json())
+                               ["player0"]["party"][0]["skills"][0]["pp"].get<int>();
+    fixture.submit(0, Action::SELECT_SKILL, 0);  // Collected before shadow attaches; not yet cast.
+    check(fixture.pool->queued() == 1 && !room.is_waiting_for_input(),
+          "player 0's input is dispatched but its run has not executed");
+    fixture.expect_attach_refused("with a dispatched input awaiting its run");
+    if (!fixture.pool->run_one() || !fixture.waiting_for(1)) {
+        check(false, "first actor is collected and the second actor is now waiting");
+        return;
+    }
+    const auto parked = nlohmann::json::parse(room.full_state_json());
+    const auto& first_choice = parked["workspace"]["roundChoice"][0]["player0"];
+    check(first_choice["type"] == static_cast<int>(Action::SELECT_SKILL) && first_choice["index"] == 0 &&
+              parked["player0"]["party"][0]["skills"][0]["pp"] == initial_pp,
+          "attach boundary contains player 0's collected but uncast skill");
+    if (!fixture.attach_shadow()) {
+        return;
+    }
+
+    std::uint64_t compared = 0;
+    const auto verify_comparison = [&](const std::string& step) {
+        const auto report = room.shadow_report();
+        const bool finished = room.current_state() == static_cast<int>(State::FINISHED);
+        const bool ok = report.state == (finished ? ShadowState::Completed : ShadowState::Active) &&
+                        report.compared == ++compared && report.snapshot == room.full_state_json();
+        check(ok, "compared exactly one consumed packet: " + step + " (" + report.reason + ")");
+        return ok;
+    };
+    const auto before_rejection = room.full_state_json();
+    fixture.submit(1, Action::CHOOSE_PET, 5);  // In range for Room, but the FSM rejects the empty slot.
+    if (!fixture.pool->run_one() || fixture.pool->queued() != 0 || !fixture.waiting_for(1)) {
+        check(false, "FSM rejects empty slot and parks without posting another run");
+        return;
+    }
+    if (!verify_comparison("rejected empty-slot selection")) {
+        return;
+    }
+    const auto rejected = room.shadow_report();
+    check(room.full_state_json() == before_rejection && rejected.state == ShadowState::Active &&
+              rejected.compared == compared && rejected.snapshot == before_rejection,
+          "a rejected packet preserves the parked decision");
+
+    const auto play = [&](int player, Action action, int index, const std::string& step) {
+        if (!fixture.waiting_for(player)) {
+            check(false, "expected actor for " + step);
+            return false;
+        }
+        fixture.submit(player, action, index);
+        if (!fixture.pool->run_one() || fixture.pool->queued() != 0) {
+            check(false, "expected one run without a rejection retry for " + step);
+            return false;
+        }
+        return verify_comparison(step);
+    };
+    if (!play(1, Action::SELECT_SKILL, 1, "first round, resolving player 0's Sword Dance")) {
+        return;
+    }
+    const auto check_cast = [&](int casts) {
+        const auto battle = nlohmann::json::parse(room.full_state_json());
+        const auto& caster = battle["player0"]["party"][0];
+        constexpr int attack = static_cast<int>(NumericalPropertyIndex::PHYSICAL_ATTACK);
+        check(caster["skills"][0]["pp"] == initial_pp - casts && caster["levels"][attack] == 2 * casts,
+              "factory-built Sword Dance actually spends PP and raises Attack");
+    };
+    check_cast(1);
+    if (!play(0, Action::NONE, 0, "skip before foe's active switch") ||
+        !play(1, Action::CHOOSE_PET, 1, "active switch to the reserve")) {
+        return;
+    }
+    const auto switched = nlohmann::json::parse(room.full_state_json());
+    check(switched["player1"]["onStage"] == 1 && switched["player1"]["party"][0]["alive"] == true &&
+              switched["player1"]["party"][1]["id"] == 120,
+          "living foe actually switches to pet 120");
+    if (!play(0, Action::SELECT_SKILL, 0, "select Sword Dance with shadow attached") ||
+        !play(1, Action::SELECT_SKILL, 0, "resolve the second cast")) {
+        return;
+    }
+    check_cast(2);
+
+    for (int packet = 0; packet < 24 && room.current_state() != static_cast<int>(State::FINISHED); ++packet) {
+        const int player = room.waiting_player();
+        if (room.current_state() == static_cast<int>(State::CHOOSE_AFTER_DEATH)) {
+            if (!play(1, Action::CHOOSE_PET, 0, "replace the defeated reserve")) {
+                return;
+            }
+        } else {
+            const auto battle = nlohmann::json::parse(room.full_state_json());
+            const int index = player == 0 ? 1 : (battle["player1"]["onStage"] == 1 ? 2 : 0);
+            if (player < 0 || player > 1) {
+                check(false, "primary parked without a valid actor before knockout");
+                return;
+            }
+            if (!play(player, Action::SELECT_SKILL, index, "attack toward knockout")) {
+                return;
+            }
+        }
+    }
+    const auto final = room.shadow_report();
+    const auto battle = nlohmann::json::parse(room.full_state_json());
+    check(final.state == ShadowState::Completed && final.reason == "normal" &&
+              final.compared == compared && compared > 6 && final.snapshot == room.full_state_json() &&
+              room.current_state() == static_cast<int>(State::FINISHED) &&
+              ((battle["player0"]["aliveCount"] == 0) != (battle["player1"]["aliveCount"] == 0)),
+          "shadow reports normal knockout with its final comparison and the primary's final snapshot");
+}
+
+void test_room_shadow_cancellation(server::BattleService& service) {
+    std::printf("\n== Room shadow: last seat and queued-packet cancellation ==\n");
+    {
+        ShadowRoomFixture fixture(service);
+        if (!fixture.provision(room_shadow_lineup()) || !fixture.pool->run_one() || !fixture.attach_shadow()) {
+            return;
+        }
+        auto& room = *fixture.room;
+        room.detach_seat(0);
+        const auto retired = room.shadow_report();
+        check(!room.has_any_seat() && fixture.pool->queued() == 0 &&
+                  retired.state == ShadowState::Cancelled && retired.reason == "last_seat_disconnected" &&
+                  retired.compared == 0,
+              "idle last-seat detach retires the shadow synchronously, without another run");
+        const bool cancelled_again = room.cancel_shadow();
+        const auto after = room.shadow_report();
+        check(!cancelled_again && after.state == retired.state && after.reason == retired.reason &&
+                  after.compared == retired.compared && after.snapshot == retired.snapshot,
+              "repeat cancel cannot overwrite the disconnect report");
+    }
+    {
+        ShadowRoomFixture fixture(service);
+        if (!fixture.provision(room_shadow_lineup()) || !fixture.pool->run_one()) {
+            return;
+        }
+        auto& room = *fixture.room;
+        // 2026-12-21 输入顺序线：还没轮到提示的一方提前交，包按到达顺序**立即**被受理。
+        // （此前它被按人私下排队，要等到"轮到自己"才派发——于是 0 号永远先被解析。）
+        fixture.submit(1, Action::SELECT_SKILL, 1);
+        check(fixture.pool->queued() == 1 && !room.is_waiting_for_input(),
+              "early packet from the non-acting player is dispatched on arrival");
+        if (!fixture.pool->run_one() || !fixture.waiting_for(0) || fixture.pool->queued() != 0) {
+            check(false, "player 1 is collected first; the primary then waits for player 0");
+            return;
+        }
+        fixture.submit(0, Action::NONE, 0);
+        if (!fixture.pool->run_one() || !fixture.waiting_for(0) || fixture.pool->queued() != 0) {
+            check(false, "both primary packets resolve before attaching at the next clean decision");
+            return;
+        }
+        if (!fixture.attach_shadow()) {
+            return;
+        }
+        fixture.submit(0, Action::SELECT_SKILL, 0);
+        check(fixture.pool->queued() == 1, "primary packet waits in the manual pool before cancellation");
+        check(room.cancel_shadow(), "manual cancellation accepts a queued primary packet");
+        check(fixture.pool->run_one() && fixture.waiting_for(1) && fixture.pool->queued() == 0,
+              "queued packet still advances the primary after shadow cancellation");
+        const auto report = room.shadow_report();
+        check(report.state == ShadowState::Cancelled && report.reason == "manual" && report.compared == 0,
+              "cancelled shadow does not replay the queued packet");
+    }
+}
+
+void test_room_shadow_unverified_effect(server::BattleService& service) {
+    std::printf("\n== Room shadow: unaudited factory skill refuses attachment ==\n");
+    ShadowRoomFixture fixture(service);
+    auto lineup = room_shadow_lineup();
+    // Pet 8 naturally learns Spark, whose native effect 12 is not clone-audited.
+    lineup.side1[0].pet_id = 8;
+    lineup.side1[0].chosen_skills_id = {10007, 10006, 10028, 10031, 20013};
+    if (!fixture.provision(lineup) || !fixture.pool->run_one()) {
+        return;
+    }
+    check(fixture.waiting_for(0), "unaudited lineup starts and parks normally");
+    fixture.expect_attach_refused("for the unaudited Spark move", "skill 10007");
+    fixture.submit(0, Action::NONE, 0);
+    check(fixture.pool->run_one() && fixture.waiting_for(1) &&
+              fixture.room->shadow_report().state == ShadowState::Off,
+          "primary proceeds normally without a shadow after refused attachment");
+}
+
+// 输入顺序（2026-12-21 用户定稿）：Room 把包按到达顺序写进 ctx 的输入缓冲区，FSM 逐包
+// 解析——不再"轮到谁才派发谁"。"先提交"以**提交成功**为准：先交的坏包不算。
+// 登场先后本身由 scenario_116 在内核层钉死；这里钉的是服务端确实按到达顺序送包。
+void test_room_arrival_order(server::BattleService& service) {
+    std::printf("\n== Room input: arrival order of successful submissions ==\n");
+    ShadowRoomFixture fixture(service);
+    if (!fixture.provision(room_shadow_lineup())) {
+        return;
+    }
+    if (!fixture.pool->run_one() || !fixture.waiting_for(0)) {
+        check(false, "primary opens at player 0's decision");
+        return;
+    }
+    auto& room = *fixture.room;
+    const auto state = [&] { return nlohmann::json::parse(room.full_state_json()); };
+    const auto at_window = [&](int round) {
+        return fixture.waiting_for(0) && fixture.pool->queued() == 0 && state().value("round", -1) == round;
+    };
+
+    // R1 正常打完，停在第 2 回合的选择窗口（首回合双方中切强制房主先，不拿它验顺序）。
+    fixture.submit(0, Action::SELECT_SKILL, 0);
+    if (!fixture.pool->run_one() || !fixture.waiting_for(1) || fixture.pool->queued() != 0) {
+        check(false, "round 1: player 0 collected, waiting for player 1");
+        return;
+    }
+    fixture.submit(1, Action::SELECT_SKILL, 1);
+    if (!fixture.pool->run_one() || !at_window(1)) {
+        check(false, "round 1 resolved; parked at round 2's decision");
+        return;
+    }
+
+    // 用户的例子 ①：0 号先交一个**引擎级**非法动作（切空位 5——下标在范围内，过得了 Room
+    // 的校验，只有 FSM 的合法性判定拦得住）。
+    fixture.submit(0, Action::CHOOSE_PET, 5);
+    if (!fixture.pool->run_one() || !at_window(1)) {
+        check(false, "FSM rejects player 0's empty-slot switch and still waits for player 0");
+        return;
+    }
+
+    // ②：1 号此刻还没被提示（提示只发给 0 号），提前交合法动作——立即受理。
+    fixture.submit(1, Action::CHOOSE_PET, 1);
+    check(fixture.pool->queued() == 1 && !room.is_waiting_for_input(),
+          "player 1's valid packet is dispatched on arrival although the prompt addresses player 0");
+    if (!fixture.pool->run_one() || !fixture.waiting_for(0) || fixture.pool->queued() != 0) {
+        check(false, "player 1 is collected; the primary waits for player 0");
+        return;
+    }
+    {
+        const auto s = state();
+        check(s.value("firstSubmittedSide", -99) == 1,
+              "first successful submitter is player 1: player 0's earlier packet was illegal");
+        check(s["player1"]["onStage"] == 1 && s["player0"]["onStage"] == 0,
+              "player 1 has already switched in; player 0 has not moved");
+        check(s["operationCollected"]["player0"] == false &&
+                  s["operationCollected"]["player1"] == true,
+              "only player 1's action is collected");
+    }
+
+    // ③：0 号重交成功 → 交齐，本回合打完。
+    fixture.submit(0, Action::NONE, 0);
+    if (!fixture.pool->run_one() || !at_window(2)) {
+        check(false, "round 2 resolved; parked at round 3's decision");
+        return;
+    }
+    check(state().value("firstSubmittedSide", -99) == -1, "the marker resets with the new window");
+
+    // 同一方连交两次：三个包排一次推进，按到达顺序解析；0 号的第二包被 FSM 拒并消费。
+    {
+        if (!fixture.attach_shadow()) return;
+        const auto before = state();
+        const int pp0 = before["player0"]["party"][0]["skills"][0]["pp"].get<int>();
+        const int pp1 = before["player0"]["party"][0]["skills"][1]["pp"].get<int>();
+        fixture.submit(0, Action::SELECT_SKILL, 0);
+        fixture.submit(0, Action::SELECT_SKILL, 1);  // 同一方第二包
+        fixture.submit(1, Action::SELECT_SKILL, 0);
+        check(fixture.pool->queued() == 1, "three queued packets need exactly one posted run");
+        if (!fixture.pool->run_one() || !at_window(3)) {
+            check(false, "the run drains all three packets and parks at round 4 without a retry run");
+            return;
+        }
+        const auto report = room.shadow_report();
+        const auto after = state();
+        const auto replayed = nlohmann::json::parse(report.snapshot);
+        const auto delta = nlohmann::json::diff(after, replayed);
+        check(report.state == ShadowState::Active && report.compared == 3 && delta.empty(),
+              "shadow replays the entire FIFO batch, including the rejection: " + report.reason +
+                  (delta.empty() ? "" : " " + delta.dump()));
+        const auto& skills = after["player0"]["party"][0]["skills"];
+        check(skills[0]["pp"] == pp0 - 1 && skills[1]["pp"] == pp1,
+              "player 0's first choice is the one that was cast; the duplicate cast nothing");
+        check(after["bufferInfo"]["bufferSize"] == 0 && after["bufferInfo"]["isEmpty"] == true,
+              "the rejected packet was consumed instead of drifting to this window");
+    }
+
+    // "客户端把双方动作一次发完"（solo 主力用法）：两包排一次推进，顺序 = 发送顺序。
+    // 双方都空过：不改变场面，这一段只验"两包一次推进"。
+    fixture.submit(0, Action::NONE, 0);
+    fixture.submit(1, Action::NONE, 0);
+    check(fixture.pool->queued() == 1, "both actions sent back-to-back share one posted run");
+    if (!fixture.pool->run_one() || fixture.pool->queued() != 0) {
+        check(false, "one run consumes both packets without a rejection retry");
+        return;
+    }
+    check(at_window(4), "round 4 resolved; parked at round 5's decision");
+}
+
+void test_active_switch_legal_actions() {
+    std::printf("\n== Active switch restrictions: legal menu and FSM agree ==\n");
+    using FsmAction = BattleFsm::ActionType;
+    const auto victim = scenario::make_pet(1, "switch target", {10037, 10037, 10037, 10037, 10037},
+                                           /*speed=*/100, /*atk=*/10, /*hp=*/100);
+    const auto party = scenario::make_party(victim);
+    const auto check_lock = [](scenario::ScenarioBattle& battle, int side, const std::string& label) {
+        auto& ctx = battle.ctx();
+        const auto menu = server::compute_legal_actions(ctx, side);
+        check(!menu.pets[0].usable && !menu.pets[1].usable &&
+                  menu.pets[1].reason == "active_switch_blocked" && menu.can_skip && !menu.expel_locked,
+              label + ": menu blocks both same-slot and reserve switches, but not skip");
+        battle.submit_operation(side, FsmAction::CHOOSE_PET, 1);
+        check(ctx.on_stage[side] == 0 && !ctx.operation_collected[side],
+              label + ": FSM rejects a raw switch without consuming the action window");
+    };
+
+    for (const auto id : {AbnormalStatusId::Stasis, AbnormalStatusId::Crippled}) {
+        scenario::ScenarioBattle battle(party, party);
+        battle.start();
+        auto& ctx = battle.ctx();
+        check(server::compute_legal_actions(ctx, 0).pets[1].usable, "normal reserve is selectable");
+        ctx.apply_abnormal_status_for_rounds(0, static_cast<int>(id), 1);
+        check_lock(battle, 0, abnormal_status_name_cn(static_cast<int>(id)));
+        battle.submit_operation(0, FsmAction::NONE, 0);
+        battle.submit_operation(1, FsmAction::NONE, 0);
+        check(server::compute_legal_actions(ctx, 0).pets[1].usable, "expiry restores the reserve option");
+        battle.submit_operation(0, FsmAction::CHOOSE_PET, 1);
+        check(ctx.on_stage[0] == 1, "FSM accepts the newly selectable reserve");
+    }
+
+    {
+        scenario::ScenarioBattle battle(party, party);
+        battle.start();
+        auto& ctx = battle.ctx();
+        ctx.rule_center_.grant_switch_lock(0, 9999, 1, 2, ctx.roundCount);
+        const auto preview = server::compute_legal_actions(ctx, 1);
+        check(preview.prospective && !preview.pets[1].usable &&
+                  preview.pets[1].reason == "active_switch_blocked",
+              "the other side's prospective menu honors an active switch-lock ticket");
+        battle.submit_operation(0, FsmAction::NONE, 0);
+        check_lock(battle, 1, "switch-lock ticket");
+        for (auto& pet : ctx.seerRobot[1].elfPets) pet.is_locked = true;
+        for (auto& skill : ctx.getPet(1).skills) skill.pp = 0;
+        check(!server::has_any_legal_action(server::compute_legal_actions(ctx, 1)),
+              "skip alone does not mask the legacy fallback when no pet was otherwise eligible");
+    }
+
+    {
+        const auto killer = scenario::make_pet(2, "knockout attacker", {10037, 10037, 10037, 10037, 10037},
+                                               /*speed=*/300, /*atk=*/5000, /*hp=*/100000);
+        scenario::ScenarioBattle battle(party, scenario::make_party(killer));
+        battle.start();
+        battle.submit_operation(0, FsmAction::NONE, 0);
+        battle.submit_operation(1, FsmAction::SELECT_SKILL, 0);
+        auto& ctx = battle.ctx();
+        ctx.rule_center_.grant_switch_lock(1, 9999, 0, 2, ctx.roundCount);
+        const auto menu = server::compute_legal_actions(ctx, 0);
+        check(menu.must_choose_pet && !menu.can_skip && menu.pets[1].usable &&
+                  ctx.rule_center_.is_switch_locked(0, ctx.roundCount),
+              "a living reserve stays selectable for mandatory replacement under a live ticket");
+        battle.submit_operation(0, FsmAction::CHOOSE_PET, 1);
+        check(ctx.on_stage[0] == 1 && !ctx.finish_flag, "FSM performs the mandatory replacement");
+    }
+}
+
+void test_room_switch_lock_skip(server::BattleService& service) {
+    std::printf("\n== Room input: a temporary switch lock can leave only skip ==\n");
+    ShadowRoomFixture fixture(service);
+    if (!fixture.provision(room_shadow_lineup())) return;
+    if (!fixture.pool->run_one() || !fixture.waiting_for(0)) {
+        check(false, "primary opens at player 0's decision");
+        return;
+    }
+    auto& room = *fixture.room;
+    auto ops = nlohmann::json::array();
+    for (int i = 0; i < 5; ++i) {
+        ops.push_back({{"op", "set_pp"}, {"side", 1}, {"slot", 0}, {"skill", i}, {"value", 0}});
+    }
+    ops.push_back({{"op", "anomaly"}, {"side", 1}, {"id", static_cast<int>(AbnormalStatusId::Stasis)}, {"rounds", 1}});
+    room.debug_mutate(nlohmann::json{{"ops", ops}}.dump());
+
+    fixture.submit(0, Action::NONE, 0);
+    if (!fixture.pool->run_one() || !fixture.waiting_for(1)) {
+        check(false, "Room waits for the locked side's skip instead of finishing as a dead end");
+        return;
+    }
+    const auto menu = nlohmann::json::parse(room.legal_actions_json(1));
+    const auto none_usable = [](const auto& items) {
+        return std::none_of(items.begin(), items.end(), [](const auto& item) { return item.at("usable") == true; });
+    };
+    check(menu.at("canSkip") == true && none_usable(menu.at("skills")) &&
+              none_usable(menu.at("pets")) && none_usable(menu.at("medicines")),
+          "Room keeps the skip-only window alive without advertising a rejected switch");
+
+    fixture.submit(1, Action::CHOOSE_PET, 1);
+    check(fixture.pool->run_one() && fixture.waiting_for(1), "Room still waits after a raw locked switch");
+    fixture.submit(1, Action::NONE, 0);
+    if (!fixture.pool->run_one() || !fixture.waiting_for(0)) {
+        check(false, "skip resolves the round and restores the next input window");
+        return;
+    }
+    const auto after = nlohmann::json::parse(room.legal_actions_json(1));
+    check(after.at("pets").at(1).at("usable") == true, "the expired lock no longer disables the reserve");
+    fixture.submit(1, Action::CHOOSE_PET, 1);
+    check(fixture.pool->run_one() && fixture.waiting_for(0) &&
+              nlohmann::json::parse(room.full_state_json())["player1"]["onStage"] == 1,
+          "Room accepts the reserve switch once the restriction expires");
+}
+
 }  // namespace
 
 int main() {
@@ -286,6 +820,13 @@ int main() {
     sopts.acceptor_count = 1;  // 单监听 + 轮询分发（port=0 时也只能是 1）
 
     server::BattleService service(sopts);
+    test_room_shadow_replay(service);
+    test_room_shadow_cancellation(service);
+    test_room_shadow_unverified_effect(service);
+    test_room_arrival_order(service);
+    test_active_switch_legal_actions();
+    test_room_switch_lock_skip(service);
+
     if (!service.start()) {
         std::printf("服务端启动失败\n");
         return 1;

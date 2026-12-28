@@ -76,7 +76,7 @@ bool has_scale(BattleContext& ctx, int side, int key) {
     if (it == st.end()) {
         return false;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v && *v > 0;
 }
 void set_scale(BattleContext& ctx, int side, int key, int value) {
@@ -150,7 +150,7 @@ int main() {
 
         //========== T3 解放：三色保护 + 白鳞五段载荷（同战场，第 4 回合用 28328）==========
         grant_three_scales(ctx, 0);
-        const int foe_hp_before = ctx.getPet(1).hp;
+        const int foe_hp_before = ctx.getPet(1).hp();
         const int self_max_hp = ctx.getPet(0).numericalBase[NumericalPropertyIndex::HP];
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 命定星缘
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -173,7 +173,7 @@ int main() {
             }
         }
         CHECK(boost_ok, "T3 核心：下1次攻击技能伤害提升100%（次数型 1×100%）");
-        CHECK_EQ(ctx.getPet(1).hp, foe_hp_before - 300 - self_max_hp * 30 / 100,
+        CHECK_EQ(ctx.getPet(1).hp(), foe_hp_before - 300 - self_max_hp * 30 / 100,
                  "T3 核心：附加 300 固伤 + 自身最大体力 30% 百分比伤");
         CHECK_EQ(count_active_anomalies(ctx, 1), 2,
                  "T3 核心：随机附加 2 种控制类异常（不重复挑选）");
@@ -201,7 +201,7 @@ int main() {
         REQUIRE(ming != nullptr);
         ming->is_locked = false;   // 外部解封（不走 watcher，专测本体空转分支）
 
-        const int foe_hp_before = ctx.getPet(1).hp;
+        const int foe_hp_before = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
@@ -213,7 +213,7 @@ int main() {
         CHECK(!ctx.is_immune(1, ImmunityType::STAT_DROP_LOCK, ctx.currentState),
               "T4 核心：无解放 → 无 STAT_DROP_LOCK 票");
         CHECK(ctx.attack_boost_grants[0].empty(), "T4 核心：无解放 → 无攻击增伤凭证");
-        CHECK_EQ(ctx.getPet(1).hp, foe_hp_before, "T4 核心：无解放 → 零附加伤害");
+        CHECK_EQ(ctx.getPet(1).hp(), foe_hp_before, "T4 核心：无解放 → 零附加伤害");
         CHECK_EQ(count_active_anomalies(ctx, 1), 0, "T4 核心：无解放 → 零附加异常");
         CHECK_EQ(ctx.ability_levels[1][0], 0, "T4 核心：无解放 → 对手属性不动");
         std::cout << "  [T4] 无鳞解放空转 通过\n";

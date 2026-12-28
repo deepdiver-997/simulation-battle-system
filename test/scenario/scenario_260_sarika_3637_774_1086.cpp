@@ -67,14 +67,14 @@ int main() {
                          scenario::make_party(foe(/*speed=*/100)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 9999;   // 自身 9999 > 对手 5000（默认满血）
-        ctx.getPet(1).hp = 5000;
+        ctx.getPet(0).hp() = 9999;   // 自身 9999 > 对手 5000（默认满血）
+        ctx.getPet(1).hp() = 5000;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         const int raw = ctx.ws.raw_attack_damage[0];
         CHECK(raw > 0, "T1 前提：攻击伤害落地");
-        CHECK_EQ(ctx.getPet(1).hp, 5000 - raw - 3333,
+        CHECK_EQ(ctx.getPet(1).hp(), 5000 - raw - 3333,
                  "T1 核心：体力高于对手 → 附加 9999/3=3333 百分比伤害");
         std::cout << "  [T1] 体力领先附加 3333 通过（裸伤 " << raw << "）\n";
     }
@@ -86,18 +86,18 @@ int main() {
                          scenario::make_party(foe(/*speed=*/100)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 3000;   // 自身 3000 < 对手 5000
-        ctx.getPet(1).hp = 5000;
+        ctx.getPet(0).hp() = 3000;   // 自身 3000 < 对手 5000
+        ctx.getPet(1).hp() = 5000;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         const int raw = ctx.ws.raw_attack_damage[0];
-        const int loss = 9999 - 5000 - ctx.getPet(1).hp;
+        const int loss = 9999 - 5000 - ctx.getPet(1).hp();
         CHECK(raw > 0, "T2 前提：攻击伤害落地");
         CHECK(loss >= raw * 3 / 2 - 1 && loss <= raw * 3 / 2 + 1,
               "T2 核心：+50% 增伤（AMP 整数取整口径下 loss=1.5×裸伤±1）");
         CHECK(loss > raw, "T2 核心：增伤确实放大了伤害");
-        CHECK(ctx.getPet(1).hp == 9999 - 5000 - loss, "T2 口径：掉血全部来自本击");
+        CHECK(ctx.getPet(1).hp() == 9999 - 5000 - loss, "T2 口径：掉血全部来自本击");
         std::cout << "  [T2] 体力落后增伤 50% 通过（裸伤 " << raw << " 掉血 " << loss << "）\n";
     }
 
@@ -108,14 +108,14 @@ int main() {
                          scenario::make_party(foe(/*speed=*/100)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 4000;   // 相等：非"高于"亦非"低于"
-        ctx.getPet(1).hp = 4000;
+        ctx.getPet(0).hp() = 4000;   // 相等：非"高于"亦非"低于"
+        ctx.getPet(1).hp() = 4000;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         const int raw = ctx.ws.raw_attack_damage[0];
         CHECK(raw > 0, "T3 前提：攻击伤害落地");
-        CHECK_EQ(ctx.getPet(1).hp, 4000 - raw,
+        CHECK_EQ(ctx.getPet(1).hp(), 4000 - raw,
                  "T3 核心：体力相等 → 774/1086 均不触发");
         std::cout << "  [T3] 相等边界 通过\n";
     }
@@ -127,14 +127,14 @@ int main() {
                          scenario::make_party(foe(/*speed=*/100)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 9999;   // 体力领先也不该有附加（拍打无链）
-        ctx.getPet(1).hp = 5000;
+        ctx.getPet(0).hp() = 9999;   // 体力领先也不该有附加（拍打无链）
+        ctx.getPet(1).hp() = 5000;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // 拍打
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         const int raw = ctx.ws.raw_attack_damage[0];
         CHECK(raw > 0, "T4 前提：拍打伤害落地");
-        CHECK_EQ(ctx.getPet(1).hp, 5000 - raw,
+        CHECK_EQ(ctx.getPet(1).hp(), 5000 - raw,
                  "T4 核心：非 32178 攻击无附加无增伤");
         std::cout << "  [T4] 拍打无链对照 通过\n";
     }

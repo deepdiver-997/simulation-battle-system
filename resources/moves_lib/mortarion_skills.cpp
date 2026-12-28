@@ -322,7 +322,7 @@ EffectResult effect_744_hp_advantage_fixed(BattleContext* ctx, const EffectArgs&
     if (owner < 0 || owner > 1 || target < 0 || target > 1 || amount <= 0) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(owner).hp > ctx->getPet(target).hp) {
+    if (ctx->getPet(owner).hp() > ctx->getPet(target).hp()) {
         g_core->fixed_damage(ctx, target, amount);
     }
     return EffectResult::kOk;
@@ -373,6 +373,11 @@ EffectResult effect_922_feedback_tick(BattleContext* ctx, const EffectArgs& args
 }
 
 EffectResult effect_922_feedback_drops(BattleContext* ctx, const EffectArgs& args) {
+    // Tagged ticks keep the registered cast identity across cloning.
+    if (args.int_count == 2 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 2) {
+        return effect_922_feedback_tick(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 3) {
         return EffectResult::kOk;
     }
@@ -383,7 +388,7 @@ EffectResult effect_922_feedback_drops(BattleContext* ctx, const EffectArgs& arg
         return EffectResult::kOk;
     }
     Effect wrapper(922, 0, owner, /*left_round=*/-1,
-                   EffectArgs(std::vector<int>{owner, target}), &effect_922_feedback_tick);
+                   EffectArgs({owner, target}, {0}, {2}), &effect_922_feedback_drops);
     auto ce = std::make_unique<ContinuousEffect>(
         wrapper, State::BATTLE_ROUND_END, owner, rounds, ctx->roundCount);
     ce->source_id_ = 922;
@@ -459,7 +464,7 @@ EffectResult effect_717_drain_tick(BattleContext* ctx, const EffectArgs& args) {
     const int max_hp = max_hp_of(ctx, target);
     int amount = max_hp / denom;
     const int self_max = max_hp_of(ctx, owner);
-    if (ctx->getPet(owner).hp * low_denom < self_max) {
+    if (ctx->getPet(owner).hp() * low_denom < self_max) {
         amount *= 2;   // 自身体力低于最大体力的 1/{2} → 翻倍
     }
     if (amount > 0 && g_core->fixed_damage) {
@@ -472,6 +477,11 @@ EffectResult effect_717_drain_tick(BattleContext* ctx, const EffectArgs& args) {
 }
 
 EffectResult effect_717_drain_window(BattleContext* ctx, const EffectArgs& args) {
+    // Tagged ticks keep the registered cast identity across cloning.
+    if (args.int_count == 4 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 4) {
+        return effect_717_drain_tick(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 5) {
         return EffectResult::kOk;
     }
@@ -484,8 +494,8 @@ EffectResult effect_717_drain_window(BattleContext* ctx, const EffectArgs& args)
         return EffectResult::kOk;
     }
     Effect wrapper(717, 0, owner, /*left_round=*/-1,
-                   EffectArgs(std::vector<int>{owner, target, denom, low_denom}),
-                   &effect_717_drain_tick);
+                   EffectArgs({owner, target, denom, low_denom}, {0}, {4}),
+                   &effect_717_drain_window);
     auto ce = std::make_unique<ContinuousEffect>(
         wrapper, State::BATTLE_ROUND_START, owner, rounds, ctx->roundCount);
     ce->source_id_ = 717;
@@ -566,6 +576,11 @@ EffectResult effect_1077_punish_payload(BattleContext* ctx, const EffectArgs& ar
 }
 
 EffectResult effect_1077_attack_punish(BattleContext* ctx, const EffectArgs& args) {
+    // Group the owned round-start payload without changing its timing or values.
+    if (args.int_count == 4 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 4) {
+        return effect_1077_punish_payload(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 5) {
         return EffectResult::kOk;
     }
@@ -579,8 +594,8 @@ EffectResult effect_1077_attack_punish(BattleContext* ctx, const EffectArgs& arg
     }
     // 窗口存在性凭证（回合类条目，可被断回合清）+ 每次受击时由 watcher 判活。
     Effect wrapper(1077, 0, owner, /*left_round=*/-1,
-                   EffectArgs(std::vector<int>{owner, target, anomaly, penalty_rounds}),
-                   &effect_1077_punish_payload);
+                   EffectArgs({owner, target, anomaly, penalty_rounds}, {0}, {4}),
+                   &effect_1077_attack_punish);
     auto ce = std::make_unique<ContinuousEffect>(
         wrapper, State::BATTLE_ROUND_START, owner, rounds, ctx->roundCount);
     ce->source_id_ = 1077;
@@ -604,7 +619,7 @@ EffectResult effect_1077_attack_punish(BattleContext* ctx, const EffectArgs& arg
     SKILL_EFFECT(793, effect_793_low_damage_dot);            // 低伤→下N回合每回合固伤
 
     // 黯狱责罚（先三 36786）
-    SKILL_EFFECT(942, effect_942_break_and_drain);           // 断回合成功吸1/3
+    SKILL_EFFECT_AUDITED(942, effect_942_break_and_drain);           // 断回合成功吸1/3
     SKILL_EFFECT(531, effect_531_low_damage_fear);           // 低伤概率害怕（官方公式）
 
     // 尘沙结天咒（36790）
@@ -613,13 +628,13 @@ EffectResult effect_1077_attack_punish(BattleContext* ctx, const EffectArgs& arg
     SKILL_EFFECT(1209, effect_1209_clear_both_sides);        // 消除双方升降+段数×50固伤
 
     // 幻砂迷魄（36789）/ 漫空埃葬（36788）/ 彼方断罪（36787）
-    SKILL_EFFECT(1077, effect_1077_attack_punish);           // 受攻击则害怕，未触发→封属
+    SKILL_EFFECT_AUDITED(1077, effect_1077_attack_punish);           // 受攻击则害怕，未触发→封属
     SKILL_EFFECT(1613, effect_1613_no_boost_drain);          // 不处于提升则吸血（先手额外）
     SKILL_EFFECT(744, effect_744_hp_advantage_fixed);        // 体力大于对手附加固伤
 
     // 伏灵罪印（28406）/ 禁缚悼文（28407）
-    SKILL_EFFECT(922, effect_922_feedback_drops);            // 每回合结束解除并反馈下降
+    SKILL_EFFECT_AUDITED(922, effect_922_feedback_drops);            // 每回合结束解除并反馈下降
     SKILL_EFFECT(157, effect_157_retaliate_drop);            // 受攻击→对手防/特防/命中-1
     SKILL_EFFECT(1910, effect_1910_boost_hood_double);       // 全属性+1护罩时翻倍
-    SKILL_EFFECT(717, effect_717_drain_window);              // 吸1/3低于1/2翻倍
+    SKILL_EFFECT_AUDITED(717, effect_717_drain_window);              // 吸1/3低于1/2翻倍
     SKILL_EFFECT(602, effect_602_attack_drop_window);        // 用攻击技能→对手特防/速度-1

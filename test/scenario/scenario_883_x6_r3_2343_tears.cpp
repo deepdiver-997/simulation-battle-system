@@ -101,11 +101,11 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         grant_canglan_block_ticket(ctx);
-        const int hp1 = ctx.getPet(1).hp;
+        const int hp1 = ctx.getPet(1).hp();
         play_round_foe_none(b, 0);   // R1：先手攻击 → 挡票 BLOCK 阶段消费
-        CHECK_EQ(ctx.getPet(1).hp, hp1, "883a 核心：次数型挡票挡下攻击（0 掉血）");
+        CHECK_EQ(ctx.getPet(1).hp(), hp1, "883a 核心：次数型挡票挡下攻击（0 掉血）");
         play_round_foe_none(b, 0);   // R2：票已消费 → 照常落地
-        CHECK(ctx.getPet(1).hp < hp1,
+        CHECK(ctx.getPet(1).hp() < hp1,
               "883a 对照：counts=1 恰好消费一次，第二刀落地（管线与票都是活的）");
         std::cout << "  [883a] 2343 式挡票基线 通过\n";
     }
@@ -122,13 +122,13 @@ int main() {
         BattleContext& ctx = b.ctx();
         grant_canglan_block_ticket(ctx);
         grant_tears_penetration(ctx);   // 4泪 ≥4 滴的窗口穿透态
-        const int hp1 = ctx.getPet(1).hp;
+        const int hp1 = ctx.getPet(1).hp();
         play_round_foe_none(b, 0);   // R1：带穿透窗攻击 → 照样被挡
-        CHECK_EQ(ctx.getPet(1).hp, hp1,
+        CHECK_EQ(ctx.getPet(1).hp(), hp1,
                  "883b ★核心：4泪 PENETRATE_ATTACK 窗口不穿透免伤票（BLOCKED 恒定——"
                  "穿透面只含可穿攻击免疫/狮盔，不含无效化类）");
         play_round_foe_none(b, 0);   // R2：票消费完 + 窗口过期 → 落地
-        CHECK(ctx.getPet(1).hp < hp1, "883b 对照：R2 票尽窗口过 → 照常落地");
+        CHECK(ctx.getPet(1).hp() < hp1, "883b 对照：R2 票尽窗口过 → 照常落地");
         std::cout << "  [883b] 4泪窗口穿透变体（BLOCKED 恒定）通过\n";
     }
 
@@ -144,9 +144,9 @@ int main() {
         BattleContext& ctx = b.ctx();
         grant_canglan_block_ticket(ctx);
         ctx.getPet(1).damage_suppress_mask |= kSuppressBits;   // 蚀砚之泪≥4滴掩码态
-        const int hp1 = ctx.getPet(1).hp;
+        const int hp1 = ctx.getPet(1).hp();
         play_round_foe_none(b, 0);   // R1：掩码抑制挡票 → 伤害落地
-        CHECK(ctx.getPet(1).hp < hp1,
+        CHECK(ctx.getPet(1).hp() < hp1,
               "883c 边界：掩码面（BLOCK|DETECT）抑制挡票、伤害落地（600 T2 同款，"
               "于 2343 类票复证——与 883b 窗口面互为两条独立路径）");
         std::cout << "  [883c] 掩码路径边界 通过\n";

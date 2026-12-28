@@ -38,9 +38,9 @@ constexpr const char* kGuixiaoKindName[4] = {"魑", "魅", "魍", "魉"};
 inline int held_key(int side) { return kGuixiaoHeldBase + side; }
 inline int expire_key(int side, int kind) { return kGuixiaoExpireBase + side * 4 + kind; }
 
-inline int get_int(const std::map<int, std::any>& storage, int key) {
+inline int get_int(const FlatStorage& storage, int key) {
     const auto it = storage.find(key);
-    return it == storage.end() ? 0 : std::any_cast<int>(it->second);
+    return it == storage.end() ? 0 : storage_cast<int>(it->second);
 }
 
 // 过期种类回收 + 读当前持有位图（懒清理：读到过期 → 清位 + 删过期槽）。

@@ -74,7 +74,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 500,
+        CHECK_EQ(ctx.getPet(0).hp(), 500,
                  "T1 核心：613 武装当回合，对手王系攻击已被无效（红伤归零）");
         // 第 2~5 回合：窗口内 → 王系攻击继续无效
         for (int round = 2; round <= 5; ++round) {
@@ -84,7 +84,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 500,
+            CHECK_EQ(ctx.getPet(0).hp(), 500,
                      "T1 窗口内：第 " + std::to_string(round) + " 回合王系攻击仍无效");
         }
         // 第 6 回合：InRounds(5) 窗口已过（rc=5 ≥ start0+5）→ 攻击恢复
@@ -94,7 +94,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK(ctx.getPet(0).hp < 500, "T1 核心：第 6 回合窗口过期 → 王系攻击恢复生效");
+        CHECK(ctx.getPet(0).hp() < 500, "T1 核心：第 6 回合窗口过期 → 王系攻击恢复生效");
         std::cout << "  [T1] 613 王系攻击无效 5 回合 + 过期恢复 通过\n";
     }
 
@@ -109,7 +109,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK(ctx.getPet(0).hp < 500,
+        CHECK(ctx.getPet(0).hp() < 500,
               "T2 核心：对手用拍打（非王系）→ 613 不拦，攻击照常落地");
         std::cout << "  [T2] 613 非王系对照 通过\n";
     }
@@ -128,7 +128,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(1).hp, 50000,
+            CHECK_EQ(ctx.getPet(1).hp(), 50000,
                      "T3a 核心：对手水系 → 1999 武装当回合我的攻击已被无效（0 伤）");
             std::cout << "  [T3a] 1999 对水系无效 通过\n";
         }
@@ -143,7 +143,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK(ctx.getPet(1).hp < 50000, "T3b 对照：非 2 系精灵 → 攻击正常落地");
+            CHECK(ctx.getPet(1).hp() < 50000, "T3b 对照：非 2 系精灵 → 攻击正常落地");
             std::cout << "  [T3b] 1999 非水系对照 通过\n";
         }
     }
@@ -167,14 +167,14 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK(ctx.getPet(1).hp < 50000, "T4 前置：无系对手在场时攻击落地");
+        CHECK(ctx.getPet(1).hp() < 50000, "T4 前置：无系对手在场时攻击落地");
 
         // 第 2 回合：对手切水系 → 我后手用梦录 → 攻击应被无效
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.drive();
         CHECK(ctx.on_stage[1] == 1, "T4 前置：水系宠已登场");
-        CHECK_EQ(ctx.getPet(1).hp, 50000,
+        CHECK_EQ(ctx.getPet(1).hp(), 50000,
                  "T4 核心：换上水系当回合我方攻击即被无效（watcher 即时补票）");
         std::cout << "  [T4] 1999 换宠即时重评 通过\n";
     }

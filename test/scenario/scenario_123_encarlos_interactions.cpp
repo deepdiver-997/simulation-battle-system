@@ -90,7 +90,7 @@ int main() {
         // r1：螳螂用阳光普照（>280 → 粉伤分支），哈莫后手开龙·守地灵（191 弹控 4 回合
         //     + 884"使对手下次施放的技能无效"——2026-09-27 batch_b 落地后同样生效）。
         run_round(b, 1, 0);
-        CHECK(b.ctx().getPet(1).hp > 0, "A 前置：哈莫存活");
+        CHECK(b.ctx().getPet(1).hp() > 0, "A 前置：哈莫存活");
         // r2：螳螂第五被 884 的次数盔拦下（对手"下次施放"= 本回合出手）→ 1040 不结算；
         //     哈莫原地 CHOOSE_PET（no-op）→ 不刷新 884。
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -103,7 +103,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 0);
         b.drive();
-        CHECK(b.ctx().getPet(1).hp > 0, "A 前置：未击败（哈莫 6 万血）");
+        CHECK(b.ctx().getPet(1).hp() > 0, "A 前置：未击败（哈莫 6 万血）");
         CHECK_EQ(b.ctx().has_active_abnormal_status(0, static_cast<int>(AbnormalStatusId::Fatigue)),
                  1, "A：疲惫被弹控反弹回螳螂（自身无免控/弹控/次免）");
         CHECK_EQ(b.ctx().has_active_abnormal_status(1, static_cast<int>(AbnormalStatusId::Fatigue)),
@@ -147,7 +147,7 @@ int main() {
                            /*consumed_when_pierced=*/false) >= 0);
         run_round(b, 0, 1);
         // 被盔 = 0 红伤（无击杀、不可穿盔）；0 < 280 → 走吸取档（max 3000/3 = 1000）。
-        CHECK_EQ(b.ctx().getPet(1).hp, 3000 - 1000, "C：被盔拦下无红伤无击杀（不可穿盔），无伤害走吸取档");
+        CHECK_EQ(b.ctx().getPet(1).hp(), 3000 - 1000, "C：被盔拦下无红伤无击杀（不可穿盔），无伤害走吸取档");
     }
 
     // ════════════════════════════════════════════════════════════════
@@ -162,13 +162,13 @@ int main() {
         run_round(b);   // 螳螂先手：高伤打致死 → 机盖死亡判定弹等量真伤 → 同步判定螳螂免死
         // （拦截器链里机盖反同归/螳螂圣光祝福谁先应答取决于注册序，但结果一致：
         //   螳螂被修正到 1 血存活 → 机盖"没弹死对面" → 自己不回血、死亡成立。）
-        CHECK_EQ(b.ctx().getPet(1).hp, 0, "D1：机盖死亡成立（对面还活着，不触发回血）");
-        CHECK_EQ(b.ctx().getPet(0).hp, 1, "D1：螳螂被弹出致死伤害 → 免死修正残留1（锁血）");
+        CHECK_EQ(b.ctx().getPet(1).hp(), 0, "D1：机盖死亡成立（对面还活着，不触发回血）");
+        CHECK_EQ(b.ctx().getPet(0).hp(), 1, "D1：螳螂被弹出致死伤害 → 免死修正残留1（锁血）");
         CHECK(!b.ctx().pet_death_notified[0][b.ctx().on_stage[0]], "D1：螳螂未死（免死即时应答）");
         {
             auto it = b.ctx().seerRobot[0].elfPets[0].soulmark_storage.find(kBlessUsedKey);
             CHECK(it != b.ctx().seerRobot[0].elfPets[0].soulmark_storage.end()
-                      && std::any_cast<int>(it->second) == 1,
+                      && storage_cast<int>(it->second) == 1,
                   "D1：机盖没先手杀 → 弹死即刻触发圣光祝福（非反同归代答）");
         }
         CHECK_EQ(b.state(), State::CHOOSE_AFTER_DEATH, "D1 前置：机盖阵亡选替补");
@@ -196,10 +196,10 @@ int main() {
         {
             auto it = b.ctx().seerRobot[0].elfPets[0].soulmark_storage.find(kBlessUsedKey);
             CHECK(it != b.ctx().seerRobot[0].elfPets[0].soulmark_storage.end()
-                      && std::any_cast<int>(it->second) == 1,
+                      && storage_cast<int>(it->second) == 1,
                   "D3：先手击杀消耗了祝福（回合内曾被救回 1 血）");
         }
-        CHECK_EQ(b.ctx().getPet(1).hp, 1, "D3：机盖弹死对面 → 自己留 1 存活");
+        CHECK_EQ(b.ctx().getPet(1).hp(), 1, "D3：机盖弹死对面 → 自己留 1 存活");
         CHECK(b.ctx().pet_death_notified[0][b.ctx().on_stage[0]], "D3：螳螂被弹死（真死）");
         CHECK_EQ(b.state(), State::CHOOSE_AFTER_DEATH, "D3 前置：螳螂阵亡选替补");
         b.submit_operation(0, BattleFsm::ActionType::CHOOSE_PET, 1);
@@ -217,12 +217,12 @@ int main() {
                           filler(2), filler(3), filler(4), filler(5), filler(6)});
         b.start();
         run_round(b);   // 机盖先手打一下 → 螳螂后手高伤打致死 → 同款弹伤+锁血
-        CHECK_EQ(b.ctx().getPet(0).hp, 0, "D2：机盖死亡成立（与 D1 一致）");
-        CHECK_EQ(b.ctx().getPet(1).hp, 1, "D2：螳螂被弹到锁血1（与 D1 一致）");
+        CHECK_EQ(b.ctx().getPet(0).hp(), 0, "D2：机盖死亡成立（与 D1 一致）");
+        CHECK_EQ(b.ctx().getPet(1).hp(), 1, "D2：螳螂被弹到锁血1（与 D1 一致）");
         {
             auto it = b.ctx().seerRobot[1].elfPets[0].soulmark_storage.find(kBlessUsedKey);
             CHECK(it != b.ctx().seerRobot[1].elfPets[0].soulmark_storage.end()
-                      && std::any_cast<int>(it->second) == 1,
+                      && storage_cast<int>(it->second) == 1,
                   "D2：机盖没先手杀 → 弹死即刻触发圣光祝福（与 D1 一致）");
         }
         CHECK_EQ(b.state(), State::CHOOSE_AFTER_DEATH, "D2 前置：机盖阵亡选替补");
@@ -245,7 +245,7 @@ int main() {
         //       → 机盖"弹死对面"留 1 血 → 回血被锁疗挡下（机盖带烧伤）→ 机盖真死
         //       → 反同归重判把希拓拉回 1。
         CHECK(b.ctx().pet_death_notified[1][b.ctx().on_stage[1]], "E：机盖死亡成立（留血回血被锁疗挡下）");
-        CHECK_EQ(b.ctx().getPet(0).hp, 1, "E：希拓被弹到 0 血 → 反同归拉回 1 存活");
+        CHECK_EQ(b.ctx().getPet(0).hp(), 1, "E：希拓被弹到 0 血 → 反同归拉回 1 存活");
         CHECK(!b.ctx().pet_death_notified[0][b.ctx().on_stage[0]], "E：希拓未死（不管怎么弹都活）");
     }
 
@@ -263,7 +263,7 @@ int main() {
         // r1 链：回合开始烧伤机盖 → 机盖先手轻打希拓 → 希拓后手打致死 → 弹全额真伤
         //       → 希拓 0 血 → 机盖留 1 回血被锁疗挡下 → 机盖真死 → 反同归拉希拓回 1。
         CHECK(b.ctx().pet_death_notified[1][b.ctx().on_stage[1]], "E2：机盖死亡成立");
-        CHECK_EQ(b.ctx().getPet(0).hp, 1, "E2：后手希拓同样被反同归拉回 1 存活");
+        CHECK_EQ(b.ctx().getPet(0).hp(), 1, "E2：后手希拓同样被反同归拉回 1 存活");
         CHECK(!b.ctx().pet_death_notified[0][b.ctx().on_stage[0]], "E2：希拓未死");
     }
 

@@ -70,7 +70,7 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             self_cast_foe_attacks(b, /*foe_skill_slot=*/0);
-            const int loss = kMaxHp - ctx.getPet(0).hp;
+            const int loss = kMaxHp - ctx.getPet(0).hp();
             const int shield = ctx.getPet(0).shield_bank_.total();
             CHECK(loss >= 174 && loss <= 204,
                   "T5610.a 1768：atk600 拍打掉血带 [174,204]（实测 " +
@@ -84,7 +84,7 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             self_cast_foe_attacks(b, /*foe_skill_slot=*/0);
-            const int loss = kMaxHp - ctx.getPet(0).hp;
+            const int loss = kMaxHp - ctx.getPet(0).hp();
             CHECK(loss >= 340 && loss <= 415,
                   "T5610.b 1768：atk1200 掉血带 [340,415]（实测 " +
                       std::to_string(loss) + "）");
@@ -101,7 +101,7 @@ int main() {
             b.drive();
             CHECK_EQ(ctx.getPet(0).shield_bank_.total(), 0,
                      "T5610.c 前置：R1 对手挂机 → 无红伤转化（护盾 0）");
-            const int before = ctx.getPet(0).hp;
+            const int before = ctx.getPet(0).hp();
             (void)deal_pink_damage(&ctx, 0, 500, DamageKind::FIXED, 1);
             // 事件队列在回合推进时 drain；下回合双方挂机。
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
@@ -109,7 +109,7 @@ int main() {
             b.drive();
             CHECK_EQ(ctx.getPet(0).shield_bank_.total(), 0,
                      "T5610.c 1768：粉伤不转化（护盾仍 0）");
-            CHECK_EQ(before - ctx.getPet(0).hp, 500,
+            CHECK_EQ(before - ctx.getPet(0).hp(), 500,
                      "T5610.c 1768：粉伤 500 正常落地");
         }
         {   // (d) 计次 1 用尽：R2 高威力普攻吃光首盾，不再补盾

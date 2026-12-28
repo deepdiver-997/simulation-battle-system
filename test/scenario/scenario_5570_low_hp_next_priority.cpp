@@ -78,7 +78,7 @@ int main() {
             ScenarioBattle b(make_party(mk_self()), make_party(mk_foe()));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 1000;   // 只压当前体力，最大体力不变
+            ctx.getPet(0).hp() = 1000;   // 只压当前体力，最大体力不变
             cast_scenario(b, /*self_casts=*/true);
             both_attack(b);
             CHECK_EQ(static_cast<int>(ctx.preemptive_right),
@@ -93,7 +93,7 @@ int main() {
             ScenarioBattle b(make_party(mk_self()), make_party(mk_foe()));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(1).hp = 5000;   // 自身 99999 > 对手 5000
+            ctx.getPet(1).hp() = 5000;   // 自身 99999 > 对手 5000
             cast_scenario(b, /*self_casts=*/true);
             both_attack(b);
             CHECK_EQ(static_cast<int>(ctx.preemptive_right),
@@ -104,8 +104,8 @@ int main() {
             ScenarioBattle b(make_party(mk_self()), make_party(mk_foe()));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 5000;
-            ctx.getPet(1).hp = 5000;
+            ctx.getPet(0).hp() = 5000;
+            ctx.getPet(1).hp() = 5000;
             cast_scenario(b, /*self_casts=*/true);
             both_attack(b);
             CHECK_EQ(static_cast<int>(ctx.preemptive_right),

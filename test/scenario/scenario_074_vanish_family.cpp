@@ -51,7 +51,7 @@ std::array<ElfPet, 6> own_party(int kong_hp = 1000, int mate_hp = 2000) {
 
 // 直写 hp=0（绕过原语的路径），可选地把死亡登记复位后走死亡漏斗。
 void hard_kill(BattleContext& ctx, int side, int slot) {
-    ctx.seerRobot[side].elfPets[slot].hp = 0;
+    ctx.seerRobot[side].elfPets[slot].hp() = 0;
 }
 
 int max_hp(BattleContext& ctx, int side, int slot) {
@@ -90,14 +90,14 @@ int main() {
         CHECK_EQ(raise_max_hp_flat(&x, 0, 2, 100), -1, "A5 消逝目标拒绝提升");
 
         // 削减同步压低当前体力（pct 版同款契约）
-        x.seerRobot[0].elfPets[3].hp = 900;
+        x.seerRobot[0].elfPets[3].hp() = 900;
         reduce_max_hp_flat(&x, 0, 3, 200, 1);
-        CHECK_EQ(x.seerRobot[0].elfPets[3].hp, 800, "A6 上限 1000→800 后当前体力同步压低");
+        CHECK_EQ(x.seerRobot[0].elfPets[3].hp(), 800, "A6 上限 1000→800 后当前体力同步压低");
 
         // 提升上限不动当前体力
-        x.seerRobot[0].elfPets[4].hp = 500;
+        x.seerRobot[0].elfPets[4].hp() = 500;
         raise_max_hp_flat(&x, 0, 4, 300);
-        CHECK_EQ(x.seerRobot[0].elfPets[4].hp, 500, "A7 提升上限不动当前体力");
+        CHECK_EQ(x.seerRobot[0].elfPets[4].hp(), 500, "A7 提升上限不动当前体力");
 
         std::cout << "  [A] 点数版上限原语通过\n";
     }
@@ -195,7 +195,7 @@ int main() {
         hard_kill(x, 0, 0);
         CHECK(defeat_pet(&x, 0, 0, /*actor=*/1, DefeatCause::DAMAGE) == DefeatResult::INTERCEPTED,
               "C1 之渎应拦下首次死亡");
-        CHECK_EQ(x.seerRobot[0].elfPets[0].hp, 1, "C1 保留 1 点体力");
+        CHECK_EQ(x.seerRobot[0].elfPets[0].hp(), 1, "C1 保留 1 点体力");
         CHECK(!x.pet_death_notified[0][0], "C1 拦下后死亡不成立");
 
         // C2 消耗体力成因**穿**残留免死（官方 idx=339）；且"首次"已用掉，之后不再拦
@@ -411,9 +411,9 @@ int main() {
             make_pet(1, "e4", plain_skills(), 100, 100, 4000, {}, make_trait("精神", 5, {2, 5})),
             make_pet(1, "e5", plain_skills(), 100, 100, 4000, {}),
         };
-        enemy[2].hp = 0;
+        enemy[2].hp() = 0;
         enemy[2].numericalBase[NumericalPropertyIndex::HP] = 0;   // 消逝表示法（071 A 组）
-        enemy[4].hp = 0;                                          // 阵亡未消逝
+        enemy[4].hp() = 0;                                          // 阵亡未消逝
 
         ScenarioBattle f(scenario::make_party(me), enemy);
         f.start();

@@ -84,7 +84,7 @@ EffectResult effect_692_undying_counter_window(BattleContext* ctx, const EffectA
             if (!c || ev.target != self || ev.amount <= 0) {
                 return;
             }
-            if (c->getPet(self).hp > 0) {
+            if (c->getPet(self).hp() > 0) {
                 return;   // 没被打到 0：非致死一击，不动快照
             }
             *prehit_hp = ev.amount;   // 钳 0 后 actual_damage = 受击前体力
@@ -120,7 +120,7 @@ EffectResult effect_692_undying_counter_window(BattleContext* ctx, const EffectA
             return false;   // 没看到致死一击的受击事件（无凭写回）→ 不假拦（契约：写回 >0）
         }
         // 免疫致命一击伤害：写回受击前体力（"不掉血"；契约：拦下必须写回 >0）
-        c->seerRobot[side].elfPets[slot].hp = *prehit_hp;
+        c->seerRobot[side].elfPets[slot].hp() = *prehit_hp;
         // 直接扣除对手等量体力：原伤量真伤直通（deal_true_damage，盖亚弹伤同款）。
         // actor 无归因/自伤（反伤致死也保，68 同款）时没有"对手"可扣 → 只免死不反扣。
         if (actor >= 0 && actor <= 1 && actor != side && g_core->deal_true_damage) {

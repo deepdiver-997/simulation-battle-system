@@ -45,7 +45,7 @@ K251Runtime& k251_runtime(BattleContext* ctx, int owner) {
     if (!storage.count(kMarkId)) {
         storage[kMarkId] = K251Runtime{};
     }
-    return std::any_cast<K251Runtime&>(storage[kMarkId]);
+    return storage_cast<K251Runtime&>(storage[kMarkId]);
 }
 
 struct K251Row {
@@ -106,7 +106,7 @@ EffectResult k251_882_arm(BattleContext* ctx, const SoulNodeArgs& a) {
             if (!onstage_has_soul_mark(wctx, owner, kMarkId)) {
                 return;
             }
-            if (wctx->getPet(owner).hp <= 0) {
+            if (wctx->getPet(owner).hp() <= 0) {
                 return;
             }
             if (side_has_any_boost(wctx, ev.actor)) {

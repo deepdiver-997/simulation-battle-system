@@ -1,6 +1,7 @@
 #ifndef SOUL_MARK_MANAGER_H
 #define SOUL_MARK_MANAGER_H
 
+#include <cstdint>
 #include <unordered_map>
 #include <shared_mutex>
 #include <string>
@@ -28,6 +29,9 @@ public:
     void registerSoulMarkProgram(int soulmark_id,
                                  const std::vector<SoulMarkNodeRef>& nodes,
                                  const std::string& source = {}) override;
+    void registerAuditedSoulMarkProgram(int soulmark_id, int monster_id, int db_arg_count,
+                                        const std::vector<SoulMarkNodeRef>& nodes,
+                                        const std::string& source = {}) override;
     // 魂印级钩子（登场/离场额外动作；见 plugin_interface.h SoulMarkHooks）。
     void registerSoulMarkHooks(int soulmark_id, const SoulMarkHooks& hooks,
                                const std::string& source = {}) override;
@@ -64,8 +68,12 @@ public:
     // 手动注册效果（不通过动态库）
     void registerEffect(int soulmarkId, EffectFn effect, const std::string& source = {});
 
-    // 查询魂印程序（多时点节点）。未注册程序返回 nullptr（调用方回退单效果链路）。
-    const std::vector<SoulMarkNodeRef>* getSoulMarkProgram(int soulmarkId) const;
+    // 装配节点和审计代次来自同一个注册快照；不借用可被覆盖的表内地址。
+    void loadSoulMarkProgram(int soulmark_id, std::vector<SoulMarkNodeRef>& nodes,
+                             std::uint64_t& audit_generation) const;
+    bool is_clone_audited_program(int soulmark_id, int monster_id, int db_arg_count,
+                                  const std::vector<SoulMarkNodeRef>& nodes,
+                                  std::uint64_t audit_generation) const;
 
     // 查询魂印钩子。未注册返回 nullptr（调用方视作无额外动作）。
     const SoulMarkHooks* getSoulMarkHooks(int soulmarkId) const;
@@ -101,8 +109,17 @@ private:
         std::string source;
     };
     std::unordered_map<int, SoulFnRegistration> effect_cache_;
-    // 魂印程序缓存：魂印ID -> 多时点节点（程序模型；单效果链路不在此表）。
-    std::unordered_map<int, std::vector<SoulMarkNodeRef>> program_cache_;
+    struct SoulProgramRegistration {
+        std::vector<SoulMarkNodeRef> nodes;
+        int audited_monster_id = 0;
+        int audited_db_arg_count = -1;
+        std::uint64_t audit_generation = 0;
+    };
+    void register_program(int soulmark_id, int audited_monster_id, int audited_db_arg_count,
+                          const std::vector<SoulMarkNodeRef>& nodes, const std::string& source);
+    // 仅登记时分配身份；战斗运行不使用全局计数器。
+    std::uint64_t next_audit_generation_ = 1;
+    std::unordered_map<int, SoulProgramRegistration> program_cache_;
     // 魂印钩子缓存：魂印ID -> 登场/离场钩子（只在插件显式注册时存在）。
     std::unordered_map<int, SoulMarkHooks> hooks_cache_;
     // 战前魂印补丁（魂印ID+时段 -> fn；保注册序，见 PreBattlePhase 注释）。

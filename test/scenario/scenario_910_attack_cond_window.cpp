@@ -256,23 +256,23 @@ int main() {
         // R1 攻击 → 两端增量恰为吸取量（无伤害噪声）
         {
             ElfPet me = self_pet({kQuanBa, kPaDa, kPaDa, kPaDa, kPaDa});
-            me.hp = 99999 - 50000;   // 残血 49999，治疗 33333 不封顶
+            me.hp() = 99999 - 50000;   // 残血 49999，治疗 33333 不封顶
             ScenarioBattle b(make_party(std::move(me)),
                              make_party(foe_pet({kPaDa, kGaoSu, kPaDa, kPaDa, kPaDa},
                                                 /*atk=*/500)));
             b.start();
             BattleContext& ctx = b.ctx();
-            const int my0 = ctx.getPet(0).hp;
-            const int foe0 = ctx.getPet(1).hp;
+            const int my0 = ctx.getPet(0).hp();
+            const int foe0 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(1).hp, foe0 - 99999 / 3, "T914.a 1269：对手 -1/3 最大体力");
-            CHECK_EQ(ctx.getPet(0).hp - my0, 99999 / 3, "T914.a 1269：我方等量吸取");
+            CHECK_EQ(ctx.getPet(1).hp(), foe0 - 99999 / 3, "T914.a 1269：对手 -1/3 最大体力");
+            CHECK_EQ(ctx.getPet(0).hp() - my0, 99999 / 3, "T914.a 1269：我方等量吸取");
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);   // 属性技
             b.drive();
-            CHECK_EQ(ctx.getPet(1).hp, foe0 - 99999 / 3, "T914.a 1269 负对照：属性技不吸");
+            CHECK_EQ(ctx.getPet(1).hp(), foe0 - 99999 / 3, "T914.a 1269 负对照：属性技不吸");
         }
         // 1228 [4,2]：R2 我挂窗；对手 17338（攻击技，先触发 watcher 后挂自己的 693 窗）
         //   与 R3 拍打各触发一次 → 次免票(4)两轮全挡 → R3 缺额破回合，
@@ -308,15 +308,15 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 触发
             b.drive();
-            const int base = ctx.getPet(0).hp;   // R1 攻击已落地 + 链内 43 回血，取新基线
+            const int base = ctx.getPet(0).hp();   // R1 攻击已落地 + 链内 43 回血，取新基线
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, base, "T914.c 1833：R2 对手攻击被压制");
+            CHECK_EQ(ctx.getPet(0).hp(), base, "T914.c 1833：R2 对手攻击被压制");
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, base, "T914.c 1833：R3 仍在压制窗内");
+            CHECK_EQ(ctx.getPet(0).hp(), base, "T914.c 1833：R3 仍在压制窗内");
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
@@ -329,7 +329,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK(ctx.getPet(0).hp < base, "T914.c 1833：R6 压制过期（下4回合=R2-R5），攻击落地");
+            CHECK(ctx.getPet(0).hp() < base, "T914.c 1833：R6 压制过期（下4回合=R2-R5），攻击落地");
         }
         std::cout << "  [T914] 1269 吸取 + 1228 缺额破 + 1833 压制窗通过\n";
     }

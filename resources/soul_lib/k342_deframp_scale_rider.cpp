@@ -33,7 +33,7 @@ EffectResult k342_707_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     const ElfPet& self = ctx->getPet(owner);
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return EffectResult::kOk;
     }
     int gain = 1;

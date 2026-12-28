@@ -71,7 +71,7 @@ int storage_int_local(BattleContext* ctx, int key, int def = 0) {
     if (it == ctx->plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -105,7 +105,7 @@ EffectResult effect_929_reflect_round_taken(BattleContext* ctx, const EffectArgs
         return EffectResult::kOk;
     }
     // 生存门：对手已倒 → 整条跳过（K422/K440/K441 口径）。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key(owner, 9), 2);
         return EffectResult::kOk;
     }
@@ -126,9 +126,9 @@ EffectResult effect_929_reflect_round_taken(BattleContext* ctx, const EffectArgs
         (void)g_core->deal_pink_damage(ctx, opp, reflect, DamageKind::FIXED, owner);
         // 回复等量 = 弹回量（与弹回是否落地解耦——坑集 §9 drain 同款引擎语义，头注记档）；
         // 实落地净差记审计（封回血/恢复修正/满血钳制时 < reflect，场景据此精确断言）。
-        const int hp_before = ctx->getPet(owner).hp;
+        const int hp_before = ctx->getPet(owner).hp();
         (void)g_core->heal_amount(ctx, owner, reflect);
-        set_storage_int_local(ctx, audit_key(owner, 3), ctx->getPet(owner).hp - hp_before);
+        set_storage_int_local(ctx, audit_key(owner, 3), ctx->getPet(owner).hp() - hp_before);
     } else {
         // 如实「弹回 0、回复 0」档：taken=0（本回合没被攻击打掉血）——记档不造兜底。
         set_storage_int_local(ctx, audit_key(owner, 2), 0);

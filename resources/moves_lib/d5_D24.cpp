@@ -18,7 +18,7 @@
 
 #include "common.h"
 
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdio>
 #include <memory>
 #include <vector>
@@ -40,7 +40,7 @@ int storage_int(const BattleContext* ctx, int key) {
     if (it == ctx->plugin_storage.end()) {
         return 0;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : 0;
 }
 
@@ -57,7 +57,7 @@ int hunt_soul_of(BattleContext* ctx, int self) {
     if (it == storage.end()) {
         return 0;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : 0;
 }
 
@@ -81,7 +81,7 @@ EffectResult effect_2275_bridge(BattleContext* ctx, const EffectArgs& args) {
     if (self < 0 || self > 1 || opp < 0 || opp > 1) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;   // 击败了对手 → 不标记（2279 管击杀传播）
     }
     mark_target(ctx, self, opp, ctx->on_stage[opp]);
@@ -109,7 +109,7 @@ void effect_2279_enter_mark(BattleContext* ctx, const BattleEvent& ev, int self,
     const int* armed = nullptr;
     const auto it = ctx->plugin_storage.find(k2279ArmKey + self);
     if (it != ctx->plugin_storage.end()) {
-        armed = std::any_cast<int>(&it->second);
+        armed = storage_cast<int>(&it->second);
     }
     if (!armed || *armed == 0) {
         return;
@@ -128,7 +128,7 @@ EffectResult effect_2279_kill_probe(BattleContext* ctx, const EffectArgs& args) 
     if (self < 0 || self > 1 || opp < 0 || opp > 1 || bonus_per_stack <= 0) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(opp).hp > 0) {
+    if (ctx->getPet(opp).hp() > 0) {
         return EffectResult::kOk;   // 本回合没有击败
     }
     // 读原标记（raw：被击杀者已不满足存活校验，直接比对键值）
@@ -138,8 +138,8 @@ EffectResult effect_2279_kill_probe(BattleContext* ctx, const EffectArgs& args) 
     if (sit == storage.end() || lit == storage.end()) {
         return EffectResult::kOk;   // 无标记
     }
-    const int* side_v = std::any_cast<int>(&sit->second);
-    const int* slot_v = std::any_cast<int>(&lit->second);
+    const int* side_v = storage_cast<int>(&sit->second);
+    const int* slot_v = storage_cast<int>(&lit->second);
     if (!side_v || !slot_v || *side_v != opp || *slot_v != ctx->on_stage[opp]) {
         return EffectResult::kOk;   // 击败的不是狩杀之的
     }

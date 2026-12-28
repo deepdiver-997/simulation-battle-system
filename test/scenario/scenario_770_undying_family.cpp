@@ -99,19 +99,19 @@ struct Duel {
         shield_striker(ctx);
     }
     void round_use_and_hit() {
-        hp1_before = ctx.getPet(1).hp;
+        hp1_before = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 载体方用技
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 攻击方致死一击
         b.drive();
     }
     void round_none_none() {
-        hp1_before = ctx.getPet(1).hp;
+        hp1_before = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
     }
     void round_none_hit() {
-        hp1_before = ctx.getPet(1).hp;
+        hp1_before = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
@@ -120,11 +120,11 @@ struct Duel {
 
 // 免死 + 反扣核心断言组（一次致死一击后调用）。
 void check_undying_and_counter(Duel& d, const char* tag) {
-    CHECK_EQ(d.ctx.getPet(0).hp, kCarrierHp,
+    CHECK_EQ(d.ctx.getPet(0).hp(), kCarrierHp,
              tag << "：免疫致命一击伤害 → hp 写回受击前体力（完全不掉血）");
-    CHECK(d.ctx.getPet(0).hp > 0 && !d.ctx.pet_death_notified[0][d.ctx.on_stage[0]],
+    CHECK(d.ctx.getPet(0).hp() > 0 && !d.ctx.pet_death_notified[0][d.ctx.on_stage[0]],
           tag << "：免死成立（死亡未登记，回合照常继续）");
-    const int counter = d.hp1_before - d.ctx.getPet(1).hp;
+    const int counter = d.hp1_before - d.ctx.getPet(1).hp();
     const int record = landed_amount(d.ctx, 0);
     CHECK(counter > 0, tag << "：反扣真伤应已落地（攻击方掉血 >0）");
     CHECK_EQ(counter, record,
@@ -160,13 +160,13 @@ int main() {
     {
         Duel d(kCiYuan);
         d.round_use_and_hit();
-        CHECK_EQ(d.ctx.getPet(0).hp, kCarrierHp, "T2-R1 前置：窗口内免死");
+        CHECK_EQ(d.ctx.getPet(0).hp(), kCarrierHp, "T2-R1 前置：窗口内免死");
         d.round_none_none();
-        CHECK_EQ(d.ctx.getPet(0).hp, kCarrierHp, "T2-R2 前置：空过不掉血");
+        CHECK_EQ(d.ctx.getPet(0).hp(), kCarrierHp, "T2-R2 前置：空过不掉血");
         d.round_none_hit();   // R3：窗口 [R1,R2] 已过期
-        CHECK_EQ(d.ctx.getPet(0).hp, 0, "T2 核心：窗口外致死正常阵亡（免死随窗口过期）");
+        CHECK_EQ(d.ctx.getPet(0).hp(), 0, "T2 核心：窗口外致死正常阵亡（免死随窗口过期）");
         CHECK(d.ctx.pet_death_notified[0][d.ctx.on_stage[0]], "T2 核心：死亡已登记");
-        CHECK_EQ(d.hp1_before - d.ctx.getPet(1).hp, 0,
+        CHECK_EQ(d.hp1_before - d.ctx.getPet(1).hp(), 0,
                  "T2 核心：窗口外不反扣（攻击方不掉血）");
         std::cout << "  [T2] 692 窗口过期（免死失效/不反扣） 通过\n";
     }
@@ -211,8 +211,8 @@ int main() {
     {
         Duel d(kShengZhan, /*striker_hp=*/500);
         d.round_use_and_hit();
-        CHECK_EQ(d.ctx.getPet(0).hp, kCarrierHp, "T6 前置：免死不掉血");
-        CHECK_EQ(d.ctx.getPet(1).hp, 0, "T6 核心：反扣真伤（≥754）> hp=500 → 攻击方被反杀");
+        CHECK_EQ(d.ctx.getPet(0).hp(), kCarrierHp, "T6 前置：免死不掉血");
+        CHECK_EQ(d.ctx.getPet(1).hp(), 0, "T6 核心：反扣真伤（≥754）> hp=500 → 攻击方被反杀");
         CHECK(d.ctx.pet_death_notified[1][d.ctx.on_stage[1]],
               "T6 核心：反杀走死亡漏斗（死亡已登记）");
         std::cout << "  [T6] 692 反扣致死反杀 通过\n";

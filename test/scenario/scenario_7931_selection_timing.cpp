@@ -131,7 +131,7 @@ int main() {
             // 954 自身体力低于对手→+1：arm=自身 hp 300（守方 5000）；
             // 反例=自身 hp 6000（直写，高于守方 5000）→ 条件假
             {"954 低体", k954, 1,
-             [](BattleContext& c, bool on) { c.getPet(0).hp = on ? 300 : 6000; }},
+             [](BattleContext& c, bool on) { c.getPet(0).hp() = on ? 300 : 6000; }},
             // 2298 自身无提升→+2（缺 side_effect 定义行、args_num 兜底）：默认即真
             {"2298 自身无提升", k2298, 2,
              [](BattleContext& c, bool on) { boost_all(c, 0, on ? 0 : 2); }},
@@ -152,7 +152,7 @@ int main() {
              [](BattleContext& c, bool on) { boost_all(c, 1, on ? 2 : 0); }},
             // 1484 半血门→+1：hp×2 < max（40% < 50%）
             {"1484 半血门", k1484, 1,
-             [](BattleContext& c, bool on) { c.getPet(0).hp = on ? 400 : kHp; }},
+             [](BattleContext& c, bool on) { c.getPet(0).hp() = on ? 400 : kHp; }},
             // 1487 护盾门→+1：自身挂护盾（016 手法）
             {"1487 护盾门", k1487, 1,
              [](BattleContext& c, bool on) {

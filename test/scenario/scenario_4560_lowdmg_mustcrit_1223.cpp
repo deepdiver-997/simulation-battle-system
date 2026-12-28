@@ -77,11 +77,11 @@ ElfPet plain_pet() {
 // 印主出一技（对手 NONE）；返回 [本次伤害, 本次是否暴击]。
 std::pair<int, bool> mark_attacks(ScenarioBattle& b, int skill_idx = 0) {
     BattleContext& ctx = b.ctx();
-    const int before = ctx.getPet(1).hp;
+    const int before = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, skill_idx);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
-    return {before - ctx.getPet(1).hp, ctx.crit_happened[0]};
+    return {before - ctx.getPet(1).hp(), ctx.crit_happened[0]};
 }
 
 }  // namespace

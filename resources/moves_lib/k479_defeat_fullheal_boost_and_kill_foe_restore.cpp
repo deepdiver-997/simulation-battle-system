@@ -254,7 +254,7 @@ EffectResult effect_1436_defeat_fullheal_or_boost(BattleContext* ctx, const Effe
         // 存活门（K453 T8413 亡语同波先例）：DEATH 回调在 drain 同波先击倒击败方时，
         // 本回调触发时 hp=0 且未登记 → 官方「击败」=未死者触发，直接早退。
         // 同归路径由内核同归保护保留 1 血 → 门不误伤（K453 T8410/K464 T8514）。
-        if (armed.hp <= 0) {
+        if (armed.hp() <= 0) {
             set_storage_int_local(c, audit_key_of(k1436AuditBase, owner, 5), 1);
             return;
         }
@@ -344,7 +344,7 @@ EffectResult effect_536_kill_restore_foe(BattleContext* ctx, const EffectArgs& a
                               storage_int_local(c, audit_key_of(k536AuditBase, owner, 0)) + 1);
         // 存活门（K453 T8413 同判）：击败方被亡语同波击倒 → 官方「击败」=未死者触发
         ElfPet& armed = c->getPet(owner);
-        if (armed.hp <= 0) {
+        if (armed.hp() <= 0) {
             set_storage_int_local(c, audit_key_of(k536AuditBase, owner, 4), 1);
             return;
         }
@@ -375,7 +375,7 @@ EffectResult effect_536_kill_restore_foe(BattleContext* ctx, const EffectArgs& a
         const int revived = g_core->revive_pet(c, foe, foe_slot, amount);
         set_storage_int_local(c, audit_key_of(k536AuditBase, owner, 1), amount);
         set_storage_int_local(c, audit_key_of(k536AuditBase, owner, 2),
-                              c->seerRobot[foe].elfPets[foe_slot].hp);
+                              c->seerRobot[foe].elfPets[foe_slot].hp());
         if (revived < 0) {
             // 消逝不可逆（revive_pet 内生拒）等：记档不重试
             set_storage_int_local(c, audit_key_of(k536AuditBase, owner, 4), 3);

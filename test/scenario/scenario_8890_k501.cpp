@@ -13,7 +13,7 @@
 // 覆盖四载体、两侧先后手、门正负、存储面/视图差分、逐槽门、钳制/无限槽、
 // 0/3 行参差分、miss/被控/被盔、属性载体、同链激活、镜像、换宠离场、无驻留窗。
 
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -45,7 +45,7 @@ int learner(int move) {
 }
 int stor(BattleContext& c, int key) {
     const auto it = c.plugin_storage.find(key);
-    return it == c.plugin_storage.end() ? 0 : std::any_cast<int>(it->second);
+    return it == c.plugin_storage.end() ? 0 : storage_cast<int>(it->second);
 }
 int slot(BattleContext& c, int side, int n) { return stor(c, k1555Base + side * 16 + n); }
 int total_pp(const ElfPet& pet) {

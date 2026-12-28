@@ -253,7 +253,7 @@ EffectResult effect_885_all_stats_hp_higher(BattleContext* ctx, const EffectArgs
     if (self < 0 || self > 1 || opp < 0 || opp > 1 || delta == 0) {
         return EffectResult::kOk;
     }
-    const bool doubled = ctx->getPet(self).hp > ctx->getPet(opp).hp;
+    const bool doubled = ctx->getPet(self).hp() > ctx->getPet(opp).hp();
     all_stats_up(ctx, self, doubled ? delta * 2 : delta);
     return EffectResult::kOk;
 }
@@ -269,7 +269,7 @@ EffectResult effect_946_all_stats_hp_lower(BattleContext* ctx, const EffectArgs&
     if (self < 0 || self > 1 || opp < 0 || opp > 1 || delta == 0) {
         return EffectResult::kOk;
     }
-    const bool doubled = ctx->getPet(self).hp < ctx->getPet(opp).hp;
+    const bool doubled = ctx->getPet(self).hp() < ctx->getPet(opp).hp();
     all_stats_up(ctx, self, doubled ? delta * 2 : delta);
     return EffectResult::kOk;
 }
@@ -338,7 +338,7 @@ EffectResult effect_893_all_stats_full_hp(BattleContext* ctx, const EffectArgs& 
     if (self < 0 || self > 1 || delta == 0) {
         return EffectResult::kOk;
     }
-    const bool doubled = ctx->getPet(self).hp >= max_hp_of(ctx, self);
+    const bool doubled = ctx->getPet(self).hp() >= max_hp_of(ctx, self);
     all_stats_up(ctx, self, doubled ? delta * 2 : delta);
     return EffectResult::kOk;
 }
@@ -395,7 +395,7 @@ EffectResult effect_1014_all_stats_hp_above_ratio(BattleContext* ctx, const Effe
         return EffectResult::kOk;
     }
     const int max_hp = max_hp_of(ctx, self);
-    const bool doubled = ctx->getPet(self).hp > max_hp / denom;
+    const bool doubled = ctx->getPet(self).hp() > max_hp / denom;
     all_stats_up(ctx, self, doubled ? delta * 2 : delta);
     return EffectResult::kOk;
 }
@@ -453,28 +453,28 @@ EffectResult effect_749_chance_all_stats_down(BattleContext* ctx, const EffectAr
 
 
 // ── 效果注册（静态自注册：dlopen 时进本 dylib 的表）──
-    SKILL_EFFECT(85, effect_85_transfer_stat_boosts);          // 对手能力提升转化到自己(落芳天华)
-    SKILL_EFFECT(1960, effect_1960_protect_stat_boosts);      // 击败对手→N回合强化无法被消除/吸取(希拓)
-    SKILL_EFFECT(143, effect_143_reverse_opp_boosts);         // 对手能力提升反转成下降(雨燕之影)
-    SKILL_EFFECT(1221, effect_1221_reverse_immunity);        // 反转自身下降→免疫异常(王·酷烈风息)
-    SKILL_EFFECT(5, effect_5_change_opp_stat);              // 通用: {n}%改变对手属性等级
+    SKILL_EFFECT_AUDITED(85, effect_85_transfer_stat_boosts);          // 对手能力提升转化到自己(落芳天华)
+    SKILL_EFFECT_AUDITED(1960, effect_1960_protect_stat_boosts);      // 击败对手→N回合强化无法被消除/吸取(希拓)
+    SKILL_EFFECT_AUDITED(143, effect_143_reverse_opp_boosts);         // 对手能力提升反转成下降(雨燕之影)
+    SKILL_EFFECT_AUDITED(1221, effect_1221_reverse_immunity);        // 反转自身下降→免疫异常(王·酷烈风息)
+    SKILL_EFFECT_AUDITED(5, effect_5_change_opp_stat);      // 通用: {n}%改变对手属性等级
     SKILL_EFFECT(1238, effect_1238_all_stats_doubled);        // 光荣之梦: 全属性+N(非混沌翻倍)
     // ── 批 4：圣灵谱尼 5000 的经典基础技能 ──
-    SKILL_EFFECT(3, effect_3_clear_own_drops);          // 千烈虚光闪: 解除自身下降
-    SKILL_EFFECT(33, effect_33_clear_opp_boosts);       // 圣堂之门: 消除对手提升
-    SKILL_EFFECT(47, effect_47_stat_drop_immunity);    // {0}回合内免疫能力下降状态
-    SKILL_EFFECT(180, effect_180_break_round);         // 消除对手回合类效果
+    SKILL_EFFECT_AUDITED(3, effect_3_clear_own_drops);  // 千烈虚光闪: 解除自身下降
+    SKILL_EFFECT_AUDITED(33, effect_33_clear_opp_boosts);    // 圣堂之门: 消除对手提升
+    SKILL_EFFECT_AUDITED(47, effect_47_stat_drop_immunity);  // {0}回合内免疫能力下降状态
+    SKILL_EFFECT_AUDITED(180, effect_180_break_round);         // 消除对手回合类效果
     SKILL_EFFECT(521, effect_521_reverse_own_drops);   // 反转自身能力下降状态(AFTER_ACTION)
-    SKILL_EFFECT(885, effect_885_all_stats_hp_higher); // 全属性+N,自身体力高于对手时翻倍
-    SKILL_EFFECT(946, effect_946_all_stats_hp_lower);  // 全属性+N,自身体力低于对手时翻倍
-    SKILL_EFFECT(962, effect_962_all_stats_no_boost);  // 全属性+N,自身不处于提升状态时翻倍
-    SKILL_EFFECT(1001, effect_1001_all_stats_opp_anomaly); // 全属性+N,对手处于异常状态时翻倍
-    SKILL_EFFECT(1014, effect_1014_all_stats_hp_above_ratio); // 全属性+N,体力高于最大体力1/N时翻倍
+    SKILL_EFFECT_AUDITED(885, effect_885_all_stats_hp_higher); // 全属性+N,自身体力高于对手时翻倍
+    SKILL_EFFECT_AUDITED(946, effect_946_all_stats_hp_lower);  // 全属性+N,自身体力低于对手时翻倍
+    SKILL_EFFECT_AUDITED(962, effect_962_all_stats_no_boost);  // 全属性+N,自身不处于提升状态时翻倍
+    SKILL_EFFECT_AUDITED(1001, effect_1001_all_stats_opp_anomaly); // 全属性+N,对手处于异常状态时翻倍
+    SKILL_EFFECT_AUDITED(1014, effect_1014_all_stats_hp_above_ratio); // 全属性+N,体力高于最大体力1/N时翻倍
     // ── 批 6：全属性条件翻倍余量（2026-09-17）──
-    SKILL_EFFECT(893, effect_893_all_stats_full_hp);     // 全属性+N,自身满体力时翻倍
-    SKILL_EFFECT(911, effect_911_all_stats_has_boost);   // 全属性+N,自身处于提升状态时翻倍
-    SKILL_EFFECT(1283, effect_1283_all_stats_first_move); // 全属性+N,先出手时翻倍
-    SKILL_EFFECT(585, effect_585_multi_stat_up);       // 六项属性各带等级的提升(0=跳过)
-    SKILL_EFFECT(749, effect_749_chance_all_stats_down); // {0}%令对手全属性-{1}
+    SKILL_EFFECT_AUDITED(893, effect_893_all_stats_full_hp);     // 全属性+N,自身满体力时翻倍
+    SKILL_EFFECT_AUDITED(911, effect_911_all_stats_has_boost);   // 全属性+N,自身处于提升状态时翻倍
+    SKILL_EFFECT_AUDITED(1283, effect_1283_all_stats_first_move); // 全属性+N,先出手时翻倍
+    SKILL_EFFECT_AUDITED(585, effect_585_multi_stat_up); // 六项属性各带等级的提升(0=跳过)
+    SKILL_EFFECT_AUDITED(749, effect_749_chance_all_stats_down); // {0}%令对手全属性-{1}
 
 }  // namespace

@@ -10,7 +10,7 @@
 //   F. 混地：强化被消除（带归因通道）→ +1 嶂 + 400 盾；嶂 → 护盾承伤乘区
 //
 // 官方依据：effect_icon 1932/1985 tips 全文 + 解析 idx=263/190。
-#include <any>
+#include <utils/flat_storage.h>
 #include <entities/pet_factory.h>
 #include <plugin/core_api.h>
 #include <primitives/battle_primitives.h>
@@ -34,7 +34,7 @@ int pub_get(BattleContext& x, int key) {
     if (it == x.plugin_storage.end()) {
         return 0;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : 0;
 }
 
@@ -118,10 +118,10 @@ int main() {
         const int gu_before = pub_get(x, kDiwangPubGu + 1);
         ElfPet& opp = x.getPet(1);
         core_api().heal_amount(&x, 1, 500);
-        const int after_heal = opp.hp;   // 先回血（+500）
+        const int after_heal = opp.hp();   // 先回血（+500）
         x.event_center_.drain(&x, x.roundCount);   // 事件"入队+晚 drain"——手动泵一次
         CHECK_EQ(pub_get(x, kDiwangPubGu + 1), gu_before - 1, "E1 回血消耗 1 蛊");
-        CHECK(opp.hp == after_heal - 40, "E2 插入真伤落地（40）");
+        CHECK(opp.hp() == after_heal - 40, "E2 插入真伤落地（40）");
 
         // F：强化被消除（带归因通道）→ +1 嶂 + 400 盾
         auto& core = core_api();

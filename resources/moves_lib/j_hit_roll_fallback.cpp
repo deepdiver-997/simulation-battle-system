@@ -77,7 +77,7 @@ EffectResult j129_1000_probe(BattleContext* c, const EffectArgs& a) {
     if (c->ws.skill_exec_result[self] != SkillExecResult::HIT) {
         return EffectResult::kOk;   // "命中则"门（miss/被盔/被封属=SKILL_INVALID 不触发）
     }
-    if (c->getPet(opp).hp <= 0) {
+    if (c->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;   // 已被本次攻击打死：整条跳过（2295 存活门）
     }
     const ApplyAnomalyResult r = g_core->apply_anomaly_checked(

@@ -57,7 +57,7 @@
 //     9=miss 计数/10=评估计数/11=结果码/12=落地计数/13=末落地回合/15=跳因；
 //     109 slot2/3=窗界/4=触发计数/5=末触发回合/6+7=落地+结果码/8=落地计数/
 //     10=ev.amount 载荷观测。
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 
@@ -114,7 +114,7 @@ int storage_int(BattleContext& ctx, int key, int fallback) {
     if (it == ctx.plugin_storage.end()) {
         return fallback;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : fallback;
 }
 
@@ -171,8 +171,8 @@ ElfPet carrier_pet(int id, const char* name, int carrier, int monster_id,
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{}, CommonTrait{},
-                  base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0, /*is_locked=*/false,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{}, CommonTrait{},
+                  base, /*initial_hp=*/hp, /*cover=*/0, /*is_locked=*/false,
                   std::move(skills));
 }
 
@@ -187,10 +187,10 @@ ElfPet attacker_pet(int id, const char* name, int speed, int atk = 100) {
 }
 
 void set_onstage_hp(ScenarioBattle& b, int side, int v) {
-    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp = v;
+    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp() = v;
 }
 int onstage_hp(ScenarioBattle& b, int side) {
-    return b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp;
+    return b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp();
 }
 
 // 在场宠技能 PP 逐槽直设（K467/K474 同款；拍打 maxPP=35，60 试统计腿不够）。
@@ -206,7 +206,7 @@ int next_replacement_slot(ScenarioBattle& b, int side) {
         if (slot_i == b.ctx().on_stage[side]) {
             continue;
         }
-        if (b.ctx().seerRobot[side].elfPets[slot_i].hp > 0) {
+        if (b.ctx().seerRobot[side].elfPets[slot_i].hp() > 0) {
             return slot_i;
         }
     }
@@ -220,7 +220,7 @@ void run_round(ScenarioBattle& b, BattleFsm::ActionType a0, int i0,
     b.submit_operation(1, a1, i1);
     b.drive();
     while (b.state() == State::CHOOSE_AFTER_DEATH) {
-        const int dead = b.ctx().getPet(0).hp <= 0 ? 0 : 1;
+        const int dead = b.ctx().getPet(0).hp() <= 0 ? 0 : 1;
         b.submit_operation(dead, BattleFsm::ActionType::CHOOSE_PET,
                            next_replacement_slot(b, dead));
         b.drive();

@@ -137,7 +137,7 @@ int main() {
 
         CHECK(ctx.ws.preemptive_right == PreemptiveRight::SEER_ROBOT_2,
               "C) 前置：对手先手");
-        CHECK_EQ(ctx.getPet(0).hp, 1, "C1) ★ 之渎：首次死亡**保留1点体力**（掉命不死）");
+        CHECK_EQ(ctx.getPet(0).hp(), 1, "C1) ★ 之渎：首次死亡**保留1点体力**（掉命不死）");
         CHECK_EQ(ctx.abnormal_status_end_round[0][kIncinerate], 0,
                  "C2) ★ **死亡时点**即解除对手附加的控制类异常（焚烬）");
         CHECK(slot_was_used(ctx, 1),
@@ -165,7 +165,7 @@ int main() {
             if (!c || side != 0) {
                 return false;
             }
-            c->seerRobot[side].elfPets[slot].hp = 1;   // 只保命：**不清异常**
+            c->seerRobot[side].elfPets[slot].hp() = 1;   // 只保命：**不清异常**
             return true;
         };
         core_api().register_death_interceptor(&ctx, ic);
@@ -174,7 +174,7 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
 
-        CHECK_EQ(ctx.getPet(0).hp, 1, "C'1) 对照：同样保留了 1 点体力");
+        CHECK_EQ(ctx.getPet(0).hp(), 1, "C'1) 对照：同样保留了 1 点体力");
         CHECK(ctx.abnormal_status_end_round[0][kIncinerate] != 0,
               "C'2) ★ 控制仍在身上（解异常不在死亡时点 → 只剩回合结束时点那条路）");
         CHECK(!slot_was_used(ctx, 1),

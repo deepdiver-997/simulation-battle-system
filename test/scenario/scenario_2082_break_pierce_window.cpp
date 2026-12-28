@@ -136,7 +136,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 2);   // R4 拍打
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 99999 - ctx.getPet(1).hp;
+            const int loss = 99999 - ctx.getPet(1).hp();
             const int red = ctx.resolvedDamage.final;
             CHECK(red > 200, "T2086.a 前置：拍打红伤过帽（red=" + std::to_string(red) + "）");
             CHECK_EQ(loss, red, "T2086.a 790 窗口（隔回合）：穿帽 loss==red（loss=" +
@@ -159,7 +159,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 2);   // 拍打
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 99999 - ctx.getPet(1).hp;
+            const int loss = 99999 - ctx.getPet(1).hp();
             CHECK_EQ(loss, 200, "T2086.b 对照：CAP 恰 200（实测 " + std::to_string(loss) +
                                     "）");
         }

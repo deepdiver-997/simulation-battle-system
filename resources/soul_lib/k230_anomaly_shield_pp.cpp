@@ -158,7 +158,7 @@ EffectResult soulmark_1562_round_start(BattleContext* ctx, const EffectArgs& arg
     if (has_any_anomaly(ctx, owner)) {
         const ElfPet& self = ctx->getPet(owner);
         const int max_hp = resolve_pet_max_hp(self);
-        if (max_hp > 0 && self.hp > 0) {
+        if (max_hp > 0 && self.hp() > 0) {
             ctx->getPet(owner).shield_bank_.add(ShieldBank::kSoulShieldPriority,
                                                 max_hp / shield_denom, kMark, /*duration=*/0);
         }
@@ -221,7 +221,7 @@ EffectResult soulmark_1562_round_end(BattleContext* ctx, const EffectArgs& args)
     }
     const int gate_value = max_hp / gate_denom;
     ctx->plugin_storage[kGateBase + owner] = gate_value;
-    if (self.hp > 0 && dmg_sum < gate_value && g_core && g_core->heal_amount) {
+    if (self.hp() > 0 && dmg_sum < gate_value && g_core && g_core->heal_amount) {
         (void)g_core->heal_amount(ctx, owner, max_hp / heal_denom);
     }
     return EffectResult::kOk;

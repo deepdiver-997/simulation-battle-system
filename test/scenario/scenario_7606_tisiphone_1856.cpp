@@ -22,7 +22,7 @@
 //   - 属性双连载体做吸取（属性技无伤害阶段 → 无红伤污染，吸取值裸断言）；
 //   - boss 门 = is_boss_challenge 局无削/无吸；
 //   - 全部 submit_operation + drive() 有限回合，绝不 while(!FINISHED)。
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 #include <vector>
@@ -100,7 +100,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -173,23 +173,23 @@ int main() {
     // ══ T7606d 自身连续同型 → 吸取 maxHP/3 + 全技 PP+1（本体行）═════════════════
     {
         ElfPet host = mark_pet(kRowBody);   // maxHP 99999
-        host.hp = 500;                      // 压当前体力（回复有空间、封顶不触发）
+        host.hp() = 500;                      // 压当前体力（回复有空间、封顶不触发）
         for (Skills& sk : host.skills) {
             sk.pp = 10;                     // 预留恢复空间（pp_restore 钳 maxPP，满槽不可观测）
         }
         ScenarioBattle b(make_party(host), make_party(foe_pet(/*hp=*/903)));
         b.start();
         own_use(b, 0);   // R1：物理首用（不吸取）
-        const int foe_hp1 = b.pet(1).hp;
+        const int foe_hp1 = b.pet(1).hp();
         CHECK(foe_hp1 >= 903 - 104 && foe_hp1 <= 903 - 85, "T7606d R1 红伤带 [85,104] 外扩");
         CHECK_EQ(read_key(b, kDrain), -1, "T7606d R1 首用不吸取");
         const auto host_pp1 = pp_snapshot(b, 0);
-        const int foe_hp_pre = b.pet(1).hp;
+        const int foe_hp_pre = b.pet(1).hp();
         own_use(b, 0);   // R2：物理连用 → 吸取 301 + 红伤
-        const int delta = foe_hp_pre - b.pet(1).hp;
+        const int delta = foe_hp_pre - b.pet(1).hp();
         CHECK(delta - 301 >= 85 && delta - 301 <= 104,
               "T7606d R2 掉血-吸取301 落红伤带 [85,104]");
-        CHECK_EQ(b.pet(0).hp, 801, "T7606d 吸取回复=301 精确（500+301）");
+        CHECK_EQ(b.pet(0).hp(), 801, "T7606d 吸取回复=301 精确（500+301）");
         CHECK_EQ(read_key(b, kDrain), 1, "T7606d 吸取计数=1");
         const auto host_pp2 = pp_snapshot(b, 0);
         CHECK_EQ(host_pp2[0], host_pp1[0], "T7606d 被用槽净0（用-1+复+1）");
@@ -202,15 +202,15 @@ int main() {
     // ══ T7606e 吸取不越存量（属性双连载体：无红伤污染，裸断言）═════════════════
     {
         ElfPet host = mark_pet(kRowBody);
-        host.hp = 500;
+        host.hp() = 500;
         ElfPet foe = foe_pet(/*hp=*/300);
-        foe.hp = 80;   // maxHP 300 → 吸取基数 100 > 存量 80
+        foe.hp() = 80;   // maxHP 300 → 吸取基数 100 > 存量 80
         ScenarioBattle b(make_party(host), make_party(foe));
         b.start();
         own_use(b, 1);   // R1：缩头（属性）首用
         own_use(b, 1);   // R2：属性连用 → 吸 min(100, 80)=80
-        CHECK_EQ(b.ctx().seerRobot[1].elfPets[0].hp, 0, "T7606e 吸取不越存量：恰吸 80 倒地");
-        CHECK_EQ(b.pet(0).hp, 580, "T7606e 回复=实际吸取 80 精确（500+80）");
+        CHECK_EQ(b.ctx().seerRobot[1].elfPets[0].hp(), 0, "T7606e 吸取不越存量：恰吸 80 倒地");
+        CHECK_EQ(b.pet(0).hp(), 580, "T7606e 回复=实际吸取 80 精确（500+80）");
         CHECK_EQ(read_key(b, kDrain), 1, "T7606e 吸取计数=1");
         std::cout << "  [T7606e] 吸取不越存量 通过\n";
     }
@@ -231,7 +231,7 @@ int main() {
     }
     {
         ElfPet host = mark_pet(kRowPartner);
-        host.hp = 500;
+        host.hp() = 500;
         for (Skills& sk : host.skills) {
             sk.pp = 10;                     // 预留恢复空间（同上）
         }
@@ -239,12 +239,12 @@ int main() {
         b.start();
         own_use(b, 0);
         const auto host_pp1 = pp_snapshot(b, 0);
-        const int foe_hp_pre = b.pet(1).hp;
+        const int foe_hp_pre = b.pet(1).hp();
         own_use(b, 0);
-        const int delta = foe_hp_pre - b.pet(1).hp;
+        const int delta = foe_hp_pre - b.pet(1).hp();
         CHECK(delta - 301 >= 85 && delta - 301 <= 104,
               "T7606f 伙伴行吸取分母同为 3（301+红伤带）");
-        CHECK_EQ(b.pet(0).hp, 801, "T7606f 回复=301 精确");
+        CHECK_EQ(b.pet(0).hp(), 801, "T7606f 回复=301 精确");
         const auto host_pp2 = pp_snapshot(b, 0);
         CHECK_EQ(host_pp2[0], host_pp1[0] + 1, "T7606f 被用槽净+1（用-1+复+2）");
         for (int i = 1; i < 5; ++i) {
@@ -256,7 +256,7 @@ int main() {
     // ══ T7606g boss 门：无削、无吸 ═════════════════════════════════════════════
     {
         ElfPet host = mark_pet(kRowBody);
-        host.hp = 500;
+        host.hp() = 500;
         ScenarioBattle b(make_party(host), make_party(foe_pet(/*hp=*/903)));
         b.ctx().is_boss_challenge = true;
         b.start();
@@ -266,14 +266,14 @@ int main() {
         const auto foe_pp = pp_snapshot(b, 1);
         CHECK_EQ(foe_pp[0], foe_pp0[0] - 2, "T7606g boss 局被用槽仅吃使用消耗（无削减）");
         CHECK_EQ(foe_pp[3], foe_pp0[3], "T7606g boss 局未用槽不动（无全技削减）");
-        const int host_hp_after_foe = b.pet(0).hp;
+        const int host_hp_after_foe = b.pet(0).hp();
         CHECK(host_hp_after_foe >= 500 - 208 && host_hp_after_foe <= 500 - 170,
               "T7606g host 吃两拍红伤带内 [170,208]");
         own_use(b, 0);
         own_use(b, 0);
         CHECK_EQ(read_key(b, kCut), -1, "T7606g boss 局无削减计数");
         CHECK_EQ(read_key(b, kDrain), -1, "T7606g boss 局无吸取计数");
-        CHECK_EQ(b.pet(0).hp, host_hp_after_foe, "T7606g boss 局无回复（受击后 hp 不变）");
+        CHECK_EQ(b.pet(0).hp(), host_hp_after_foe, "T7606g boss 局无回复（受击后 hp 不变）");
         std::cout << "  [T7606g] boss 门 通过\n";
     }
 

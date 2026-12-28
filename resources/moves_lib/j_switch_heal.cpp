@@ -52,10 +52,10 @@ EffectResult effect_1702_switch_heal(BattleContext* ctx, const EffectArgs& args)
             }
             (void)g_core->heal_amount(c, owner, points);
         },
-        WatcherScope::TEAM);
+        WatcherScope::TEAM, 0, 0, BattleCallbackCopy::Audited);
     return EffectResult::kOk;
 }
 
 }  // namespace
 
-SKILL_EFFECT(1702, effect_1702_switch_heal)
+SKILL_EFFECT_AUDITED(1702, effect_1702_switch_heal)

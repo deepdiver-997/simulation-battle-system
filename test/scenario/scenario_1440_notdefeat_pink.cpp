@@ -11,7 +11,7 @@
 //     四轮 loss = 红 + hp_before×pct/100（与实现同式整数除法，精确等式）；
 //     pct 梯度走审计槽 20/30/40/40（首用=base、封顶 cap，1328 同款）。
 //   atk=1 消红噪声；loss 与 resolvedDamage.final 差分即附加粉（T1372 口径）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <entities/pet_factory.h>
@@ -41,7 +41,7 @@ int audit_int(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : 0;
 }
 
@@ -85,7 +85,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 99998 - ctx.getPet(1).hp;
+            const int loss = 99998 - ctx.getPet(1).hp();
             CHECK_EQ(loss, ctx.resolvedDamage.final + 33332,
                      "T1440.a 752：对手有异常 → 削 max/3（loss=" + std::to_string(loss) + "）");
         }
@@ -97,7 +97,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 99998 - ctx.getPet(1).hp;
+            const int loss = 99998 - ctx.getPet(1).hp();
             CHECK_EQ(loss, ctx.resolvedDamage.final,
                      "T1440.b 752 门：无异常无削（loss=" + std::to_string(loss) + "）");
         }
@@ -110,7 +110,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 99998 - ctx.getPet(1).hp;
+            const int loss = 99998 - ctx.getPet(1).hp();
             CHECK_EQ(loss, ctx.resolvedDamage.final + 24999,
                      "T1440.c 752 [4]：削 max/4（loss=" + std::to_string(loss) + "）");
         }
@@ -127,7 +127,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK(ctx.getPet(1).hp > 0, "T1441.a 前置：对手存活（未击败）");
+            CHECK(ctx.getPet(1).hp() > 0, "T1441.a 前置：对手存活（未击败）");
             for (int i = 0; i < 5; ++i) {
                 CHECK_EQ(ctx.getPet(1).skills[static_cast<std::size_t>(i)].pp, 34,
                          "T1441.a 1285：对手技能槽 " + std::to_string(i) + " PP 35→34");
@@ -143,7 +143,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 击杀
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK(ctx.getPet(1).hp <= 0, "T1441.b 前置：对手被击败");
+            CHECK(ctx.getPet(1).hp() <= 0, "T1441.b 前置：对手被击败");
             for (int i = 0; i < 5; ++i) {
                 CHECK_EQ(ctx.getPet(1).skills[static_cast<std::size_t>(i)].pp, 35,
                          "T1441.b 1285 门：击败局 PP 不减（槽 " + std::to_string(i) + "）");
@@ -168,7 +168,7 @@ int main() {
             CHECK_EQ(pct, expect_pct[r], "T1442 411 第 " + std::to_string(r + 1) +
                                              " 用申报 pct（期望 " +
                                              std::to_string(expect_pct[r]) + "）");
-            const int hp_after = ctx.getPet(1).hp;
+            const int hp_after = ctx.getPet(1).hp();
             const int loss = hp_before - hp_after;
             const int pink = hp_before * pct / 100;   // 与实现同式整数除法
             CHECK_EQ(loss, ctx.resolvedDamage.final + pink,

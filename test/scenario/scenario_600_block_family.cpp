@@ -76,11 +76,11 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         CHECK_EQ(ctx.ability_levels[1][2], 0, "T1 前置：对手提升被消除（门槛成立）");
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);           // R2 挂窗方不出手
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   //    对手攻击
         b.drive();
-        CHECK_EQ(hp_before - ctx.getPet(0).hp, 0,
+        CHECK_EQ(hp_before - ctx.getPet(0).hp(), 0,
                  "T1 核心：挡伤窗内挨打 0 伤害（DAMAGE 票 BLOCK 阶段归零）");
         std::cout << "  [T1] 794 挡伤窗 通过\n";
     }
@@ -99,13 +99,13 @@ int main() {
         b.drive();
         // 蚀砚之泪 ≥4 滴的掩码态（授予路径=魂印 1004，此处直写掩码模拟"已挂 4 滴"）
         ctx.getPet(0).damage_suppress_mask |= kSuppressBits;
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK(hp_before - ctx.getPet(0).hp > 0,
+        CHECK(hp_before - ctx.getPet(0).hp() > 0,
               "T2 核心：4 滴抑制 → 挡伤票被无视、伤害落地（统一化：票据自动吃抑制门）");
-        std::cout << "  [T2] 水王 4 滴抑制 通过 (掉血=" << hp_before - ctx.getPet(0).hp << ")\n";
+        std::cout << "  [T2] 水王 4 滴抑制 通过 (掉血=" << hp_before - ctx.getPet(0).hp() << ")\n";
     }
 
     // ════════════════════════════════════════════════════════════════
@@ -119,7 +119,7 @@ int main() {
         raw.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         raw.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         raw.drive();
-        const int d_raw = 5000 - raw.ctx().getPet(0).hp;
+        const int d_raw = 5000 - raw.ctx().getPet(0).hp();
         CHECK(d_raw > 60, "T3 前置：对照伤害 > 60（吸收量可辨）");
         // 主场：挂 50 点护体 → 掉血 = d'-50（d' 为本场随机样本 ∈ [0.85,1.0]×d_raw）
         ScenarioBattle b(make_party(attacker_pet(kHudun, /*speed=*/300, /*atk=*/600)),
@@ -129,11 +129,11 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 护体
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int drop = hp_before - ctx.getPet(0).hp;
+        const int drop = hp_before - ctx.getPet(0).hp();
         CHECK(drop <= d_raw - 50,
               "T3 核心：护体吸收 50（上界精确：本场随机样本 ≤ 对照样本）");
         CHECK(drop >= d_raw * 8 / 10 - 60,

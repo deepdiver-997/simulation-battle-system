@@ -72,7 +72,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            d_norm = kMaxHp - ctx.getPet(1).hp;
+            d_norm = kMaxHp - ctx.getPet(1).hp();
         }
         CHECK(d_norm > 50, "T1080 前置：无状态局正伤");
         {
@@ -85,7 +85,7 @@ int main() {
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
             // 冻伤回合末扣 1/8 max（=100000）→ 扣减法隔离己方伤害
-            const int loss_total = kMaxHp - ctx.getPet(1).hp;
+            const int loss_total = kMaxHp - ctx.getPet(1).hp();
             hit_frozen = loss_total - kMaxHp / 8;
         }
         const int ratio_x100 = hit_frozen * 100 / d_norm;
@@ -107,7 +107,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            d_norm = kMaxHp - ctx.getPet(1).hp;
+            d_norm = kMaxHp - ctx.getPet(1).hp();
         }
         CHECK(d_norm > 50, "T1081 前置：无状态局正伤");
         {
@@ -119,7 +119,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            d_fear = kMaxHp - ctx.getPet(1).hp;
+            d_fear = kMaxHp - ctx.getPet(1).hp();
         }
         const int ratio_x100 = d_fear * 100 / d_norm;
         CHECK(ratio_x100 >= 170 && ratio_x100 <= 235,
@@ -138,8 +138,8 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK(ctx.getPet(1).hp <= 0,
-              "T1082 36：命中 100% 秒杀（对手 hp=" + std::to_string(ctx.getPet(1).hp) + "）");
+        CHECK(ctx.getPet(1).hp() <= 0,
+              "T1082 36：命中 100% 秒杀（对手 hp=" + std::to_string(ctx.getPet(1).hp()) + "）");
         std::cout << "  [T1082] 36 命中秒杀 通过\n";
     }
 

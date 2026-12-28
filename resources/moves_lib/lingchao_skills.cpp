@@ -75,7 +75,7 @@ EffectResult effect_1686_first_move_boost(BattleContext* ctx, const EffectArgs& 
         return EffectResult::kOk;   // 仅先出手
     }
     int total = pct;
-    if (ctx->getPet(target).hp > ctx->getPet(owner).hp) {
+    if (ctx->getPet(target).hp() > ctx->getPet(owner).hp()) {
         total += extra;   // 对手体力更高 → 额外提升
     }
     if (total > 0) {
@@ -96,7 +96,7 @@ EffectResult effect_1581_low_hp_target_boost(BattleContext* ctx, const EffectArg
     if (owner < 0 || owner > 1 || target < 0 || target > 1 || pct <= 0) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(target).hp * denom < max_hp_of(ctx, target)) {
+    if (ctx->getPet(target).hp() * denom < max_hp_of(ctx, target)) {
         ctx->ws.damage_add_pct[owner] += pct;
     }
     return EffectResult::kOk;
@@ -114,7 +114,7 @@ EffectResult effect_933_next_attacks_crit(BattleContext* ctx, const EffectArgs& 
         return EffectResult::kOk;
     }
     const int foe = 1 - owner;
-    if (ctx->seerRobot[foe].elfPets[ctx->on_stage[foe]].hp <= 0) {
+    if (ctx->seerRobot[foe].elfPets[ctx->on_stage[foe]].hp() <= 0) {
         return EffectResult::kOk;   // 已击败对手 → 不算"未击败"
     }
     ctx->plugin_storage[990933001 + owner] = counts;
@@ -202,8 +202,8 @@ EffectResult effect_452_attack_lifesteal(BattleContext* ctx, const EffectArgs& a
                 }
                 // 指针形式 any_cast：类型不符返回 nullptr（对面效果的存储键、守卫布尔
                 // 都可能落进同前缀键空间），绝不用会抛的取值形式。
-                const int* start = std::any_cast<int>(&st->second);
-                const int* rounds = std::any_cast<int>(&rd->second);
+                const int* start = storage_cast<int>(&st->second);
+                const int* rounds = storage_cast<int>(&rd->second);
                 if (start == nullptr || rounds == nullptr) {
                     return;
                 }
@@ -295,9 +295,9 @@ EffectResult effect_2106_add_mingqi(BattleContext* ctx, const EffectArgs& args) 
         return EffectResult::kOk;
     }
     const int amount = max_hp_of(ctx, owner) / denom;
-    const int before = ctx->getPet(owner).hp;
+    const int before = ctx->getPet(owner).hp();
     g_core->heal_amount(ctx, owner, amount);
-    const int healed = ctx->getPet(owner).hp - before;   // 实际恢复量（吃封回血/上限）
+    const int healed = ctx->getPet(owner).hp() - before;   // 实际恢复量（吃封回血/上限）
     if (healed > 0) {
         g_core->deal_pink_damage(ctx, target, healed, DamageKind::PERCENT_VALUE, owner);
     }
@@ -340,7 +340,7 @@ EffectResult effect_2107_add_hunluo(BattleContext* ctx, const EffectArgs& args) 
                 continue;   // 场下限定
             }
             const ElfPet& pet = ctx->seerRobot[target].elfPets[slot];
-            if (pet.hp <= 0 && !ctx->is_vanished(target, slot)
+            if (pet.hp() <= 0 && !ctx->is_vanished(target, slot)
                 && g_core->vanish_spirit(ctx, target, slot, owner) == VanishResult::VANISHED) {
                 ++vanished;
             }
@@ -417,7 +417,7 @@ EffectResult effect_2079_priority_vs_shield(BattleContext* ctx, const EffectArgs
 // ── 效果注册（静态自注册）──────────────────────────────────────────
 // ⚠️ 2079 需要 MOVE_RIGHT 时点（先制判定）——已在 skills.cpp 的 effect_register_state 补 case。
 
-    SKILL_EFFECT(1164, effect_1164_reverse_or_clear);        // 迴还：反转或消除对手提升+回合类
+    SKILL_EFFECT_AUDITED(1164, effect_1164_reverse_or_clear);        // 迴还：反转或消除对手提升+回合类
     SKILL_EFFECT(1686, effect_1686_first_move_boost);        // 迴还：先手增伤（对手体力高额外）
     SKILL_EFFECT(1581, effect_1581_low_hp_target_boost);     // 碎魂之爪：对手低血增伤
     SKILL_EFFECT(452, effect_452_attack_lifesteal);          // 凝魂之息：攻击伤害回血

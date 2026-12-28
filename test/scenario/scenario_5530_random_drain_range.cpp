@@ -10,7 +10,7 @@
 //       抽取 ∈ [300,400]（{2}-{3} 档），血量恒等式同上。
 //   - c) 对照（瞪眼 20004，无 1694）：审计双键缺席，双方体力不变。
 //   - 半血构造避免回血被 max 钳住（坑集 §4/§9）；起始 2000 << max 99999。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <entities/pet_factory.h>
@@ -62,7 +62,7 @@ int audit_or(BattleContext& ctx, int key, int fallback) {
     if (it == ctx.plugin_storage.end()) {
         return fallback;
     }
-    return std::any_cast<int>(it->second);
+    return storage_cast<int>(it->second);
 }
 
 // 1694 单次使用：自身半血、对手满血，返回审计抽取点数。
@@ -76,9 +76,9 @@ DrainRun run_1694(int skill0) {
     ScenarioBattle b(make_party(self_pet(skill0)), make_party(foe_pet()));
     b.start();
     BattleContext& ctx = b.ctx();
-    ctx.getPet(0).hp = kSelfStart;
-    const int self_before = ctx.getPet(0).hp;
-    const int foe_before = ctx.getPet(1).hp;
+    ctx.getPet(0).hp() = kSelfStart;
+    const int self_before = ctx.getPet(0).hp();
+    const int foe_before = ctx.getPet(1).hp();
     DrainRun r;
     r.amount = audit_or(ctx, kAuditBase, 0);
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -86,13 +86,13 @@ DrainRun run_1694(int skill0) {
     b.drive();
     r.amount = audit_or(ctx, kAuditBase, -1);
     r.gate = audit_or(ctx, kAuditBase + 1, -1);
-    CHECK_EQ(ctx.getPet(1).hp, foe_before - r.amount,
+    CHECK_EQ(ctx.getPet(1).hp(), foe_before - r.amount,
              "1694：对手掉血 == 审计抽取量（foe hp 实测 " +
-                 std::to_string(ctx.getPet(1).hp) + "，应 " + std::to_string(foe_before - r.amount) +
+                 std::to_string(ctx.getPet(1).hp()) + "，应 " + std::to_string(foe_before - r.amount) +
                  "；审计 " + std::to_string(r.amount) + "）");
-    CHECK_EQ(ctx.getPet(0).hp, self_before + r.amount,
+    CHECK_EQ(ctx.getPet(0).hp(), self_before + r.amount,
              "1694：自身回血 == 实际扣减（self hp 实测 " +
-                 std::to_string(ctx.getPet(0).hp) + "，应 " +
+                 std::to_string(ctx.getPet(0).hp()) + "，应 " +
                  std::to_string(self_before + r.amount) + "）");
     return r;
 }
@@ -118,9 +118,9 @@ int main() {
             ScenarioBattle b(make_party(self_pet(kMiaoShou)), make_party(foe_pet()));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = kSelfStart;
-            const int self_before = ctx.getPet(0).hp;
-            const int foe_before = ctx.getPet(1).hp;
+            ctx.getPet(0).hp() = kSelfStart;
+            const int self_before = ctx.getPet(0).hp();
+            const int foe_before = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
@@ -141,34 +141,34 @@ int main() {
                   "T5530.b 门开：抽取应在 [300,400]（实测 " + std::to_string(amount) + "）");
             std::cout << "  [T5530.b] 门开抽取=" << amount << "（[300,400]），强化槽数="
                       << boost_slots << "\n";
-            CHECK_EQ(ctx.getPet(1).hp, foe_before - amount,
+            CHECK_EQ(ctx.getPet(1).hp(), foe_before - amount,
                      "T5530.b 对手掉血 == 抽取（实测 " +
-                         std::to_string(ctx.getPet(1).hp) + "，应 " +
+                         std::to_string(ctx.getPet(1).hp()) + "，应 " +
                          std::to_string(foe_before - amount) + "）");
-            CHECK_EQ(ctx.getPet(0).hp, self_before + amount,
+            CHECK_EQ(ctx.getPet(0).hp(), self_before + amount,
                      "T5530.b 自身回血 == 抽取（实测 " +
-                         std::to_string(ctx.getPet(0).hp) + "，应 " +
+                         std::to_string(ctx.getPet(0).hp()) + "，应 " +
                          std::to_string(self_before + amount) + "）");
         }
         {   // (c) 对照：无 1694 → 审计双键缺席、双方体力不变
             ScenarioBattle b(make_party(self_pet(kDengYan)), make_party(foe_pet()));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = kSelfStart;
-            const int self_before = ctx.getPet(0).hp;
-            const int foe_before = ctx.getPet(1).hp;
+            ctx.getPet(0).hp() = kSelfStart;
+            const int self_before = ctx.getPet(0).hp();
+            const int foe_before = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
             CHECK_EQ(ctx.plugin_storage.count(kAuditBase) + ctx.plugin_storage.count(kAuditBase + 1),
                      0,
                      "T5530.c 对照：1694 审计键缺席");
-            CHECK_EQ(ctx.getPet(0).hp, self_before,
+            CHECK_EQ(ctx.getPet(0).hp(), self_before,
                      "T5530.c 对照：自身体力不变（实测 " +
-                         std::to_string(ctx.getPet(0).hp) + "）");
-            CHECK_EQ(ctx.getPet(1).hp, foe_before,
+                         std::to_string(ctx.getPet(0).hp()) + "）");
+            CHECK_EQ(ctx.getPet(1).hp(), foe_before,
                      "T5530.c 对照：对手体力不变（实测 " +
-                         std::to_string(ctx.getPet(1).hp) + "）");
+                         std::to_string(ctx.getPet(1).hp()) + "）");
         }
         std::cout << "  [T5530] 1694 门闭/门开/对照 通过\n";
     }

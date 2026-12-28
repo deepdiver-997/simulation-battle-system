@@ -104,11 +104,11 @@ EffectResult k286_654_skill_effect(BattleContext* ctx, const SoulNodeArgs& a) {
     }
     const ElfPet& self = ctx->getPet(owner);
     const int max_hp = resolve_pet_max_hp(self);
-    if (max_hp <= 0 || self.hp <= 0) {
+    if (max_hp <= 0 || self.hp() <= 0) {
         return EffectResult::kOk;
     }
     // 低体门（K245 798 直系：int 除法严格边界，hp < max/denom）。
-    if (self.hp >= max_hp / denom) {
+    if (self.hp() >= max_hp / denom) {
         return EffectResult::kOk;   // 门闭：体力不低于 1/2
     }
     auto& view = ctx->ws.skill_power_view[owner];

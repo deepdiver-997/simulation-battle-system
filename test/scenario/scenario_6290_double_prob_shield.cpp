@@ -10,7 +10,7 @@
 //   - 每档都断言两段原始结果码审计槽、盾槽绝对量、fallback 标志与异常存在性。
 #include <iostream>
 #include <string>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/pet_factory.h>
 #include <fsm/battleContext.h>
@@ -53,7 +53,7 @@ int stor(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -999;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : -999;
 }
 

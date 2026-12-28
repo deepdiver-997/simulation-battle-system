@@ -68,13 +68,13 @@ int main() {
         battle.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         battle.drive();
         // ① 锁血：hp 100 被一击(≥100)必死，但魂印不死 → hp>0（③低体回血还会把它回上去, 故 ≠1 也合法）
-        REQUIRE(ctx.getPet(0).hp > 0);
+        REQUIRE(ctx.getPet(0).hp() > 0);
         // ① 消除双方提升(艾恩斯攻击+2→0) + 断双方回合类
         REQUIRE(ctx.ability_levels[0][static_cast<int>(NumericalPropertyIndex::PHYSICAL_ATTACK)] == 0);
         REQUIRE(!ctx.has_round_effects(0) && !ctx.has_round_effects(1));
         // ① 令对手 2 回合烧伤
         REQUIRE(ctx.has_active_abnormal_status(1, kBurn));
-        std::cout << "  [A 锁血] hp100被一击致命 -> 不死 hp=" << ctx.getPet(0).hp
+        std::cout << "  [A 锁血] hp100被一击致命 -> 不死 hp=" << ctx.getPet(0).hp()
                   << ", 攻击提升清 2->" << ctx.ability_levels[0][static_cast<int>(NumericalPropertyIndex::PHYSICAL_ATTACK)]
                   << ", 双方回合类断, 对手烧伤✓" << std::endl;
     }
@@ -92,7 +92,7 @@ int main() {
         battle.drive();
         REQUIRE(battle.ctx().has_active_abnormal_status(1, kIncinerate));  // 本回合受击 → 对手焚烬
         std::cout << "  [B 高体焚烬] hp2000>1000 本回合受击 -> 对手焚烬✓ (艾恩斯 hp="
-                  << battle.ctx().getPet(0).hp << ")" << std::endl;
+                  << battle.ctx().getPet(0).hp() << ")" << std::endl;
     }
 
     // ---- C) 高体但本回合不受击 → 未焚烬 → 断对手回合 ----
@@ -132,7 +132,7 @@ int main() {
             battle.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             battle.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             battle.drive();
-            (with_soul ? with_soul_hp_end : no_soul_hp_end) = battle.ctx().getPet(0).hp;
+            (with_soul ? with_soul_hp_end : no_soul_hp_end) = battle.ctx().getPet(0).hp();
         }
         // 有魂印: 掉血后低体 → 回合结束回已损1/2 → hp 高于无魂印
         REQUIRE(with_soul_hp_end > no_soul_hp_end);

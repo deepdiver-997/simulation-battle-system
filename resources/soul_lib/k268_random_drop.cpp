@@ -90,7 +90,7 @@ EffectResult k268_796_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     const int opp = ctx->opponent(owner);
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;   // 对手已倒：不降（口径选择，记档）
     }
     // 随机去重选槽（k893 同款：picked[6] 避免同槽重复降）。

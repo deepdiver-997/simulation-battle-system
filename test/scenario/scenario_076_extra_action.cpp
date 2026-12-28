@@ -135,7 +135,7 @@ bool bucket_has_skill_effect(const BattleContext& ctx, State state, int owner, i
     const TimedEffectMap& m = ctx.skills_effects.at(state, owner);
     for (const auto& [key, eff] : m) {
         (void)key;
-        if (eff && eff->getEffectId() == effect_id) {
+        if (eff.getEffectId() == effect_id) {
             return true;
         }
     }
@@ -351,11 +351,11 @@ int main() {
                 arm_probe(ctx, State::BATTLE_FIRST_EXTRA_ACTION, 0, 90077,
                           &probe_record_extra_action, {0, 1});
             }
-            const int hp_before = ctx.getPet(1).hp;
+            const int hp_before = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int loss = hp_before - ctx.getPet(1).hp;
+            const int loss = hp_before - ctx.getPet(1).hp();
             // 返回：失血 / 红伤事件笔数 / 红伤总额 / 唯一那笔的 emit 时点 / 额外行动次数
             const std::size_t n = damage_event_states().size();
             const int amount = n == 1 ? damage_event_amounts()[0] : -1;

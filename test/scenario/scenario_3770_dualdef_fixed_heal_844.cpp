@@ -72,12 +72,12 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(row1)), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 99500;   // 预压血量（满血回复会封顶）
-        const int hp0 = ctx.getPet(0).hp;
-        const int foe_hp0 = ctx.getPet(1).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 99500;   // 预压血量（满血回复会封顶）
+        const int hp0 = ctx.getPet(0).hp();
+        const int foe_hp0 = ctx.getPet(1).hp();
         one_round(b, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK_EQ(ctx.getPet(0).hp - hp0, 100, "T3770.a 回复 = 自身双防和 200×50%");
-        const int foe_delta = foe_hp0 - ctx.getPet(1).hp;
+        CHECK_EQ(ctx.getPet(0).hp() - hp0, 100, "T3770.a 回复 = 自身双防和 200×50%");
+        const int foe_delta = foe_hp0 - ctx.getPet(1).hp();
         CHECK(foe_delta > 185 && foe_delta < 205,
               "T3770.a 对手掉血 = 红伤带 + 附加 100");
         std::cout << "  [T3770.a] row1 攻击双附加 通过（对手掉血=" << foe_delta << "）\n";
@@ -88,12 +88,12 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(row2)), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 99500;
-        const int hp0 = ctx.getPet(0).hp;
-        const int foe_hp0 = ctx.getPet(1).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 99500;
+        const int hp0 = ctx.getPet(0).hp();
+        const int foe_hp0 = ctx.getPet(1).hp();
         one_round(b, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK_EQ(ctx.getPet(0).hp - hp0, 120, "T3770.b 回复 = 自身双防和 200×60%");
-        const int foe_delta = foe_hp0 - ctx.getPet(1).hp;
+        CHECK_EQ(ctx.getPet(0).hp() - hp0, 120, "T3770.b 回复 = 自身双防和 200×60%");
+        const int foe_delta = foe_hp0 - ctx.getPet(1).hp();
         CHECK(foe_delta > 205 && foe_delta < 225,
               "T3770.b 对手掉血 = 红伤带 + 附加 120");
         std::cout << "  [T3770.b] row2 攻击双附加 通过（对手掉血=" << foe_delta << "）\n";
@@ -104,12 +104,12 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(row1)), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 99500;
-        const int hp0 = ctx.getPet(0).hp;
-        const int foe_hp0 = ctx.getPet(1).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 99500;
+        const int hp0 = ctx.getPet(0).hp();
+        const int foe_hp0 = ctx.getPet(1).hp();
         one_round(b, BattleFsm::ActionType::NONE, -1);
-        CHECK_EQ(ctx.getPet(0).hp, hp0, "T3770.c 无攻击不回复");
-        CHECK_EQ(ctx.getPet(1).hp, foe_hp0, "T3770.c 无攻击不附加");
+        CHECK_EQ(ctx.getPet(0).hp(), hp0, "T3770.c 无攻击不回复");
+        CHECK_EQ(ctx.getPet(1).hp(), foe_hp0, "T3770.c 无攻击不附加");
         std::cout << "  [T3770.c] 无攻击静默 通过\n";
     }
 
@@ -118,12 +118,12 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(row1)), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 99500;
-        const int hp0 = ctx.getPet(0).hp;
-        const int foe_hp0 = ctx.getPet(1).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 99500;
+        const int hp0 = ctx.getPet(0).hp();
+        const int foe_hp0 = ctx.getPet(1).hp();
         one_round(b, BattleFsm::ActionType::SELECT_SKILL, 1);
-        CHECK_EQ(ctx.getPet(0).hp, hp0, "T3770.d 属性技不回血");
-        CHECK_EQ(ctx.getPet(1).hp, foe_hp0, "T3770.d 属性技不附加");
+        CHECK_EQ(ctx.getPet(0).hp(), hp0, "T3770.d 属性技不回血");
+        CHECK_EQ(ctx.getPet(1).hp(), foe_hp0, "T3770.d 属性技不附加");
         std::cout << "  [T3770.d] 属性技静默 通过\n";
     }
 

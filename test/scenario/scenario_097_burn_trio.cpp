@@ -20,6 +20,7 @@
 #include <primitives/battle_primitives.h>
 
 #include "../../resources/burn_trio_runtime.h"
+#include "chance_probe_mode.h"
 #include "scenario_harness.h"
 
 using namespace scenario;
@@ -117,12 +118,12 @@ int main() {
     {
         ScenarioBattle battle(make_party(xitao()), make_party(stub_healer(80, 512)));
         battle.start();
-        battle.pet(1).hp = 256;   // 半血，留出"被回血"的空间
+        battle.pet(1).hp() = 256;   // 半血，留出"被回血"的空间
         one_round(battle);
         // A1 回合开始 100% 烧伤（现代通道，桩无免疫）
         CHECK(battle.ctx().has_active_abnormal_status(1, kBurn), "A1 对手应处于烧伤");
         // A2 锁疗：烧伤在（对手行动开始时被扣 1/8 = 64），栖息的 1/2 回血被条件票挡下
-        CHECK_EQ(battle.pet(1).hp, 256 - 64, "A2 烧伤扣血 64 应发生、回血应被封锁");
+        CHECK_EQ(battle.pet(1).hp(), 256 - 64, "A2 烧伤扣血 64 应发生、回血应被封锁");
         // 战意：回合结束 +2（场下无火系桩，element={0,0}）
         CHECK_EQ(xitao_zhanyi_stacks(battle.pet(0)), 2, "A 战意应 +2");
         std::cout << "A PASS (希拓：自动烧伤 + 锁疗 + 战意)" << std::endl;
@@ -138,16 +139,16 @@ int main() {
                                     EffectScope::TEAM);
         battle.ctx().grant_immunity(1, ImmunityType::ANOMALY, coverage_all(), 0, 0, 0, false,
                                     EffectScope::TEAM);
-        battle.pet(1).hp = 256;
+        battle.pet(1).hp() = 256;
         one_round(battle);
         CHECK(!is_real_burn(&battle.ctx(), 1), "A4 真实烧伤应被异常免疫挡下");
         CHECK(has_virtual_burn(&battle.ctx(), 1), "A4 免弱+背包上古炎兽 → 虚拟烧伤应成立");
         // 语料《机制解析—永烬劫炎·上古炎兽》：「"视为处于烧伤"的精灵会扣 1/8 真伤和
         // 威力减半」→ 虚拟烧伤**不是纯标记**：512/8 = 64 真伤 + 锁疗（回血被挡）。
-        CHECK_EQ(battle.pet(1).hp, 256 - 64, "A4 虚拟烧伤应扣 1/8 真伤（64）且回血被锁");
+        CHECK_EQ(battle.pet(1).hp(), 256 - 64, "A4 虚拟烧伤应扣 1/8 真伤（64）且回血被锁");
         // 第二回合：再扣 64（虚拟烧伤 1/8）+ 战意 2 层真伤 20
         one_round(battle);
-        CHECK_EQ(battle.pet(1).hp, 256 - 64 - 64 - 20, "A4 战意真伤应被虚拟烧伤触发（20）");
+        CHECK_EQ(battle.pet(1).hp(), 256 - 64 - 64 - 20, "A4 战意真伤应被虚拟烧伤触发（20）");
         std::cout << "A4 PASS (虚拟烧伤：1/8 真伤 + 锁疗 + 战意真伤)" << std::endl;
     }
 
@@ -244,8 +245,8 @@ int main() {
         // 时序：桩被烧（400→350，回合内 1/8 扣血一次）→ 换血：织焰 600(100%) ↔ 桩
         // 350/400(87.5%) → 织焰 525、桩 400 → 回合结束并非双方都在烧：织焰回已损失
         // 30%：(600-525)*0.3 = 22 → 547
-        CHECK_EQ(battle.pet(0).hp, 547, "B1 换血 525 + 回损 22 应精确");
-        CHECK_EQ(battle.pet(1).hp, 400, "B1 桩应拿到织焰的 100% 体力（400）");
+        CHECK_EQ(battle.pet(0).hp(), 547, "B1 换血 525 + 回损 22 应精确");
+        CHECK_EQ(battle.pet(1).hp(), 400, "B1 桩应拿到织焰的 100% 体力（400）");
         std::cout << "B1 PASS (织焰：烧伤换血百分比 + 30% 回损)" << std::endl;
     }
     {
@@ -253,8 +254,8 @@ int main() {
                               make_party(stub_plain(100, 400)));
         battle.start();
         one_round(battle);
-        CHECK_EQ(battle.pet(0).hp, 600, "B2 无烧伤不应换血");
-        CHECK_EQ(battle.pet(1).hp, 400, "B2 无烧伤桩不应换血");
+        CHECK_EQ(battle.pet(0).hp(), 600, "B2 无烧伤不应换血");
+        CHECK_EQ(battle.pet(1).hp(), 400, "B2 无烧伤桩不应换血");
         std::cout << "B2 PASS (无烧伤不换血)" << std::endl;
     }
 
@@ -263,10 +264,10 @@ int main() {
         // C1：对手没烧 → 回 1/3（300→600）+ 恢复量 300 粉伤打进桩（500→200）→ 无盾
         ScenarioBattle battle(make_party(yanshou()), make_party(stub_plain(80, 500)));
         battle.start();
-        battle.pet(0).hp = 300;
+        battle.pet(0).hp() = 300;
         one_round(battle);
-        CHECK_EQ(battle.pet(0).hp, 600, "C1 应恢复 1/3（600）");
-        CHECK_EQ(battle.pet(1).hp, 200, "C1 恢复量 300 粉伤应落地（200）");
+        CHECK_EQ(battle.pet(0).hp(), 600, "C1 应恢复 1/3（600）");
+        CHECK_EQ(battle.pet(1).hp(), 200, "C1 恢复量 300 粉伤应落地（200）");
         CHECK_EQ(battle.pet(0).shield_bank_.quantity_of(kMarkYanshou), 0, "C1 粉伤打进去了不应给盾");
         std::cout << "C1 PASS (回 1/3 + 恢复量粉伤)" << std::endl;
     }
@@ -274,12 +275,12 @@ int main() {
         // C1b：粉伤被护罩全吸 → 额外获得 1/3 魂印盾
         ScenarioBattle battle(make_party(yanshou()), make_party(stub_plain(80, 500)));
         battle.start();
-        battle.pet(0).hp = 300;
+        battle.pet(0).hp() = 300;
         battle.pet(1).hood_bank_.add(/*priority=*/0, /*quantity=*/9999, /*source_id=*/7,
                                      /*duration=*/0);
         one_round(battle);
-        CHECK_EQ(battle.pet(0).hp, 600, "C1b 应恢复 1/3（600）");
-        CHECK_EQ(battle.pet(1).hp, 500, "C1b 粉伤应被护罩全吸");
+        CHECK_EQ(battle.pet(0).hp(), 600, "C1b 应恢复 1/3（600）");
+        CHECK_EQ(battle.pet(1).hp(), 500, "C1b 粉伤应被护罩全吸");
         CHECK_EQ(battle.pet(0).shield_bank_.quantity_of(kMarkYanshou), 300, "C1b 应得 1/3 魂印盾");
         std::cout << "C1b PASS (粉伤被吸 → 1/3 护盾)" << std::endl;
     }
@@ -333,7 +334,7 @@ int main() {
         battle.ctx().abnormal_status_end_round[1][kBoil] = battle.ctx().roundCount + 3;
         one_round(battle);
         // 攻击桩 atk=100 vs def=100 自然伤很低 → 保底抬到 400*30% = 120
-        CHECK_EQ(battle.pet(1).hp, 400 - 120, "D 沸涌应把攻击伤保底到 30% 最大体力");
+        CHECK_EQ(battle.pet(1).hp(), 400 - 120, "D 沸涌应把攻击伤保底到 30% 最大体力");
         std::cout << "D PASS (沸涌保底 30%)" << std::endl;
     }
 
@@ -346,32 +347,32 @@ int main() {
         }
         ScenarioBattle battle(make_party(miwen), make_party(stub_plain(80, 800)));
         battle.start();
-        battle.pet(0).hp = 500;   // 留出 837 吸取 300 的空间
+        battle.pet(0).hp() = 500;   // 留出 837 吸取 300 的空间
         one_round(battle);        // 秘纹护体：1187 烧伤 + 837 吸 300 + 2059 免疫2次
         CHECK(battle.ctx().has_active_abnormal_status(1, kBurn), "E 1187 应 100% 烧伤");
-        CHECK_EQ(battle.pet(0).hp, 800, "E 837 应吸取 300（500→800）");
+        CHECK_EQ(battle.pet(0).hp(), 800, "E 837 应吸取 300（500→800）");
         // 桩 800 → 837 吸 300、烧伤扣血 100（引擎口径：被烧者自己行动开始时扣）→ 400
-        CHECK_EQ(battle.pet(1).hp, 400, "E 吸取 300 + 烧伤扣血 100");
+        CHECK_EQ(battle.pet(1).hp(), 400, "E 吸取 300 + 烧伤扣血 100");
         // 回合2：施加毒 → 被第 1 次免疫挡下 → 吸取 200；桩再被烧扣 100 → 100
         apply_anomaly(&battle.ctx(), 0, kPoison, 2, 1);
         one_round(battle, 1, 1);
         CHECK(!battle.ctx().has_active_abnormal_status(0, kPoison), "E 第 1 次毒应被免疫");
-        CHECK_EQ(battle.pet(1).hp, 400 - 100 - 200, "E 免疫成功应吸取 200（400-100-200）");
+        CHECK_EQ(battle.pet(1).hp(), 400 - 100 - 200, "E 免疫成功应吸取 200（400-100-200）");
         // 回合3：先补回桩体力、刷新烧伤时长（随机时长防止中途到期），再施加毒 →
         // 第 2 次免疫 + 吸取 200
-        battle.pet(1).hp = 400;
+        battle.pet(1).hp() = 400;
         battle.ctx().abnormal_status_end_round[1][kBurn] = battle.ctx().roundCount + 3;
         apply_anomaly(&battle.ctx(), 0, kPoison, 2, 1);
         one_round(battle, 1, 1);
         CHECK(!battle.ctx().has_active_abnormal_status(0, kPoison), "E 第 2 次毒应被免疫");
-        CHECK_EQ(battle.pet(1).hp, 400 - 100 - 200, "E 第 2 次免疫应再吸 200");
+        CHECK_EQ(battle.pet(1).hp(), 400 - 100 - 200, "E 第 2 次免疫应再吸 200");
         // 回合4：票已耗尽 → 毒落地，不再吸取
-        battle.pet(1).hp = 400;
+        battle.pet(1).hp() = 400;
         battle.ctx().abnormal_status_end_round[1][kBurn] = battle.ctx().roundCount + 3;
         apply_anomaly(&battle.ctx(), 0, kPoison, 2, 1);
         one_round(battle, 1, 1);
         CHECK(battle.ctx().has_active_abnormal_status(0, kPoison), "E 票尽后毒应落地");
-        CHECK_EQ(battle.pet(1).hp, 400 - 100, "E 票尽不再吸取（只有烧伤扣血 100）");
+        CHECK_EQ(battle.pet(1).hp(), 400 - 100, "E 票尽不再吸取（只有烧伤扣血 100）");
         std::cout << "E PASS (秘纹护体：免疫成功 → 吸取 200 × 2)" << std::endl;
     }
 
@@ -434,7 +435,7 @@ int main() {
         }
         ScenarioBattle battle(make_party(p0), make_party(stub_plain(80, 400)));
         battle.start();
-        battle.pet(1).hp = 100;   // 400 的 1/4 → 低于 1/2
+        battle.pet(1).hp() = 100;   // 400 的 1/4 → 低于 1/2
         one_round(battle);
         CHECK_EQ(static_cast<int>(battle.ctx().ws.skill_power_view[0]), 50 * 2,
                  "H1 对方体力 <1/2 → 威力应加倍（50→100）");
@@ -454,6 +455,45 @@ int main() {
         CHECK_EQ(static_cast<int>(battle.ctx().ws.skill_power_view[0]), 50,
                  "H1b 对方体力 ≥1/2 → 威力不加倍");
         std::cout << "H1b PASS (对方高血不加倍)" << std::endl;
+    }
+    // I: arm 108 with an attribute-only round, then sample it when a later attack hits.
+    if (scenario::run_chance_probes()) {
+        constexpr int kBurnWatch = 21140;  // 灼热之炎：108 [5, 50]
+        ScenarioBattle battle(make_party(stub_plain(80, 800, kPlain)),
+                              make_party(stub_plain(200, 800, kBurnWatch)));
+        BattleContext& ctx = battle.ctx();
+        ctx.seed_rng(7);
+        battle.start();
+        struct Observe final : ChanceResolver {
+            explicit Observe(const SbsRng& rng) : rng(rng) {}
+            const SbsRng& rng;
+            mutable SbsRng legacy;
+            int calls = 0;
+            int outcome = -1;
+            bool should_enumerate(const ChancePoint& p) const override {
+                if (p.kind == ChanceSiteKind::NativeSkill && p.rule_id == 108) legacy = rng;
+                return false;
+            }
+            int choose(const ChancePoint&) override { throw std::logic_error("sample-only resolver"); }
+            void record_sample(const ChancePoint& p, int id) override {
+                if (p.kind != ChanceSiteKind::NativeSkill || p.rule_id != 108) return;
+                CHECK(p.subsite_id == 0 && p.actor == 1 && p.target == 0 && p.percent == 50 &&
+                          p.state == State::BATTLE_SECOND_AFTER_ACTION && p.draw == ChanceDraw::LegacyModulo,
+                      "108 traces the watcher owner and the burn recipient, not the damage event's roles");
+                const int expected = legacy.next() % 100 < 50;
+                CHECK_EQ(id, expected, "108 keeps the legacy modulo outcome");
+                CHECK_EQ(rng.state(), legacy.state(), "108 consumes one legacy draw");
+                ++calls;
+                outcome = id;
+            }
+        } observed(ctx.rng());
+        ctx.binary_chance_replay.emplace().weighted_resolver = &observed;
+        one_round(battle, 1, 0);  // 敌方用虚招；本回合只挂窗、不掷点。
+        CHECK_EQ(observed.calls, 0, "108 does not roll on registration or an attribute move");
+        one_round(battle, 0, 1);  // 敌方撞击；施放方已改用虚招。
+        ctx.binary_chance_replay.reset();
+        CHECK_EQ(observed.calls, 1, "the later attack triggers the armed 108 gate once");
+        CHECK_EQ(is_real_burn(&ctx, 0), observed.outcome != 0, "the sampled result controls burn");
     }
     std::cout << "scenario_097 PASS (烧伤三精灵全套)" << std::endl;
     return 0;

@@ -59,7 +59,7 @@ void j168_arm_rider(BattleContext* ctx, int owner, int rounds_left, int pct) {
             if (ev.actor != owner || ev.used_attribute) {
                 return;   // 攻击技门（属性技不触发）
             }
-            const int pink = c->getPet(owner).hp * pct / 100;
+            const int pink = c->getPet(owner).hp() * pct / 100;
             if (pink > 0) {
                 (void)g_core->deal_pink_damage(c, 1 - owner, pink, DamageKind::PERCENT_VALUE,
                                                owner);
@@ -105,9 +105,9 @@ EffectResult effect_1461_heal_equal_pink(BattleContext* ctx, const EffectArgs& a
     if (!g_core || !g_core->heal_amount || !g_core->deal_pink_damage) {
         return EffectResult::kOk;
     }
-    const int hp_before = ctx->getPet(owner).hp;
+    const int hp_before = ctx->getPet(owner).hp();
     const int healed = heal_max_hp_fraction(ctx, owner, denom);   // 实际回复量
-    if (hp_before < ctx->getPet(opp).hp && healed > 0) {
+    if (hp_before < ctx->getPet(opp).hp() && healed > 0) {
         // 「体力低于对手」（回复前求值）→ 等量百分比伤害
         (void)g_core->deal_pink_damage(ctx, opp, healed, DamageKind::PERCENT_VALUE, owner);
     }

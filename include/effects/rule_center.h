@@ -286,6 +286,8 @@ enum class RuleCategory {
     // 记录移除 → 重授刷新 mask（覆盖键刷新不追加，与 CHANCE_GATE 折叠同型）。
     ATTACH_PIERCE,
     ANOMALY_REFLECT_COUNTS,  // 现代免异常＋反弹，共用一份次数；不占回合窗口
+    HEAL_MOD_PCT,           // 持有者的恢复量加算修正；不是硬封回血，也不是可断的回合效果
+    HEAL_BLOCK_ALL,         // 按槽封锁所有恢复入口；真正的体力重置不查询
 };
 
 inline bool is_immunity_category(RuleCategory c) {
@@ -303,7 +305,8 @@ inline bool is_pure_query_category(RuleCategory c) {
         || c == RuleCategory::ATTACH_BAN || c == RuleCategory::SWITCH_LOCK
         || c == RuleCategory::POTION_BACKLASH || c == RuleCategory::ARMOR_SUPPRESS
         || c == RuleCategory::CHANCE_GATE || c == RuleCategory::CARRIER
-        || c == RuleCategory::LEAVE_CAUSE_RECLASS || c == RuleCategory::ATTACH_PIERCE;
+        || c == RuleCategory::LEAVE_CAUSE_RECLASS || c == RuleCategory::ATTACH_PIERCE
+        || c == RuleCategory::HEAL_MOD_PCT || c == RuleCategory::HEAL_BLOCK_ALL;
 }
 
 // "免断回合"类别：**不可被 clear_round_type / invalidate_stale(epoch) 作废**。
@@ -312,7 +315,8 @@ inline bool is_pure_query_category(RuleCategory c) {
 //   回合类效果，断回合/切换（bearer epoch bump）都拆得掉（2026-09-21 用户口径）。
 inline bool is_undeletable_category(RuleCategory c) {
     return is_immunity_category(c) || c == RuleCategory::SKILL_BAN
-        || c == RuleCategory::ATTACH_BAN;
+        || c == RuleCategory::ATTACH_BAN || c == RuleCategory::HEAL_MOD_PCT
+        || c == RuleCategory::HEAL_BLOCK_ALL;
 }
 
 // ── 场域管辖全局开关（LEAVE_CAUSE_RECLASS，2026-11-21 用户裁决）─────────────
@@ -475,6 +479,7 @@ struct RuleTicket {
     // 在但无类别（记录全在时）→ 查询恒 false。**不放 subtype**：subtype 参与覆盖键，
     // mask 变化会追加成多张票而非刷新。
     int attach_pierce_mask = 0;
+    int heal_mod_pct = 0;          // HEAL_MOD_PCT：正为加疗，负为减疗
 
     bool is_round_type() const { return remaining_rounds > 0; }
     bool responds_to(bool is_attribute_skill) const {
@@ -1261,20 +1266,32 @@ public:
     // ⚠️ 只做池的形状改写；掷骰/概率/去重挑选/施加全在 attach_random_anomalies 原语里。
     std::vector<int> resolve_anomaly_pool(BattleContext* ctx,
                                           const std::vector<int>& base_pool) const {
-        std::vector<int> pool = base_pool;
+        std::vector<int> pool;
+        resolve_anomaly_pool(ctx, base_pool, pool);
+        return pool;
+    }
+
+    // 复用缓冲版：折叠与保序去重都在调用方给的同一块缓冲里就地完成，稳态零分配。
+    // 语义与上面那版逐字相同（票按授予序折叠、结果去重保序）；票回调仍按值返回新池，
+    // 那一份由回调自己决定（无法在此复用）。调用方拿到的缓冲可以直接当"候选袋"就地打乱。
+    void resolve_anomaly_pool(BattleContext* ctx, const std::vector<int>& base_pool,
+                              std::vector<int>& pool) const {
+        pool = base_pool;
         for (const RuleTicket& t : all_) {
             if (t.category != RuleCategory::ANOMALY_POOL_MOD || !t.pool_mod) {
                 continue;
             }
             pool = t.pool_mod(ctx, pool);
         }
-        std::vector<int> out;
-        for (int id : pool) {
-            if (std::find(out.begin(), out.end(), id) == out.end()) {
-                out.push_back(id);
+        // 保序去重（就地）：写指针 w 之前的前缀 [0, w) 就是已保留的唯一值。
+        std::size_t w = 0;
+        for (std::size_t i = 0; i < pool.size(); ++i) {
+            if (std::find(pool.begin(), pool.begin() + static_cast<std::ptrdiff_t>(w), pool[i])
+                == pool.begin() + static_cast<std::ptrdiff_t>(w)) {
+                pool[w++] = pool[i];
             }
         }
-        return out;
+        pool.resize(w);
     }
 
     // ── 技能封禁票（SKILL_BAN）：授予 / 查询 ─────────────────────────
@@ -1330,6 +1347,41 @@ public:
             return true;
         }
         return false;
+    }
+
+    // 恢复量加算票跟随持有槽；同槽同源刷新，不与其它来源共用可变槽。
+    int grant_heal_mod_pct(int bearer, int slot, int source_effect_id, int pct,
+                           int rounds, int register_round) {
+        return grant_stage_heal_rule(RuleCategory::HEAL_MOD_PCT, bearer, slot, source_effect_id,
+                                     pct, rounds, register_round);
+    }
+
+    int grant_heal_block_all(int bearer, int slot, int source_effect_id, int rounds, int register_round) {
+        return grant_stage_heal_rule(RuleCategory::HEAL_BLOCK_ALL, bearer, slot, source_effect_id,
+                                     0, rounds, register_round);
+    }
+
+    bool is_heal_blocked_all(int bearer, int slot, int current_round) const {
+        for (const auto& t : all_) {
+            if (t.category == RuleCategory::HEAL_BLOCK_ALL && t.target == bearer
+                && t.source_slot == slot && current_round >= t.register_round
+                && !window_expired(t, current_round)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    int64_t heal_modifier_pct(int bearer, int slot, int current_round) const {
+        int64_t pct = 0;
+        for (const auto& t : all_) {
+            if (t.category == RuleCategory::HEAL_MOD_PCT && t.target == bearer
+                && t.source_slot == slot && current_round >= t.register_round
+                && !window_expired(t, current_round)) {
+                pct += t.heal_mod_pct;
+            }
+        }
+        return pct;
     }
 
     // ── 锁切票（SWITCH_LOCK）：授予 / 查询 ─────────────────────────
@@ -2014,6 +2066,32 @@ private:
             throw std::overflow_error("RuleCenter handle space exhausted");
         }
         return ++next_source_id_;
+    }
+
+    int grant_stage_heal_rule(RuleCategory category, int bearer, int slot, int source_effect_id,
+                              int pct, int rounds, int register_round) {
+        if (bearer < 0 || bearer > 1 || slot < 0 || slot >= 6 || rounds <= 0) return 0;
+        for (auto& t : all_) {
+            if (t.category == category && t.source_owner == bearer && t.source_slot == slot
+                && t.source_effect_id == source_effect_id) {
+                t.heal_mod_pct = pct;
+                t.remaining_rounds = rounds;
+                t.register_round = register_round;
+                return t.source_id;
+            }
+        }
+        RuleTicket t;
+        t.category = category;
+        t.source_owner = t.target = bearer;
+        t.source_slot = slot;
+        t.source_effect_id = source_effect_id;
+        t.scope = EffectScope::ON_STAGE;
+        t.heal_mod_pct = pct;
+        t.remaining_rounds = rounds;
+        t.register_round = register_round;
+        const int handle = t.source_id = allocate_source_id();
+        all_.push_back(std::move(t));  // 免断票不进入 round_count_
+        return handle;
     }
 
     bool matches_immunity(const RuleTicket& t, int target, int type, uint64_t timing_bit,

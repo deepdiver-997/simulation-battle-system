@@ -404,8 +404,8 @@ EffectResult k406_1463_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
     const int denom = db_at(row, 1, 2);   // db[1]，兜底字面 1/2
     const ElfPet& self = ctx->getPet(owner);
     const int max_hp = resolve_pet_max_hp(self);
-    const bool low = self.hp > 0 && max_hp > 0 && denom > 0
-                  && self.hp * denom < max_hp;   // 严格低于（恰 1/2 不结）
+    const bool low = self.hp() > 0 && max_hp > 0 && denom > 0
+                  && self.hp() * denom < max_hp;   // 严格低于（恰 1/2 不结）
     write_int(ctx, k1463Base + owner * kOwnerStride + k1463LowFlag, low ? 1 : 0);
     return EffectResult::kOk;
 }

@@ -52,8 +52,8 @@ ElfPet plain_pet() {
 
 // 预置双方 hp（开战后），双方 NONE 过一回合（ROUND_END 结算）。
 void round_with_hp(ScenarioBattle& b, int my_hp, int foe_hp) {
-    b.ctx().getPet(0).hp = my_hp;
-    b.ctx().getPet(1).hp = foe_hp;
+    b.ctx().getPet(0).hp() = my_hp;
+    b.ctx().getPet(1).hp() = foe_hp;
     b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.drive();
@@ -107,7 +107,7 @@ int main() {
             b.ctx().seed_rng(s);
             round_with_hp(b, 40000, 50000);   // 低体
             BattleContext& ctx = b.ctx();
-            if (ctx.getPet(1).hp < 50000) {
+            if (ctx.getPet(1).hp() < 50000) {
                 if (seed_lo_hit < 0) seed_lo_hit = s;
             } else if (seed_lo_fail < 0) {
                 seed_lo_fail = s;
@@ -151,9 +151,9 @@ int main() {
         b.ctx().seed_rng(seed_lo_hit);
         round_with_hp(b, 40000, 50000);
         BattleContext& ctx = b.ctx();
-        CHECK_EQ(50000 - ctx.getPet(1).hp, kMaxHp / 3,
+        CHECK_EQ(50000 - ctx.getPet(1).hp(), kMaxHp / 3,
                  "T3862 1414：低体触发 → 吸取对手 1/3 maxHP");
-        CHECK_EQ(ctx.getPet(0).hp - 40000, kMaxHp / 3,
+        CHECK_EQ(ctx.getPet(0).hp() - 40000, kMaxHp / 3,
                  "T3862 1414：自身回复同量");
         CHECK(foe_levels_untouched(ctx), "T3862 1414：触发档不降属性");
         std::cout << "  [T3862] 低体吸取分支 通过\n";
@@ -165,7 +165,7 @@ int main() {
         b.start();
         b.ctx().seed_rng(seed_lo_fail);
         round_with_hp(b, 40000, 50000);
-        CHECK_EQ(b.ctx().getPet(1).hp, 50000, "T3863 1414：未触发不吸取");
+        CHECK_EQ(b.ctx().getPet(1).hp(), 50000, "T3863 1414：未触发不吸取");
         CHECK(foe_all_dropped(b.ctx()), "T3863 1414：未触发 → 全属性-1");
         std::cout << "  [T3863] 低体未触发分支 通过\n";
     }

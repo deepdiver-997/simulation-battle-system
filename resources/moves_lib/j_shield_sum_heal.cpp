@@ -45,9 +45,9 @@ EffectResult effect_1497_shield_sum_heal(BattleContext* ctx, const EffectArgs& a
     ctx->plugin_storage[kAuditNominal + owner] = nominal;
     int healed = 0;
     if (nominal > 0 && g_core && g_core->heal_amount) {
-        const int before = ctx->getPet(owner).hp;
+        const int before = ctx->getPet(owner).hp();
         (void)g_core->heal_amount(ctx, owner, nominal);
-        healed = ctx->getPet(owner).hp - before;
+        healed = ctx->getPet(owner).hp() - before;
     }
     ctx->plugin_storage[kAuditHealed + owner] = healed;
     return EffectResult::kOk;

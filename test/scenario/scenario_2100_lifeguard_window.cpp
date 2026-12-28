@@ -107,13 +107,13 @@ int main() {
         BattleContext& ctx = b.ctx();
         self_skill(b, 0);   // R1 武装（窗口 = R2..R4，"下3回合"字面）
         foe_attacks(b);     // R2 致死 → 残1
-        CHECK_EQ(ctx.getPet(0).hp, 1, "T2100 1068：下1回合致死 → 残留 1 点");
+        CHECK_EQ(ctx.getPet(0).hp(), 1, "T2100 1068：下1回合致死 → 残留 1 点");
         foe_attacks(b);     // R3 窗内 → 残1
-        CHECK_EQ(ctx.getPet(0).hp, 1, "T2100 1068：下2回合致死 → 仍残 1 点");
+        CHECK_EQ(ctx.getPet(0).hp(), 1, "T2100 1068：下2回合致死 → 仍残 1 点");
         foe_attacks(b);     // R4 窗内（第3个保护回合）→ 残1
-        CHECK_EQ(ctx.getPet(0).hp, 1, "T2100 1068：下3回合致死 → 仍残 1 点");
+        CHECK_EQ(ctx.getPet(0).hp(), 1, "T2100 1068：下3回合致死 → 仍残 1 点");
         foe_attacks(b);     // R5 窗已过 → 死
-        CHECK(ctx.getPet(0).hp <= 0, "T2100 1068：窗过期后致死成立（恰保 3 回合）");
+        CHECK(ctx.getPet(0).hp() <= 0, "T2100 1068：窗过期后致死成立（恰保 3 回合）");
         std::cout << "  [T2100] 1068 窗长3 致死残留 通过\n";
     }
 
@@ -126,7 +126,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         both_act(b, 0);   // R1 对手先手致死 → 我后手的 1068 尚未武装
-        CHECK(ctx.getPet(0).hp <= 0, "T2101 1068：当回合（后手）致死不保");
+        CHECK(ctx.getPet(0).hp() <= 0, "T2101 1068：当回合（后手）致死不保");
         std::cout << "  [T2101] 1068 当回合不保 通过\n";
     }
 
@@ -151,11 +151,11 @@ int main() {
         BattleContext& ctx = b.ctx();
         ctx.seed_rng(seed);
         both_act(b, 0);   // R1 我掷中（免攻票 duration=1）→ 对手攻击被免
-        CHECK_EQ(ctx.getPet(0).hp, 99999, "T2102 1259：掷中 → 免疫对手攻击伤害");
+        CHECK_EQ(ctx.getPet(0).hp(), 99999, "T2102 1259：掷中 → 免疫对手攻击伤害");
         CHECK_EQ(foe_level(ctx, kSlotSpdef), 0, "T2102 1259：掷中不降槽（特防）");
         CHECK_EQ(foe_level(ctx, kSlotSpd), 0, "T2102 1259：掷中不降槽（速度）");
         foe_attacks(b);   // R2 票过期 + 掷歪 → 罚则降槽 + 伤害落地
-        CHECK(ctx.getPet(0).hp < 99999, "T2102 1259：免票当回合过期（次回合受伤）");
+        CHECK(ctx.getPet(0).hp() < 99999, "T2102 1259：免票当回合过期（次回合受伤）");
         CHECK_EQ(foe_level(ctx, kSlotSpdef), -2, "T2102 1259：掷歪 → 对手特防-2（语义槽3）");
         CHECK_EQ(foe_level(ctx, kSlotSpd), -2, "T2102 1259：掷歪 → 对手速度-2（语义槽4）");
         CHECK_EQ(foe_level(ctx, 0), 0, "T2102 1259：未列槽不动（攻击）");
@@ -201,11 +201,11 @@ int main() {
         BattleContext& ctx = b.ctx();
         self_skill(b, 0);   // R1 武装（窗 [R1..R3]；自方 pow140 atk=1 打对手 1~3，不断言）
         foe_attacks(b);     // R2 raw 1~3 < 350 → 免疫
-        CHECK_EQ(ctx.getPet(0).hp, 99999, "T2104 874：低于阈值 → 免疫该伤害");
+        CHECK_EQ(ctx.getPet(0).hp(), 99999, "T2104 874：低于阈值 → 免疫该伤害");
         foe_attacks(b);     // R3 窗内 → 免疫
-        CHECK_EQ(ctx.getPet(0).hp, 99999, "T2104 874：窗内第2年仍免疫");
+        CHECK_EQ(ctx.getPet(0).hp(), 99999, "T2104 874：窗内第2年仍免疫");
         foe_attacks(b);     // R4 窗过期 → 低伤落地（loss 1~3）
-        CHECK(ctx.getPet(0).hp < 99999, "T2104 874：窗过期后低伤照常落地");
+        CHECK(ctx.getPet(0).hp() < 99999, "T2104 874：窗过期后低伤照常落地");
         std::cout << "  [T2104] 874 阈值下免疫/窗过期 通过\n";
     }
 
@@ -218,7 +218,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         self_skill(b, 0);   // R1 武装
         foe_attacks(b);     // R2 raw ~1010 ≥ 350 → 照常落地
-        CHECK(ctx.getPet(0).hp < 99999, "T2105 874：不低于阈值 → 免疫不触发");
+        CHECK(ctx.getPet(0).hp() < 99999, "T2105 874：不低于阈值 → 免疫不触发");
         std::cout << "  [T2105] 874 高于阈值照常 通过\n";
     }
 
@@ -230,10 +230,10 @@ int main() {
         BattleContext& ctx = b.ctx();
         self_skill(b, 0);   // R1 镇魂歌（窗 [R1..R3]，末回合 ROUND_END 判死）
         both_pass(b);       // R2 对手没击败我
-        CHECK_EQ(ctx.getPet(1).hp, 99999, "T2106 62：窗内对手仍存活");
+        CHECK_EQ(ctx.getPet(1).hp(), 99999, "T2106 62：窗内对手仍存活");
         both_pass(b);       // R3 末 → 对方死亡
-        CHECK(ctx.getPet(1).hp <= 0, "T2106 62：3回合后未被击败 → 对方死亡");
-        CHECK(ctx.getPet(0).hp > 0, "T2106 62：自己存活（承诺成立的前提）");
+        CHECK(ctx.getPet(1).hp() <= 0, "T2106 62：3回合后未被击败 → 对方死亡");
+        CHECK(ctx.getPet(0).hp() > 0, "T2106 62：自己存活（承诺成立的前提）");
         std::cout << "  [T2106] 62 窗末判死 通过\n";
     }
 
@@ -247,7 +247,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         self_skill(b, 0);   // R1 镇魂歌
         foe_attacks(b);     // R2 对手致死 → 承诺破（战斗停在 CHOOSE_AFTER_DEATH）
-        CHECK(ctx.getPet(1).hp > 0, "T2107 62：自己被击败 → 对方不判死");
+        CHECK(ctx.getPet(1).hp() > 0, "T2107 62：自己被击败 → 对方不判死");
         std::cout << "  [T2107] 62 被击败承诺破 通过\n";
     }
 
@@ -261,9 +261,9 @@ int main() {
         both_pass(b);       // R2
         both_pass(b);       // R3
         both_pass(b);       // R4 末 → 仍活（InRounds 含当回合：判死在 R5 末）
-        CHECK_EQ(ctx.getPet(1).hp, 99999, "T2108 62：R4 末仍存活（窗长=5 口径）");
+        CHECK_EQ(ctx.getPet(1).hp(), 99999, "T2108 62：R4 末仍存活（窗长=5 口径）");
         both_pass(b);       // R5 末 → 死
-        CHECK(ctx.getPet(1).hp <= 0, "T2108 62：5回合后对方死亡");
+        CHECK(ctx.getPet(1).hp() <= 0, "T2108 62：5回合后对方死亡");
         std::cout << "  [T2108] 62 窗长5 通过\n";
     }
 
@@ -274,12 +274,12 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         self_skill(b, 0);   // R1 武装（自方攻击打对手 1~3 → 以下断言以武装后为基线）
-        const int foe_hp_base = ctx.getPet(1).hp;
+        const int foe_hp_base = ctx.getPet(1).hp();
         both_pass(b);       // R2
         both_pass(b);       // R3 末仍活
-        CHECK_EQ(ctx.getPet(1).hp, foe_hp_base, "T2109 62：R3 末仍存活");
+        CHECK_EQ(ctx.getPet(1).hp(), foe_hp_base, "T2109 62：R3 末仍存活");
         both_pass(b);       // R4 末 → 死
-        CHECK(ctx.getPet(1).hp <= 0, "T2109 62：4回合后对方死亡（攻击技载体）");
+        CHECK(ctx.getPet(1).hp() <= 0, "T2109 62：4回合后对方死亡（攻击技载体）");
         std::cout << "  [T2109] 62 攻击技载体/窗长4 通过\n";
     }
 
@@ -301,9 +301,9 @@ int main() {
         both_act(b, 0);   // R1 对手先手魔磁障壁武装 1068，我后手镇魂歌
         both_pass(b);     // R2
         both_pass(b);     // R3 末：后手顺延 → 未到判死回合
-        CHECK(ctx.getPet(1).hp > 0, "T2109 交互：后手顺延，R3 末对手仍存活");
+        CHECK(ctx.getPet(1).hp() > 0, "T2109 交互：后手顺延，R3 末对手仍存活");
         both_pass(b);     // R4 末：镇魂歌判死 → 被对手 1068 残留免死拦下
-        CHECK_EQ(ctx.seerRobot[1].elfPets[0].hp, 1,
+        CHECK_EQ(ctx.seerRobot[1].elfPets[0].hp(), 1,
                  "T2109 交互：判死被 1068 残留免死拦下（hp=残留 1，漏斗 DAMAGE 重判）");
         std::cout << "  [T2109] 62×1068 交互 通过\n";
     }

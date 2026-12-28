@@ -56,7 +56,7 @@ LunhuiRuntime& lunhui_runtime(BattleContext* ctx, int owner) {
     if (!storage.count(kPuniMarkId)) {
         storage[kPuniMarkId] = LunhuiRuntime{};
     }
-    return std::any_cast<LunhuiRuntime&>(storage[kPuniMarkId]);
+    return storage_cast<LunhuiRuntime&>(storage[kPuniMarkId]);
 }
 
 // 当前在场的这只精灵就是 1038 宿主吗（见上方 watcher 过滤说明）。
@@ -98,13 +98,13 @@ EffectResult soulmark_1038_arm_lunhui(BattleContext* ctx, const EffectArgs& args
             }
             ElfPet& self = wctx->getPet(owner);
             LunhuiRuntime& lun = lunhui_runtime(wctx, owner);
-            if (self.hp > 0 || lun.consumed) {
+            if (self.hp() > 0 || lun.consumed) {
                 return;
             }
             // 致命伤 → 残留 1 点体力，并挂起"回合结束后回档"（每场仅 1 次）。
             lun.consumed = true;
             lun.pending_restore = true;
-            self.hp = 1;
+            self.hp() = 1;
         },
         WatcherScope::TEAM);
     return EffectResult::kOk;
@@ -126,7 +126,7 @@ EffectResult soulmark_1038_snapshot(BattleContext* ctx, const EffectArgs& args) 
     }
     PuniSnapshot& snap = rt.snapshot;
     snap.valid = true;
-    snap.hp = self.hp;
+    snap.hp = self.hp();
     for (int i = 0; i < kPuniSkillSlots; ++i) {
         snap.pp[i] = self.skills[i].pp;
     }
@@ -152,10 +152,10 @@ EffectResult soulmark_1038_restore(BattleContext* ctx, const EffectArgs& args) {
     rt.pending_restore = false;
     ElfPet& self = ctx->getPet(owner);
     const PuniSnapshot& snap = rt.snapshot;
-    if (!snap.valid || self.hp <= 0) {
+    if (!snap.valid || self.hp() <= 0) {
         return EffectResult::kOk;  // 本回合内再次被击杀 → 不复活（免死每场仅 1 次）
     }
-    self.hp = snap.hp;
+    self.hp() = snap.hp;
     for (int i = 0; i < kPuniSkillSlots; ++i) {
         self.skills[i].pp = snap.pp[i];
     }
@@ -197,7 +197,7 @@ VoidRuntime& void_runtime(BattleContext* ctx, int owner) {
     if (!storage.count(kVoidSlotKey)) {
         storage[kVoidSlotKey] = VoidRuntime{};
     }
-    return std::any_cast<VoidRuntime&>(storage[kVoidSlotKey]);
+    return storage_cast<VoidRuntime&>(storage[kVoidSlotKey]);
 }
 
 EffectResult soulmark_1038_arm_void(BattleContext* ctx, const EffectArgs& args) {
@@ -283,11 +283,11 @@ EffectResult soulmark_1038_energy(BattleContext* ctx, const EffectArgs& args) {
         return EffectResult::kOk;
     }
     const ElfPet& self = ctx->getPet(owner);
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return EffectResult::kOk;
     }
     const int max_hp = self.numericalBase[NumericalPropertyIndex::HP];
-    const int lost = max_hp > 0 ? max_hp - self.hp : 0;
+    const int lost = max_hp > 0 ? max_hp - self.hp() : 0;
     if (lost <= 0) {
         return EffectResult::kOk;  // 满体力 → 无已损失体力
     }
@@ -307,7 +307,7 @@ EffectResult soulmark_1038_life(BattleContext* ctx, const EffectArgs& args) {
         return EffectResult::kOk;
     }
     ElfPet& self = ctx->getPet(owner);
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return EffectResult::kOk;
     }
     const int max_hp = self.numericalBase[NumericalPropertyIndex::HP];
@@ -349,10 +349,10 @@ EffectResult soulmark_1038_eternal(BattleContext* ctx, const EffectArgs& args) {
     }
     const ElfPet& self = ctx->getPet(owner);
     const ElfPet& opp = ctx->getPet(ctx->opponent(owner));
-    if (self.hp <= 0 || opp.hp <= 0) {
+    if (self.hp() <= 0 || opp.hp() <= 0) {
         return EffectResult::kOk;
     }
-    if (self.hp > opp.hp) {
+    if (self.hp() > opp.hp()) {
         g_core->grant_guaranteed_first(ctx, owner, /*tier=*/1);  // 必先（可被断回合移除）
     }
     return EffectResult::kOk;

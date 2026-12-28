@@ -70,12 +70,12 @@ int main() {
             sbs_srand(7);
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.seerRobot[0].elfPets[0].hp = 50000;   // 压当前体力留回血空间（max 仍 99999）
+            ctx.seerRobot[0].elfPets[0].hp() = 50000;   // 压当前体力留回血空间（max 仍 99999）
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int foe_loss = kMaxHp - ctx.getPet(1).hp;
-            const int self_gain = ctx.getPet(0).hp - 50000;
+            const int foe_loss = kMaxHp - ctx.getPet(1).hp();
+            const int self_gain = ctx.getPet(0).hp() - 50000;
             CHECK(foe_loss > 0, "T3275 前置：攻击落地");
             const int expect = foe_loss * rows[row][1] / 100;
             CHECK_EQ(self_gain, expect,
@@ -96,11 +96,11 @@ int main() {
         b.start();
         int crits = 0;
         for (int r = 0; r < 20; ++r) {
-            const int before = b.ctx().getPet(1).hp;
+            const int before = b.ctx().getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = before - b.ctx().getPet(1).hp;
+            const int loss = before - b.ctx().getPet(1).hp();
             if (loss >= 45) {
                 ++crits;   // 普通 ≈30±4、暴击 ≈60±8：45 干净切分
             }

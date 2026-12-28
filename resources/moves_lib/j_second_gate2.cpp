@@ -101,7 +101,7 @@ EffectResult effect_1092_second_anomaly_or_pink(BattleContext* ctx, const Effect
     }
     if (g_core->deal_pink_damage) {
         // "自身**当前**体力"1/{1}（644 当前形；模板无概率字样 → 全力争，100 申报）。
-        (void)g_core->deal_pink_damage(ctx, opp, ctx->getPet(owner).hp / denom,
+        (void)g_core->deal_pink_damage(ctx, opp, ctx->getPet(owner).hp() / denom,
                                        DamageKind::PERCENT_VALUE, owner);
     }
     return EffectResult::kOk;

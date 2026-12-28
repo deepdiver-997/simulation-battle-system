@@ -136,19 +136,19 @@ int main() {
         ctx.debug_step_mode = true;
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.step_past(State::BATTLE_FIRST_ATTACK_DAMAGE);
-        CHECK(ctx.getPet(0).hp < 800, "S4) 第1回合谱尼应已受到攻击伤害");
+        CHECK(ctx.getPet(0).hp() < 800, "S4) 第1回合谱尼应已受到攻击伤害");
         CHECK(ctx.is_immune(0, ImmunityType::DAMAGE, State::BATTLE_FIRST_ATTACK_DAMAGE)
                   || ctx.is_immune(0, ImmunityType::DAMAGE, State::BATTLE_SECOND_ATTACK_DAMAGE),
               "S4) 受攻击伤害后应授予'免疫下1次技能伤害'");
         b.drive();  // 跑完回合 1
 
         // 回合 2：再停在攻击伤害结算后 → 应被完全挡下（体力不变）
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         ctx.debug_step_mode = true;
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.step_past(State::BATTLE_FIRST_ATTACK_DAMAGE);
-        CHECK_EQ(ctx.getPet(0).hp, hp_before,
+        CHECK_EQ(ctx.getPet(0).hp(), hp_before,
                  "S4) 虚无：免疫下1次技能伤害 → 第2回合的攻击伤害为 0");
         std::cout << "  [S4] 虚无: 第1回合受击掉血 → 授予次数免伤；第2回合受击体力不变\n";
     }
@@ -171,11 +171,11 @@ int main() {
         ctx.debug_step_mode = true;
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.step_past(State::BATTLE_FIRST_AFTER_ACTION);  // 对手（先手）已打完
-        const int lost = 800 - ctx.getPet(0).hp;
-        const int foe_hp_before = ctx.getPet(1).hp;     // 此刻对手还没吃到能量伤害
+        const int lost = 800 - ctx.getPet(0).hp();
+        const int foe_hp_before = ctx.getPet(1).hp();     // 此刻对手还没吃到能量伤害
         CHECK(lost > 0, "S5) 谱尼应已损失体力（前提）");
         b.drive();                                      // 跑完回合（含 ROUND_END 的能量）
-        const int dealt = foe_hp_before - ctx.getPet(1).hp;
+        const int dealt = foe_hp_before - ctx.getPet(1).hp();
         CHECK_EQ(dealt, lost / 2, "S5) 能量 = 自身已损失体力的 50%（百分比伤害）");
         std::cout << "  [S5] 能量: 自身已损失 " << lost << " → 对手受到 " << dealt
                   << "（= 50%，走百分比档）\n";
@@ -189,7 +189,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         // 人为扣血 + 扣 PP，观察回合结束的恢复
-        ctx.getPet(0).hp = 100;
+        ctx.getPet(0).hp() = 100;
         ctx.getPet(0).skills[1].pp -= 3;
         ctx.getPet(0).skills[2].pp -= 5;
         int pp_total_before = 0;
@@ -201,7 +201,7 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         // 生命回 1/4=200（谱尼先被对手打掉一部分，故只校验"回血确实发生"）
-        CHECK(ctx.getPet(0).hp > 100, "S6) 生命：战斗阶段结束时恢复最大体力 1/4");
+        CHECK(ctx.getPet(0).hp() > 100, "S6) 生命：战斗阶段结束时恢复最大体力 1/4");
         // PP 账：本回合用了 0 号技能（-1），生命再给随机 2 个未满技能各 +1 → 合计 +1。
         // 不断言"具体哪两个技能"，因为候选含刚用过的 0 号技能（也是未满）。
         int pp_total_after = 0;

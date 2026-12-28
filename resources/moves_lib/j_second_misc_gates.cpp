@@ -171,7 +171,7 @@ EffectResult j145_1318_flush(BattleContext* ctx, const EffectArgs& args) {
         || arm_round != ctx->roundCount || j145_bucket_side(ctx) != owner) {
         return EffectResult::kOk;
     }
-    if (ctx->seerRobot[opp].elfPets[ctx->on_stage[opp]].hp <= 0) {
+    if (ctx->seerRobot[opp].elfPets[ctx->on_stage[opp]].hp() <= 0) {
         return EffectResult::kOk;   // 已被本次攻击打死：无需再判（2295 存活门）
     }
     if (roll_skill_percent(*ctx, 1318, 1, owner, opp, chance)) {

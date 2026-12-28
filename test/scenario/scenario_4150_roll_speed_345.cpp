@@ -57,7 +57,7 @@ ElfPet plain_pet() {
 
 int audit_int(BattleContext& ctx, int key) {
     const auto it = ctx.plugin_storage.find(key);
-    return it == ctx.plugin_storage.end() ? -1 : std::any_cast<int>(it->second);
+    return it == ctx.plugin_storage.end() ? -1 : storage_cast<int>(it->second);
 }
 
 void my_strike(ScenarioBattle& b) {

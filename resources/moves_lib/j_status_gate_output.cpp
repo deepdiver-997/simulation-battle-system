@@ -84,5 +84,5 @@ EffectResult effect_194_conditional_lifesteal(BattleContext* ctx, const EffectAr
 
 }  // namespace
 
-SKILL_EFFECT(552, effect_552_statused_chance_fixed)
+SKILL_EFFECT_AUDITED(552, effect_552_statused_chance_fixed)
 SKILL_EFFECT(194, effect_194_conditional_lifesteal)

@@ -105,7 +105,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 99999 - ctx.getPet(1).hp;
+            const int loss = 99999 - ctx.getPet(1).hp();
             CHECK(loss >= 640 && loss <= 780,
                   "T1251.a 1522：红>200 → 固伤翻倍 400（实测掉 " + std::to_string(loss) + "）");
         }
@@ -118,7 +118,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 99999 - ctx.getPet(1).hp;
+            const int loss = 99999 - ctx.getPet(1).hp();
             CHECK(loss >= 200 && loss <= 206,
                   "T1251.b 1522：红<200 → 固伤 200（实测掉 " + std::to_string(loss) + "）");
         }
@@ -138,13 +138,13 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 削 ~1010（留缺口，仍高体）
             b.drive();
-            const int hp_high = ctx.getPet(0).hp;
+            const int hp_high = ctx.getPet(0).hp();
             CHECK(hp_high > 2500 && hp_high < 4500,
                   "T1252.a 前置：高体（>2500）且缺口>250");
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 惬意时光
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp - hp_high, 250, "T1252.a 708：高体回 250");
+            CHECK_EQ(ctx.getPet(0).hp() - hp_high, 250, "T1252.a 708：高体回 250");
         }
         {   // (b) 低体（先削 1010 → 3990... 需 <2500：两次削）→ 回 500
             ScenarioBattle b(make_party(self_pet({kQieYi, kPaiDa, kPaiDa, kPaiDa, kPaiDa},
@@ -158,12 +158,12 @@ int main() {
                 b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
                 b.drive();
             }
-            const int hp_low = ctx.getPet(0).hp;
+            const int hp_low = ctx.getPet(0).hp();
             CHECK(hp_low < 2500 && hp_low > 500, "T1252.b 前置：低体（<max/2）且缺口>500");
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp - hp_low, 500, "T1252.b 708：低体回 500（翻倍）");
+            CHECK_EQ(ctx.getPet(0).hp() - hp_low, 500, "T1252.b 708：低体回 500（翻倍）");
         }
         std::cout << "  [T1252] 708 低体翻倍 通过\n";
     }

@@ -349,7 +349,7 @@ EffectResult k417_1971_deferred(BattleContext* ctx, const EffectArgs& args) {
     const int target = args.int_args[1];
     EFFECT_ARG_GUARD(owner >= 0 && owner <= 1 && target >= 0 && target <= 1 && target != owner,
                      1971, args, "需要 owner/target ∈ {0,1} 且不同侧");
-    if (ctx->getPet(target).hp <= 0) {
+    if (ctx->getPet(target).hp() <= 0) {
         return EffectResult::kOk;   // 击败了对手 → 不解放
     }
     int mask = 0;

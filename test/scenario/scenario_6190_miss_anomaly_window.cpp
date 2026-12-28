@@ -12,7 +12,7 @@
 //   - d) 窗持续性：R1 对手命中（不触发），R2 对手 MISS → 仍触发（窗 [3] 覆盖 R2）。
 //   - e) 窗过期：R1 命中，R2-R4 空转，R5 对手 MISS → 不再触发（绝对值）。
 //   - 变异判据：拆攻击技过滤 → c 转红；拆窗时长（永久）→ e 转红；拆概率/apply → a/d 转红。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <entities/pet_factory.h>
@@ -39,7 +39,7 @@ int storage_int(BattleContext& ctx, int key, int fallback) {
     if (it == ctx.plugin_storage.end()) {
         return fallback;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : fallback;
 }
 

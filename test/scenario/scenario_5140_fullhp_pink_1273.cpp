@@ -7,7 +7,7 @@
 //   - 对照：自身压到 4000/5000（非满）→ 门闭、审计槽缺席，对手只吃主伤 [1,2]。
 //   - 主伤用 atk=1（实测 1-2 点），相邻档差 1666 远大于波动；门禁用绝对量断言。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/pet_factory.h>
 #include <entities/numerical-properties.h>
@@ -53,7 +53,7 @@ int audit(const BattleContext& ctx) {
     if (it == ctx.plugin_storage.end()) {
         return -1;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -1;
@@ -76,11 +76,11 @@ int main() {
             b.ctx().seed_rng(static_cast<unsigned>(rng_state));
             b.start();
             BattleContext& ctx = b.ctx();
-            const int before = ctx.getPet(1).hp;
+            const int before = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = before - ctx.getPet(1).hp;
+            const int loss = before - ctx.getPet(1).hp();
             rng_state = ctx.rng().state();
             CHECK_EQ(audit(ctx), 1666,
                      "T5140.a 1273：满体力粉伤审计 = max/3 = 1666（实测 " +
@@ -94,12 +94,12 @@ int main() {
             b.ctx().seed_rng(static_cast<unsigned>(rng_state));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 4000;   // 非满体力
-            const int before = ctx.getPet(1).hp;
+            ctx.getPet(0).hp() = 4000;   // 非满体力
+            const int before = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = before - ctx.getPet(1).hp;
+            const int loss = before - ctx.getPet(1).hp();
             CHECK_EQ(audit(ctx), -1, "T5140.b 1273 对照：非满体力 → 不写审计槽");
             CHECK(loss >= 1 && loss <= 2,
                   "T5140.b 1273 对照：只吃主伤[1,2]（实测 " + std::to_string(loss) + "）");

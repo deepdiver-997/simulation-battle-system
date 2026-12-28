@@ -102,7 +102,7 @@ EffectResult k285_618_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
     if (fixed <= 0) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;   // 对手已倒：固伤空转（K260 332 同款守卫）
     }
     (void)g_core->deal_pink_damage(ctx, opp, fixed, DamageKind::FIXED, owner);

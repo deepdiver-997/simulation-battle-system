@@ -107,14 +107,14 @@ int main() {
                          make_party(plain_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 6000;
+        ctx.seerRobot[0].elfPets[0].hp() = 6000;
         // 注入 1.0 覆盖 0.65（保证命中分支——乘区挂载本身由 T2833 同款读取断言）。
         round_with_injection(b, 0, 0, [](BattleContext& c) {
             c.ws.hit_rate_mod_attack[1] = 1.0f;
         });
         const int raw = ctx.ws.raw_attack_damage[1];   // 对手红伤
         CHECK(raw > 0, "T2830 前置：对手攻击命中");
-        CHECK_EQ(ctx.getPet(0).hp, 6000 - raw + 33333,
+        CHECK_EQ(ctx.getPet(0).hp(), 6000 - raw + 33333,
                  "T2830 1314：命中 → 回合末回 max/3=33333");
         std::cout << "  [T2830] 1314 乘区/命中回血 通过\n";
     }
@@ -128,7 +128,7 @@ int main() {
         round_with_injection(b, 0, 0, [](BattleContext& c) {
             c.ws.hit_rate_mod_attack[1] = 0.0f;   // 极值：必 miss
         });
-        CHECK_EQ(ctx.getPet(0).hp, 99999, "T2831 前置：对手攻击被闪（不掉血）");
+        CHECK_EQ(ctx.getPet(0).hp(), 99999, "T2831 前置：对手攻击被闪（不掉血）");
         CHECK_EQ(level_sum(ctx, 1), -3, "T2831 1314：未命中 → 随机 3 项 -1（sum=-3）");
         CHECK_EQ(neg_slot_count(ctx, 1), 3, "T2831 1314：恰 3 个负槽");
         std::cout << "  [T2831] 1314 未命中降槽 通过\n";

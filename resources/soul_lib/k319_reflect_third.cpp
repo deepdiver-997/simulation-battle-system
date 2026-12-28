@@ -73,7 +73,7 @@ EffectResult k319_602_arm(BattleContext* ctx, const SoulNodeArgs& a) {
                 }
             }
             const ElfPet& foe = c->getPet(ev.actor);
-            if (foe.hp <= 0) {
+            if (foe.hp() <= 0) {
                 return;   // 反弹出手方存活校验（k_thorn 同款）
             }
             const int rebound = ev.amount / denom;

@@ -89,14 +89,14 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 施放（不跳）
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        const int after_cast = ctx.getPet(1).hp;
+        const int after_cast = ctx.getPet(1).hp();
         CHECK_EQ(after_cast, 999999, "T2571.a 前置：施放当回合不跳");
         for (int r = 2; r <= 6; ++r) {   // R2..R6 五跳 ×125000
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
         }
-        const int loss = 999999 - ctx.getPet(1).hp;
+        const int loss = 999999 - ctx.getPet(1).hp();
         const int per = 999999 / 8;   // 整除 124999
         CHECK_EQ(loss, 5 * per, "T2571.a 13 寄生：5 跳各 1/8（loss=" +
                                     std::to_string(loss) + "）");
@@ -119,7 +119,7 @@ int main() {
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
         }
-        CHECK_EQ(ctx.getPet(1).hp, 999999, "T2572 13 草系：零吸取");
+        CHECK_EQ(ctx.getPet(1).hp(), 999999, "T2572 13 草系：零吸取");
         std::cout << "  [T2572] 13 草系免役 通过\n";
     }
 

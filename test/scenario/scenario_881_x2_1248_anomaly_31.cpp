@@ -117,11 +117,11 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         ctx.getPet(0).skills[0].pp = 3;   // PP 手术（同 881a）
-        const int foe_hp_before = ctx.getPet(1).hp;
+        const int foe_hp_before = ctx.getPet(1).hp();
         play_round_foe_none(b, 0);   // R1：对手无异常 → 1257 吸取最大体力 1/3、1248 不成立
         CHECK(!has_anomaly(ctx, 1, kSubmissionId),
               "881b 核心：无异常对手不上臣服（TargetHasAnomaly 前置互斥仍成立）");
-        CHECK(ctx.getPet(1).hp < foe_hp_before,
+        CHECK(ctx.getPet(1).hp() < foe_hp_before,
               "881b 对照：1257 无异常吸取照常（1/3 百分比伤，方向断言）");
         std::cout << "  [881b] 1248/1257 条件互斥对照 通过\n";
     }

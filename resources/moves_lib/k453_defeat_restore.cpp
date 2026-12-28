@@ -129,7 +129,7 @@ EffectResult effect_2456_defeat_full_restore(BattleContext* ctx, const EffectArg
         // 触发时 hp=0 且未登记（死亡漏斗已结束、sync 未跑，heal_impl:1477 登记门
         // 拦不住恢复）→ 官方「击败」=未死者触发，直接早退。同归路径见 T8410
         // （内核保留 1 血存活，恢复正常生效）。hp<=0 同时覆盖已登记死亡（hp=0）。
-        if (armed.hp <= 0) {
+        if (armed.hp() <= 0) {
             return;
         }
         // 槽绑定：只有"武装宠本尊在场时达成的击败"才消费（换宠不串权）
@@ -144,7 +144,7 @@ EffectResult effect_2456_defeat_full_restore(BattleContext* ctx, const EffectArg
 
         // 恢复自身全部体力值：按缺口喂 heal_amount（吃 HEAL_BLOCK 封回血/恢复%修正）
         if (g_core && g_core->heal_amount) {
-            const int deficit = max_hp_of(c, owner) - armed.hp;
+            const int deficit = max_hp_of(c, owner) - armed.hp();
             if (deficit > 0) {
                 (void)g_core->heal_amount(c, owner, deficit);
             }

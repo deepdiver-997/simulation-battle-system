@@ -159,7 +159,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         drive_round(b, 0, 0);   // R1：命中未击败（对手 9999 血）
-        CHECK(ctx.getPet(1).hp > 0, "TF 前提：未击败（对手存活）");
+        CHECK(ctx.getPet(1).hp() > 0, "TF 前提：未击败（对手存活）");
         CHECK_EQ(ctx.ability_levels[0][0], 1, "TF 核心：攻击 +1（位图 pos0）");
         CHECK_EQ(ctx.ability_levels[0][4], 1, "TF 核心：速度 +1（位图 pos4）");
         CHECK_EQ(ctx.ability_levels[0][2], 0, "TF 核心：特攻不变（位图 pos2=0）");
@@ -174,9 +174,9 @@ int main() {
                          scenario::make_party(foe_pet(/*speed=*/100, /*atk=*/10)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(1).hp = 3000;   // 压低血量保证一击致死
+        ctx.getPet(1).hp() = 3000;   // 压低血量保证一击致死
         drive_round(b, 0, 0);
-        CHECK(ctx.getPet(1).hp <= 0, "TG 前提：对手已被击败");
+        CHECK(ctx.getPet(1).hp() <= 0, "TG 前提：对手已被击败");
         CHECK_EQ(ctx.ability_levels[0][0], 0, "TG 核心：击败对手 → 不提升");
         CHECK_EQ(ctx.ability_levels[0][4], 0, "TG 核心：击败对手 → 速度也不加");
         std::cout << "  [TG] 523 击败反例 通过\n";

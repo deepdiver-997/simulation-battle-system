@@ -1,16 +1,19 @@
 #include <utils/sbs_rand.h>
 // 场景 7190 —— K374 用技类型分概率固伤/护盾+未触发烧伤族（752，
 // soul_lib/k374_skilltype_fixed_shield.cpp）
-//（2026-10-24，worktree ../agents/k374；号段 7190-7199 → T7190.a-f 六块）
+//（2026-10-24，worktree ../agents/k374；号段 7190-7199 → T7190.a-g）
 //
 // 断言口径（752「攻技 P%→+300 固伤；属技 P%→+300 盾保留1回合；未触发→对手烧伤」）：
 //   固伤 = 精确 300（FIXED 不吃浮动）；护盾 = shield_bank quantity_of(source)==300；
 //   烧伤 = has_active_abnormal_status(1, 2)；掷点 = sbs_srand 种子探针（roll 在
 //   EVENT_SKILL_USED 时点 = execute 起点后首个 rand 消费点之一，探针扫落地/失手支）。
 //   T7190.e 行参判别：同一 seed 下 50% 失手而 60% 落地（sbs_rand()%100 落 50..59）。
+//   T7190.g 攻/属同概率下的掷点身份、旧版 modulo 对照与 0/100 档短路。
 #include <cstdlib>
 #include <iostream>
+#include <stdexcept>
 #include <utility>
+#include <vector>
 
 #include <entities/pet_factory.h>
 #include <entities/elf-pet.h>
@@ -19,6 +22,7 @@
 #include <fsm/battleFsm.h>
 #include <primitives/battle_primitives.h>
 
+#include "chance_probe_mode.h"
 #include "scenario_harness.h"
 
 using namespace scenario;
@@ -29,17 +33,17 @@ constexpr int kPaDa = 10004;   // 拍打：物理攻击技
 constexpr int kSuoTou = 20001; // 缩头：属性技（category=4）
 constexpr int kMaxHp = 99999;
 
-SoulMark make_mark(int pct) {
+SoulMark make_mark(int pct, int burn_code) {
     // DB args 原序：[攻技概率, 固伤, 属技概率, 护盾, 烧伤码, 旗]
     SoulMark sm(752, "K374 关羽", "test",
-                EffectArgs(std::vector<int>{pct, 300, pct, 300, 2, 1}));
+                EffectArgs(std::vector<int>{pct, 300, pct, 300, burn_code, 1}));
     sm.monster_id = 3087;
     return sm;
 }
 
-ElfPet mark_pet(int pct, int main_skill) {
+ElfPet mark_pet(int pct, int main_skill, int burn_code = 2) {
     ElfPet p = make_pet(1, "关羽", {main_skill, main_skill, main_skill, main_skill, main_skill},
-                        /*speed=*/300, /*atk=*/10, kMaxHp, make_mark(pct));
+                        /*speed=*/300, /*atk=*/10, kMaxHp, make_mark(pct, burn_code));
     for (Skills& s : p.skills) {
         s.accuracy = 100;
         s.must_hit = 1;
@@ -61,11 +65,11 @@ ElfPet foe_pet() {
 // ⚠️ 攻击技本体仍带红伤（atk=10 vs def100 ≈ 1~4 点）→ 落地局 delta≈300+红伤、
 //    失手局 delta=红伤本体。判据：落地 delta>=250；失手 delta<=20。
 int use_skill(ScenarioBattle& b) {
-    const int hp0 = b.ctx().getPet(1).hp;
+    const int hp0 = b.ctx().getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
-    return hp0 - b.ctx().getPet(1).hp;
+    return hp0 - b.ctx().getPet(1).hp();
 }
 
 // 探针：给定种子跑一局（攻击技分支），返回 <掉血, 是否烧伤>。
@@ -75,6 +79,73 @@ std::pair<int, bool> probe_attack(int pct, int seed) {
     b.start();
     const int delta = use_skill(b);
     return {delta, b.ctx().has_active_abnormal_status(1, 2)};
+}
+
+void check_typed_chance() {
+    struct Samples final : ChanceResolver {
+        std::vector<ChancePick> picks;
+
+        bool should_enumerate(const ChancePoint&) const override { return false; }
+        int choose(const ChancePoint&) override { throw std::logic_error("sample-only resolver"); }
+        void record_sample(const ChancePoint& p, int outcome) override {
+            picks.push_back({p, outcome});
+        }
+    };
+    constexpr int owner = 1;
+    constexpr int foe = 0;
+    for (const bool attribute : {false, true}) {
+        // Seeds 1 and 8 put the first legacy ticket on opposite sides of 50%.
+        for (const auto& [pct, seed] : {std::pair{0, 1u}, std::pair{50, 1u},
+                                        std::pair{50, 8u}, std::pair{100, 1u}}) {
+            Samples samples;
+            ScenarioBattle b(make_party(foe_pet()),
+                             make_party(mark_pet(pct, attribute ? kSuoTou : kPaDa, /*burn_code=*/0)));
+            auto& ctx = b.ctx();
+            b.start();
+            ctx.debug_step_mode = true;
+            b.submit_operation(foe, BattleFsm::ActionType::NONE, -1);
+            b.submit_operation(owner, BattleFsm::ActionType::SELECT_SKILL, 0);
+            ctx.debug_step_mode = false;
+            b.step_until(State::BATTLE_FIRST_ON_SKILL_HIT);
+            CHECK(b.state() == State::BATTLE_FIRST_ON_SKILL_HIT, "fixture reaches skill execution");
+
+            // Only this step is observed: EVENT_SKILL_USED fires before red damage.
+            // Setting burn_code to zero isolates the primary roll from the fallback's duration RNG.
+            ctx.seed_rng(seed);
+            auto legacy = ctx.rng();
+            const bool fractional = pct > 0 && pct < 100;
+            const bool hit = pct >= 100 || (fractional && legacy.next() % 100 < pct);
+            const auto used_before = ctx.skill_use_seq[owner];
+            const int hp_before = ctx.getPet(foe).hp();
+            ctx.binary_chance_replay.emplace().weighted_resolver = &samples;
+            b.step();
+            ctx.binary_chance_replay.reset();
+
+            CHECK_EQ(b.state(), State::BATTLE_FIRST_SKILL_EFFECT, "skill use is delivered before skill effects");
+            CHECK_EQ(ctx.skill_use_seq[owner], used_before + 1, "holder actually used the skill");
+            CHECK_EQ(samples.picks.size(), fractional ? 1u : 0u,
+                     "exactly one typed 752 site at 50%, no site at 0% or 100%");
+            if (fractional) {
+                const auto& pick = samples.picks.front();
+                const auto& p = pick.point;
+                CHECK_EQ(p.kind, ChanceSiteKind::SoulMark, "site belongs to a soul mark");
+                CHECK_EQ(p.rule_id, 752, "site identifies mark 752");
+                CHECK_EQ(p.subsite_id, attribute ? 1 : 0, "attack and attribute use distinct sites");
+                CHECK_EQ(p.actor, owner, "the holder is the actor");
+                CHECK_EQ(p.target, attribute ? owner : foe, "attack targets the foe, attribute targets the holder");
+                CHECK_EQ(p.percent, pct, "site uses the row's percentage");
+                // ON_SKILL_HIT queues the event and advances the state before watcher delivery.
+                CHECK_EQ(p.state, b.state(), "site records the state at watcher delivery");
+                CHECK_EQ(p.draw, ChanceDraw::LegacyModulo, "site uses the legacy draw mapping");
+                CHECK(p.options == (std::vector<ChanceOption>{{1, 50}, {0, 50}}), "legacy success-first weights");
+                CHECK_EQ(pick.outcome, hit ? 1 : 0, "site matches the old modulo result");
+            }
+            CHECK_EQ(ctx.rng().state(), legacy.state(), "preserve legacy RNG consumption");
+            CHECK_EQ(hp_before - ctx.getPet(foe).hp(), hit && !attribute ? 300 : 0, "successful attack deals fixed damage");
+            CHECK_EQ(ctx.getPet(owner).shield_bank_.quantity_of(990374100), hit && attribute ? 300 : 0,
+                     "successful attribute skill shields the holder");
+        }
+    }
 }
 
 }  // namespace
@@ -211,6 +282,7 @@ int main() {
         std::cout << "  [T7190.f] 盾 1 回合过期 通过\n";
     }
 
+    if (scenario::run_chance_probes()) check_typed_chance();  // T7190.g
     std::cout << "scenario_7190 PASS (K374 用技类型分固伤/护盾+烧伤补偿族)" << std::endl;
     return 0;
 }

@@ -49,7 +49,7 @@ int marked_slot_of(BattleContext* ctx, int owner) {
     if (side < 0 || side > 1 || mslot < 0 || mslot > 5) {
         return -1;
     }
-    if (ctx->seerRobot[side].elfPets[mslot].hp <= 0 || ctx->is_vanished(side, mslot)) {
+    if (ctx->seerRobot[side].elfPets[mslot].hp() <= 0 || ctx->is_vanished(side, mslot)) {
         return -1;
     }
     return mslot;
@@ -345,7 +345,7 @@ EffectResult effect_2278_hunt_target_damage(BattleContext* ctx, const EffectArgs
     const int mark_slot = marked_slot_of(ctx, owner);
     if (mark_slot >= 0 && g_core && g_core->deal_pink_damage) {
         const int mark_side = any_int_or(sit->second);
-        const int mark_hp = ctx->seerRobot[mark_side].elfPets[mark_slot].hp;
+        const int mark_hp = ctx->seerRobot[mark_side].elfPets[mark_slot].hp();
         int pct = has_soul ? (hp_pct + soul_bonus) : hp_pct;
         if (pct > 0) {
             g_core->deal_pink_damage(ctx, target, mark_hp * pct / 100,
@@ -370,7 +370,7 @@ EffectResult mark_hunt_target(BattleContext* ctx, int owner, bool highest) {
     double best_coef = highest ? -1.0 : 1e9;
     for (int slot = 0; slot < 6; ++slot) {
         const ElfPet& pet = ctx->seerRobot[foe].elfPets[slot];
-        if (pet.hp <= 0 || ctx->is_vanished(foe, slot)) {
+        if (pet.hp() <= 0 || ctx->is_vanished(foe, slot)) {
             continue;   // 存活限定
         }
         if (slot == ctx->on_stage[foe]) {
@@ -415,7 +415,7 @@ EffectResult effect_2277_mark_lowest(BattleContext* ctx, const EffectArgs& args)
     SKILL_EFFECT(2273, effect_2273_priority_vs_attack);   // 穿林响：对手选攻击→先制+3+异常
     SKILL_EFFECT(1545, effect_1545_steal_shield);         // 抿叶扬音：消除对手护盾（等量转移）
     SKILL_EFFECT(2198, effect_2198_shield_sleep);         // 抿叶扬音：任一方有护盾→睡眠
-    SKILL_EFFECT(405, effect_405_first_move_fixed);       // 信步嶙峋：先出手额外固伤
+    SKILL_EFFECT_AUDITED(405, effect_405_first_move_fixed);       // 信步嶙峋：先出手额外固伤
     SKILL_EFFECT(721, effect_721_second_move_miss);       // 信步嶙峋：后出手→对手攻击MISS
     SKILL_EFFECT(881, effect_881_priority_when_dropped);  // 森语百兽谣：自身下降→先制+3
     SKILL_EFFECT(1279, effect_1279_reverse_then_seal);    // 森语百兽谣：反转自身下降→封对手技能

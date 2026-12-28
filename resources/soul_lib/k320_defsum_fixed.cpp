@@ -131,7 +131,7 @@ EffectResult k320_694_arm(BattleContext* ctx, const SoulNodeArgs& a) {
             }
             const int opp = 1 - owner;
             const ElfPet& foe = wctx->getPet(opp);
-            if (foe.hp <= 0) {
+            if (foe.hp() <= 0) {
                 return;
             }
             const int amount = def_sum(foe) * pct / 100;

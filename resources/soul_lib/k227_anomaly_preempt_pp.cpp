@@ -116,7 +116,7 @@ EffectResult soulmark_2011_round_start(BattleContext* ctx, const EffectArgs& arg
     const int drain_flag_key = kDrainFlagBase + owner;
     const auto stale = ctx->plugin_storage.find(drain_flag_key);
     if (stale != ctx->plugin_storage.end()
-        && std::any_cast<int>(stale->second) < ctx->roundCount) {
+        && storage_cast<int>(stale->second) < ctx->roundCount) {
         ctx->plugin_storage.erase(stale);   // "下回合"机会已过（未用技）
     }
     if (!onstage_has_soul_mark(ctx, owner, kMark)) {
@@ -221,11 +221,11 @@ EffectResult soulmark_2011_arm(BattleContext* ctx, const EffectArgs& args) {
             const int key = kDrainFlagBase + owner;
             const auto it = wctx->plugin_storage.find(key);
             if (it == wctx->plugin_storage.end()
-                || std::any_cast<int>(it->second) != wctx->roundCount) {
+                || storage_cast<int>(it->second) != wctx->roundCount) {
                 return;   // 非追击回合
             }
             wctx->plugin_storage.erase(it);
-            if (wctx->getPet(1 - owner).hp > 0 && g_core
+            if (wctx->getPet(1 - owner).hp() > 0 && g_core
                 && g_core->force_hp_to_zero) {
                 (void)g_core->force_hp_to_zero(wctx, 1 - owner, owner);
             }

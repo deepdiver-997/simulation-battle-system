@@ -61,7 +61,7 @@ EffectResult effect_1718_second_move_boost(BattleContext* ctx, const EffectArgs&
                 return;   // 只随本次对目标的红伤判定
             }
             int delta = pct;
-            if (c->getPet(target).hp > c->getPet(owner).hp) {
+            if (c->getPet(target).hp() > c->getPet(owner).hp()) {
                 delta += extra;   // 对手当前体力更高 → 额外提升
             }
             c->plugin_storage[k1718AuditBase + owner * 2] = 100 + delta;

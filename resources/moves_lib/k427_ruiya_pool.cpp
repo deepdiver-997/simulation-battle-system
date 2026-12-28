@@ -178,7 +178,7 @@ int storage_int_local(BattleContext* ctx, int key, int def = 0) {
     if (it == ctx->plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -223,7 +223,7 @@ EffectResult effect_517_fear_scales_lost_hp(BattleContext* ctx, const EffectArgs
         return EffectResult::kOk;
     }
     // 生存门（2295 口径）：目标已倒 → 整条跳过（不申报、不耗 rand）。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, key517(owner, 0), 0);
         set_storage_int_local(ctx, key517(owner, 1), 0);
         set_storage_int_local(ctx, key517(owner, 2), -1);
@@ -231,7 +231,7 @@ EffectResult effect_517_fear_scales_lost_hp(BattleContext* ctx, const EffectArgs
     }
     // 动态概率（1365 直系公式）：已损百分比（对 max_hp），每 {1}% 一档 +{2}，clamp [0,100]。
     const int max_hp = max_hp_of(ctx, owner);
-    const int lost_pct = max_hp > 0 ? (max_hp - ctx->getPet(owner).hp) * 100 / max_hp : 0;
+    const int lost_pct = max_hp > 0 ? (max_hp - ctx->getPet(owner).hp()) * 100 / max_hp : 0;
     const int chance =
         std::max(0, std::min(100, base_chance + (lost_pct / step) * up));
     set_storage_int_local(ctx, key517(owner, 0), chance);
@@ -350,10 +350,10 @@ EffectResult effect_574_consume_hp_next_voucher(BattleContext* ctx,
     //    actor=对手；已死（反弹/反伤）→ 自爆无从谈起，凭证保留）。
     const int slot = ctx->on_stage[owner];
     ElfPet& self = ctx->seerRobot[owner].elfPets[slot];
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return EffectResult::kOk;
     }
-    self.hp = 0;
+    self.hp() = 0;
     set_storage_int_local(ctx, key574(owner, 4), 1);
     if (g_core && g_core->defeat_pet) {
         (void)g_core->defeat_pet(ctx, owner, slot, 1 - owner, DefeatCause::HP_CONSUME);

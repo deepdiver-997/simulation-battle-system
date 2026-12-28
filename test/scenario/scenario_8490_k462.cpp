@@ -37,7 +37,7 @@
 //     读数 = 负测面。
 //   - max=1200 的整除规划：max/2=600、max/3=400 全整除；回血两跳必钳满 → 用
 //     last_heal_amount 锁实际量（600/300/0 序列），hp 只锁未钳跳。
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 
@@ -91,7 +91,7 @@ int storage_int(BattleContext& ctx, int key, int fallback) {
     if (it == ctx.plugin_storage.end()) {
         return fallback;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : fallback;
 }
 
@@ -119,8 +119,8 @@ ElfPet carrier_pet(int id, const char* name, const std::array<int, 5>& moves, in
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -137,11 +137,11 @@ ElfPet foe_pet(int id, const char* name, const std::array<int, 5>& moves, int sp
 }
 
 void set_onstage_hp(ScenarioBattle& b, int side, int v) {
-    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp = v;
+    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp() = v;
 }
 
 int onstage_hp(ScenarioBattle& b, int side) {
-    return b.ctx().getPet(side).hp;
+    return b.ctx().getPet(side).hp();
 }
 
 int next_replacement_slot(ScenarioBattle& b, int side) {
@@ -149,7 +149,7 @@ int next_replacement_slot(ScenarioBattle& b, int side) {
         if (slot_i == b.ctx().on_stage[side]) {
             continue;
         }
-        if (b.ctx().seerRobot[side].elfPets[slot_i].hp > 0) {
+        if (b.ctx().seerRobot[side].elfPets[slot_i].hp() > 0) {
             return slot_i;
         }
     }
@@ -163,7 +163,7 @@ void run_round(ScenarioBattle& b, BattleFsm::ActionType a0, int i0,
     b.submit_operation(1, a1, i1);
     b.drive();
     while (b.state() == State::CHOOSE_AFTER_DEATH) {
-        const int dead = b.ctx().getPet(0).hp <= 0 ? 0 : 1;
+        const int dead = b.ctx().getPet(0).hp() <= 0 ? 0 : 1;
         b.submit_operation(dead, BattleFsm::ActionType::CHOOSE_PET,
                            next_replacement_slot(b, dead));
         b.drive();

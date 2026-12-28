@@ -61,10 +61,10 @@ int main() {
         });
 
     // ── D 对照先行：无票时粉伤照常落地、事件不发 ─────────────────────────────
-    const int hp0 = ctx.getPet(1).hp;
+    const int hp0 = ctx.getPet(1).hp();
     deal_pink_damage(&ctx, 1, 100, DamageKind::FIXED, /*actor=*/0);
     ctx.event_center_.drain(&ctx, ctx.roundCount);
-    CHECK_EQ(ctx.getPet(1).hp, hp0 - 100, "T2993 D：无票粉伤照常落地");
+    CHECK_EQ(ctx.getPet(1).hp(), hp0 - 100, "T2993 D：无票粉伤照常落地");
     CHECK_EQ(g_events, 0, "T2993 D：无票不发 DAMAGE_IMMUNED");
 
     // ── A. 粉伤免疫票（counts=1）挡下 ────────────────────────────────────────
@@ -74,7 +74,7 @@ int main() {
                        /*counts=*/1);
     deal_pink_damage(&ctx, 1, 100, DamageKind::FIXED, /*actor=*/0);
     ctx.event_center_.drain(&ctx, ctx.roundCount);
-    CHECK_EQ(ctx.getPet(1).hp, hp0 - 100, "T2993 A：票挡下——本体 hp 零变化");
+    CHECK_EQ(ctx.getPet(1).hp(), hp0 - 100, "T2993 A：票挡下——本体 hp 零变化");
     CHECK_EQ(g_events, 1, "T2993 A：DAMAGE_IMMUNED 恰好 1 次");
     CHECK(g_last_amount == 100 && g_last_kind == static_cast<int>(DamageKind::FIXED) &&
               g_last_actor == 0 && g_last_target == 1,
@@ -86,7 +86,7 @@ int main() {
     // ── B. 次数型只挡一段：第二段照常落地 ───────────────────────────────────
     deal_pink_damage(&ctx, 1, 100, DamageKind::FIXED, /*actor=*/0);
     ctx.event_center_.drain(&ctx, ctx.roundCount);
-    CHECK_EQ(ctx.getPet(1).hp, hp0 - 200, "T2993 B：次免耗尽——第二段落地");
+    CHECK_EQ(ctx.getPet(1).hp(), hp0 - 200, "T2993 B：次免耗尽——第二段落地");
     CHECK_EQ(g_events, 1, "T2993 B：第二段不再发事件");
 
     // ── C. 红伤免疫票（DAMAGE，counts=1）挡下 ────────────────────────────────
@@ -100,7 +100,7 @@ int main() {
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
     ctx.event_center_.drain(&ctx, ctx.roundCount);
-    CHECK_EQ(ctx.getPet(1).hp, hp0 - 200, "T2993 C：红伤票挡下——hp 零变化");
+    CHECK_EQ(ctx.getPet(1).hp(), hp0 - 200, "T2993 C：红伤票挡下——hp 零变化");
     CHECK_EQ(g_events, 2, "T2993 C：红伤侧事件 1 次");
     CHECK(g_last_kind == static_cast<int>(DamageKind::NORMAL) && g_last_actor == 0 &&
               g_last_target == 1,

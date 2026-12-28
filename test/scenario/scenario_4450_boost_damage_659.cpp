@@ -38,7 +38,7 @@ ElfPet pet(bool marked = true, int speed = 300) {
         skill.must_hit = 1;
         skill.critical_strike_rate = 0;
     }
-    CHECK(p.skills[0].rawEffectRecords.empty(), "前提：拍打官方副作用为空，不混入自强/粉伤");
+    CHECK(p.skills[0].rawEffectRecords().empty(), "前提：拍打官方副作用为空，不混入自强/粉伤");
     return p;
 }
 
@@ -84,9 +84,9 @@ struct Hit {
 Hit finish_hit(ScenarioBattle& b, int owner = 0, int retained_amp = 0) {
     const State after = owner == 0 ? State::BATTLE_FIRST_AFTER_ACTION
                                    : State::BATTLE_SECOND_AFTER_ACTION;
-    const int hp_before = b.pet(1 - owner).hp;
+    const int hp_before = b.pet(1 - owner).hp();
     reach(b, after);
-    Hit hit{hp_before - b.pet(1 - owner).hp, b.ctx().resolvedDamage};
+    Hit hit{hp_before - b.pet(1 - owner).hp(), b.ctx().resolvedDamage};
     CHECK_EQ(hit.damage.attackerId, owner, "确实观测到指定持印方自己的伤害");
     CHECK_EQ(hit.loss, hit.damage.final, "实际HP差等于该笔技能最终红伤");
     CHECK_EQ(b.ctx().ws.damage_add_pct[owner], retained_amp,
@@ -146,10 +146,10 @@ int main() {
             ctx.currentState = State::BATTLE_FIRST_EXTRA_ACTION;
             ctx.declare_extra_action(0);
             ctx.declare_extra_action(0);  // 同次声明重复调用必须幂等
-            const int hp_before_extra = b.pet(1).hp;
+            const int hp_before_extra = b.pet(1).hp();
             b.step();
             CHECK_EQ(ctx.ws.extra_action_count[0], i + 1, "T4451 探针确实消费一份额外行动声明");
-            CHECK_EQ(b.pet(1).hp, hp_before_extra, "T4451 额外行动空桶自身不凭空重跑技能红伤");
+            CHECK_EQ(b.pet(1).hp(), hp_before_extra, "T4451 额外行动空桶自身不凭空重跑技能红伤");
             replay_to_damage(b);
             expect_amp(finish_hit(b), 20, "T4451 连续真实结算仍仅20%第" + std::to_string(i));
             CHECK_EQ(ctx.roundCount, round, "T4451 重复结算间没有回合reset");
@@ -260,31 +260,31 @@ int main() {
         REQUIRE(stat_change(&ctx, 0, kSpeedSlot, 1) == StatChangeResult::SUCCESS);
         ctx.ws.damage_add_pct[0] = 30;
         for (const auto kind : {DamageKind::FIXED, DamageKind::PERCENT_VALUE}) {
-            const int hp = b.pet(1).hp;
+            const int hp = b.pet(1).hp();
             REQUIRE(deal_pink_damage(&ctx, 1, 1000, kind, 0) == FixedDamageResult::SUCCESS);
-            CHECK_EQ(hp - b.pet(1).hp, 1000, "T4455 固定/百分比粉伤不误加659或红伤槽30%");
+            CHECK_EQ(hp - b.pet(1).hp(), 1000, "T4455 固定/百分比粉伤不误加659或红伤槽30%");
             CHECK_EQ(ctx.ws.damage_add_pct[0], 30, "T4455 粉伤不误回冲红伤临时槽");
         }
-        int hp = b.pet(1).hp;
+        int hp = b.pet(1).hp();
         deal_damage(&ctx, 1, 1000, DamageKind::TRUE_DMG, 0);
-        CHECK_EQ(hp - b.pet(1).hp, 1000, "T4455 真伤不误增幅");
+        CHECK_EQ(hp - b.pet(1).hp(), 1000, "T4455 真伤不误增幅");
         const int element[2] = {0, 0};
-        hp = b.pet(1).hp;
+        hp = b.pet(1).hp();
         REQUIRE(deal_attribute_damage(&ctx, 1, 1000, element, 0) == FixedDamageResult::SUCCESS);
-        CHECK_EQ(hp - b.pet(1).hp, 1000, "T4455 属性直伤只跑CAP/BLOCK，不消费AMP");
-        hp = b.pet(1).hp;
+        CHECK_EQ(hp - b.pet(1).hp(), 1000, "T4455 属性直伤只跑CAP/BLOCK，不消费AMP");
+        hp = b.pet(1).hp();
         REQUIRE(deal_pink_damage(&ctx, 1, 1000, DamageKind::FIXED, -1) == FixedDamageResult::SUCCESS);
-        CHECK_EQ(hp - b.pet(1).hp, 1000, "T4455 无源环境伤害不借用持印方");
+        CHECK_EQ(hp - b.pet(1).hp(), 1000, "T4455 无源环境伤害不借用持印方");
         CHECK_EQ(ctx.ws.damage_add_pct[0], 30, "T4455 非红伤通路不改加算槽");
 
         // 异常自身扣血走独立真伤通路：双方NONE也必须只扣max/8，不被659放大。
         REQUIRE(apply_anomaly(&ctx, 1, static_cast<int>(AbnormalStatusId::Burn), 3,
                               0, 100) == ApplyAnomalyResult::SUCCESS);
-        hp = b.pet(1).hp;
+        hp = b.pet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        CHECK_EQ(hp - b.pet(1).hp, kMaxHp / 8, "T4455 烧伤原生扣血无增幅/配平污染");
+        CHECK_EQ(hp - b.pet(1).hp(), kMaxHp / 8, "T4455 烧伤原生扣血无增幅/配平污染");
         CHECK_EQ(ctx.ws.damage_add_pct[0], 0, "T4455 新回合reset后没有其他通路留下的账");
     }
 

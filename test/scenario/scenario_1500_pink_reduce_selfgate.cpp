@@ -74,14 +74,14 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 刀剑如梦
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int hp0 = ctx.getPet(0).hp;
+            const int hp0 = ctx.getPet(0).hp();
             (void)deal_pink_damage(&ctx, 0, 400, DamageKind::FIXED, 1);
-            const int first = hp0 - ctx.getPet(0).hp;
+            const int first = hp0 - ctx.getPet(0).hp();
             CHECK_EQ(first, 200, "T1500.a 1121：首击 400 固伤 -50%（实测掉 " +
                                      std::to_string(first) + "）");
-            const int hp1 = ctx.getPet(0).hp;
+            const int hp1 = ctx.getPet(0).hp();
             (void)deal_pink_damage(&ctx, 0, 400, DamageKind::FIXED, 1);
-            const int second = hp1 - ctx.getPet(0).hp;
+            const int second = hp1 - ctx.getPet(0).hp();
             CHECK_EQ(second, 400, "T1500.a 1121：次击预算耗尽掉全额（实测掉 " +
                                       std::to_string(second) + "）");
         }
@@ -91,9 +91,9 @@ int main() {
                              make_party(foe_pet({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            const int hp0 = ctx.getPet(0).hp;
+            const int hp0 = ctx.getPet(0).hp();
             (void)deal_pink_damage(&ctx, 0, 400, DamageKind::FIXED, 1);
-            const int taken = hp0 - ctx.getPet(0).hp;
+            const int taken = hp0 - ctx.getPet(0).hp();
             CHECK_EQ(taken, 400, "T1500.b 1121 门：无 buff 粉伤全额（实测掉 " +
                                      std::to_string(taken) + "）");
         }
@@ -116,7 +116,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 真龙焚天舞
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int foe_loss = kMaxHp - ctx.getPet(1).hp;
+            const int foe_loss = kMaxHp - ctx.getPet(1).hp();
             CHECK(foe_loss >= 460 && foe_loss <= 540,
                   "T1501.a 1169：异常中攻击 ×2（实测掉 " + std::to_string(foe_loss) +
                       "，带 [460,540]）");
@@ -132,7 +132,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int foe_loss = kMaxHp - ctx.getPet(1).hp;
+            const int foe_loss = kMaxHp - ctx.getPet(1).hp();
             CHECK(foe_loss >= 230 && foe_loss <= 270,
                   "T1501.b 1169 门：无异常原带（实测掉 " + std::to_string(foe_loss) +
                       "，带 [230,270]）");

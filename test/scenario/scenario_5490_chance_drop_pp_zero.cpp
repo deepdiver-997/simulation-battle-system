@@ -12,7 +12,7 @@
 //   - d) 28447 埃灵游龙 [100,2,100,3]（链 [191,938,1519]，938 全属性-{0} 天然开门）→
 //     分支①2 + 分支②3 = 全 5 槽归零；审计①=1002、②=1003（验证行参 2/3 档）。
 //   - 逐槽断言：未归零槽必须**等于原预设 PP**（不是"等级和"式的弱断言）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <entities/pet_factory.h>
@@ -83,7 +83,7 @@ int untouched_pp_count(BattleContext& ctx) {
 }
 
 int audit(BattleContext& ctx, int key) {
-    return std::any_cast<int>(ctx.plugin_storage.at(key));
+    return storage_cast<int>(ctx.plugin_storage.at(key));
 }
 
 }  // namespace

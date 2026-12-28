@@ -22,7 +22,7 @@
 //     （191/1932 Modern 双授予同款；1 号位 PP 门只挡唱词半边，不挡曝半边）。
 //   - 余晖：下场时对手持曝 → 己方下只精灵 1 回合免疫反弹（TEAM 票跨下场）；无曝反例。
 //   - 异常在册白盒面：abnormal_status_end_round[side][id] > roundCount。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <vector>
 
@@ -57,7 +57,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -174,6 +174,7 @@ int main() {
                  "T8031d 下场保留：换出后锚点仍在载体背包槽（槽=宠物身份，不随在场迁移）");
         CHECK_EQ(b.ctx().is_defeat_effects_suppressed(1), false,
                  "T8031d 在场宠无曝 → 压制位撤收");
+        b.submit_operation(0, BattleFsm::ActionType::NONE, 0);  // 收齐本窗口，下一窗口再切回
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 0);   // 载体换回（背包槽 0）
         b.drive();
         CHECK_EQ(meiheweite_bao::has_bao(&b.ctx(), 1, b.ctx().on_stage[1]), true,
@@ -192,7 +193,7 @@ int main() {
                  "T8031e 前置：曝已挂");
         // 回合内击倒（8010b1 模式）：死亡漏斗在本轮死亡结算时点内处理，
         // 事件 drain 与死亡登记都在同一 drive 内完成。
-        b.ctx().seerRobot[1].elfPets[b.ctx().on_stage[1]].hp = 1;
+        b.ctx().seerRobot[1].elfPets[b.ctx().on_stage[1]].hp() = 1;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 梅赫维特拍打收头
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
@@ -216,15 +217,15 @@ int main() {
         b.start();
         meiheweite_bao::attach_bao(&b.ctx(), 1, b.ctx().on_stage[1]);   // 白盒预置曝
         ElfPet& me = b.ctx().seerRobot[0].elfPets[0];
-        me.hp = 1;               // 压到 1 血
+        me.hp() = 1;               // 压到 1 血
         me.skills[0].pp = 0;     // 1 号位 0PP → 唱词半边不获得
         b.submit_operation(0, BattleFsm::ActionType::CHOOSE_PET, 1);   // 切出
-        b.drive();
+        b.submit_operation(1, BattleFsm::ActionType::NONE, 0);  // 收齐本窗口，下一窗口再切回
         b.submit_operation(0, BattleFsm::ActionType::CHOOSE_PET, 0);   // 主动切回（朝曦）
         b.drive();
         CHECK_EQ(b.ctx().on_stage[0], 0, "T8031f 前置：梅赫维特已切回");
         CHECK_EQ(read_key(b, kZhaoxiAudit + 0), -1, "T8031f 1号位0PP → 唱词半边不获得");
-        CHECK_EQ(b.ctx().seerRobot[0].elfPets[0].hp, kMaxHp, "T8031f 曝半边：登场回满血");
+        CHECK_EQ(b.ctx().seerRobot[0].elfPets[0].hp(), kMaxHp, "T8031f 曝半边：登场回满血");
         CHECK_EQ(b.ctx().seerRobot[0].elfPets[0].skills[0].pp,
                  b.ctx().seerRobot[0].elfPets[0].skills[0].maxPP, "T8031f 曝半边：全PP恢复");
         CHECK(read_key(b, kZhaoxiBaoAudit + 0) >= 0, "T8031f 曝半边审计已写");

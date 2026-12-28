@@ -140,7 +140,7 @@ EffectResult soulmark_836_arm(BattleContext* ctx, const EffectArgs& args) {
                 return;
             }
             const ElfPet& self = c->getPet(bucket_owner);
-            if (self.hp <= 0 || self.hp != resolve_pet_max_hp(self)) {
+            if (self.hp() <= 0 || self.hp() != resolve_pet_max_hp(self)) {
                 return;   // 满体门（非满不装）
             }
             if (charge_of(c, bucket_owner) > 0) {
@@ -167,10 +167,10 @@ EffectResult soulmark_836_arm(BattleContext* ctx, const EffectArgs& args) {
             const ElfPet& self = wctx->getPet(owner);
             const ElfPet& foe = wctx->getPet(1 - owner);
             const int max_hp = resolve_pet_max_hp(self);
-            if (self.hp <= 0 || foe.hp <= 0 || max_hp <= 0) {
+            if (self.hp() <= 0 || foe.hp() <= 0 || max_hp <= 0) {
                 return;
             }
-            if (self.hp >= max_hp / low_denom) {
+            if (self.hp() >= max_hp / low_denom) {
                 return;   // 低体门：严格低于 max/db[0]
             }
             const int drain = resolve_pet_max_hp(foe) / drain_denom;

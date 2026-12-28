@@ -49,7 +49,7 @@ ElfPet killer_pet(int id, int speed) {
 // 全灭判定只看"场上已登记死亡 + 6 槽无 hp>0"。
 void zero_bench(BattleContext& ctx, int side) {
     for (int i = 1; i < 6; ++i) {
-        ctx.seerRobot[side].elfPets[i].hp = 0;
+        ctx.seerRobot[side].elfPets[i].hp() = 0;
     }
 }
 
@@ -80,11 +80,11 @@ int main() {
                  "A 全灭直达 FINISHED（不再进死切等输入）");
         CHECK(ctx.finish_flag, "A 结束标志已立");
         CHECK_EQ(finish_calls, 1, "A on_finish 恰好一次");
-        CHECK_EQ(ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp, 0, "A 最后一血被击倒");
+        CHECK_EQ(ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp(), 0, "A 最后一血被击倒");
         CHECK(ctx.pet_death_notified[0][ctx.on_stage[0]], "A 死亡已登记");
         int alive0 = 0;
         for (int i = 0; i < 6; ++i) {
-            if (ctx.seerRobot[0].elfPets[i].hp > 0) {
+            if (ctx.seerRobot[0].elfPets[i].hp() > 0) {
                 ++alive0;
             }
         }
@@ -122,7 +122,7 @@ int main() {
         CHECK(ctx.finish_flag, "B 结束标志保持立起");
         CHECK_EQ(finish_calls, 1, "B on_finish 仍恰好一次");
         // 效果确实结算了一瞬（=官方动画计数 1→2）：
-        CHECK_EQ(ctx.seerRobot[0].elfPets[slot].hp, 50, "B 亡语复活真实落地（hp>0）");
+        CHECK_EQ(ctx.seerRobot[0].elfPets[slot].hp(), 50, "B 亡语复活真实落地（hp>0）");
         CHECK(!ctx.pet_death_notified[0][slot], "B 复活复位死亡登记（revive 原语语义）");
         std::cout << "  [B] 亡语结算了一瞬（复活落地）但终局不回滚 ✓" << std::endl;
     }

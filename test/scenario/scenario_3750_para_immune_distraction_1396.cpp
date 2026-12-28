@@ -65,7 +65,7 @@ ElfPet foe_pet(int atk) {
 
 int audit_int(BattleContext& ctx, int key) {
     const auto it = ctx.plugin_storage.find(key);
-    return it == ctx.plugin_storage.end() ? -1 : std::any_cast<int>(it->second);
+    return it == ctx.plugin_storage.end() ? -1 : storage_cast<int>(it->second);
 }
 
 void one_round(ScenarioBattle& b, BattleFsm::ActionType a0, int i0,
@@ -135,9 +135,9 @@ int main() {
         one_round(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::SELECT_SKILL, 1);
         const int mem = audit_int(ctx, kLastRedBase + 0);
         CHECK(mem > 0, "T3750.d 记忆 = R1 受击红伤");
-        const int foe_hp0 = ctx.getPet(1).hp;
+        const int foe_hp0 = ctx.getPet(1).hp();
         one_round(b, BattleFsm::ActionType::SELECT_SKILL, 1, BattleFsm::ActionType::NONE, -1);
-        CHECK_EQ(foe_hp0 - ctx.getPet(1).hp, mem * 60 / 100, "T3750.d 反击粉伤 = 记忆×60%");
+        CHECK_EQ(foe_hp0 - ctx.getPet(1).hp(), mem * 60 / 100, "T3750.d 反击粉伤 = 记忆×60%");
         std::cout << "  [T3750.d] 反击粉伤+记忆 通过（记忆=" << mem << "）\n";
     }
 
@@ -146,9 +146,9 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(row1)), make_party(foe_pet(1)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int foe_hp0 = ctx.getPet(1).hp;
+        const int foe_hp0 = ctx.getPet(1).hp();
         one_round(b, BattleFsm::ActionType::SELECT_SKILL, 1, BattleFsm::ActionType::NONE, -1);
-        CHECK_EQ(ctx.getPet(1).hp, foe_hp0, "T3750.e 记忆 0 → 无反击粉伤");
+        CHECK_EQ(ctx.getPet(1).hp(), foe_hp0, "T3750.e 记忆 0 → 无反击粉伤");
         int prev = audit_int(ctx, kFearAuditBase + 0);
         CHECK_EQ(prev, 50, "T3750.e R1 申报 = 基础 50");
         for (int round = 2; round <= 3; ++round) {

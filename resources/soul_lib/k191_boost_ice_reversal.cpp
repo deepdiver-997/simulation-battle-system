@@ -95,7 +95,7 @@ EffectResult k191_1796_arm(BattleContext* ctx, const EffectArgs& args) {
             }
             const auto it = c->plugin_storage.find(kBoostFlagBase + owner);
             if (it == c->plugin_storage.end()
-                || std::any_cast<int>(it->second) != c->roundCount) {
+                || storage_cast<int>(it->second) != c->roundCount) {
                 return;   // 回合开始时无强化
             }
             if (!onstage_has_soul_mark(c, owner, 1796)) {

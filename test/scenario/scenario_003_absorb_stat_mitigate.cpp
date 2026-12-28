@@ -52,7 +52,7 @@ int main() {
         battle.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         battle.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         battle.drive();
-        loss_control = 800 - battle.ctx().getPet(0).hp;
+        loss_control = 800 - battle.ctx().getPet(0).hp();
         std::cout << "  [control] no boost -> 希拓 lost " << loss_control << " hp" << std::endl;
     }
 
@@ -69,7 +69,7 @@ int main() {
         battle.drive();
         // 对手速度能力提升被 1287 吸取（正等级清零）
         REQUIRE(battle.ctx().ability_levels[1][static_cast<int>(NumericalPropertyIndex::SPEED)] == 0);
-        loss_main = 800 - battle.ctx().getPet(0).hp;
+        loss_main = 800 - battle.ctx().getPet(0).hp();
         std::cout << "  [main] speed boost drained -> 希拓 lost " << loss_main << " hp" << std::endl;
     }
 

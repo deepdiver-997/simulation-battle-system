@@ -5,7 +5,7 @@
 // 与技能侧（moves_lib/tianqi_dijun_skills.cpp）共享的载荷 + 键约定。
 // 放独立头：场景测试 090 也要按同一类型 any_cast 读盘面（同名匿名结构体是两个类型，
 // any 按类型存取，镜像定义会 bad_any_cast）—— tianqi_runtime.h（4677）同款理由。
-#include <any>
+#include <utils/flat_storage.h>
 #include <map>
 
 // ── 罚/赐 登场削弱状态 ────────────────────────────────────────────
@@ -27,21 +27,21 @@ struct TianqiDijunRuntime {
 constexpr int kDijunStorageKey = 1128;
 
 // 便捷访问（可写引用；缺 key = 首次触碰，就地构造零值）。
-inline TianqiDijunRuntime& dijun_rt(std::map<int, std::any>& storage) {
+inline TianqiDijunRuntime& dijun_rt(FlatStorage& storage) {
     auto it = storage.find(kDijunStorageKey);
     if (it == storage.end()) {
         it = storage.emplace(kDijunStorageKey, TianqiDijunRuntime{}).first;
     }
-    return std::any_cast<TianqiDijunRuntime&>(it->second);
+    return storage_cast<TianqiDijunRuntime&>(it->second);
 }
 
-inline const TianqiDijunRuntime* dijun_rt_find(const std::map<int, std::any>& storage) {
+inline const TianqiDijunRuntime* dijun_rt_find(const FlatStorage& storage) {
     auto it = storage.find(kDijunStorageKey);
     if (it == storage.end()) {
         return nullptr;
     }
     // any_cast(const any*) 传**非指针 T** → 返回 const T*（传指针类型会得 const T**，编不过）
-    return std::any_cast<TianqiDijunRuntime>(&it->second);
+    return storage_cast<TianqiDijunRuntime>(&it->second);
 }
 
 // ── 帝君之援：满体力登场先制+1 的"本次上场"戳 ─────────────────────
@@ -53,16 +53,16 @@ struct DijunAidStamp {
     bool full_hp = false;  // 登场那一刻是否满体力
 };
 
-inline void dijun_stamp_entry(std::map<int, std::any>& on_stage_storage, int round, bool full_hp) {
+inline void dijun_stamp_entry(FlatStorage& on_stage_storage, int round, bool full_hp) {
     on_stage_storage[kDijunStorageKey] = DijunAidStamp{round, full_hp};
 }
 
-inline const DijunAidStamp* dijun_stamp_find(const std::map<int, std::any>& on_stage_storage) {
+inline const DijunAidStamp* dijun_stamp_find(const FlatStorage& on_stage_storage) {
     auto it = on_stage_storage.find(kDijunStorageKey);
     if (it == on_stage_storage.end()) {
         return nullptr;
     }
-    return std::any_cast<DijunAidStamp>(&it->second);
+    return storage_cast<DijunAidStamp>(&it->second);
 }
 
 #endif  // TIANQI_DIJUN_RUNTIME_H

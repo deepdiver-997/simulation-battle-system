@@ -86,16 +86,16 @@ int main() {
                          make_party(foe_pet(/*speed=*/100)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 4000;   // 压血量（SOP §五.2：heal 观察面防 max 封顶）
-        const int foe0 = ctx.getPet(1).hp;
-        const int self0 = ctx.getPet(0).hp;
+        ctx.getPet(0).hp() = 4000;   // 压血量（SOP §五.2：heal 观察面防 max 封顶）
+        const int foe0 = ctx.getPet(1).hp();
+        const int self0 = ctx.getPet(0).hp();
         both_act(b, 0, 0);         // 印主先手拍打；对手拍打
-        const int foe_drop = foe0 - ctx.getPet(1).hp;
+        const int foe_drop = foe0 - ctx.getPet(1).hp();
         CHECK(foe_drop >= kThird && foe_drop <= kThird + 3,
               "T7400.a ①先手：对手掉血 = 吸取33333 + 自身攻击1~2");
         // 印主回复 = 吸取量 33333（4000+33333=37333 < max40000 不封顶），
         // 净变化 = 33333 - 对手攻击(87~102)
-        const int self_delta = ctx.getPet(0).hp - self0;
+        const int self_delta = ctx.getPet(0).hp() - self0;
         CHECK(self_delta >= kThird - 105 && self_delta <= kThird - 85,
               "T7400.a ①先手：印主净回血 = 33333 - 对手攻击(87~102)");
     }
@@ -106,15 +106,15 @@ int main() {
                          make_party(foe_pet(/*speed=*/300)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 4000;   // 压血量：4000+13333=17333 < 40000 不封顶
-        const int foe0 = ctx.getPet(1).hp;
-        const int self0 = ctx.getPet(0).hp;
+        ctx.getPet(0).hp() = 4000;   // 压血量：4000+13333=17333 < 40000 不封顶
+        const int foe0 = ctx.getPet(1).hp();
+        const int self0 = ctx.getPet(0).hp();
         both_act(b, 0, 0);         // 对手先手拍打；印主后手拍打
-        const int foe_drop = foe0 - ctx.getPet(1).hp;
+        const int foe_drop = foe0 - ctx.getPet(1).hp();
         // 对手掉血 = 印主攻击(1~2) + 等量粉伤 13333
         CHECK(foe_drop >= 13333 && foe_drop <= 13333 + 3,
               "T7400.b ①后手：对手掉血 = 等量百分比粉伤13333 + 自身攻击1~2");
-        const int self_delta = ctx.getPet(0).hp - self0;
+        const int self_delta = ctx.getPet(0).hp() - self0;
         CHECK(self_delta >= 13333 - 105 && self_delta <= 13333 - 85,
               "T7400.b ①后手：印主净回血 = 13333 - 对手攻击(87~102)");
     }
@@ -130,9 +130,9 @@ int main() {
         CHECK(shield >= 43 && shield <= 51,
               "T7400.c ②：R1 末盾 = 所受(87~102)×50% ∈ [43,51]");
         // R2：印主先手攻击 → ①吸取 33333 + ②附伤戳（43~51）+ 自身攻击 1~2
-        const int foe0 = ctx.getPet(1).hp;
+        const int foe0 = ctx.getPet(1).hp();
         both_act(b, 0, 0);
-        const int foe_drop = foe0 - ctx.getPet(1).hp;
+        const int foe_drop = foe0 - ctx.getPet(1).hp();
         CHECK(foe_drop >= kThird + 43 && foe_drop <= kThird + 53 + 3,
               "T7400.c ②：R2 对手掉血 = 吸取33333 + 附伤戳(43~51) + 攻击1~2");
     }
@@ -161,7 +161,7 @@ int main() {
         CHECK_EQ(ctx.getPet(0).shield_bank_.total(), 0,
                  "T7400.e ②：无承伤 → ROUND_END 不产盾");
         // ①先手吸取照常（对手 NONE 也是"印主先出手用技"）
-        const int foe_drop = kMaxHp - ctx.getPet(1).hp;
+        const int foe_drop = kMaxHp - ctx.getPet(1).hp();
         CHECK(foe_drop >= kThird && foe_drop <= kThird + 3,
               "T7400.e ①：对手 NONE 回合吸取照常");
     }

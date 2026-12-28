@@ -60,11 +60,11 @@ int run_round(int skill0, int self_hp) {
     ScenarioBattle b(make_party(mk_self(skill0)), make_party(mk_foe()));
     b.start();
     BattleContext& ctx = b.ctx();
-    ctx.getPet(0).hp = self_hp;
+    ctx.getPet(0).hp() = self_hp;
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.drive();
-    return ctx.getPet(0).hp;
+    return ctx.getPet(0).hp();
 }
 
 }  // namespace

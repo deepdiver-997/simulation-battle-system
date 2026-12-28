@@ -10,7 +10,7 @@
 //   - 审计槽 991612100（触发次数）/991612200（结果码）/991612300（兜底固伤）。
 #include <iostream>
 #include <string>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/numerical-properties.h>
 #include <entities/pet_factory.h>
@@ -58,7 +58,7 @@ int stor(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : 0;
 }
 
@@ -101,7 +101,7 @@ int main() {
                  "T6360.a 100% 异常落地");
         CHECK(ctx.has_active_abnormal_status(1, kCurse), "T6360.a 对手诅咒(23)");
         CHECK_EQ(stor(ctx, kFallbackKey + 0), 0, "T6360.a 已触发 → 无兜底");
-        CHECK_EQ(ctx.getPet(1).hp, 20000, "T6360.a 对手未被固伤");
+        CHECK_EQ(ctx.getPet(1).hp(), 20000, "T6360.a 对手未被固伤");
     }
 
     // ══ T6360.b 伤害 ≥ 阈值 → 不触发 ══
@@ -123,13 +123,13 @@ int main() {
         BattleContext& ctx = b.ctx();
         force_roll_failed(ctx, 1);
         cast_round(b);
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         foe_attack_round(b);
         CHECK_EQ(stor(ctx, kTriggersKey + 0), 1, "T6360.c 触发 1 次");
         CHECK_EQ(stor(ctx, kResultKey + 0),
                  static_cast<int>(ApplyAnomalyResult::ROLL_FAILED), "T6360.c 概率未过门");
         CHECK_EQ(stor(ctx, kFallbackKey + 0), 300, "T6360.c 兜底 300 固伤");
-        const int loss = hp_before - ctx.getPet(1).hp;
+        const int loss = hp_before - ctx.getPet(1).hp();
         CHECK_EQ(loss, 300, "T6360.c 对手掉血 = 300（实测 " + std::to_string(loss) + "）");
     }
 
@@ -140,15 +140,15 @@ int main() {
         BattleContext& ctx = b.ctx();
         force_roll_failed(ctx, 1);
         cast_round(b);   // R1 开窗
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         for (int r = 2; r <= 4; ++r) {
             foe_attack_round(b);
         }
         CHECK_EQ(stor(ctx, kTriggersKey + 0), 3, "T6360.d R2-R4 共 3 次触发");
-        CHECK_EQ(hp_before - ctx.getPet(1).hp, 900, "T6360.d 3×300 = 900 固伤");
+        CHECK_EQ(hp_before - ctx.getPet(1).hp(), 900, "T6360.d 3×300 = 900 固伤");
         foe_attack_round(b);   // R5 窗外
         CHECK_EQ(stor(ctx, kTriggersKey + 0), 3, "T6360.d R5 窗外不触发");
-        CHECK_EQ(hp_before - ctx.getPet(1).hp, 900, "T6360.d R5 无额外固伤");
+        CHECK_EQ(hp_before - ctx.getPet(1).hp(), 900, "T6360.d R5 无额外固伤");
     }
 
     std::cout << "scenario 6360 OK" << std::endl;

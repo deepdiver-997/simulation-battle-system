@@ -92,6 +92,12 @@ EffectResult effect_1531_tick(BattleContext* ctx, const EffectArgs& args) {
 }
 
 EffectResult effect_1531_round_fixed_with_true(BattleContext* ctx, const EffectArgs& args) {
+    // Timed nodes carry the original three integers in one owned vector slice.
+    // DB casts carry five ungrouped integers; both paths use this audited identity.
+    if (args.int_count == 3 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 3) {
+        return effect_1531_tick(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 5) {
         return EffectResult::kOk;
     }
@@ -103,10 +109,17 @@ EffectResult effect_1531_round_fixed_with_true(BattleContext* ctx, const EffectA
         return EffectResult::kOk;
     }
     // 先出手/后出手各挂一格：同回合只有一格会以 owner 为 mover 执行 → 只附加一次。
-    register_round_effect(ctx, State::BATTLE_FIRST_SKILL_EFFECT, owner, kShenshenFixedTicks,
-                          rounds, {owner, target, amount}, &effect_1531_tick);
-    register_round_effect(ctx, State::BATTLE_SECOND_SKILL_EFFECT, owner, kShenshenFixedTicks,
-                          rounds, {owner, target, amount}, &effect_1531_tick);
+    const Effect tick(kShenshenFixedTicks, 0, owner, rounds,
+                      EffectArgs({owner, target, amount}, {0}, {3}), &effect_1531_round_fixed_with_true);
+    const EffectWindowKind window_kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(kShenshenFixedTicks)
+        : EffectWindowKind::InRounds;
+    const int start = ctx->round_effect_start_round(owner, rounds, window_kind);
+    for (const State timing : {State::BATTLE_FIRST_SKILL_EFFECT, State::BATTLE_SECOND_SKILL_EFFECT}) {
+        auto node = std::make_unique<ContinuousEffect>(tick, timing, owner, rounds, start);
+        node->source_id_ = kShenshenFixedTicks;
+        ctx->register_skill_effect(timing, owner, std::move(node));
+    }
     return EffectResult::kOk;
 }
 
@@ -135,7 +148,7 @@ EffectResult effect_2077_drain(BattleContext* ctx, const EffectArgs& args) {
     }
     const ElfPet& self = ctx->getPet(owner);
     const int max_hp = self.numericalBase[NumericalPropertyIndex::HP];
-    if (denom > 0 && max_hp > 0 && self.hp * denom < max_hp) {
+    if (denom > 0 && max_hp > 0 && self.hp() * denom < max_hp) {
         drain *= 2;   // 自身体力低于 1/{2} → 效果翻倍
     }
     if (!g_core || !g_core->deal_pink_damage) {
@@ -182,7 +195,7 @@ EffectResult effect_2077_round_drain(BattleContext* ctx, const EffectArgs& args)
     // ── 粉转真一族（三种判据各一条，用户 2026-09-15 指定）──
     // 1737 免疫型 / 1531 免疫型（逐回合附加）/ 2077 高额减粉型（实际减少值 < 180）。
     SKILL_EFFECT(1737, effect_1737_pp_fixed_with_true);   // 残戮砍杀（库坦）
-    SKILL_EFFECT(1531, effect_1531_round_fixed_with_true); // 神之束缚（启灵元神）
+    SKILL_EFFECT_AUDITED(1531, effect_1531_round_fixed_with_true); // 神之束缚（启灵元神）
     SKILL_EFFECT(2077, effect_2077_round_drain);           // 神明送葬（圣谕邪魇）
 
 }  // namespace

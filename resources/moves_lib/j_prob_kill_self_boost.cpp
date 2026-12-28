@@ -70,7 +70,7 @@ EffectResult j270_1591_kill_probe(BattleContext* ctx, const EffectArgs& args) {
     if (ctx->ws.skill_exec_result[self] != SkillExecResult::HIT) {
         return EffectResult::kOk;   // 命中门（J130/1318 口径）
     }
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;   // 已被本次攻击打死：不再补刀
     }
     if (!roll_skill_percent(*ctx, 1591, 0, self, opp, chance)) {

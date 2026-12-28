@@ -77,33 +77,33 @@ int main() {
                          make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int foe0 = ctx.getPet(1).hp;
-        const int my0 = ctx.getPet(0).hp;
+        const int foe0 = ctx.getPet(1).hp();
+        const int my0 = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        const int loss = foe0 - ctx.getPet(1).hp;
+        const int loss = foe0 - ctx.getPet(1).hp();
         CHECK(loss >= 19999 && loss <= 20002, "T920 831：粉伤 19999 + 攻击 1~2");
-        CHECK_EQ(ctx.getPet(0).hp, my0, "T920 831：无回血（自身 HP 不变）");
+        CHECK_EQ(ctx.getPet(0).hp(), my0, "T920 831：无回血（自身 HP 不变）");
         std::cout << "  [T920] 831 裸粉伤通过\n";
     }
 
     // ══ T921 839（天神灭世罚 [25]）：粉伤 25% + 恢复等量 ══
     {
         ElfPet me = self_pet({kTianShen, kPaDa, kPaDa, kPaDa, kPaDa});
-        me.hp = 99999 - 30000;   // 残血，治疗可观测
+        me.hp() = 99999 - 30000;   // 残血，治疗可观测
         ScenarioBattle b(make_party(std::move(me)),
                          make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int my0 = ctx.getPet(0).hp;
-        const int foe0 = ctx.getPet(1).hp;
+        const int my0 = ctx.getPet(0).hp();
+        const int foe0 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        const int loss = foe0 - ctx.getPet(1).hp;
+        const int loss = foe0 - ctx.getPet(1).hp();
         CHECK(loss >= 24999 && loss <= 25002, "T921 839：粉伤 24999 + 攻击 1~2");
-        CHECK_EQ(ctx.getPet(0).hp - my0, 24999, "T921 839：恢复等量 24999");
+        CHECK_EQ(ctx.getPet(0).hp() - my0, 24999, "T921 839：恢复等量 24999");
         std::cout << "  [T921] 839 粉伤+回血通过\n";
     }
 
@@ -112,36 +112,36 @@ int main() {
         // (a) 非低体（hp=59999 ≥ 33333）：30% 粉伤 + 等量回血
         {
             ElfPet me = self_pet({kShanHe, kPaDa, kPaDa, kPaDa, kPaDa});
-            me.hp = 99999 - 40000;   // 59999，不低体
+            me.hp() = 99999 - 40000;   // 59999，不低体
             ScenarioBattle b(make_party(std::move(me)),
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            const int my0 = ctx.getPet(0).hp;
-            const int foe0 = ctx.getPet(1).hp;
+            const int my0 = ctx.getPet(0).hp();
+            const int foe0 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = foe0 - ctx.getPet(1).hp;
+            const int loss = foe0 - ctx.getPet(1).hp();
             CHECK(loss >= 29999 && loss <= 30002, "T922.a 852 非低体：粉伤 29999（不翻倍）");
-            CHECK_EQ(ctx.getPet(0).hp - my0, 29999, "T922.a 852：恢复 29999");
+            CHECK_EQ(ctx.getPet(0).hp() - my0, 29999, "T922.a 852：恢复 29999");
         }
         // (b) 低体（hp=30000 < 33333）：粉伤与恢复双翻 → 60% = 59999
         {
             ElfPet me = self_pet({kShanHe, kPaDa, kPaDa, kPaDa, kPaDa});
-            me.hp = 30000;   // < 99999/3
+            me.hp() = 30000;   // < 99999/3
             ScenarioBattle b(make_party(std::move(me)),
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            const int my0 = ctx.getPet(0).hp;
-            const int foe0 = ctx.getPet(1).hp;
+            const int my0 = ctx.getPet(0).hp();
+            const int foe0 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = foe0 - ctx.getPet(1).hp;
+            const int loss = foe0 - ctx.getPet(1).hp();
             CHECK(loss >= 59999 && loss <= 60002, "T922.b 852 低体：粉伤双翻 59999");
-            CHECK_EQ(ctx.getPet(0).hp - my0, 59999, "T922.b 852：恢复同倍率 59999");
+            CHECK_EQ(ctx.getPet(0).hp() - my0, 59999, "T922.b 852：恢复同倍率 59999");
         }
         std::cout << "  [T922] 852 低体双翻通过\n";
     }
@@ -152,19 +152,19 @@ int main() {
                          make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int foe0 = ctx.getPet(1).hp;
+        const int foe0 = ctx.getPet(1).hp();
         const int expect[3] = {19999, 29999, 39999};
         for (int r = 0; r < 3; ++r) {
-            const int before = ctx.getPet(1).hp;
+            const int before = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = before - ctx.getPet(1).hp;
+            const int loss = before - ctx.getPet(1).hp();
             CHECK(loss >= expect[r] && loss <= expect[r] + 3,
                   "T923 1206：R" + std::to_string(r + 1) + " 粉伤爬档 " +
                       std::to_string(expect[r]) + "+攻击");
         }
-        CHECK(ctx.getPet(1).hp > 0, "T923 前置自洽：对手存活（累计掉血 < 99999）");
+        CHECK(ctx.getPet(1).hp() > 0, "T923 前置自洽：对手存活（累计掉血 < 99999）");
         std::cout << "  [T923] 1206 爬档粉伤通过（20/30/40%）\n";
     }
 
@@ -176,11 +176,11 @@ int main() {
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            const int foe0 = ctx.getPet(1).hp;
+            const int foe0 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = foe0 - ctx.getPet(1).hp;
+            const int loss = foe0 - ctx.getPet(1).hp();
             CHECK(loss >= 24999 && loss <= 25002, "T924.a 1697：粉伤 24999 落地");
         }
         {
@@ -189,47 +189,47 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             grant_pink_window(ctx, 1);
-            const int foe0 = ctx.getPet(1).hp;
+            const int foe0 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = foe0 - ctx.getPet(1).hp;
+            const int loss = foe0 - ctx.getPet(1).hp();
             CHECK(loss >= 24999 && loss <= 25002,
                   "T924.a 1697：免粉下等量真伤补位（纯粉伤实现此处≈0 即红）");
         }
         // 1648（魂起·独步苍冥 → 1648=[25]）：裂痕恒无 → 常径粉伤+回血
         {
             ElfPet me = self_pet({kHunQi, kPaDa, kPaDa, kPaDa, kPaDa});
-            me.hp = 99999 - 30000;
+            me.hp() = 99999 - 30000;
             ScenarioBattle b(make_party(std::move(me)),
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            const int my0 = ctx.getPet(0).hp;
-            const int foe0 = ctx.getPet(1).hp;
+            const int my0 = ctx.getPet(0).hp();
+            const int foe0 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = foe0 - ctx.getPet(1).hp;
+            const int loss = foe0 - ctx.getPet(1).hp();
             CHECK(loss >= 24999 && loss <= 25002, "T924.b 1648：常径粉伤 24999");
-            CHECK_EQ(ctx.getPet(0).hp - my0, 24999, "T924.b 1648：恢复等量");
+            CHECK_EQ(ctx.getPet(0).hp() - my0, 24999, "T924.b 1648：恢复等量");
         }
         // 1765（圣怒·生杀予夺 → 1765=[25]）：印记恒无 → 常径粉伤+回血
         {
             ElfPet me = self_pet({kShengNu, kPaDa, kPaDa, kPaDa, kPaDa});
-            me.hp = 99999 - 30000;
+            me.hp() = 99999 - 30000;
             ScenarioBattle b(make_party(std::move(me)),
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            const int my0 = ctx.getPet(0).hp;
-            const int foe0 = ctx.getPet(1).hp;
+            const int my0 = ctx.getPet(0).hp();
+            const int foe0 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = foe0 - ctx.getPet(1).hp;
+            const int loss = foe0 - ctx.getPet(1).hp();
             CHECK(loss >= 24999 && loss <= 25002, "T924.c 1765：常径粉伤 24999");
-            CHECK_EQ(ctx.getPet(0).hp - my0, 24999, "T924.c 1765：恢复等量");
+            CHECK_EQ(ctx.getPet(0).hp() - my0, 24999, "T924.c 1765：恢复等量");
         }
         std::cout << "  [T924] 1697 免粉转真 + 1648/1765 常径通过\n";
     }

@@ -148,7 +148,7 @@ EffectResult k360_813_arm(BattleContext* ctx, const SoulNodeArgs& a) {
                 dmg = db[1];
             }
             const ElfPet& foe = c->getPet(ev.actor);
-            if (foe.hp <= 0 || dmg <= 0) {
+            if (foe.hp() <= 0 || dmg <= 0) {
                 return;
             }
             (void)g_core->fixed_damage(c, ev.actor, dmg);

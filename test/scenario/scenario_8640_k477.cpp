@@ -26,7 +26,7 @@
 //   无 rand）；行为面载体 28925/28359/29089 均属性技（cat4 无攻击伤害）、28373 接纳
 //   （cat1）腿只做相对量+审计断言；对手控制类异常/ NONE 提交 → 无攻击伤害入账，
 //   HP 断言全部精确值。
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <cstdlib>
 #include <iostream>
@@ -69,7 +69,7 @@ int stor_int(const BattleContext& ctx, int key, int def) {
     if (it == ctx.plugin_storage.end()) {
         return def;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : def;
 }
 
@@ -100,8 +100,8 @@ ElfPet plain_pet(int id, const char* name, std::array<int, 5> skills, int speed,
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = kMaxHp;
-    ElfPet pet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-               CommonTrait{}, base, /*initial_hp=*/kMaxHp, /*shield=*/0, /*cover=*/0,
+    ElfPet pet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+               CommonTrait{}, base, /*initial_hp=*/kMaxHp, /*cover=*/0,
                /*is_locked=*/false, std::move(sk));
     force_hit(pet);
     return pet;
@@ -114,7 +114,7 @@ void set_pp(BattleContext& ctx, int side, const std::array<int, 5>& v) {
 }
 
 void set_onstage_hp(ScenarioBattle& b, int side, int v) {
-    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp = v;
+    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp() = v;
 }
 
 // 给对手铺异常（回合外直调，8620 同款；duration 可调——剩余回合照搬断言用）。
@@ -143,7 +143,7 @@ void run_round(ScenarioBattle& b, BattleFsm::ActionType a0, int i0,
     b.submit_operation(1, a1, i1);
     b.drive();
     while (b.state() == State::CHOOSE_AFTER_DEATH) {
-        const int dead = b.ctx().getPet(0).hp <= 0 ? 0 : 1;
+        const int dead = b.ctx().getPet(0).hp() <= 0 ? 0 : 1;
         b.submit_operation(dead, BattleFsm::ActionType::CHOOSE_PET,
                            next_replacement_slot(b.ctx(), dead));
         b.drive();
@@ -220,9 +220,9 @@ int main() {
         set_pp(ctx, 1, {10, 11, 12, 13, 14});
         setup_anomaly_dur(b, 1, kParalysis, 3);   // end = 0+3
         setup_anomaly_dur(b, 1, kFear, 5);        // end = 0+5
-        const int opp_hp0 = ctx.getPet(1).hp;
+        const int opp_hp0 = ctx.getPet(1).hp();
         set_onstage_hp(b, 0, kMaxHp / 2);         // 半血观测回血（坑集 §9）
-        const int self_hp0 = ctx.getPet(0).hp;
+        const int self_hp0 = ctx.getPet(0).hp();
         // 对手提交 NONE：转移会先解除其控制类异常，若对手选技能则解除后照常出招污染
         // 精确 HP 断言——NONE 一律不动手（cat4 载体自身也无攻击伤），HP 精确可比。
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,
@@ -243,8 +243,8 @@ int main() {
         CHECK_EQ(ctx.get_abnormal_status_end_round(0, kFear), 5,
                  "T8640.a 害怕绝对 end=5 照搬");
         // 吸取：2 项 × 200 —— 对手 -400、自身 +400（半血不钳；管线粉伤无阻挡前提）。
-        CHECK_EQ(opp_hp0 - ctx.getPet(1).hp, 400, "T8640.a 对手被吸 400（2×200 精确）");
-        CHECK_EQ(ctx.getPet(0).hp - self_hp0, 400, "T8640.a 自身回 400（字面口径等量）");
+        CHECK_EQ(opp_hp0 - ctx.getPet(1).hp(), 400, "T8640.a 对手被吸 400（2×200 精确）");
+        CHECK_EQ(ctx.getPet(0).hp() - self_hp0, 400, "T8640.a 自身回 400（字面口径等量）");
         // 审计键面。
         CHECK_EQ(slot(ctx, k2165Base, 0, 0), 200, "T8640.a {0} 回显=200");
         CHECK_EQ(slot(ctx, k2165Base, 0, 1), 1, "T8640.a cast 计数=1");
@@ -273,13 +273,13 @@ int main() {
         BattleContext& ctx = b.ctx();
         set_pp(ctx, 0, {9, 11, 12, 13, 14});
         set_pp(ctx, 1, {10, 11, 12, 13, 14});
-        const int opp_hp0 = ctx.getPet(1).hp;
+        const int opp_hp0 = ctx.getPet(1).hp();
         set_onstage_hp(b, 0, kMaxHp / 2);
-        const int self_hp0 = ctx.getPet(0).hp;
+        const int self_hp0 = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,
                   BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(opp_hp0 - ctx.getPet(1).hp, 0, "T8640.b 对手掉血=0（无吸取）");
-        CHECK_EQ(ctx.getPet(0).hp - self_hp0, 0, "T8640.b 自身回血=0");
+        CHECK_EQ(opp_hp0 - ctx.getPet(1).hp(), 0, "T8640.b 对手掉血=0（无吸取）");
+        CHECK_EQ(ctx.getPet(0).hp() - self_hp0, 0, "T8640.b 自身回血=0");
         CHECK_EQ(ctx.has_active_abnormal_status(0, kParalysis), false,
                  "T8640.b 自身无异常");
         CHECK_EQ(slot(ctx, k2165Base, 0, 0), 200, "T8640.b {0} 回显在位");
@@ -308,15 +308,15 @@ int main() {
         setup_anomaly_dur(b, 1, kFear, 5);
         set_onstage_hp(b, 1, 150);                // 对手体力不足（< {0}=200）
         set_onstage_hp(b, 0, kMaxHp / 2);
-        const int self_hp0 = ctx.getPet(0).hp;
+        const int self_hp0 = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,
                   BattleFsm::ActionType::NONE, 0);
         // 钳制面：被吸方（原 slot0，已倒下下场）体力恰为 0，未落负。
-        CHECK_EQ(ctx.seerRobot[1].elfPets[0].hp, 0,
+        CHECK_EQ(ctx.seerRobot[1].elfPets[0].hp(), 0,
                  "T8640.c 被吸方体力=0（超杀钳制不落负）");
         // 恢复字面口径：第 1 段 heal 200 全额（管线钳伤不回减——1214 头注记档面）；
         // 第 2 段对手已死 → 不吸不回（死亡跳过面，landed=2 但 drain 只走 1 段）。
-        CHECK_EQ(ctx.getPet(0).hp - self_hp0, 200,
+        CHECK_EQ(ctx.getPet(0).hp() - self_hp0, 200,
                  "T8640.c 自身回 200 全额（字面口径；第 2 段死亡跳过）");
         // 转移半边在吸取致死前已批量完成：自身双异常都在。
         CHECK_EQ(ctx.has_active_abnormal_status(0, kParalysis), true,
@@ -342,9 +342,9 @@ int main() {
         set_pp(ctx, 0, {10, 11, 12, 13, 14});
         set_pp(ctx, 1, {9, 11, 12, 13, 14});
         setup_anomaly(b, 0, kFear);               // side0 害怕（side1 先手转移走）
-        const int s0_hp0 = ctx.getPet(0).hp;
+        const int s0_hp0 = ctx.getPet(0).hp();
         set_onstage_hp(b, 1, kMaxHp / 2);
-        const int s1_hp0 = ctx.getPet(1).hp;
+        const int s1_hp0 = ctx.getPet(1).hp();
         // side0 NONE：其害怕会在 side1 施放时被转移走，若 side0 选技能则解除后照常
         // 出招污染 side1 的 +404 精确断言——NONE 一律不动手。
         run_round(b, BattleFsm::ActionType::NONE, 0,
@@ -355,9 +355,9 @@ int main() {
                  "T8640.d side1 获得害怕（方向翻转）");
         CHECK_EQ(ctx.get_abnormal_status_end_round(1, kFear), 3,
                  "T8640.d side1 害怕 end=3 照搬");
-        CHECK(ctx.getPet(0).hp <= s0_hp0 - 404,
+        CHECK(ctx.getPet(0).hp() <= s0_hp0 - 404,
               "T8640.d side0 掉血 ≥404（攻击伤+吸取，相对量口径）");
-        CHECK_EQ(ctx.getPet(1).hp - s1_hp0, 404,
+        CHECK_EQ(ctx.getPet(1).hp() - s1_hp0, 404,
                  "T8640.d side1 回 404 精确（无来向伤害）");
         CHECK_EQ(slot(ctx, k2165Base, 1, 0), 404, "T8640.d owner1 {0} 回显=404（二档载体）");
         CHECK_EQ(slot(ctx, k2165Base, 1, 2), 1, "T8640.d owner1 收集=1");
@@ -414,9 +414,9 @@ int main() {
                            /*soul_immunity=*/false, EffectScope::ON_STAGE,
                            /*counts=*/0, /*source_effect_id=*/9996);
         setup_anomaly(b, 1, kParalysis);
-        const int opp_hp0 = ctx.getPet(1).hp;
+        const int opp_hp0 = ctx.getPet(1).hp();
         set_onstage_hp(b, 0, kMaxHp / 2);
-        const int self_hp0 = ctx.getPet(0).hp;
+        const int self_hp0 = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,
                   BattleFsm::ActionType::NONE, 0);
         CHECK_EQ(ctx.has_active_abnormal_status(1, kParalysis), false,
@@ -425,8 +425,8 @@ int main() {
                  "T8640.f 免疫票未拦转移（裸施加全穿=4599 直系语义锁定）");
         CHECK_EQ(ctx.get_abnormal_status_end_round(0, kParalysis), 3,
                  "T8640.f 剩余回合照搬不变");
-        CHECK_EQ(opp_hp0 - ctx.getPet(1).hp, 200, "T8640.f 吸取 200 照常（转移落地才计段）");
-        CHECK_EQ(ctx.getPet(0).hp - self_hp0, 200, "T8640.f 自身回 200 照常");
+        CHECK_EQ(opp_hp0 - ctx.getPet(1).hp(), 200, "T8640.f 吸取 200 照常（转移落地才计段）");
+        CHECK_EQ(ctx.getPet(0).hp() - self_hp0, 200, "T8640.f 自身回 200 照常");
         CHECK_EQ(slot(ctx, k2165Base, 0, 2), 1, "T8640.f 收集=1");
         CHECK_EQ(slot(ctx, k2165Base, 0, 3), 1, "T8640.f 落地=1（免疫票不拦 raw）");
         CHECK_EQ(slot(ctx, k2165Base, 0, 7), 200, "T8640.f 吸取申报总量=200");
@@ -447,10 +447,10 @@ int main() {
         set_pp(ctx, 1, {10, 11, 12, 13, 14});
         add_shield(b, 0, 120, /*source=*/9001);
         add_shield(b, 1, 200, /*source=*/9002);
-        const int opp_hp0 = ctx.getPet(1).hp;
+        const int opp_hp0 = ctx.getPet(1).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,
                   BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(opp_hp0 - ctx.getPet(1).hp, 320,
+        CHECK_EQ(opp_hp0 - ctx.getPet(1).hp(), 320,
                  "T8641.a 伤害=320×100/100 精确（高档 {2}=100）");
         CHECK_EQ(ctx.getPet(0).shield_bank_.total(), 0, "T8641.a 自身盾清零");
         CHECK_EQ(ctx.getPet(0).shield_bank_.count(), 0, "T8641.a 自身盾条目移除（非清零）");
@@ -481,10 +481,10 @@ int main() {
         set_pp(ctx, 1, {10, 11, 12, 13, 14});
         add_shield(b, 0, 120, 9001);
         add_shield(b, 1, 150, 9002);
-        const int opp_hp0 = ctx.getPet(1).hp;
+        const int opp_hp0 = ctx.getPet(1).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,
                   BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(opp_hp0 - ctx.getPet(1).hp, 135,
+        CHECK_EQ(opp_hp0 - ctx.getPet(1).hp(), 135,
                  "T8641.b 伤害=270×50/100=135 精确（低档）");
         CHECK_EQ(slot(ctx, k1791Base, 0, 6), 270, "T8641.b 总和=270");
         CHECK_EQ(slot(ctx, k1791Base, 0, 7), 0, "T8641.b 档位=低档");
@@ -506,12 +506,12 @@ int main() {
         set_pp(ctx, 1, {10, 11, 12, 13, 14});
         add_shield(b, 0, 100, 9001);
         add_shield(b, 1, 200, 9002);
-        const int opp_hp0 = ctx.getPet(1).hp;
+        const int opp_hp0 = ctx.getPet(1).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,
                   BattleFsm::ActionType::NONE, 0);
         CHECK_EQ(slot(ctx, k1791Base, 0, 6), 300, "T8641.c 总和=300（恰等阈值）");
         CHECK_EQ(slot(ctx, k1791Base, 0, 7), 0, "T8641.c 档位=低档（恰等不切高档）");
-        CHECK_EQ(opp_hp0 - ctx.getPet(1).hp, 150,
+        CHECK_EQ(opp_hp0 - ctx.getPet(1).hp(), 150,
                  "T8641.c 伤害=300×50/100=150（低档）");
     }
 
@@ -525,10 +525,10 @@ int main() {
         BattleContext& ctx = b.ctx();
         set_pp(ctx, 0, {9, 11, 12, 13, 14});
         set_pp(ctx, 1, {10, 11, 12, 13, 14});
-        const int opp_hp0 = ctx.getPet(1).hp;
+        const int opp_hp0 = ctx.getPet(1).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,
                   BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(opp_hp0 - ctx.getPet(1).hp, 0, "T8641.d 对手掉血=0");
+        CHECK_EQ(opp_hp0 - ctx.getPet(1).hp(), 0, "T8641.d 对手掉血=0");
         CHECK_EQ(slot(ctx, k1791Base, 0, 0), 50, "T8641.d {0} 回显在位");
         CHECK_EQ(slot(ctx, k1791Base, 0, 1), 300, "T8641.d {1} 回显在位");
         CHECK_EQ(slot(ctx, k1791Base, 0, 2), 100, "T8641.d {2} 回显在位");
@@ -553,10 +553,10 @@ int main() {
         set_pp(ctx, 1, {9, 11, 12, 13, 14});
         add_shield(b, 0, 200, 9002);
         add_shield(b, 1, 120, 9001);
-        const int s0_hp0 = ctx.getPet(0).hp;
+        const int s0_hp0 = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::NONE, 0,
                   BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK_EQ(s0_hp0 - ctx.getPet(0).hp, 640,
+        CHECK_EQ(s0_hp0 - ctx.getPet(0).hp(), 640,
                  "T8641.e 伤害=320×200/100=640 精确（镜像高档）");
         CHECK_EQ(ctx.getPet(0).shield_bank_.total(), 0, "T8641.e side0 盾清零");
         CHECK_EQ(ctx.getPet(1).shield_bank_.total(), 0, "T8641.e side1 盾清零");
@@ -584,10 +584,10 @@ int main() {
         add_shield(b, 0, 70, 9003, /*duration=*/2);
         add_shield(b, 1, 150, 9002);
         CHECK_EQ(ctx.getPet(0).shield_bank_.total(), 120, "T8641.f 前提：自身盾=120");
-        const int opp_hp0 = ctx.getPet(1).hp;
+        const int opp_hp0 = ctx.getPet(1).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,
                   BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(opp_hp0 - ctx.getPet(1).hp, 135, "T8641.f 伤害=270×50/100=135 精确");
+        CHECK_EQ(opp_hp0 - ctx.getPet(1).hp(), 135, "T8641.f 伤害=270×50/100=135 精确");
         CHECK_EQ(slot(ctx, k1791Base, 0, 10), 3, "T8641.f 破盾条数=3（多盾独立计）");
         CHECK_EQ(slot(ctx, k1791Base, 0, 4), 120, "T8641.f 自身 purge=120");
         CHECK_EQ(slot(ctx, k1791Base, 0, 5), 150, "T8641.f 对手 purge=150（独立）");
@@ -619,10 +619,10 @@ int main() {
         // rc0 后铺盾（180 ≤ 300 低档）→ rc1 地煞巧变。
         add_shield(b, 0, 80, 9001);
         add_shield(b, 1, 100, 9002);
-        const int opp_hp0 = ctx.getPet(1).hp;
+        const int opp_hp0 = ctx.getPet(1).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1,
                   BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(opp_hp0 - ctx.getPet(1).hp, 90, "T8641.g 1791 伤害=180×50/100=90");
+        CHECK_EQ(opp_hp0 - ctx.getPet(1).hp(), 90, "T8641.g 1791 伤害=180×50/100=90");
         CHECK_EQ(slot(ctx, k1791Base, 0, 3), 1, "T8641.g 1791 cast=1（未受 2165 串写）");
         CHECK_EQ(slot(ctx, k1791Base, 0, 6), 180, "T8641.g 1791 总和=180");
         CHECK_EQ(slot(ctx, k1791Base, 0, 8), 90, "T8641.g 1791 伤害量=90");

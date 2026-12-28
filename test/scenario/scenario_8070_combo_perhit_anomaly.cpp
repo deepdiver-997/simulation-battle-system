@@ -64,7 +64,7 @@ int aint(BattleContext& ctx, int owner, int slot, int def = 0) {
     if (it == ctx.plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -337,7 +337,7 @@ int main() {
                          make_party(dodger));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         for (int r = 0; r < 2; ++r) {
             run_cast(b, 0, 3);
         }
@@ -347,7 +347,7 @@ int main() {
         CHECK_EQ(aint(ctx, 0, 8), 0, "T7 landed==0");
         CHECK(!ctx.has_active_abnormal_status(1, kBleed), "T7 对手无流血（逐段异常不触发）");
         std::cout << "  [T7] miss 反例 通过（钩子全不触发；miss 后连击伤害仍结算=内核"
-                  << "无效出口既定行为，掉血 " << (hp_before - ctx.getPet(1).hp) << "）\n";
+                  << "无效出口既定行为，掉血 " << (hp_before - ctx.getPet(1).hp()) << "）\n";
     }
 
     // ══ T8 攻击无效反例（ATTACK_NULLIFY 票，1090 族口径：命中效果失效 + 红伤归零）══
@@ -362,9 +362,9 @@ int main() {
         ctx.rule_center_.grant_attack_nullify(/*source_owner=*/0, /*source_effect_id=*/999999,
                                               /*target=*/0, /*rounds=*/9,
                                               /*register_round=*/ctx.roundCount);
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         run_cast(b, 0, 3);
-        CHECK_EQ(ctx.getPet(1).hp, hp_before, "T8 对手掉血==0（kFullNull 红伤归零）");
+        CHECK_EQ(ctx.getPet(1).hp(), hp_before, "T8 对手掉血==0（kFullNull 红伤归零）");
         CHECK_EQ(aint(ctx, 0, 0), 0, "T8 申报位未写入（效果不注册：HIT 分支被过滤）");
         CHECK_EQ(aint(ctx, 0, 5), 0, "T8 slot5 未写入（钩子未挂）");
         CHECK_EQ(aint(ctx, 0, 7), 0, "T8 尝试数==0");

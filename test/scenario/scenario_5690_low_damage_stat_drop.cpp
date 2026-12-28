@@ -14,7 +14,7 @@
 //   - 审计槽 990501100+owner = 本刀实际伤害，保证"门的前提真的成立"。
 //   - 效果前后快照：出手前记录对手 6 槽，出手后逐槽比对（坑集 §1 指定槽纪律）。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/pet_factory.h>
 #include <entities/numerical-properties.h>
@@ -62,7 +62,7 @@ int audit(BattleContext& ctx) {
     if (it == ctx.plugin_storage.end()) {
         return -1;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -1;

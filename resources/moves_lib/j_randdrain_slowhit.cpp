@@ -48,7 +48,7 @@ EffectResult effect_140_random_fraction_drain(BattleContext* ctx, const EffectAr
                      "需要 1 <= 下界分母 <= 上界分母");
     const int denom = choose_skill_range(*ctx, 140, 0, owner, target, min_denom, max_denom,
                                          ChanceSingleton::SkipDraw);
-    const int cur = ctx->getPet(target).hp;   // 实扣前快照
+    const int cur = ctx->getPet(target).hp();   // 实扣前快照
     const int amount = cur / denom;
     if (amount > 0 && cur > 0 && g_core && g_core->deal_pink_damage) {
         (void)g_core->deal_pink_damage(ctx, target, amount, DamageKind::FIXED, owner);

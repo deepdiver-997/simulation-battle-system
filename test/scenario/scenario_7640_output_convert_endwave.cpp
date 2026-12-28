@@ -26,7 +26,7 @@
 //     实测 0，K399 7536 同款观测）+未封对照；伙伴行重叠区间 (200,400) 双发（吸取 1/2
 //     +封属同回合齐证）；未攻击回合字面低伤档（记档行为钉住）；boss 门全节点。
 //   - 全部 submit_operation + drive() 有限推进，绝不 while(!FINISHED)。
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 #include <vector>
@@ -134,7 +134,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -175,7 +175,7 @@ int main() {
         b.ctx().ability_levels[0][0] = -1;
         b.start();
         b.ctx().seed_rng(76401);
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         own_use(b);      // R1：RS 清降→戳→FMR 先制+1+增伤 50% → 攻击 ×1.5
         CHECK_EQ(b.ctx().ability_levels[0][0], 0, "T7640a R1 回合开始解除成功（字段归零）");
         CHECK_EQ(b.ctx().ws.preemptive_level[0], 1, "T7640a R1 FMR 先制+1（字段精确）");
@@ -184,7 +184,7 @@ int main() {
         CHECK_EQ(static_cast<int>(b.ctx().preemptive_right),
                  static_cast<int>(PreemptiveRight::SEER_ROBOT_1),
                  "T7640a 先制+1 翻盘：speed 100 vs 300 先手（行为面）");
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d, 129, 155),
               "T7640a 行为带 ×1.5=[131,153] 外扩（实测 " + std::to_string(d) + "）");
         std::cout << "  [T7640a] 1460① 解除成功→先制+1+增伤50% 通过 (d=" << d << ")\n";
@@ -201,9 +201,9 @@ int main() {
         CHECK(b.ctx().ws.damage_add_pct[0] > -0.1f && b.ctx().ws.damage_add_pct[0] < 0.1f,
               "T7640b 无下降不增伤");
         CHECK_EQ(read_key(b, k1460ClearStamp), -1, "T7640b 成功戳不写");
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         own_use(b);      // R2：纯红伤带
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d, 85, 104),
               "T7640b 门闭红伤带 [87,102] 外扩（实测 " + std::to_string(d) + "）");
         std::cout << "  [T7640b] 1460① 门闭对照 通过 (d=" << d << ")\n";
@@ -217,9 +217,9 @@ int main() {
         b.ctx().seed_rng(76403);
         b.ctx().ability_levels[1][0] = 2;   // 对手攻+2（1 种提升）
         b.ctx().ability_levels[1][kSpeedSlot] = 1;   // 速+1（第 2 种）
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         own_use(b);
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d - 160, 85, 104),
               "T7640c 本体行 2 种×80=160 附加（d-160 入 raw 带，实测 d=" +
                   std::to_string(d) + "）");
@@ -235,9 +235,9 @@ int main() {
         b.ctx().seed_rng(76404);
         b.ctx().ability_levels[1][0] = 2;
         b.ctx().ability_levels[1][kSpeedSlot] = 1;
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         own_use(b);
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d - 200, 85, 104),
               "T7640c 伙伴行 2 种×100=200 附加（args 档位差直证，实测 d=" +
                   std::to_string(d) + "）");
@@ -273,11 +273,11 @@ int main() {
         CHECK_EQ(read_key(b, k1460PetrifyAudit), 50, "T7640d 审计槽照写");
         CHECK_EQ(read_key(b, k1460PetrifyLand), -1, "T7640d 落地计数未写（从未落地）");
         CHECK_EQ(read_key(b, k1460CompStamp), 1, "T7640d 补偿戳=roundCount+1（0 基回合）");
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         own_use(b);      // R2：FMR 消费补偿戳 → 当回合攻击 ×1.5（下回合窗当场生效）
         CHECK(b.ctx().ws.damage_add_pct[0] > 49.9f && b.ctx().ws.damage_add_pct[0] < 50.1f,
               "T7640d R2 FMR 补偿增伤+50（字段精确）");
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d, 129, 155),
               "T7640d 补偿行为带 ×1.5（实测 " + std::to_string(d) + "）");
         std::cout << "  [T7640d] 1460② 石化未触发支+补偿 通过 (seed " << s_miss
@@ -295,13 +295,13 @@ int main() {
         b.ctx().ability_levels[1][0] = 2;    // 对手提升（应无附加）
         b.ctx().ability_levels[1][kSpeedSlot] = 1;
         idle_round(b);
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         own_use(b);
         CHECK_EQ(b.ctx().ability_levels[0][2], -1, "T7640e boss 局下降不解除");
         CHECK_EQ(b.ctx().ws.preemptive_level[0], 0, "T7640e boss 局不先制");
         CHECK(b.ctx().ws.damage_add_pct[0] > -0.1f && b.ctx().ws.damage_add_pct[0] < 0.1f,
               "T7640e boss 局不增伤");
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d, 85, 104),
               "T7640e boss 局纯红伤带（无计数附加，实测 " + std::to_string(d) + "）");
         CHECK(!b.ctx().has_active_abnormal_status(1, kPetrify), "T7640e boss 局不掷石化");
@@ -314,12 +314,12 @@ int main() {
                          make_party(foe_pet()));
         b.start();
         b.ctx().seed_rng(76406);
-        b.pet(0).hp = 90000;   // 留回复空间（满血 heal 封顶看不到量）
-        const int own0 = b.pet(0).hp;
-        const int hp0 = b.pet(1).hp;
+        b.pet(0).hp() = 90000;   // 留回复空间（满血 heal 封顶看不到量）
+        const int own0 = b.pet(0).hp();
+        const int hp0 = b.pet(1).hp();
         own_use(b);
-        const int foe_loss = hp0 - b.pet(1).hp;
-        const int own_gain = b.pet(0).hp - own0;
+        const int foe_loss = hp0 - b.pet(1).hp();
+        const int own_gain = b.pet(0).hp() - own0;
         CHECK(in_band(foe_loss, 85, 104), "T7640f 红伤带（实测 " +
                                               std::to_string(foe_loss) + "）");
         CHECK_EQ(own_gain, foe_loss / 2, "T7640f 吸血=final×50/100 整除精确");
@@ -335,18 +335,18 @@ int main() {
         b.ctx().seed_rng(76407);
         idle_round(b);   // R1 满体空跑：低体旗 0 → 不触发不耗机会
         CHECK_EQ(read_key(b, k1463OnceUsed), -1, "T7640g 高体回合不耗机会");
-        b.pet(0).hp = 40000;   // < max/2（R2 回合开始快照）
-        const int hp0 = b.pet(1).hp;
+        b.pet(0).hp() = 40000;   // < max/2（R2 回合开始快照）
+        const int hp0 = b.pet(1).hp();
         own_use(b);      // R2：RS 低体快照 → 攻击 → 战阶末附加 raw×50%
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d, 130, 153),
               "T7640g 低体触发：红伤+红伤/2 带 [130,153]（实测 " + std::to_string(d) +
                   "）");
         CHECK_EQ(read_key(b, k1463OnceUsed), 1, "T7640g 每场账本=1（触发消耗）");
         CHECK_EQ(read_key(b, k1463LowFlag), -1, "T7640g 低体旗消费清账");
-        const int hp2 = b.pet(1).hp;
+        const int hp2 = b.pet(1).hp();
         own_use(b);      // R3：仍低体但机会已耗 → 无附加
-        const int d2 = hp2 - b.pet(1).hp;
+        const int d2 = hp2 - b.pet(1).hp();
         CHECK(in_band(d2, 85, 104),
               "T7640g 一次性：次回合回落红伤带（实测 " + std::to_string(d2) + "）");
         CHECK_EQ(read_key(b, k1463OnceUsed), 1, "T7640g 账本不重复计");
@@ -359,14 +359,14 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(1463, kRow1463Body, 3875)),
                          make_party(foe_pet()));
         b.ctx().is_boss_challenge = true;
-        b.pet(0).hp = 40000;   // 低体（pre-start，R1 RS 快照）
+        b.pet(0).hp() = 40000;   // 低体（pre-start，R1 RS 快照）
         b.start();
         b.ctx().seed_rng(76408);
-        const int own0 = b.pet(0).hp;
-        const int hp0 = b.pet(1).hp;
+        const int own0 = b.pet(0).hp();
+        const int hp0 = b.pet(1).hp();
         own_use(b);
-        const int foe_loss = hp0 - b.pet(1).hp;
-        CHECK_EQ(b.pet(0).hp - own0, 0, "T7640h boss 局不吸血");
+        const int foe_loss = hp0 - b.pet(1).hp();
+        CHECK_EQ(b.pet(0).hp() - own0, 0, "T7640h boss 局不吸血");
         CHECK(in_band(foe_loss, 85, 104),
               "T7640h boss 局无战阶末附加（实测 " + std::to_string(foe_loss) + "）");
         CHECK_EQ(read_key(b, k1463OnceUsed), -1, "T7640h boss 局不耗机会");
@@ -379,19 +379,19 @@ int main() {
                          make_party(foe_pet()));
         b.start();
         b.ctx().seed_rng(76409);
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         own_use(b);   // R1：命中 → 战阶末附加 100000/3=33333；raw<300 → 下回合转吸取
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d - 33333, 85, 104),
               "T7640i 基线附加 33333 精确差（d-33333 入 raw 带，实测 d=" +
                   std::to_string(d) + "）");
         CHECK_EQ(read_key(b, k1464HitFlag), -1, "T7640i 命中旗消费清账");
-        b.pet(0).hp = 50000;   // 留吸取空间
-        const int own0 = b.pet(0).hp;
-        const int hp1 = b.pet(1).hp;
+        b.pet(0).hp() = 50000;   // 留吸取空间
+        const int own0 = b.pet(0).hp();
+        const int hp1 = b.pet(1).hp();
         own_use(b);   // R2：吸取模式 → 对手 -33333 + 自身 +33333
-        const int d2 = hp1 - b.pet(1).hp;
-        const int gain = b.pet(0).hp - own0;
+        const int d2 = hp1 - b.pet(1).hp();
+        const int gain = b.pet(0).hp() - own0;
         CHECK(in_band(d2 - 33333, 85, 104),
               "T7640i 次回合吸取 1/3=33333（d2-33333 入 raw 带，实测 d2=" +
                   std::to_string(d2) + "）");
@@ -431,21 +431,21 @@ int main() {
                          make_party(foe_pet(/*use_gaoshu=*/true)));
         b.start();
         b.ctx().seed_rng(76412);
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         own_use(b);   // R1：raw [261,306] ⊂ (200,400) → 附加 1/3 + 低伤戳 + 高伤戳
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d - 33333, 261, 306),
               "T7640k R1 基线附加 1/3（伙伴 db[0]=3 同值；d-33333 入 atk900 带，实测 d=" +
                   std::to_string(d) + "）");
-        b.pet(0).hp = 30000;   // 吸取 50000 有空间（30000+50000=80000<100000）
-        const int own0 = b.pet(0).hp;
-        const int hp1 = b.pet(1).hp;
+        b.pet(0).hp() = 30000;   // 吸取 50000 有空间（30000+50000=80000<100000）
+        const int own0 = b.pet(0).hp();
+        const int hp1 = b.pet(1).hp();
         // R2：吸取 1/2=50000 生效 + 对手同回合属性技被封（双发齐证）
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int d2 = hp1 - b.pet(1).hp;
-        const int gain = b.pet(0).hp - own0;
+        const int d2 = hp1 - b.pet(1).hp();
+        const int gain = b.pet(0).hp() - own0;
         CHECK(in_band(d2 - 50000, 261, 306),
               "T7640k R2 吸取 1/2=50000（d2-50000 入 atk900 带，实测 d2=" +
                   std::to_string(d2) + "）");
@@ -463,12 +463,12 @@ int main() {
         b.start();
         b.ctx().seed_rng(76413);
         idle_round(b);   // R1 空跑：raw=0 → drain 戳（字面低伤档）
-        b.pet(0).hp = 50000;
-        const int own0 = b.pet(0).hp;
-        const int hp0 = b.pet(1).hp;
+        b.pet(0).hp() = 50000;
+        const int own0 = b.pet(0).hp();
+        const int hp0 = b.pet(1).hp();
         own_use(b);      // R2：吸取模式（未攻击回合也转）
-        const int d = hp0 - b.pet(1).hp;
-        const int gain = b.pet(0).hp - own0;
+        const int d = hp0 - b.pet(1).hp();
+        const int gain = b.pet(0).hp() - own0;
         CHECK_EQ(gain, 33333, "T7640l 未攻击回合后吸取照发（字面口径，回复 33333）");
         CHECK(in_band(d - 33333, 85, 104),
               "T7640l 吸取代基线（实测 d=" + std::to_string(d) + "）");
@@ -482,9 +482,9 @@ int main() {
         b.ctx().is_boss_challenge = true;
         b.start();
         b.ctx().seed_rng(76414);
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         own_use(b);
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d, 85, 104),
               "T7640m boss 局无附加（实测 " + std::to_string(d) + "）");
         std::cout << "  [T7640m] 1464 boss 门 通过 (d=" << d << ")\n";
@@ -493,9 +493,9 @@ int main() {
         ScenarioBattle c(make_party(plain_pet()), make_party(foe_pet()));
         c.start();
         c.ctx().seed_rng(76415);
-        const int hp0 = c.pet(1).hp;
+        const int hp0 = c.pet(1).hp();
         own_use(c);
-        const int d = hp0 - c.pet(1).hp;
+        const int d = hp0 - c.pet(1).hp();
         CHECK(in_band(d, 85, 104),
               "T7640m 无印对照纯红伤带（实测 " + std::to_string(d) + "）");
         std::cout << "  [T7640m] 无印对照 通过 (d=" << d << ")\n";

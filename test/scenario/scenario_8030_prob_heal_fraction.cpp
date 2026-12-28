@@ -42,7 +42,7 @@ int aint(BattleContext& ctx, int owner, int slot, int def = 0) {
     if (it == ctx.plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -86,7 +86,7 @@ int main() {
                         scenario::make_party(foe({kAttr, kZero, kZero, kZero, kZero})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 500;   // 压半血：max_hp=1000，缺口 500 > 名义 250 → 不钳制
+        ctx.getPet(0).hp() = 500;   // 压半血：max_hp=1000，缺口 500 > 名义 250 → 不钳制
         run_cast(b, 0, 1787802177);
         CHECK_EQ(aint(ctx, 0, 0, -1), 15, "T1 申报 P=15");
         CHECK_EQ(aint(ctx, 0, 1, -1), 4, "T1 申报 denom=4");
@@ -95,7 +95,7 @@ int main() {
         CHECK_EQ(aint(ctx, 0, 2, -1), 0, "T1 掷点结果=拒（15<15 不成立）");
         CHECK_EQ(aint(ctx, 0, 4), 0, "T1 实际账置 0（不遗留）");
         CHECK_EQ(aint(ctx, 0, 5), 0, "T1 过闸次数=0");
-        CHECK_EQ(ctx.getPet(0).hp, 500, "T1 hp 不变（对手属性技零伤）");
+        CHECK_EQ(ctx.getPet(0).hp(), 500, "T1 hp 不变（对手属性技零伤）");
         std::cout << "  [T1] P=15 拒绝侧 通过\n";
     }
 
@@ -105,13 +105,13 @@ int main() {
                         scenario::make_party(foe({kAttr, kZero, kZero, kZero, kZero})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 500;
+        ctx.getPet(0).hp() = 500;
         run_cast(b, 0, 380125177);
         CHECK_EQ(aint(ctx, 0, 6, -1), 14, "T2 原始掷点 r=14");
         CHECK_EQ(aint(ctx, 0, 2, -1), 1, "T2 掷点结果=过");
         CHECK_EQ(aint(ctx, 0, 4), 250, "T2 实际=max_hp/4=250（整除精确）");
         CHECK_EQ(aint(ctx, 0, 5), 1, "T2 过闸次数=1");
-        CHECK_EQ(ctx.getPet(0).hp, 750, "T2 hp=500+250（我方攻击打对手，自身零伤）");
+        CHECK_EQ(ctx.getPet(0).hp(), 750, "T2 hp=500+250（我方攻击打对手，自身零伤）");
         std::cout << "  [T2] P=15 通过侧 通过\n";
     }
 
@@ -123,13 +123,13 @@ int main() {
                         scenario::make_party(foe({kAttr, kZero, kZero, kZero, kZero})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 500;
+        ctx.getPet(0).hp() = 500;
         run_cast(b, 0, seed);
         CHECK_EQ(aint(ctx, 0, 6, -1), expect_pass ? 29 : 30, "T3 原始掷点吻合钉种子");
         CHECK_EQ(aint(ctx, 0, 2, -1), expect_pass ? 1 : 0, "T3 掷点结果（30<30 不成立=拒）");
         if (expect_pass) {
             CHECK_EQ(aint(ctx, 0, 4), 333, "T3 实际=max_hp/3=333（整除截断精确）");
-            CHECK_EQ(ctx.getPet(0).hp, 833, "T3 hp=500+333");
+            CHECK_EQ(ctx.getPet(0).hp(), 833, "T3 hp=500+333");
         } else {
             CHECK_EQ(aint(ctx, 0, 4), 0, "T3 拒绝侧零治疗");
         }
@@ -142,13 +142,13 @@ int main() {
                         scenario::make_party(foe({kAttr, kZero, kZero, kZero, kZero})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 500;   // 500+500=1000=max：恰好回满且不越钳制线
+        ctx.getPet(0).hp() = 500;   // 500+500=1000=max：恰好回满且不越钳制线
         run_cast(b, 0, 256696296);   // 第 1 抽 r=49 < 50 过
         CHECK_EQ(aint(ctx, 0, 0, -1), 50, "T4 混链 410 切片申报 P=50");
         CHECK_EQ(aint(ctx, 0, 1, -1), 2, "T4 混链 410 切片 denom=2（93 的参不串位）");
         CHECK_EQ(aint(ctx, 0, 6, -1), 49, "T4 原始掷点 r=49");
         CHECK_EQ(aint(ctx, 0, 4), 500, "T4 实际=max_hp/2=500");
-        CHECK_EQ(ctx.getPet(0).hp, 1000, "T4 hp=500+500（恰好回满；93 段行为不在本单断言域）");
+        CHECK_EQ(ctx.getPet(0).hp(), 1000, "T4 hp=500+500（恰好回满；93 段行为不在本单断言域）");
         std::cout << "  [T4] [50,2] 混链装配 通过\n";
     }
 
@@ -160,10 +160,10 @@ int main() {
                             scenario::make_party(foe({kAttr, kZero, kZero, kZero, kZero})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 500;
+            ctx.getPet(0).hp() = 500;
             run_cast(b, 0, 380125177);
             auto cur = std::make_tuple(aint(ctx, 0, 6, -1), aint(ctx, 0, 2, -1), aint(ctx, 0, 4),
-                                       aint(ctx, 0, 5), ctx.getPet(0).hp);
+                                       aint(ctx, 0, 5), ctx.getPet(0).hp());
             if (rep == 0) {
                 first = cur;
             } else {
@@ -179,11 +179,11 @@ int main() {
                         scenario::make_party(foe({kAttr, kZero, kZero, kZero, kZero})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 500;
+        ctx.getPet(0).hp() = 500;
         ctx.heal_mod_pct[0] = -50;
         run_cast(b, 0, 380125177);
         CHECK_EQ(aint(ctx, 0, 4), 125, "T6 实际=250×(100-50)%=125（heal_amount 修正通道）");
-        CHECK_EQ(ctx.getPet(0).hp, 625, "T6 hp=500+125");
+        CHECK_EQ(ctx.getPet(0).hp(), 625, "T6 hp=500+125");
         std::cout << "  [T6] 减疗 通过\n";
     }
 
@@ -193,12 +193,12 @@ int main() {
                         scenario::make_party(foe({kAttr, kZero, kZero, kZero, kZero})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 500;
+        ctx.getPet(0).hp() = 500;
         ctx.grant_immunity(0, ImmunityType::HEAL_BLOCK, coverage_all(), 0, 0, 8001);
         run_cast(b, 0, 380125177);
         CHECK_EQ(aint(ctx, 0, 2, -1), 1, "T7 掷点照常过闸");
         CHECK_EQ(aint(ctx, 0, 4), 0, "T7 实际=0（封回血封锁 heal_amount）");
-        CHECK_EQ(ctx.getPet(0).hp, 500, "T7 hp 不变");
+        CHECK_EQ(ctx.getPet(0).hp(), 500, "T7 hp 不变");
         std::cout << "  [T7] 封疗 通过\n";
     }
 
@@ -209,8 +209,8 @@ int main() {
                                                  /*speed=*/100, /*atk=*/100)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 500;
-        ctx.getPet(1).hp = 500;
+        ctx.getPet(0).hp() = 500;
+        ctx.getPet(1).hp() = 500;
         // R0 双方各用星光奔腾击（都掷 410）：我 roll=第 1 抽（53，拒）→ 我 float 第 2 抽；
         // 对手 roll=第 3 抽（93，拒）→ 对手 float 第 4 抽（424242 链 53/17/93/70）
         ctx.seed_rng(424242);
@@ -221,8 +221,8 @@ int main() {
         CHECK_EQ(aint(ctx, 1, 6, -1), 93, "T8 对方掷点=第 3 抽（93，拒——独立键段独立抽取）");
         CHECK_EQ(aint(ctx, 0, 4), 0, "T8 己方零回血");
         CHECK_EQ(aint(ctx, 1, 4), 0, "T8 对方零回血");
-        CHECK(ctx.getPet(0).hp < 500, "T8 己方挨了对手 150 威力实伤");
-        CHECK(ctx.getPet(1).hp < 500, "T8 对方挨了我方 150 威力实伤");
+        CHECK(ctx.getPet(0).hp() < 500, "T8 己方挨了对手 150 威力实伤");
+        CHECK(ctx.getPet(1).hp() < 500, "T8 对方挨了我方 150 威力实伤");
         std::cout << "  [T8] 双方镜像隔离 通过\n";
     }
 
@@ -234,7 +234,7 @@ int main() {
                             scenario::make_party(foe({kAttr, kZero, kZero, kZero, kZero})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 500;
+            ctx.getPet(0).hp() = 500;
             run_cast(b, 0, 3000 + s * 7919);
             const int r = aint(ctx, 0, 6, -1);
             const int res = aint(ctx, 0, 2, -1);
@@ -274,7 +274,7 @@ int main() {
                             scenario::make_party(foe({kAttr, kZero, kZero, kZero, kZero})));
             b.start();
             auto& ctx = b.ctx();
-            ctx.getPet(0).hp = 500;
+            ctx.getPet(0).hp() = 500;
             ctx.seed_rng(1787802177); // The original first ticket is 15 in both paths.
             const auto before = ctx.rng().draw_count();
             ctx.binary_chance_replay.emplace().weighted_resolver = &force;
@@ -283,7 +283,7 @@ int main() {
             b.drive();
             CHECK_EQ(force.calls, 1u, "410 exposes exactly one forced draw");
             CHECK_EQ(aint(ctx, 0, 6, -1), residue, "the forced residue also reaches the diagnostic ledger");
-            CHECK_EQ(ctx.getPet(0).hp, residue == 14 ? 750 : 500, "forcing opposite sides changes real healing");
+            CHECK_EQ(ctx.getPet(0).hp(), residue == 14 ? 750 : 500, "forcing opposite sides changes real healing");
             if (residue == 14) {
                 ending_state = ctx.rng().state();
                 draws = ctx.rng().draw_count() - before;

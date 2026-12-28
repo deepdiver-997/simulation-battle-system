@@ -16,7 +16,7 @@
 //   - 切换重置不对称 = 增伤账 enter 清零 vs 先制账保留（板行"永久累计"口径）；
 //   - 全部 submit_operation + drive() 有限回合，绝不 while(!FINISHED)。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <vector>
 
@@ -88,7 +88,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -112,10 +112,10 @@ int main() {
         b.drive();   // R1：印主先手攻击（先手权落定 SEER_ROBOT_1）
         CHECK(b.ctx().ws.preemptive_right == PreemptiveRight::SEER_ROBOT_1,
               "T7583a 前置：印主先手权");
-        b.ctx().getPet(1).hp = 200;
+        b.ctx().getPet(1).hp() = 200;
         REQUIRE(heal(&b.ctx(), 1, 2) == HealResult::SUCCESS);
         CHECK_EQ(b.ctx().ws.last_heal_amount[1], 0, "T7583a 先手回合：对手回复被整笔封锁");
-        CHECK_EQ(b.ctx().getPet(1).hp, 200, "T7583a 对手体力未动");
+        CHECK_EQ(b.ctx().getPet(1).hp(), 200, "T7583a 对手体力未动");
     }
     {
         // 后手对照局：印主速 100 后手 → 封回血不启用。
@@ -128,10 +128,10 @@ int main() {
         b.drive();   // R1：对手先手攻击
         CHECK(b.ctx().ws.preemptive_right == PreemptiveRight::SEER_ROBOT_2,
               "T7583a 前置：对手先手权");
-        b.ctx().getPet(1).hp = 200;
+        b.ctx().getPet(1).hp() = 200;
         REQUIRE(heal(&b.ctx(), 1, 2) == HealResult::SUCCESS);
         CHECK_EQ(b.ctx().ws.last_heal_amount[1], kMaxHp / 2, "T7583a 后手对照：回复正常");
-        CHECK_EQ(b.ctx().getPet(1).hp, 200 + kMaxHp / 2, "T7583a 对照局体力已回");
+        CHECK_EQ(b.ctx().getPet(1).hp(), 200 + kMaxHp / 2, "T7583a 对照局体力已回");
         std::cout << "  [T7583a] 封回血+对照 通过\n";
     }
 
@@ -142,16 +142,16 @@ int main() {
         b.start();
         sbs_srand(7588);
         for (int r = 1; r <= 5; ++r) {   // R1..R5 对手连拍（每发 [348,408] > 300）
-            const int before = b.ctx().getPet(0).hp;
+            const int before = b.ctx().getPet(0).hp();
             foe_hit_round(b);
-            const int loss = before - b.ctx().getPet(0).hp;
+            const int loss = before - b.ctx().getPet(0).hp();
             CHECK(loss >= 348 && loss <= 408, "T7583b 前置：受攻伤>300（atk1200 带）");
             // "从下回合起"：第 r 回合受击 → R(r+1) 的 FMR 才写入 → drive 后字段=min(r-1,3)
             const int expect = std::min(r - 1, 3);
             CHECK_EQ(b.ctx().ws.preemptive_level[0], expect,
                      "T7583b 先制累计字段（从下回合起+cap3）");
         }
-        CHECK(b.ctx().getPet(0).hp > 0, "T7583b 印主存活（带内掉血不致死）");
+        CHECK(b.ctx().getPet(0).hp() > 0, "T7583b 印主存活（带内掉血不致死）");
         std::cout << "  [T7583b] 先制累计cap3 通过\n";
     }
 
@@ -162,11 +162,11 @@ int main() {
         b.start();
         sbs_srand(7589);
         for (int r = 1; r <= 5; ++r) {   // 双方互拍：对手打我 <300（+30 层）、我打对手（观测）
-            const int foe0 = b.ctx().getPet(1).hp;
+            const int foe0 = b.ctx().getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int d = foe0 - b.ctx().getPet(1).hp;
+            const int d = foe0 - b.ctx().getPet(1).hp();
             // drive 后 damage_add_pct = min(30*(r-1), 90)
             const int expect_pct = std::min(30 * (r - 1), 90);
             CHECK_EQ(b.ctx().ws.damage_add_pct[0], static_cast<float>(expect_pct),
@@ -251,7 +251,7 @@ int main() {
         foe_hit_round(b);   // 受击>300（节点不执行）
         CHECK_EQ(read_key(b, kBase + kPlLedger), -1, "T7583f boss：先制账未建");
         CHECK_EQ(b.ctx().ws.preemptive_level[0], 0, "T7583f boss：无先制");
-        b.ctx().getPet(1).hp = 200;
+        b.ctx().getPet(1).hp() = 200;
         REQUIRE(heal(&b.ctx(), 1, 2) == HealResult::SUCCESS);
         CHECK_EQ(b.ctx().ws.last_heal_amount[1], kMaxHp / 2, "T7583f boss：回血不封");
         std::cout << "  [T7583f] boss 门 通过\n";

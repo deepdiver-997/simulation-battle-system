@@ -13,15 +13,28 @@
 // 线程模型：
 //   - FSM 在 battle_pool 线程上跑（wait_for_input / async_write / on_fsm_paused 都在该线程）；
 //   - 客户端命令在 reactor 线程上到达（submit_action 等）；
-//   - 两边共用的状态（waiting_ / pending_ / last_*）由 mu_ 保护，临界区都很短。
+//   - 两边共用的状态（waiting_ / last_*）由 mu_ 保护，临界区都很短。
+//
+// 输入通路（2026-12-21 输入顺序线）：客户端的包直接写进 ctx 的输入缓冲区——那是一个
+// 按写入顺序逐包解析的 FIFO（BattleContext::push_input），Room 不再按人排队、也不再
+// 区分"轮到谁"。FSM 在等输入的时点每次取队首一包，所以双方中切的登场先后取决于
+// **提交成功的先后**。每写完一个包就尝试让 FSM 续跑；FSM 正在跑时不多投，它回到
+// 等输入处会自己复查缓冲区（wait_for_input），不会丢唤醒。
+//   - 多出来的包不报错，留在缓冲区下次接着用；
+//   - 坏包由 FSM 报错并消费（非法动作 / 该方本窗口已交过）；
+//   - INPUT_REQUIRED 仍一次只提示当前操作方（current_player_id_ / 倒下的一方）——
+//     提示是"催一下"，不是"许可"：没被提示的一方提前交的包照样按到达顺序受理。
 
+#include <fsm/battle_clone.h>
 #include <fsm/iControlBlock.h>
 
 #include <array>
+#include <cstdint>
 #include <deque>
 #include <memory>
 #include <mutex>
 #include <string>
+#include <vector>
 
 #include <entities/pet_factory.h>
 #include <server/protocol.h>
@@ -39,7 +52,7 @@ class Session;
 
 using SessionPtr = std::shared_ptr<Session>;
 
-class Room : public IControlBlock, public std::enable_shared_from_this<Room> {
+class Room : public IControlBlock, public BattleCloneControl, public std::enable_shared_from_this<Room> {
 public:
     Room(int match_id, std::shared_ptr<ThreadPoolBase> battle_pool, int seat_count);
     ~Room() override;
@@ -86,6 +99,18 @@ public:
     bool is_waiting_for_input() const;
     int waiting_player() const;
 
+    // In-process diagnostics only; never dispatched by Session.
+    enum class ShadowState { Off, Active, Cancelling, Completed, Cancelled, Diverged };
+    struct ShadowReport {
+        ShadowState state = ShadowState::Off;
+        std::uint64_t compared = 0;
+        std::string reason;
+        std::string snapshot;
+    };
+    bool start_shadow(std::string& error);
+    bool cancel_shadow();
+    ShadowReport shadow_report() const;
+
     // ── IControlBlock（battle_pool 线程）──
     void wait_for_input(BattleContext* ctx) override;
     void async_write(int player_id, const std::string& data, BattleContext* ctx,
@@ -106,9 +131,13 @@ private:
     // 建队走 SQLite 且可能抛，所以整个动作在锁外做、失败可回滚。
     bool try_start_battle(std::string& err);
 
-    // 把一份 FSM 输入（4 个 int）交给 ctx 并唤醒 FSM。调用方必须已持 mu_。
-    void dispatch_input_locked(int player, std::string input);
     void post_run();
+    void run_posted();
+    bool clone_source_certified(const BattleContext&, const BattleFsm&) const noexcept override;
+    bool stop_shadow_locked(std::string reason);
+    // 弃局 / 终局：丢掉还没轮到解析的输入（ctx 缓冲区 + undigested_inputs_）。调用方持 mu_。
+    void discard_inputs_locked();
+    void compare_shadow_at_pause(const BattleContext& ctx);
     void send_frame_to_all_seats(const std::string& frame);
     void send_frame_to_player(int player, const std::string& frame);
     void send_error_to_seat(int seat, const std::string& text);
@@ -131,8 +160,13 @@ private:
     // （ASAN 实证：container-overflow，T3 写 T4 分配的票池）。每次推进持锁全程。
     mutable std::mutex run_mutex_;
     std::array<SessionPtr, 2> seats_;
-    // 按玩家排队：FSM 正在跑时到达的输入先排着，等 wait_for_input 时派发。
-    std::array<std::deque<std::string>, 2> pending_inputs_;
+    // 已写进 ctx 输入缓冲区、尚未确认被解析的包（按写入顺序，受 mu_ 保护）。
+    // 只服务影子对账：FSM 一次推进可能连解析好几个包，Room 事后靠
+    // "还在缓冲区里的个数" 反推这一轮解析掉了队首的哪几个，再按同序回放给影子。
+    // 没挂影子时不写此队列；实际输入始终只有 ctx 里的那一份。
+    std::deque<std::array<std::int32_t, 4>> undigested_inputs_;
+    std::size_t queued_runs_ = 0;
+    bool abandoned_ = false;
     bool waiting_ = false;
     int waiting_player_ = -1;
 
@@ -144,6 +178,16 @@ private:
     // on_fsm_paused 去重：run() 可能被重复唤醒，此时不该重复发同一份带子。
     int last_reported_seq_ = -1;
     int last_reported_waiting_player_ = -2;
+
+    // mu_ protects the diagnostic report and shadow ownership. A running
+    // comparison borrows the branch until it publishes at a safe boundary.
+    std::unique_ptr<BattleCloneBranch> shadow_;
+    ShadowReport shadow_report_;
+    bool shadow_replaying_ = false;
+    // Worker-local while run_mutex_ is held, including FSM callbacks.
+    std::vector<std::string> source_input_errors_;
+    // Read by clone certification only under the source context lock.
+    bool clone_lease_ = false;
 
     // BattleContext 由 Room 独占持有，FSM 只拿裸指针（沿用原有所有权约定）。
     std::unique_ptr<BattleContext> context_;

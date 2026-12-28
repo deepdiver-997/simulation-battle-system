@@ -68,16 +68,16 @@ int main() {
         ScenarioBattle b(make_party(mk_self(kPaiDa, kSelfMax)), make_party(mk_foe(kFoeMaxA)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 5000;
+        ctx.getPet(0).hp() = 5000;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 5000,
+        CHECK_EQ(ctx.getPet(0).hp(), 5000,
                  "T5580.a0 对照：拍打不回血（self hp 实测 " +
-                     std::to_string(ctx.getPet(0).hp) + "，应 5000）");
-        CHECK(ctx.getPet(1).hp < kFoeMaxA,
+                     std::to_string(ctx.getPet(0).hp()) + "，应 5000）");
+        CHECK(ctx.getPet(1).hp() < kFoeMaxA,
               "T5580.a0 对照：红伤确实落地（foe hp 实测 " +
-                  std::to_string(ctx.getPet(1).hp) + "）");
+                  std::to_string(ctx.getPet(1).hp()) + "）");
         std::cout << "  [T5580.a0] 对照组通过\n";
     }
 
@@ -86,16 +86,16 @@ int main() {
         ScenarioBattle b(make_party(mk_self(kXieNeng, kSelfMax)), make_party(mk_foe(kFoeMaxA)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 5000;
+        ctx.getPet(0).hp() = 5000;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 10000,
+        CHECK_EQ(ctx.getPet(0).hp(), 10000,
                  "T5580.a 低体档 2：自身 5000+5000（实测 " +
-                     std::to_string(ctx.getPet(0).hp) + "）");
-        CHECK_EQ(ctx.getPet(1).hp, kFoeMaxA - 5000,
+                     std::to_string(ctx.getPet(0).hp()) + "）");
+        CHECK_EQ(ctx.getPet(1).hp(), kFoeMaxA - 5000,
                  "T5580.a 低体档 2：对手 10000-5000（实测 " +
-                     std::to_string(ctx.getPet(1).hp) + "）");
+                     std::to_string(ctx.getPet(1).hp()) + "）");
         std::cout << "  [T5580.a] 低体档 2 通过\n";
     }
 
@@ -104,16 +104,16 @@ int main() {
         ScenarioBattle b(make_party(mk_self(kXieNeng, kSelfMax)), make_party(mk_foe(kFoeMaxB)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 15000;
+        ctx.getPet(0).hp() = 15000;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 19000,
+        CHECK_EQ(ctx.getPet(0).hp(), 19000,
                  "T5580.b 常规档 3：自身 15000+4000（实测 " +
-                     std::to_string(ctx.getPet(0).hp) + "）");
-        CHECK_EQ(ctx.getPet(1).hp, kFoeMaxB - 4000,
+                     std::to_string(ctx.getPet(0).hp()) + "）");
+        CHECK_EQ(ctx.getPet(1).hp(), kFoeMaxB - 4000,
                  "T5580.b 常规档 3：对手 12000-4000（实测 " +
-                     std::to_string(ctx.getPet(1).hp) + "）");
+                     std::to_string(ctx.getPet(1).hp()) + "）");
         std::cout << "  [T5580.b] 常规档 3 通过\n";
     }
 
@@ -122,16 +122,16 @@ int main() {
         ScenarioBattle b(make_party(mk_self(kXieNeng, kSelfMax)), make_party(mk_foe(kFoeMaxA)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 10000;
+        ctx.getPet(0).hp() = 10000;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 10000 + 3333,
+        CHECK_EQ(ctx.getPet(0).hp(), 10000 + 3333,
                  "T5580.c 相等走常规档 3：自身 +3333（实测 " +
-                     std::to_string(ctx.getPet(0).hp) + "）");
-        CHECK_EQ(ctx.getPet(1).hp, kFoeMaxA - 3333,
+                     std::to_string(ctx.getPet(0).hp()) + "）");
+        CHECK_EQ(ctx.getPet(1).hp(), kFoeMaxA - 3333,
                  "T5580.c 相等走常规档 3：对手 -3333（实测 " +
-                     std::to_string(ctx.getPet(1).hp) + "）");
+                     std::to_string(ctx.getPet(1).hp()) + "）");
         std::cout << "  [T5580.c] 相等边界通过\n";
     }
 
@@ -140,16 +140,16 @@ int main() {
         ScenarioBattle b(make_party(mk_self(kHuanMeng, kSelfMax)), make_party(mk_foe(kFoeMaxA)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 5000;
+        ctx.getPet(0).hp() = 5000;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 10000,
+        CHECK_EQ(ctx.getPet(0).hp(), 10000,
                  "T5580.d 攻击载体低体档 2：自身精确 +5000（实测 " +
-                     std::to_string(ctx.getPet(0).hp) + "）");
-        CHECK(ctx.getPet(1).hp <= kFoeMaxA - 5000,
+                     std::to_string(ctx.getPet(0).hp()) + "）");
+        CHECK(ctx.getPet(1).hp() <= kFoeMaxA - 5000,
               "T5580.d 攻击载体低体档 2：对手至少 -5000（实测 " +
-                  std::to_string(ctx.getPet(1).hp) + "）");
+                  std::to_string(ctx.getPet(1).hp()) + "）");
         std::cout << "  [T5580.d] 攻击载体低体档通过\n";
     }
 
@@ -158,16 +158,16 @@ int main() {
         ScenarioBattle b(make_party(mk_self(kHuanMeng, kSelfMax)), make_party(mk_foe(kFoeMaxB)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 15000;
+        ctx.getPet(0).hp() = 15000;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 19000,
+        CHECK_EQ(ctx.getPet(0).hp(), 19000,
                  "T5580.e 攻击载体常规档 3：自身精确 +4000（实测 " +
-                     std::to_string(ctx.getPet(0).hp) + "）");
-        CHECK(ctx.getPet(1).hp <= kFoeMaxB - 4000,
+                     std::to_string(ctx.getPet(0).hp()) + "）");
+        CHECK(ctx.getPet(1).hp() <= kFoeMaxB - 4000,
               "T5580.e 攻击载体常规档 3：对手至少 -4000（实测 " +
-                  std::to_string(ctx.getPet(1).hp) + "）");
+                  std::to_string(ctx.getPet(1).hp()) + "）");
         std::cout << "  [T5580.e] 攻击载体常规档通过\n";
     }
 

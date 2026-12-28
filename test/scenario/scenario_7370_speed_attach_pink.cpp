@@ -8,7 +8,7 @@
 //     无浮动），自方 atk=1 → 攻击本体伤害 1~2 点（速查"atk=1 打什么都只有 1-2 点"）
 //     → 对手 hp 差 ∈ [98,105] 带（粉伤支配、容攻击浮动）。15% 载体只走审计槽断言。
 //   - 混链载体（1256/968 已实现、链全活）：断言只钉 115 半边（并行链陷阱守则）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <entities/pet_factory.h>
@@ -60,7 +60,7 @@ int stor(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : -999999;
 }
 
@@ -95,11 +95,11 @@ int main() {
         ScenarioBattle b(make_party(mk_self(kJiFeng, 800)), make_party(mk_foe()));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int drop = hp0 - ctx.getPet(1).hp;
+        const int drop = hp0 - ctx.getPet(1).hp();
         CHECK_EQ(stor(ctx, k115Pink), 100, "T7370.b 115：speed800/8 → 粉伤=100");
         CHECK(drop >= 98 && drop <= 105,
               "T7370.b 115：atk1 攻击(1~2)+粉伤100 → hp差∈[98,105]");
@@ -111,11 +111,11 @@ int main() {
         ScenarioBattle b(make_party(mk_self(kJuYi, 400)), make_party(mk_foe()));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int drop = hp0 - ctx.getPet(1).hp;
+        const int drop = hp0 - ctx.getPet(1).hp();
         CHECK_EQ(stor(ctx, k115Pink), 100, "T7370.c 115：speed400/4 → 粉伤=100");
         CHECK(drop >= 98 && drop <= 105, "T7370.c 115：hp差∈[98,105]");
     }

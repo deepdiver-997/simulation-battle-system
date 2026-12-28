@@ -34,7 +34,7 @@ int oracle_max_hp(const ElfPet& pet) {
         max_hp = pet.numericalProperties[NumericalPropertyIndex::HP];
     }
     if (max_hp <= 0) {
-        max_hp = pet.hp;
+        max_hp = pet.hp();
     }
     return max_hp;
 }
@@ -169,13 +169,13 @@ EffectResult effect_2398_buff(BattleContext* ctx, const EffectArgs& args) {
     if (self_has_any_anomaly(ctx, owner)) {
         // 己方上只在场精灵（2398 施放前的那只）恢复其最大体力 1/3。
         // ⚠️ heal_amount 只作用在场精灵 → 上只在场的那只如今在场下，直接回体力
-        //    （封回血/恢复修正不参与——口径待实测，如需走 heal 通道改这里）。
+        //    （保留既有场下恢复语义，只查询该槽是否持有强封回血）。
         const int prev = oracle_pub_get(ctx->plugin_storage, kOraclePubPrevAlly + owner);
         if (prev >= 0 && prev < 6) {
             ElfPet& ally = ctx->seerRobot[owner].elfPets[prev];
-            if (ally.hp > 0) {
+            if (ally.hp() > 0 && !ctx->is_heal_blocked_all(owner, prev)) {
                 const int max_hp = oracle_max_hp(ally);
-                ally.hp = std::min(max_hp, ally.hp + std::max(1, max_hp / 3));
+                ally.hp() = std::min(max_hp, ally.hp() + std::max(1, max_hp / 3));
             }
         }
     } else {
@@ -232,7 +232,7 @@ EffectResult effect_2400_clear_record(BattleContext* ctx, const EffectArgs& args
     }
     // "未击败对手时"：对手在场那只还活着（击败了就不再清）
     ElfPet& opp = ctx->seerRobot[1 - owner].elfPets[ctx->on_stage[1 - owner]];
-    if (opp.hp <= 0) {
+    if (opp.hp() <= 0) {
         return EffectResult::kOk;
     }
     oracle_pub_set(ctx->plugin_storage, kOraclePubClearFirstUse + owner, 1);
@@ -262,7 +262,7 @@ EffectResult effect_2401_vanish_amp(BattleContext* ctx, const EffectArgs& args) 
 }  // namespace
 
 SKILL_EFFECT(2020, effect_2020_priority);
-SKILL_EFFECT(1167, effect_1167_reverse_heal);
+SKILL_EFFECT_AUDITED(1167, effect_1167_reverse_heal);
 SKILL_EFFECT(1249, effect_1249_lifesteal);
 SKILL_EFFECT(2396, effect_2396_star_amp);
 SKILL_EFFECT(2397, effect_2397_transfer);

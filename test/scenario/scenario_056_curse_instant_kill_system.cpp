@@ -82,15 +82,15 @@ int main() {
             [&](BattleContext*, const BattleEvent& ev) {
                 if (ev.target == 1) { ++zero_events; last_blocked = ev.blocked; }
             }, WatcherScope::TEAM);
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         strike(b);
         CHECK_EQ(zero_events, 1, "Z2) 秒杀原语被调用、事件照发");
         CHECK(last_blocked, "Z2) ★ 咤在背包 → 秒杀被转化短路（blocked=true）");
-        CHECK(ctx.getPet(1).hp > 0 && ctx.getPet(1).hp < hp_before,
+        CHECK(ctx.getPet(1).hp() > 0 && ctx.getPet(1).hp() < hp_before,
               "Z2) 红伤正常落地但没有被归零，咤存活");
         CHECK_EQ(get_curse_stacks_slot(&ctx, 1, ctx.on_stage[1]), 7,
                  "Z2) ★ 转化收益：咤再 +1 层（共 7）");
-        std::cout << "  [Z2] 转化: hp " << hp_before << " → " << ctx.getPet(1).hp
+        std::cout << "  [Z2] 转化: hp " << hp_before << " → " << ctx.getPet(1).hp()
                   << "（红伤落地），咒怨 → 7 层\n";
 
         //========== Z3 咒怨管线实时生效（转化 +1 当回合即可观测）==========
@@ -137,11 +137,11 @@ int main() {
         BattleContext& ctx = b.ctx();
         ElfPet& zha = ctx.getPet(0);
         const int max_hp_0 = zha.numericalBase[NumericalPropertyIndex::HP];
-        const int hp_0 = zha.hp;
+        const int hp_0 = zha.hp();
         strike(b);   // 咤先手（速度 300）一击必杀脆皮
         CHECK_EQ(zha.numericalBase[NumericalPropertyIndex::HP], max_hp_0 + 35,
                  "Z3.5) ★ 击败 → 体力上限 +35（持久层直写）");
-        CHECK_EQ(zha.hp, hp_0, "Z3.5) ★ 只改上限、不同步当前体力");
+        CHECK_EQ(zha.hp(), hp_0, "Z3.5) ★ 只改上限、不同步当前体力");
         CHECK_EQ(get_curse_stacks_slot(&ctx, 0, ctx.on_stage[0]), 2,
                  "Z3.5) 击败 +2 层咒怨");
         // 对方死后选择：换下一只脆皮上场，再杀一次 → 计数叠到 2
@@ -185,9 +185,9 @@ int main() {
         strike(b);
         CHECK_EQ(ctx.ws.skill_exec_result[0], SkillExecResult::SKILL_INVALID,
                  "Z6) 狮盔：技能无效（默认零伤害）");
-        CHECK_EQ(ctx.getPet(1).hp, 0,
+        CHECK_EQ(ctx.getPet(1).hp(), 0,
                  "Z6) ★ 无效出口钩子：保底仍照常造成 → 守方最大体力 3000 击杀");
-        std::cout << "  [Z6] 盔出口: 技能无效但保底照常 → 守方 hp=" << ctx.getPet(1).hp << "\n";
+        std::cout << "  [Z6] 盔出口: 技能无效但保底照常 → 守方 hp=" << ctx.getPet(1).hp() << "\n";
     }
 
     //========== Z4 保底伤害：34 层 → 减伤钳 0 后 FLOOR 抬到守方最大体力 ==========
@@ -204,9 +204,9 @@ int main() {
         add_curse_stacks_slot(&ctx, 1, ctx.on_stage[1], 34);   // 34×3% = 102% 保底必触发
         // 攻方先用属性技能（不还手也不被秒），咤后手撞击 → 保底。
         strike(b, /*p0_skill=*/1, /*p1_skill=*/0);
-        CHECK_EQ(ctx.getPet(0).hp, 0,
+        CHECK_EQ(ctx.getPet(0).hp(), 0,
                  "Z4) ★ 34 层保底：减伤 170% 钳到 100% 后 FLOOR 抬到守方最大体力 3000 → 击杀");
-        std::cout << "  [Z4] 保底伤害: 34 层（掷点 102%）→ 攻方 hp=" << ctx.getPet(0).hp << "\n";
+        std::cout << "  [Z4] 保底伤害: 34 层（掷点 102%）→ 攻方 hp=" << ctx.getPet(0).hp() << "\n";
     }
 
     //========== Z5 10 层免控（不是 5 层）==========
@@ -288,7 +288,7 @@ int main() {
         scenario::ScenarioBattle b(scenario::make_party(p0), scenario::make_party(p1));
         b.start();
         strike(b);
-        CHECK_EQ(b.ctx().getPet(1).hp, 0, "L0) 花未熟：琉梦被秒杀击败");
+        CHECK_EQ(b.ctx().getPet(1).hp(), 0, "L0) 花未熟：琉梦被秒杀击败");
         CHECK_EQ(b.ctx().getPet(0).skills[0].pp, 0,
                  "L0) ★ 希冀之种摧毁 → 对手所有技能 PP 归 0");
         std::cout << "  [L0] 花未熟被秒: 琉梦 hp=0，攻方技能0 pp="
@@ -309,7 +309,7 @@ int main() {
         // 危机感 = 1 + 6 只瞬杀 = 7 → 每回合成长 14；8 回合后 1+8×14=113 ≥ 100 成熟。
         for (int round = 0; round < 8; ++round) {
             strike(b);
-            CHECK(ctx.getPet(1).hp > 0, "L1) 0% 瞬杀不会打死琉梦");
+            CHECK(ctx.getPet(1).hp() > 0, "L1) 0% 瞬杀不会打死琉梦");
         }
         // 成熟后 100% 瞬杀 → 被希望态永久免秒杀票短路。
         ctx.getPet(0).commonTrait = instant_kill(1000);
@@ -321,13 +321,13 @@ int main() {
             [&](BattleContext*, const BattleEvent& ev) {
                 if (ev.target == 1) { ++zero_events; last_blocked = ev.blocked; }
             }, WatcherScope::TEAM);
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         strike(b);
         CHECK_EQ(zero_events, 1, "L1) 秒杀原语被调用");
         CHECK(last_blocked, "L1) ★ 希望态：己方免疫秒杀（RuleCenter INSTANT_KILL 票）");
-        CHECK(ctx.getPet(1).hp > 0 && ctx.getPet(1).hp < hp_before,
+        CHECK(ctx.getPet(1).hp() > 0 && ctx.getPet(1).hp() < hp_before,
               "L1) 归零被短路（红伤照常落地，不是免伤）→ 琉梦存活");
-        std::cout << "  [L1] 希望: 8 回合成熟 → 100% 瞬杀被短路，hp=" << ctx.getPet(1).hp << "\n";
+        std::cout << "  [L1] 希望: 8 回合成熟 → 100% 瞬杀被短路，hp=" << ctx.getPet(1).hp() << "\n";
     }
 
     std::cout << "\n场景 056 通过：魔王咒怨（5%/层通用增减伤·3%/层保底 FLOOR·10层免控）+ "

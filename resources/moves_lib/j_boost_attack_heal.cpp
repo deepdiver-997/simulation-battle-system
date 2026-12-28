@@ -64,13 +64,13 @@ EffectResult effect_489_boost_attack_heal(BattleContext* ctx, const EffectArgs& 
             if (!g_core || !g_core->heal_amount) {
                 return;
             }
-            const int before = c->getPet(self).hp;
+            const int before = c->getPet(self).hp();
             const int heal = max_hp_of(c, self) / denom;
             if (heal <= 0) {
                 return;
             }
             (void)g_core->heal_amount(c, self, heal);
-            if (c->getPet(self).hp > before) {
+            if (c->getPet(self).hp() > before) {
                 const auto it = c->plugin_storage.find(k489AuditBase + self);
                 const int n = (it == c->plugin_storage.end()) ? 0 : any_int_or(it->second);
                 c->plugin_storage[k489AuditBase + self] = n + 1;

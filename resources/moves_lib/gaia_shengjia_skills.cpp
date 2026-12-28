@@ -63,7 +63,7 @@ EffectResult effect_456_low_hp_execute(BattleContext* ctx, const EffectArgs& arg
     if (owner < 0 || owner > 1 || target < 0 || target > 1 || threshold <= 0) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(target).hp >= threshold) {
+    if (ctx->getPet(target).hp() >= threshold) {
         return EffectResult::kOk;   // 体力充足：不触发
     }
     g_core->force_hp_to_zero(ctx, target, owner);
@@ -133,6 +133,10 @@ EffectResult effect_806_watch(BattleContext* ctx, const EffectArgs& args) {
 
 // ── 806 —— {0}回合内若对手使用攻击技能则使用后令自身全属性+{1} ──
 EffectResult effect_806_window(BattleContext* ctx, const EffectArgs& args) {
+    if (args.int_count == 2 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 2) {
+        return effect_806_watch(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 4) {
         return EffectResult::kOk;
     }
@@ -145,11 +149,16 @@ EffectResult effect_806_window(BattleContext* ctx, const EffectArgs& args) {
     // ⚠️ AFTER_ACTION 时点桶按**行动方 robotId** 执行（execute_registered_actions(side, state)）
     // → "对手行动后"的节点必须挂**对手名下**；出手位施放时未知 → 两个时点都挂对手名下，
     //   只有对手真正行动的那个时点会执行（tick 内再按 acting==opp 把一道关）。
-    const std::vector<int> tick_args{owner, boost};
-    register_round_effect(ctx, State::BATTLE_FIRST_AFTER_ACTION, 1 - owner, 806, rounds,
-                          tick_args, &effect_806_watch);
-    register_round_effect(ctx, State::BATTLE_SECOND_AFTER_ACTION, 1 - owner, 806, rounds,
-                          tick_args, &effect_806_watch);
+    const int opponent = 1 - owner;
+    const auto kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(806) : EffectWindowKind::InRounds;
+    const int start = ctx->round_effect_start_round(opponent, rounds, kind);
+    for (State timing : {State::BATTLE_FIRST_AFTER_ACTION, State::BATTLE_SECOND_AFTER_ACTION}) {
+        Effect e(806, 0, opponent, rounds, EffectArgs({owner, boost}, {0}, {2}), &effect_806_window);
+        ContinuousEffect node(std::move(e), timing, opponent, rounds, start);
+        node.source_id_ = 806;
+        ctx->register_skill_effect(timing, opponent, std::move(node));
+    }
     return EffectResult::kOk;
 }
 
@@ -179,7 +188,7 @@ EffectResult effect_826_arm(BattleContext* ctx, const EffectArgs& args) {
     const int owner = args.int_args[0];
     const int opp = 1 - owner;
     const int slot = ctx->on_stage[opp];
-    if (slot < 0 || slot >= 6 || ctx->seerRobot[opp].elfPets[slot].hp > 0) {
+    if (slot < 0 || slot >= 6 || ctx->seerRobot[opp].elfPets[slot].hp() > 0) {
         return EffectResult::kOk;
     }
     if (ctx->last_damage_actor[opp][slot] != owner) {
@@ -191,6 +200,12 @@ EffectResult effect_826_arm(BattleContext* ctx, const EffectArgs& args) {
 
 // ── 826 —— 当回合击败对手则下回合开始后随机附加{0}种异常状态 ──
 EffectResult effect_826_window(BattleContext* ctx, const EffectArgs& args) {
+    // The DB cast is untagged. Both existing continuation shapes own their tag.
+    if (args.vec_count == 1 && args.vec_offsets && args.vec_sizes && args.vec_offsets[0] == 0 &&
+        args.vec_sizes[0] == args.int_count) {
+        if (args.int_count == 1) return effect_826_arm(ctx, args);
+        if (args.int_count == 2) return effect_826_apply(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 3) {
         return EffectResult::kOk;
     }
@@ -199,16 +214,19 @@ EffectResult effect_826_window(BattleContext* ctx, const EffectArgs& args) {
     if (owner < 0 || owner > 1 || count <= 0) {
         return EffectResult::kOk;
     }
-    // 本回合的死亡探测（两个 MOVER_DEATH 时点都挂——击败发生在哪个出手位都算）
-    const std::vector<int> arm_args{owner};
-    register_round_effect(ctx, State::BATTLE_FIRST_MOVER_DEATH, owner, 826, 1,
-                          arm_args, &effect_826_arm);
-    register_round_effect(ctx, State::BATTLE_SECOND_MOVER_DEATH, owner, 826, 1,
-                          arm_args, &effect_826_arm);
-    // 下回合开始后消费（NextRounds：本回合不算）
-    const std::vector<int> apply_args{owner, count};
-    register_next_rounds_effect(ctx, State::BATTLE_ROUND_START, owner, 826, 1,
-                                apply_args, &effect_826_apply);
+    const auto probe_kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(826) : EffectWindowKind::InRounds;
+    const auto register_node = [&](State timing, EffectWindowKind kind, EffectArgs payload) {
+        const int start = ctx->round_effect_start_round(owner, 1, kind);
+        Effect e(826, 0, owner, 1, std::move(payload), &effect_826_window);
+        auto node = std::make_unique<ContinuousEffect>(e, timing, owner, 1, start);
+        node->source_id_ = 826;
+        ctx->register_skill_effect(timing, owner, std::move(node));
+    };
+    register_node(State::BATTLE_FIRST_MOVER_DEATH, probe_kind, EffectArgs({owner}, {0}, {1}));
+    register_node(State::BATTLE_SECOND_MOVER_DEATH, probe_kind, EffectArgs({owner}, {0}, {1}));
+    register_node(State::BATTLE_ROUND_START, EffectWindowKind::NextRounds,
+                  EffectArgs({owner, count}, {0}, {2}));
     return EffectResult::kOk;
 }
 
@@ -256,12 +274,12 @@ EffectResult effect_894_drain(BattleContext* ctx, const EffectArgs& args) {
         return EffectResult::kOk;
     }
     int drain = amount;
-    if (ctx->getPet(owner).hp < ctx->getPet(target).hp) {
+    if (ctx->getPet(owner).hp() < ctx->getPet(target).hp()) {
         drain *= 2;   // 体力低于对手 → 翻倍
     }
-    const int hp_before = ctx->getPet(target).hp;
+    const int hp_before = ctx->getPet(target).hp();
     g_core->deal_pink_damage(ctx, target, drain, DamageKind::FIXED, owner);
-    const int received = hp_before - ctx->getPet(target).hp;
+    const int received = hp_before - ctx->getPet(target).hp();
     if (received > 0) {
         g_core->heal_amount(ctx, owner, received);   // 按实际落到体力的量回（结果口径）
     }
@@ -270,11 +288,11 @@ EffectResult effect_894_drain(BattleContext* ctx, const EffectArgs& args) {
 
 }  // namespace
 
-SKILL_EFFECT(402, effect_402_second_mover_extra);
+SKILL_EFFECT_AUDITED(402, effect_402_second_mover_extra);
 SKILL_EFFECT(456, effect_456_low_hp_execute);
-SKILL_EFFECT(459, effect_459_def_scaling_pink);
-SKILL_EFFECT(544, effect_544_cure_triple);
-SKILL_EFFECT(806, effect_806_window);
-SKILL_EFFECT(826, effect_826_window);
+SKILL_EFFECT_AUDITED(459, effect_459_def_scaling_pink);
+SKILL_EFFECT_AUDITED(544, effect_544_cure_triple);
+SKILL_EFFECT_AUDITED(806, effect_806_window);
+SKILL_EFFECT_AUDITED(826, effect_826_window);
 SKILL_EFFECT(859, effect_859_absorb_boosts);
-SKILL_EFFECT(894, effect_894_drain);
+SKILL_EFFECT_AUDITED(894, effect_894_drain);

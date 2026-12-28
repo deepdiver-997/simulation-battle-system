@@ -80,7 +80,7 @@ int main() {
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
             CHECK_EQ(ctx.getPet(0).shield_bank_.total(), 0, "T1280.a 前置：护盾清零");
-            const int loss = kMaxHp - ctx.getPet(1).hp;
+            const int loss = kMaxHp - ctx.getPet(1).hp();
             CHECK(loss >= 500 && loss <= 504,
                   "T1280.a 1017：等量固伤 500（实测掉 " + std::to_string(loss) +
                       "，含载体红伤）");
@@ -95,7 +95,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = kMaxHp - ctx.getPet(1).hp;
+            const int loss = kMaxHp - ctx.getPet(1).hp();
             CHECK(loss >= 0 && loss <= 4, "T1280.b 1017 门：无盾无固伤（实测掉 " +
                   std::to_string(loss) + "）");
         }
@@ -115,17 +115,17 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = kMaxHp - ctx.getPet(1).hp;
+            const int loss = kMaxHp - ctx.getPet(1).hp();
             CHECK(loss == 300 || (loss >= 300 && loss <= 302),
                   "T1281.a 767：对手有下降 → +300 固伤（实测掉 " + std::to_string(loss) +
                       "，容链上零星红伤）");
             // b) 窗内对照：清掉对手下降 → R2 用技不附加
             (void)stat_change(&ctx, 1, 0, 1);   // 补回（清下降）
-            const int hp0 = ctx.getPet(1).hp;
+            const int hp0 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss_r2 = hp0 - ctx.getPet(1).hp;
+            const int loss_r2 = hp0 - ctx.getPet(1).hp();
             CHECK(loss_r2 >= 0 && loss_r2 <= 4,
                   "T1281.b 767 门：无下降不附加（实测掉 " + std::to_string(loss_r2) +
                       "，仅拍打红伤）");
@@ -146,11 +146,11 @@ int main() {
                 b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
                 b.drive();
             }
-            const int hp0 = ctx.getPet(1).hp;
+            const int hp0 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R5 拍打
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = hp0 - ctx.getPet(1).hp;
+            const int loss = hp0 - ctx.getPet(1).hp();
             CHECK(loss >= 0 && loss <= 4, "T1281.c 767：窗过期不附加（实测掉 " +
                   std::to_string(loss) + "）");
         }

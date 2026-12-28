@@ -12,7 +12,7 @@
 //   - 伤害阈值构造按 87~102@atk300/power40 锚点线性缩放：atk=1000 时 power120 的
 //     触发技远高于 250/300 阈值，atk=100 时远低于阈值。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 #include <string>
 #include <vector>
 
@@ -66,7 +66,7 @@ int audit(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -999;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -999;
@@ -114,15 +114,15 @@ HealTrial heal_trial(int carrier, int atk) {
     ScenarioBattle b(make_party(mk_owner(carrier, atk)), make_party(mk_foe()));
     b.start();
     BattleContext& ctx = b.ctx();
-    ctx.getPet(0).hp = 1000;   // 防回血 clamp
-    const int foe_before = ctx.getPet(1).hp;
-    const int self_before = ctx.getPet(0).hp;
+    ctx.getPet(0).hp() = 1000;   // 防回血 clamp
+    const int foe_before = ctx.getPet(1).hp();
+    const int self_before = ctx.getPet(0).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.drive();
     HealTrial t;
-    t.dealt = foe_before - ctx.getPet(1).hp;
-    t.healed = ctx.getPet(0).hp - self_before;
+    t.dealt = foe_before - ctx.getPet(1).hp();
+    t.healed = ctx.getPet(0).hp() - self_before;
     t.audit = audit(ctx, k633Audit);
     return t;
 }
@@ -144,16 +144,16 @@ FixedWindowTrial fixed_window_trial(int atk) {
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.drive();
     t.audit = audit(ctx, k639Audit);
-    int before = ctx.getPet(1).hp;
+    int before = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // 拍打
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.drive();
-    t.dealt2 = before - ctx.getPet(1).hp;
-    before = ctx.getPet(1).hp;
+    t.dealt2 = before - ctx.getPet(1).hp();
+    before = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.drive();
-    t.dealt3 = before - ctx.getPet(1).hp;
+    t.dealt3 = before - ctx.getPet(1).hp();
     t.ticks = audit(ctx, k639TickAudit);
     return t;
 }

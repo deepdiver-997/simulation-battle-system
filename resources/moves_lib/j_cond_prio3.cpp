@@ -93,7 +93,7 @@ EffectResult effect_1292_low_hp_priority(BattleContext* ctx, const EffectArgs& a
     EFFECT_ARG_GUARD(self >= 0 && self <= 1 && opp >= 0 && opp <= 1 && self != opp,
                      1292, args, "需要 owner/target ∈ {0,1} 且互异");
     // 严格低于：自身体力 < 对手体力（954 同款整数直比）。
-    if (ctx->getPet(self).hp >= ctx->getPet(opp).hp) {
+    if (ctx->getPet(self).hp() >= ctx->getPet(opp).hp()) {
         return EffectResult::kOk;   // 门闭：体力不低于对手 → 不加先制
     }
     ctx->ws.preemptive_level[self] += bonus;

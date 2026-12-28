@@ -95,7 +95,7 @@ int main() {
         std::cout << "  [T1a] 1106 低伤不触发 通过\n";
     }
     {   // T1b 伤害高于阈值 → 麻痹落在对手身上（不是自己）
-        const int foe_hp0 = foe_pet().hp;
+        const int foe_hp0 = foe_pet().hp();
         ScenarioBattle b(make_party(self_pet({kFeihu, kHit, kHit, kHit, kHit},
                                               /*speed=*/200, /*atk=*/10000)),
                          make_party(foe_pet()));
@@ -107,7 +107,7 @@ int main() {
         CHECK(!ctx.has_active_abnormal_status(0, kParaId),
               "T1b：异常只落对手，不弹自己");
         CHECK_EQ(active_anomaly_count(ctx, 1), 1, "T1b：对手恰一条异常（无多挂）");
-        CHECK(ctx.getPet(1).hp < foe_hp0, "T1b：红伤已落地（桥读的是攻击后 final）");
+        CHECK(ctx.getPet(1).hp() < foe_hp0, "T1b：红伤已落地（桥读的是攻击后 final）");
         std::cout << "  [T1b] 1106 高伤触发 通过\n";
     }
 
@@ -118,9 +118,9 @@ int main() {
                          make_party(foe_pet(/*speed=*/100)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int foe_hp0 = ctx.getPet(1).hp;
+        const int foe_hp0 = ctx.getPet(1).hp();
         play_round(b, 0, 0);   // 红伤 ≈3（atk=1），先手 → 固伤 450
-        const int loss = foe_hp0 - ctx.getPet(1).hp;
+        const int loss = foe_hp0 - ctx.getPet(1).hp();
         CHECK(loss >= 451 && loss <= 465,
               "T2a：先手低伤 → 红伤+450 固伤（红伤≈2~4）；实际扣血=" + std::to_string(loss));
         std::cout << "  [T2a] 1066 先手触发（+450） 通过，扣血=" << loss << "\n";
@@ -132,9 +132,9 @@ int main() {
                          make_party(foe_pet(/*speed=*/300)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int foe_hp0 = ctx.getPet(1).hp;
+        const int foe_hp0 = ctx.getPet(1).hp();
         play_round(b, 0, 0);   // 红伤 ≈3，后手 → 固伤 300
-        const int loss = foe_hp0 - ctx.getPet(1).hp;
+        const int loss = foe_hp0 - ctx.getPet(1).hp();
         CHECK(loss >= 301 && loss <= 315,
               "T2b：后手低伤 → 红伤+300 固伤（无 +150）；实际扣血=" + std::to_string(loss));
         std::cout << "  [T2b] 1066 后手触发（仅 +300） 通过，扣血=" << loss << "\n";
@@ -145,9 +145,9 @@ int main() {
                          make_party(foe_pet(/*speed=*/100)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int foe_hp0 = ctx.getPet(1).hp;
+        const int foe_hp0 = ctx.getPet(1).hp();
         play_round(b, 0, 0);   // 红伤 ≈344~406（85% 浮动后仍 ≥300）
-        const int loss = foe_hp0 - ctx.getPet(1).hp;
+        const int loss = foe_hp0 - ctx.getPet(1).hp();
         CHECK(loss >= 340 && loss <= 420,
               "T2c：伤害达标 → 纯红伤、无固伤附加；实际扣血=" + std::to_string(loss));
         std::cout << "  [T2c] 1066 达标反例 通过，扣血=" << loss << "\n";

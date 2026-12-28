@@ -30,7 +30,7 @@ K224Runtime& k224_runtime(BattleContext* ctx, int owner) {
     if (!storage.count(kMarkId)) {
         storage[kMarkId] = K224Runtime{};
     }
-    return std::any_cast<K224Runtime&>(storage[kMarkId]);
+    return storage_cast<K224Runtime&>(storage[kMarkId]);
 }
 
 EffectResult k224_257_enter(BattleContext* ctx, const SoulNodeArgs& a) {

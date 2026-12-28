@@ -16,7 +16,7 @@
 //   - boss 门 = ③链静默 + ①②照常（无尾注子句不受 boss_invalid）；
 //   - 全部 submit_operation + drive() 有限回合，绝不 while(!FINISHED)。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 #include <vector>
@@ -97,7 +97,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 

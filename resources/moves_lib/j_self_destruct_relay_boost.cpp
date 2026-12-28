@@ -74,10 +74,10 @@ EffectResult effect_59_self_destruct_relay_boost(BattleContext* ctx, const Effec
     // ② 自爆：体力清 0 → HP_CONSUME 死亡漏斗（穿残留免死；actor=对手）。
     const int slot = ctx->on_stage[self];
     ElfPet& me = ctx->seerRobot[self].elfPets[slot];
-    if (me.hp <= 0) {
+    if (me.hp() <= 0) {
         return EffectResult::kOk;   // 已死（反射/反伤等）：自爆无从谈起
     }
-    me.hp = 0;
+    me.hp() = 0;
     (void)g_core->defeat_pet(ctx, self, slot, 1 - self, DefeatCause::HP_CONSUME);
     return EffectResult::kOk;
 }

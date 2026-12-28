@@ -88,10 +88,10 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         apply_anomaly(&ctx, 1, kResolution, /*duration_rounds=*/3, /*actor=*/0);
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         deal_true_damage(&ctx, 1, 1000, /*actor=*/0);
         // 掉 1000、回 800 → 净 -200
-        CHECK_EQ(hp0 - ctx.getPet(1).hp, 1000 - 800,
+        CHECK_EQ(hp0 - ctx.getPet(1).hp(), 1000 - 800,
                  "P1 砥砺应令受真伤者回复该伤害值 80% 的体力（实时）");
         std::cout << "P1 PASS 砥砺受真伤 1000 → 回 800（净 -200）\n";
     }
@@ -105,15 +105,15 @@ int main() {
         apply_anomaly(&ctx, 1, kResolution, 3, 0);          // 砥砺本身也是"附加异常"→ 会置位！
         // 所以先清掉这次置位，模拟"砥砺是上一回合挂的、本回合还没人附加异常"
         ctx.ws.anomaly_applied_by_opponent[1] = false;
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         deal_true_damage(&ctx, 1, 1000, 0);
-        CHECK_EQ(hp0 - ctx.getPet(1).hp, 200, "P2 前置：无附加异常历史时应回血");
+        CHECK_EQ(hp0 - ctx.getPet(1).hp(), 200, "P2 前置：无附加异常历史时应回血");
 
         // 现在让"对方"执行一次附加异常 → 条件位置起 → 再受真伤不回血
         apply_anomaly(&ctx, 1, static_cast<int>(AbnormalStatusId::Burn), 2, /*actor=*/0);
-        const int hp1 = ctx.getPet(1).hp;
+        const int hp1 = ctx.getPet(1).hp();
         deal_true_damage(&ctx, 1, 1000, 0);
-        CHECK_EQ(hp1 - ctx.getPet(1).hp, 1000,
+        CHECK_EQ(hp1 - ctx.getPet(1).hp(), 1000,
                  "P2 本回合对方执行过附加异常效果 → 砥砺不回血（条件位生效）");
         std::cout << "P2 PASS 本回合有对面附加异常则不回血\n";
     }
@@ -128,9 +128,9 @@ int main() {
         apply_anomaly_raw(&ctx, 1, static_cast<int>(AbnormalStatusId::Poison), 2, 0);   // 被动毒
         CHECK(!ctx.ws.anomaly_applied_by_opponent[1],
               "P2b 主动毒/被动毒不应置起砥砺的条件位（语料 idx=90/157 明确排除）");
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         deal_true_damage(&ctx, 1, 1000, 0);
-        CHECK_EQ(hp0 - ctx.getPet(1).hp, 200, "P2b 故此刻受真伤仍应回血 80%");
+        CHECK_EQ(hp0 - ctx.getPet(1).hp(), 200, "P2b 故此刻受真伤仍应回血 80%");
         std::cout << "P2b PASS 主动毒/被动毒不算附加异常效果 → 照常回血\n";
     }
 
@@ -141,10 +141,10 @@ int main() {
         BattleContext& ctx = b.ctx();
         apply_anomaly(&ctx, 1, kResolution, 3, 0);
         ctx.ws.anomaly_applied_by_opponent[1] = false;
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         const int kElement[2] = {3, 3};
         deal_attribute_damage(&ctx, 1, 1000, kElement, /*actor=*/0);
-        CHECK_EQ(hp0 - ctx.getPet(1).hp, 1000,
+        CHECK_EQ(hp0 - ctx.getPet(1).hp(), 1000,
                  "P3 属性直伤不是真伤 → 砥砺不触发（官方只写「真实伤害」）");
         std::cout << "P3 PASS 属性直伤不触发砥砺\n";
     }
@@ -158,9 +158,9 @@ int main() {
         ctx.ws.anomaly_applied_by_opponent[1] = false;
         ctx.grant_immunity(1, ImmunityType::HEAL_BLOCK, coverage_all(), 0,
                            /*duration_rounds=*/3, /*source_id=*/9001);
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         deal_true_damage(&ctx, 1, 1000, 0);
-        CHECK_EQ(hp0 - ctx.getPet(1).hp, 1000, "P4 封回血应挡下砥砺的回复（走 heal 通道）");
+        CHECK_EQ(hp0 - ctx.getPet(1).hp(), 1000, "P4 封回血应挡下砥砺的回复（走 heal 通道）");
         std::cout << "P4 PASS 砥砺回血吃封回血（可被免疫效果响应）\n";
     }
 

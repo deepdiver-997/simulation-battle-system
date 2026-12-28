@@ -118,7 +118,7 @@ int main() {
                          scenario::make_party(foe({kBuff, kBuff, kBuff, kBuff, kBuff})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 3500;   // 预留回血空间（max 4000）
+        ctx.getPet(0).hp() = 3500;   // 预留回血空间（max 4000）
         int deficit = 0;
         for (Skills& s : ctx.getPet(0).skills) {
             if (s.maxPP >= 2) {
@@ -135,9 +135,9 @@ int main() {
         CHECK_EQ(ctx.getPet(0).skills[0].pp, ctx.getPet(0).skills[0].maxPP - 1,
                  "T2 顺序敏感：2274 在 SKILL_EFFECT 回满、PP 扣减点在 AFTER_ACTION"
                  "（晚于回满）→ 出手槽 maxPP-1");
-        CHECK_EQ(ctx.getPet(1).hp, 100000 - 300, "T2 核心：每恢复1点吸取对手30点（10×30）");
-        CHECK(ctx.getPet(0).hp > 3500, "T2 吸取按实际回血（对手无盾 → 等量 300）");
-        std::cout << "  [T2] 2274 回满+吸取 通过（对手 " << ctx.getPet(1).hp << "）\n";
+        CHECK_EQ(ctx.getPet(1).hp(), 100000 - 300, "T2 核心：每恢复1点吸取对手30点（10×30）");
+        CHECK(ctx.getPet(0).hp() > 3500, "T2 吸取按实际回血（对手无盾 → 等量 300）");
+        std::cout << "  [T2] 2274 回满+吸取 通过（对手 " << ctx.getPet(1).hp() << "）\n";
     }
 
     //========== T3 1293+1655：次数盔（免疫成功→全属性+1）+ 回合结束 PP 恢复 ==========
@@ -152,7 +152,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 4000, "T3 R1：盔拦下对手攻击（未掉血）");
+        CHECK_EQ(ctx.getPet(0).hp(), 4000, "T3 R1：盔拦下对手攻击（未掉血）");
         for (int i = 0; i < BattleContext::kAbilityLevelSlotCount; ++i) {
             CHECK_EQ(ctx.ability_level(0, i), 1,
                      "T3 核心：免疫成功 → 自身全属性+1（含命中共 6 槽）");
@@ -164,7 +164,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK(ctx.getPet(0).hp < 4000, "T3 R2：次数盔已消耗 → 攻击照常落地");
+        CHECK(ctx.getPet(0).hp() < 4000, "T3 R2：次数盔已消耗 → 攻击照常落地");
         std::cout << "  [T3] 1293 次数盔+1655 PP 恢复 通过\n";
     }
 

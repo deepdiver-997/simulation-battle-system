@@ -32,7 +32,7 @@ K225Runtime& k225_runtime(BattleContext* ctx, int owner) {
     if (!storage.count(kMarkId)) {
         storage[kMarkId] = K225Runtime{};
     }
-    return std::any_cast<K225Runtime&>(storage[kMarkId]);
+    return storage_cast<K225Runtime&>(storage[kMarkId]);
 }
 
 EffectResult k225_341_arm(BattleContext* ctx, const SoulNodeArgs& a) {

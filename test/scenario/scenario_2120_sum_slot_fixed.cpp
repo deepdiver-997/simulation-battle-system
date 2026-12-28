@@ -63,11 +63,11 @@ int run_one_hit(std::array<int, 5> self_skills, int skill_idx,
     for (const auto& [slot, lv] : foe_drops) {
         (void)stat_change(&ctx, 1, slot, lv);
     }
-    const int hp0 = ctx.getPet(1).hp;
+    const int hp0 = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, skill_idx);
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.drive();
-    return hp0 - ctx.getPet(1).hp;
+    return hp0 - ctx.getPet(1).hp();
 }
 
 }  // namespace

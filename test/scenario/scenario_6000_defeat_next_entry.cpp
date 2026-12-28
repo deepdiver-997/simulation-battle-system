@@ -8,7 +8,7 @@
 //   - 2162 载体 鲨鱼斩舰刀 38125 [1352,1289,2162]|[1,1,16]：{0}=16 流血；链兄弟 1352/1289
 //     在自身无能力下降时惰性。新登场替补 assert 流血(16) 在身 + 审计 1。
 //   - 对照块：前锋未死 → R1 对手主动中切 → 无 buff / 无异常（绝对值断言）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <entities/pet_factory.h>
@@ -38,7 +38,7 @@ int storage_int(BattleContext& ctx, int key, int fallback) {
     if (it == ctx.plugin_storage.end()) {
         return fallback;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : fallback;
 }
 

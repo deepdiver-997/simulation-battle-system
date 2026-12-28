@@ -55,7 +55,7 @@ std::pair<int, bool> probe(bool attr_skill = false, int force_hp = 0) {
     sbs_srand(20261007);
     b.start();
     if (force_hp > 0) {
-        ctx.seerRobot[0].elfPets[0].hp = force_hp;
+        ctx.seerRobot[0].elfPets[0].hp() = force_hp;
     }
     ctx.debug_step_mode = true;
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);

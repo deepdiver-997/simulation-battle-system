@@ -23,11 +23,13 @@
 //      拦截器写死 1）；R2 窗口已过期 → 致死成立 hp==0（驱动停在 CHOOSE_AFTER_DEATH）。
 // 粉伤 tick 不触发 817、HP_CONSUME 穿 68 免死：与 T1/T4 同一过滤分支，记档不单测。
 #include <iostream>
+#include <vector>
 
 #include <entities/pet_factory.h>
 #include <fsm/battleContext.h>
 #include <primitives/battle_primitives.h>
 
+#include "chance_probe_mode.h"
 #include "scenario_harness.h"
 
 using namespace scenario;
@@ -82,17 +84,17 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 重力反转
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   //    攻击方打挂盾方
         b.drive();
-        CHECK(ctx.getPet(0).hp > 0, "T1 前置：挂盾方存活");
-        const int hp_before_r2 = ctx.getPet(1).hp;
+        CHECK(ctx.getPet(0).hp() > 0, "T1 前置：挂盾方存活");
+        const int hp_before_r2 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 挂盾方反击
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);           //    攻击方不出手
         b.drive();
-        const int drop2 = hp_before_r2 - ctx.getPet(1).hp;
-        const int hp_before_r3 = ctx.getPet(1).hp;
+        const int drop2 = hp_before_r2 - ctx.getPet(1).hp();
+        const int hp_before_r3 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R3 再反击
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        const int drop3 = hp_before_r3 - ctx.getPet(1).hp;
+        const int drop3 = hp_before_r3 - ctx.getPet(1).hp();
         CHECK(drop2 > 0 && drop3 > 0, "T1 前置：两刀都造成了伤害");
         // 理论界：2×r2/r3, r∈[0.85,1] → [1.7, 2.35]；放宽到 [1.65, 2.45]。
         CHECK(drop2 * 100 >= 165 * drop3,
@@ -117,29 +119,29 @@ int main() {
             b.ctx().seed_rng(trial_seeds.next());
             b.start();
             BattleContext& ctx = b.ctx();
-            int hp0 = ctx.getPet(0).hp;
+            int hp0 = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);  // R1 梦生归元
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            int taken = hp0 - ctx.getPet(0).hp;
+            int taken = hp0 - ctx.getPet(0).hp();
             if (taken == 0) {
                 ++blocked_r1;
             } else {
                 ++landed;
             }
             for (int r = 0; r < 2; ++r) {   // R2/R3：窗口 tick 各掷一次
-                hp0 = ctx.getPet(0).hp;
+                hp0 = ctx.getPet(0).hp();
                 b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
                 b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
                 b.drive();
-                taken = hp0 - ctx.getPet(0).hp;
+                taken = hp0 - ctx.getPet(0).hp();
                 if (taken == 0) {
                     ++blocked_window;
                 } else {
                     ++landed;
                 }
             }
-            CHECK(ctx.getPet(0).hp > 0, "T2 前置：挂票方存活（atk=1 打不死）");
+            CHECK(ctx.getPet(0).hp() > 0, "T2 前置：挂票方存活（atk=1 打不死）");
         }
         CHECK(blocked_r1 >= 1, "T2 核心：用技当回合首跳概率授票应至少命中一次");
         CHECK(blocked_r1 <= kTrials - 1, "T2 核心：50% 概率不应全命中");
@@ -158,17 +160,17 @@ int main() {
         ScenarioBattle b(make_party(attr_user(kQilin, 50, 50000)), make_party(striker(100)));
         b.start();
         BattleContext& ctx = b.ctx();
-        int hp0 = ctx.getPet(0).hp;
+        int hp0 = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 气临九渊怒
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   //    对手反打
         b.drive();
-        CHECK(ctx.getPet(1).hp > 0, "T3 前置：对手未被击败（触发门槛）");
-        const int drop1 = hp0 - ctx.getPet(0).hp;
-        hp0 = ctx.getPet(0).hp;
+        CHECK(ctx.getPet(1).hp() > 0, "T3 前置：对手未被击败（触发门槛）");
+        const int drop1 = hp0 - ctx.getPet(0).hp();
+        hp0 = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);           // R2 用技方不出手
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   //    再挨一刀
         b.drive();
-        const int drop2 = hp0 - ctx.getPet(0).hp;
+        const int drop2 = hp0 - ctx.getPet(0).hp();
         CHECK(drop1 > 0 && drop2 > 0, "T3 前置：两刀都造成了伤害");
         // 理论界：0.5×r1/r2, r∈[0.85,1] → [0.425, 0.588]；放宽到 [0.40, 0.60]。
         CHECK(drop1 * 100 >= 40 * drop2, "T3 核心：下1次减伤应 ≥40%×全额");
@@ -188,12 +190,51 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 星辰守护
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   //    致死攻击
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 1, "T4 核心：致死攻击命中 → 恰余 1 点体力");
+        CHECK_EQ(ctx.getPet(0).hp(), 1, "T4 核心：致死攻击命中 → 恰余 1 点体力");
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);           // R2 窗口已过期
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   //    再致死
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 0, "T4 核心：窗口外致死正常阵亡（免死随 1 回合窗口过期）");
+        CHECK_EQ(ctx.getPet(0).hp(), 0, "T4 核心：窗口外致死正常阵亡（免死随 1 回合窗口过期）");
         std::cout << "  [T4] 68 致死余1点（窗口内保/窗口外亡） 通过\n";
+    }
+
+    if (scenario::run_chance_probes()) {
+        // 850: force the cast roll to miss and the next-round roll to grant immunity.
+        struct Force850 final : ChanceResolver {
+            std::vector<ChancePoint> sites;
+            bool should_enumerate(const ChancePoint& p) const override {
+                return p.kind == ChanceSiteKind::NativeSkill && p.rule_id == 850;
+            }
+            int choose(const ChancePoint& p) override {
+                sites.push_back(p);
+                return p.subsite_id == 1 ? 1 : 0;
+            }
+        } forced;
+        ScenarioBattle b(make_party(attr_user(kMengsheng, 1, 50000)), make_party(striker(100)));
+        b.ctx().seed_rng(660);
+        b.start();
+        b.ctx().binary_chance_replay.emplace().weighted_resolver = &forced;
+        const int hp_before = b.pet(0).hp();
+        b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
+        b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
+        b.drive();
+        const int hp_after_cast = b.pet(0).hp();
+        b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
+        b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
+        b.drive();
+        b.ctx().binary_chance_replay.reset();
+        CHECK_EQ(forced.sites.size(), 2, "850: one cast roll and one next-round roll");
+        CHECK(hp_after_cast < hp_before, "850: cast roll failure lets the attack through");
+        CHECK_EQ(b.pet(0).hp(), hp_after_cast, "850: next-round success blocks the attack");
+        const std::vector<ChanceOption> options{{1, 50}, {0, 50}};
+        for (int i = 0; i < 2; ++i) {
+            const auto& p = forced.sites[i];
+            const State state = i == 0 ? State::BATTLE_FIRST_SKILL_EFFECT : State::BATTLE_ROUND_START;
+            CHECK(p.kind == ChanceSiteKind::NativeSkill && p.rule_id == 850 && p.subsite_id == i &&
+                      p.actor == 0 && p.target == 0 && p.round == i && p.state == state &&
+                      p.percent == 50 && p.draw == ChanceDraw::LegacyModulo && p.options == options,
+                  "850: each phase has a stable site and targets the caster");
+        }
     }
 
     std::cout << "scenario_660 PASS (F6 受击响应族 817/897/850/68)" << std::endl;

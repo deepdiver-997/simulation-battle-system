@@ -77,7 +77,7 @@ int storage_int_local(BattleContext* ctx, int key, int def = 0) {
     if (it == ctx->plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -137,7 +137,7 @@ EffectResult effect_1555_pp_gate_reduce(BattleContext* ctx, const EffectArgs& ar
     EFFECT_ARG_GUARD(amount >= 0, 1555, args, "需要 PP 减量非负");
     bump_use_count(ctx, k1555AuditBase, owner);
     set_storage_int_local(ctx, audit_key(k1555AuditBase, owner, 0), amount);
-    if (ctx->getPet(owner).hp <= 0 || ctx->getPet(target).hp <= 0) {
+    if (ctx->getPet(owner).hp() <= 0 || ctx->getPet(target).hp() <= 0) {
         set_storage_int_local(ctx, audit_key(k1555AuditBase, owner, 9), 2);
         return EffectResult::kOk;
     }

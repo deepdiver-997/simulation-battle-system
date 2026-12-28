@@ -60,16 +60,16 @@ int run_one(int self_hp, int expected_pct, unsigned seed) {
     b.ctx().seed_rng(seed);
     b.start();
     BattleContext& ctx = b.ctx();
-    ctx.getPet(0).hp = self_hp;   // 只压当前体力，最大体力不变
+    ctx.getPet(0).hp() = self_hp;   // 只压当前体力，最大体力不变
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.drive();
 
-    CHECK_EQ(std::any_cast<int>(ctx.plugin_storage.at(kPctBase + 0)), expected_pct,
+    CHECK_EQ(storage_cast<int>(ctx.plugin_storage.at(kPctBase + 0)), expected_pct,
              "T5470 1210：申报概率应 " + std::to_string(expected_pct) + "（self.hp=" +
-                 std::to_string(self_hp) + "，opp.hp=" + std::to_string(ctx.getPet(1).hp) +
+                 std::to_string(self_hp) + "，opp.hp=" + std::to_string(ctx.getPet(1).hp()) +
                  "）");
-    const int r = std::any_cast<int>(ctx.plugin_storage.at(kResultBase + 0));
+    const int r = storage_cast<int>(ctx.plugin_storage.at(kResultBase + 0));
     const bool anomaly = ctx.has_active_abnormal_status(1, kPetrify);
     if (r == static_cast<int>(ApplyAnomalyResult::SUCCESS)) {
         CHECK(anomaly, "T5470 1210：掷中（SUCCESS）→ 对手必有石化");

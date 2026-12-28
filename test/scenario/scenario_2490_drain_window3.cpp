@@ -70,16 +70,16 @@ int main() {
             // 碎裂晶胞是攻击技：首跳结算在 SKILL_EFFECT 时点（攻击伤害**落地前**）
             // → 吸取按施放时当前体力 40000/4=10000，红伤随后落地（文件头记档）。
             const int final1 = ctx.ws.raw_attack_damage[0];
-            CHECK_EQ(ctx.getPet(1).hp, 40000 - 10000 - final1,
+            CHECK_EQ(ctx.getPet(1).hp(), 40000 - 10000 - final1,
                      "T2490.a R1 796：首跳吸取 10000 + 红伤（施放时点口径）");
-            CHECK_EQ(ctx.getPet(0).hp, 99999, "T2490.a 796：满血回血钳 0");
-            const int hp_base = ctx.getPet(1).hp;   // R1 末（30000-final1）
+            CHECK_EQ(ctx.getPet(0).hp(), 99999, "T2490.a 796：满血回血钳 0");
+            const int hp_base = ctx.getPet(1).hp();   // R1 末（30000-final1）
             both_pass(b);   // R2 PASS 照常结算（无用技门判别）
-            const int hp2 = ctx.getPet(1).hp;
+            const int hp2 = ctx.getPet(1).hp();
             CHECK_EQ(hp_base - hp2, hp_base / 4,
                      "T2490.a R2 796：PASS 回合照吸（无用技门，整除）");
             both_pass(b);   // R3 窗过期 → 不再吸
-            CHECK_EQ(ctx.getPet(1).hp, hp2, "T2490.a 796：窗过期不再吸（窗长=2）");
+            CHECK_EQ(ctx.getPet(1).hp(), hp2, "T2490.a 796：窗过期不再吸（窗长=2）");
         }
         std::cout << "  [T2490.a] 796 窗长/无门/当前体力口径 通过\n";
     }
@@ -90,13 +90,13 @@ int main() {
                          make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 3000;
+        ctx.seerRobot[0].elfPets[0].hp() = 3000;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
         const int finalb = ctx.ws.raw_attack_damage[0];
-        CHECK_EQ(ctx.getPet(1).hp, 40000 - 10000 - finalb, "T2490.b 796：对手失 10000+红伤");
-        CHECK_EQ(ctx.getPet(0).hp, 3000 + 10000, "T2490.b 796：按实际落地回血 3000→13000");
+        CHECK_EQ(ctx.getPet(1).hp(), 40000 - 10000 - finalb, "T2490.b 796：对手失 10000+红伤");
+        CHECK_EQ(ctx.getPet(0).hp(), 3000 + 10000, "T2490.b 796：按实际落地回血 3000→13000");
         std::cout << "  [T2490.b] 796 回血 通过\n";
     }
 

@@ -87,13 +87,13 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         // 压当前体力留回血空间（max 不变）。
-        ctx.seerRobot[0].elfPets[0].hp = 50000;
-        const int hp_before = ctx.getPet(0).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 50000;
+        const int hp_before = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
         REQUIRE(ctx.crit_happened[0]);   // 前置：本次确实暴击了
-        const int gain = ctx.getPet(0).hp - hp_before;
+        const int gain = ctx.getPet(0).hp() - hp_before;
         const int expect = self_max_hp(ctx, 0) / 2;
         CHECK_EQ(gain, expect,
                  "T4350 601：打出致命一击 → 恢复自身 1/2 最大HP（期望 "
@@ -108,13 +108,13 @@ int main() {
         ScenarioBattle b(make_party(p), make_party(plain_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 50000;
-        const int hp_before = ctx.getPet(0).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 50000;
+        const int hp_before = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
         REQUIRE(!ctx.crit_happened[0]);   // 前置：本次没有暴击
-        CHECK_EQ(ctx.getPet(0).hp, hp_before,
+        CHECK_EQ(ctx.getPet(0).hp(), hp_before,
                  "T4351 601：非致命一击 → 不回血（门是'暴击'而非'任何攻击'）");
         std::cout << "  [T4351] 非暴击门闭 通过\n";
     }
@@ -126,13 +126,13 @@ int main() {
         ScenarioBattle b(make_party(p), make_party(plain_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 50000;
-        const int hp_before = ctx.getPet(0).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 50000;
+        const int hp_before = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
         REQUIRE(ctx.crit_happened[0]);
-        CHECK_EQ(ctx.getPet(0).hp, hp_before,
+        CHECK_EQ(ctx.getPet(0).hp(), hp_before,
                  "T4352 601：对照——不带魂印时致命一击不回血（回血确来自本魂印）");
         std::cout << "  [T4352] 无魂印对照 通过\n";
     }
@@ -146,13 +146,13 @@ int main() {
         ScenarioBattle b(make_party(p), make_party(plain_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 5000;
-        const int hp_before = ctx.getPet(0).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 5000;
+        const int hp_before = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
         REQUIRE(ctx.crit_happened[0]);
-        const int gain = ctx.getPet(0).hp - hp_before;
+        const int gain = ctx.getPet(0).hp() - hp_before;
         const int expect = 20000 / 2;   // 新最大HP 的一半（不是当前体力 5000 的一半）
         CHECK_EQ(gain, expect,
                  "T4353 601：回血量 = 最大HP/2（max 改 20000 → 期望 "
@@ -178,13 +178,13 @@ int main() {
         ScenarioBattle b(make_party(p), make_party(plain_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 50000;
-        const int hp_before = ctx.getPet(0).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 50000;
+        const int hp_before = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
         REQUIRE(ctx.crit_happened[0]);
-        const int gain = ctx.getPet(0).hp - hp_before;
+        const int gain = ctx.getPet(0).hp() - hp_before;
         const int expect = self_max_hp(ctx, 0) / 4;   // db[0]=4 → max/4
         CHECK_EQ(gain, expect,
                  "T4354 601：回血量按行参分母 db[0] 驱动（db[0]=4 → max/4，期望 "

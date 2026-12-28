@@ -19,7 +19,7 @@
 //   - boss 门 = clause1 全哑 + 吸取/回血/pending 全哑（全节点 boss_invalid）；
 //   - 全部 submit_operation + drive() 有限回合，绝不 while(!FINISHED)。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <vector>
 
@@ -86,7 +86,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -103,13 +103,13 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(kRowBase, /*speed=*/100)),
                          make_party(plain_pet(/*speed=*/300)));
         b.start();
-        b.ctx().getPet(0).hp = 3000;
+        b.ctx().getPet(0).hp() = 3000;
         REQUIRE(apply_anomaly(&b.ctx(), 0, kFatigue, 3, 1) == ApplyAnomalyResult::SUCCESS);
         CHECK(b.ctx().has_active_abnormal_status(0, kFatigue), "T7610a 前置：疲惫已挂");
         sbs_srand(7610);
         idle_round(b);   // R1：双方 NONE，ROUND_END 低体触发
-        CHECK_EQ(b.ctx().getPet(0).hp, kMaxHp, "T7610a 恢复自身全部体力（99999 精确）");
-        CHECK_EQ(b.ctx().getPet(1).hp, 3000,
+        CHECK_EQ(b.ctx().getPet(0).hp(), kMaxHp, "T7610a 恢复自身全部体力（99999 精确）");
+        CHECK_EQ(b.ctx().getPet(1).hp(), 3000,
                  "T7610a 等量固伤=实际恢复量 96999 → 对手 99999-96999=3000 精确");
         CHECK(!b.ctx().has_active_abnormal_status(0, kFatigue), "T7610a 解除自身异常状态");
         CHECK_EQ(read_key(b, kBase + kPlLedger), 1, "T7610a 本场先制+1 永久账置位");
@@ -117,10 +117,10 @@ int main() {
         CHECK_EQ(b.ctx().ws.preemptive_level[0], 1, "T7610a 本场结束前所有技能先制+1");
 
         // 每场战斗仅触发1次：再压低血+再挂异常 → 不再触发。
-        b.ctx().getPet(0).hp = 3000;
+        b.ctx().getPet(0).hp() = 3000;
         REQUIRE(apply_anomaly(&b.ctx(), 0, kFatigue, 3, 1) == ApplyAnomalyResult::SUCCESS);
         idle_round(b);   // R3
-        CHECK_EQ(b.ctx().getPet(0).hp, 3000, "T7610a 每场1次：体力不再回满");
+        CHECK_EQ(b.ctx().getPet(0).hp(), 3000, "T7610a 每场1次：体力不再回满");
         CHECK(b.ctx().has_active_abnormal_status(0, kFatigue), "T7610a 每场1次：异常不再解除");
         std::cout << "  [T7610a] clause1+每场1次 通过\n";
     }
@@ -130,15 +130,15 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(kRowBase, /*speed=*/300, /*atk=*/1200)),
                          make_party(plain_pet(/*speed=*/100)));
         b.start();
-        b.ctx().getPet(0).hp = 50000;
+        b.ctx().getPet(0).hp() = 50000;
         sbs_srand(7611);
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();   // R1：印主先手拍 raw [348,408] > 300 → 吸取 300
-        const int loss = kMaxHp - b.ctx().getPet(1).hp;
+        const int loss = kMaxHp - b.ctx().getPet(1).hp();
         CHECK(loss >= 648 && loss <= 708,
               "T7610c 对手损失=红伤[348,408]+吸取FIXED 300 → [648,708]");
-        CHECK_EQ(b.ctx().getPet(0).hp, 50300, "T7610c 吸取等量回血 +300 精确");
+        CHECK_EQ(b.ctx().getPet(0).hp(), 50300, "T7610c 吸取等量回血 +300 精确");
         CHECK_EQ(read_key(b, kBase + kLowStamp), -1, "T7610c 高于阈值不置 pending 戳");
         idle_round(b);   // R2：无 pending 消费
         CHECK_EQ(b.ctx().ws.damage_add_pct[0], 0.0f, "T7610c 无增伤残留");
@@ -155,26 +155,26 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();   // R1：raw [87,102] < 300 → 置戳=2
-        const int loss1 = kMaxHp - b.ctx().getPet(1).hp;
+        const int loss1 = kMaxHp - b.ctx().getPet(1).hp();
         CHECK(loss1 >= 87 && loss1 <= 102, "T7610d R1 红伤带 [87,102]（无增伤）");
         CHECK_EQ(read_key(b, kBase + kLowStamp), 1,
                  "T7610d pending 戳=roundCount+1（回合 N 时 rc=N-1）");
         CHECK_EQ(b.ctx().ws.preemptive_level[0], 0, "T7610d 当回合无先制（下回合才生效）");
-        int foe0 = b.ctx().getPet(1).hp;
+        int foe0 = b.ctx().getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();   // R2：消费戳 → pl=1/amp=100 → ×2 带 [174,204]
-        const int loss2 = foe0 - b.ctx().getPet(1).hp;
+        const int loss2 = foe0 - b.ctx().getPet(1).hp();
         CHECK(loss2 >= 174 && loss2 <= 204, "T7610d R2 攻击 ×2 派生带 [174,204]");
         CHECK_EQ(b.ctx().ws.preemptive_level[0], 1, "T7610d R2 先制字段=1");
         CHECK_EQ(b.ctx().ws.damage_add_pct[0], 100.0f, "T7610d R2 增伤字段=100");
         CHECK_EQ(read_key(b, kBase + kLowStamp), 2,
                  "T7610d R2 攻击仍<300 → 再置 R3 戳（持续低于阈值持续授予）");
-        foe0 = b.ctx().getPet(1).hp;
+        foe0 = b.ctx().getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();   // R3：消费 R2 戳 → 再 ×2；ws memset → 先制仍 1（非累计）
-        const int loss3 = foe0 - b.ctx().getPet(1).hp;
+        const int loss3 = foe0 - b.ctx().getPet(1).hp();
         CHECK(loss3 >= 174 && loss3 <= 204, "T7610d R3 攻击仍 ×2（戳逐回合续授）");
         CHECK_EQ(b.ctx().ws.preemptive_level[0], 1, "T7610d R3 先制字段=1（memset 重写非累计）");
         std::cout << "  [T7610d] <300 pending 支 通过\n";
@@ -185,16 +185,16 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(kRowPartner, /*speed=*/300, /*atk=*/1200)),
                          make_party(plain_pet(/*speed=*/100)));
         b.start();
-        b.ctx().getPet(0).hp = 50000;
+        b.ctx().getPet(0).hp() = 50000;
         sbs_srand(7613);
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int loss = kMaxHp - b.ctx().getPet(1).hp;
+        const int loss = kMaxHp - b.ctx().getPet(1).hp();
         CHECK(loss >= 698 && loss <= 758,
               "T7610e 伙伴行吸取 350：对手损失带 [698,758]");
-        CHECK_EQ(b.ctx().getPet(0).hp, 50350, "T7610e 吸取等量回血 +350 精确（300/350 差位）");
-        b.ctx().getPet(1).hp = kMaxHp;
+        CHECK_EQ(b.ctx().getPet(0).hp(), 50350, "T7610e 吸取等量回血 +350 精确（300/350 差位）");
+        b.ctx().getPet(1).hp() = kMaxHp;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();   // R2：raw [348,408] 仍 >300 → 再吸取；无 pending
@@ -220,17 +220,17 @@ int main() {
                          make_party(plain_pet(/*speed=*/100)));
         b.ctx().is_boss_challenge = true;
         b.start();
-        b.ctx().getPet(0).hp = 3000;
+        b.ctx().getPet(0).hp() = 3000;
         sbs_srand(7615);
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();   // R1：>300 不吸取（先攻击——疲惫会减半攻击伤害，后挂异常）
-        const int loss = kMaxHp - b.ctx().getPet(1).hp;
+        const int loss = kMaxHp - b.ctx().getPet(1).hp();
         CHECK(loss >= 348 && loss <= 408, "T7610f boss：对手损失=纯红伤带 [348,408]（无吸取）");
-        CHECK_EQ(b.ctx().getPet(0).hp, 3000, "T7610f boss：无吸取回血");
+        CHECK_EQ(b.ctx().getPet(0).hp(), 3000, "T7610f boss：无吸取回血");
         REQUIRE(apply_anomaly(&b.ctx(), 0, kFatigue, 3, 1) == ApplyAnomalyResult::SUCCESS);
         idle_round(b);   // R2：clause1 不触发
-        CHECK_EQ(b.ctx().getPet(0).hp, 3000, "T7610f boss：低体不回满");
+        CHECK_EQ(b.ctx().getPet(0).hp(), 3000, "T7610f boss：低体不回满");
         CHECK(b.ctx().has_active_abnormal_status(0, kFatigue), "T7610f boss：异常不解除");
         CHECK_EQ(read_key(b, kBase + kPlLedger), -1, "T7610f boss：永久账未置位");
         std::cout << "  [T7610f] boss 门 通过\n";

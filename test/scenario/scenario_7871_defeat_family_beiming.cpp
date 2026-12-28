@@ -19,7 +19,7 @@
 // 断言纪律：速度差钉死先手；submit_operation + drive() 有限推进（禁 while(!FINISHED)）；
 // 伤害浮动系数（calculation.h 217+sbs_rand()%39）不进断言面——全部用"掉血==台账"
 // 相对断言（同一击的 final 与台账同源，浮动自洽）；无概率分支。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <entities/pet_factory.h>
@@ -80,7 +80,7 @@ int read_ledger(const BattleContext& ctx) {
     if (it == st.end()) {
         return 0;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return 0;   // any_cast 指针形式：类型不符按缺失回退（全库 any_cast 治理口径）
@@ -109,11 +109,11 @@ int main() {
         CHECK(ctx.ws.must_crit[0], "A ★ 218 必暴主体：ROUND_START 窗写入 ws.must_crit");
         const int raw1 = ctx.ws.raw_attack_damage[0];
         CHECK(raw1 > 0, "A 前置：R1 攻击伤害台账 > 0");
-        const int hp_loss = 99999 - ctx.getPet(1).hp;
+        const int hp_loss = 99999 - ctx.getPet(1).hp();
         CHECK_EQ(hp_loss, raw1,
                  "B ★ 首击（未击败）→ 对手掉血 == 裸伤台账（无真伤附加段）");
         CHECK_EQ(read_ledger(ctx), 0, "B ★ 无击败 → 账本不存在/为 0");
-        CHECK(ctx.getPet(1).hp > 0, "B 前置：对手存活（mate 拍不死）");
+        CHECK(ctx.getPet(1).hp() > 0, "B 前置：对手存活（mate 拍不死）");
         std::cout << "  [A+B] 必暴窗生效 + 首击无附加\n";
     }
 
@@ -131,7 +131,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 秒 fodder
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK(ctx.getPet(1).hp <= 0, "C2 前置：R1 击倒 fodder");
+        CHECK(ctx.getPet(1).hp() <= 0, "C2 前置：R1 击倒 fodder");
         const int ledger = read_ledger(ctx);
         CHECK(ledger > 0, "C2 ★ 击败发生 → 账本 = 击败回合裸伤台账（>0）");
         CHECK_EQ(ledger, ctx.ws.raw_attack_damage[0],
@@ -140,8 +140,8 @@ int main() {
             auto& st = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].soulmark_storage;
             auto rit = st.find(j324keys::k218LedgerRoundKey);
             const int audit_val =
-                rit == st.end() ? -1 : (std::any_cast<int>(&rit->second)
-                                            ? *std::any_cast<int>(&rit->second)
+                rit == st.end() ? -1 : (storage_cast<int>(&rit->second)
+                                            ? *storage_cast<int>(&rit->second)
                                             : -1);
             CHECK(audit_val == ctx.roundCount,
                   "C2 ★ 账本审计 = 击败发生回合");
@@ -149,7 +149,7 @@ int main() {
 
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);     // 死切补 mate
         b.drive();
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         CHECK_EQ(hp_before, 99999, "C2 前置：替补 mate 满血");
 
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 拍 mate
@@ -157,7 +157,7 @@ int main() {
         b.drive();
         const int raw2 = ctx.ws.raw_attack_damage[0];
         CHECK(raw2 > 0, "C2 前置：R2 台账 > 0");
-        const int loss = 99999 - ctx.getPet(1).hp;
+        const int loss = 99999 - ctx.getPet(1).hp();
         CHECK_EQ(loss, raw2 + ledger,
                  "C2 ★ R2 掉血 == R2 裸伤 + 账本（真伤附加精确落账，浮动自洽）");
         CHECK_EQ(read_ledger(ctx), ledger,
@@ -181,11 +181,11 @@ int main() {
 
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);
         b.drive();
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 缩头（属性技）
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(1).hp, hp_before,
+        CHECK_EQ(ctx.getPet(1).hp(), hp_before,
                  "D ★ 属性技（无伤害阶段）→ 零附加零掉血（executed_skill_is_attack 门）");
         std::cout << "  [D] 属性技不附加\n";
     }

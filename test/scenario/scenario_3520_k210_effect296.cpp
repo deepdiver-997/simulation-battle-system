@@ -43,8 +43,8 @@ int probe_paralysis(int foe_hp_pct, bool attribute_only, int rounds) {
     sbs_srand(20261007);
     b.start();
     if (foe_hp_pct < 100) {
-        ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp =
-            ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp * foe_hp_pct / 100;
+        ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp() =
+            ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp() * foe_hp_pct / 100;
     }
     int wins = 0;
     for (int r = 0; r < rounds; ++r) {

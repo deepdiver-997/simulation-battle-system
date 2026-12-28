@@ -118,7 +118,7 @@ int storage_int_local(BattleContext* ctx, int key, int def = 0) {
     if (it == ctx->plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -164,7 +164,8 @@ void leichen_floor_install(BattleContext* ctx, int owner) {
                                         : leichen_int_or(arm_round->second, -1);
             // 消费即清（无论是否命中本轮）：武装只服务武装后第一刀。
             c->plugin_storage.erase(arm);
-            c->plugin_storage.erase(arm_round);
+            // Erasing another key may shift a contiguous iterator; requery by key.
+            c->plugin_storage.erase(k2289FloorArmRoundBase + owner);
             DamageSnapshot& d = c->resolvedDamage;
             const bool this_attack = d.attackerId == owner && d.isRed
                                   && armed_round == c->roundCount;
@@ -205,7 +206,7 @@ EffectResult effect_2289_leichen_power_or_floor(BattleContext* ctx, const Effect
     set_storage_int_local(ctx, audit_key_of(k2289AuditBase, owner, 0), amt);
     set_storage_int_local(ctx, audit_key_of(k2289AuditBase, owner, 1), floor_amt);
     // 对手已倒（链上先行效果 1523 吸体可能击倒）→ 整条跳过（不追发、不留保底残键）。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key_of(k2289AuditBase, owner, 9), 1);
         return EffectResult::kOk;
     }

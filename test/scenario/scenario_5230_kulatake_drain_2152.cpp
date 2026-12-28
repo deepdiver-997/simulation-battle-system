@@ -156,7 +156,7 @@ int main() {
         const std::set<int> self_pos = positive_slots(ctx, 0);
         // 审计槽：本次随机选中的槽掩码（bit i = 槽 i 被选中）。
         const auto it = ctx.plugin_storage.find(992152400 + 0);
-        const int pick_mask = (it == ctx.plugin_storage.end()) ? -1 : std::any_cast<int>(it->second);
+        const int pick_mask = (it == ctx.plugin_storage.end()) ? -1 : storage_cast<int>(it->second);
         CHECK(pick_mask >= 0, "T5232 2152：审计槽记录了本次随机选中的槽");
         CHECK((pick_mask & 2) != 0,
               "T5232 2152：本次随机确实选中了满级槽(槽1)——否则本用例无效");

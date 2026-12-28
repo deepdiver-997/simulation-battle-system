@@ -11,7 +11,7 @@
 //   - args 变体（10/40/15）→ 低体免伤 20、低体冰封 80（行≠宏 args 驱动）；
 //   - 统计带：低体 40 回合 双支各 ≈50% → 带 [8,32]。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 #include <vector>
@@ -81,7 +81,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -94,10 +94,10 @@ int find_dodge_seed(const std::vector<int>& args, int own_hp) {
     for (int s = 1; s < 400; ++s) {
         ScenarioBattle b(make_party(mark_pet(args)), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = own_hp;
+        b.ctx().getPet(0).hp() = own_hp;
         b.ctx().seed_rng(s);
         foe_hit_round(b);
-        if (b.ctx().getPet(0).hp == own_hp) {
+        if (b.ctx().getPet(0).hp() == own_hp) {
             return s;
         }
     }
@@ -109,10 +109,10 @@ int find_hit_through_seed(const std::vector<int>& args, int own_hp) {
     for (int s = 1; s < 400; ++s) {
         ScenarioBattle b(make_party(mark_pet(args)), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = own_hp;
+        b.ctx().getPet(0).hp() = own_hp;
         b.ctx().seed_rng(s);
         foe_hit_round(b);
-        if (b.ctx().getPet(0).hp < own_hp) {
+        if (b.ctx().getPet(0).hp() < own_hp) {
             return s;
         }
     }
@@ -123,7 +123,7 @@ int find_ice_seed(const std::vector<int>& args, int own_hp) {
     for (int s = 1; s < 400; ++s) {
         ScenarioBattle b(make_party(mark_pet(args)), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = own_hp;
+        b.ctx().getPet(0).hp() = own_hp;
         b.ctx().seed_rng(s);
         own_hit_round(b);
         if (b.ctx().has_active_abnormal_status(1, kIce)) {
@@ -150,7 +150,7 @@ int main() {
         b.start();
         b.ctx().seed_rng(s);
         foe_hit_round(b);
-        CHECK_EQ(b.ctx().getPet(0).hp, kMaxHp, "T7494a 免疫 → hp 不动");
+        CHECK_EQ(b.ctx().getPet(0).hp(), kMaxHp, "T7494a 免疫 → hp 不动");
         CHECK_EQ(read_key(b, kDodgePct), 25, "T7494a 高体免伤 pct=25");
         CHECK_EQ(read_key(b, kDodgeHit), 1, "T7494a 落地旗=1");
         std::cout << "  [T7494a] 免伤触发 通过 (seed " << s << ")\n";
@@ -163,9 +163,9 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(kRow)), make_party(foe_pet()));
         b.start();
         b.ctx().seed_rng(s);
-        const int hp0 = b.ctx().getPet(0).hp;
+        const int hp0 = b.ctx().getPet(0).hp();
         foe_hit_round(b);
-        const int taken = hp0 - b.ctx().getPet(0).hp;
+        const int taken = hp0 - b.ctx().getPet(0).hp();
         CHECK(in_band(taken, 87, 102), "T7494b 未免 → 纯红伤带 [87,102]");
         CHECK_EQ(read_key(b, kDodgePct), 25, "T7494b pct=25 照记");
         CHECK_EQ(read_key(b, kDodgeHit), 0, "T7494b 落地旗=0");
@@ -178,10 +178,10 @@ int main() {
         CHECK(s > 0, "T7494c 自校准（低体免伤）");
         ScenarioBattle b(make_party(mark_pet(kRow)), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 400000;
+        b.ctx().getPet(0).hp() = 400000;
         b.ctx().seed_rng(s);
         foe_hit_round(b);
-        CHECK_EQ(b.ctx().getPet(0).hp, 400000, "T7494c 低体免伤落地");
+        CHECK_EQ(b.ctx().getPet(0).hp(), 400000, "T7494c 低体免伤落地");
         CHECK_EQ(read_key(b, kDodgePct), 50, "T7494c 低体翻倍 pct=50");
         std::cout << "  [T7494c] 低血翻倍免伤 通过 (seed " << s << ")\n";
     }
@@ -201,7 +201,7 @@ int main() {
         CHECK(s_low > 0, "T7494d 低体冰封自校准");
         ScenarioBattle b2(make_party(mark_pet(kRow)), make_party(foe_pet()));
         b2.start();
-        b2.ctx().getPet(0).hp = 400000;
+        b2.ctx().getPet(0).hp() = 400000;
         b2.ctx().seed_rng(s_low);
         own_hit_round(b2);
         CHECK(b2.ctx().has_active_abnormal_status(1, kIce), "T7494d 低体冰封落地");
@@ -216,7 +216,7 @@ int main() {
         CHECK(s > 0, "T7494e 免伤自校准");
         ScenarioBattle b(make_party(mark_pet(kVar)), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 400000;
+        b.ctx().getPet(0).hp() = 400000;
         b.ctx().seed_rng(s);
         foe_hit_round(b);
         CHECK_EQ(read_key(b, kDodgePct), 20, "T7494e args 驱动：db0=10 低体=20");
@@ -225,7 +225,7 @@ int main() {
         CHECK(s2 > 0, "T7494e 冰封自校准");
         ScenarioBattle b2(make_party(mark_pet(kVar)), make_party(foe_pet()));
         b2.start();
-        b2.ctx().getPet(0).hp = 400000;
+        b2.ctx().getPet(0).hp() = 400000;
         b2.ctx().seed_rng(s2);
         own_hit_round(b2);
         CHECK_EQ(read_key(b2, kIceAudit), 80, "T7494e args 驱动：db1=40 低体=80");
@@ -239,10 +239,10 @@ int main() {
         {   // 免伤支单独跑：own 全程 NONE（不掷冰封）→ 对手不被控、每回合都打
             ScenarioBattle b(make_party(mark_pet(kRow)), make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 400000;
+            b.ctx().getPet(0).hp() = 400000;
             b.ctx().seed_rng(7508);
             for (int r = 0; r < 40; ++r) {
-                b.ctx().getPet(0).hp = 400000;   // 保持低体门（own<foe）
+                b.ctx().getPet(0).hp() = 400000;   // 保持低体门（own<foe）
                 foe_hit_round(b);
             }
             const int dodges = read_key(b, kDodgeStat);
@@ -252,10 +252,10 @@ int main() {
         {   // 冰封支单独跑：own 每回合攻击（对手被控不影响 own 掷点）
             ScenarioBattle b(make_party(mark_pet(kRow)), make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 400000;
+            b.ctx().getPet(0).hp() = 400000;
             b.ctx().seed_rng(7509);
             for (int r = 0; r < 40; ++r) {
-                b.ctx().getPet(1).hp = kMaxHp;   // 冻伤 DOT 防打死
+                b.ctx().getPet(1).hp() = kMaxHp;   // 冻伤 DOT 防打死
                 own_hit_round(b);
             }
             const int ices = read_key(b, kIceStat);
@@ -269,11 +269,11 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(kRow)), make_party(foe_pet()));
         b.ctx().is_boss_challenge = true;
         b.start();
-        const int hp0 = b.ctx().getPet(0).hp;
+        const int hp0 = b.ctx().getPet(0).hp();
         b.ctx().seed_rng(7509);
         foe_hit_round(b);
         CHECK_EQ(read_key(b, kDodgePct), -1, "T7494g boss：免伤票不武装");
-        CHECK(b.ctx().getPet(0).hp < hp0, "T7494g boss：无免伤（受伤）");
+        CHECK(b.ctx().getPet(0).hp() < hp0, "T7494g boss：无免伤（受伤）");
         b.ctx().seed_rng(7510);
         own_hit_round(b);
         CHECK_EQ(read_key(b, kIceAudit), -1, "T7494g boss：无冰封申报");

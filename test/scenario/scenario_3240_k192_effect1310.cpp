@@ -32,7 +32,7 @@ SoulMark make_mark(int monster_id, int step, int cap, int fear_pct, int preempt,
 
 int audit_pct(const BattleContext& ctx) {
     const auto it = ctx.plugin_storage.find(kAuditKeyBase);
-    return it == ctx.plugin_storage.end() ? 0 : std::any_cast<int>(it->second);
+    return it == ctx.plugin_storage.end() ? 0 : storage_cast<int>(it->second);
 }
 
 }  // namespace
@@ -95,7 +95,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         sbs_srand(20261007);
         b.start();
-        ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp = 1000;   // 低体门满足
+        ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp() = 1000;   // 低体门满足
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
@@ -119,7 +119,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         sbs_srand(20261007);
         b.start();
-        ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp = 1000;
+        ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp() = 1000;
         int wins = 0;
         for (int r = 0; r < 40; ++r) {
             b.submit_operation(0, BattleFsm::ActionType::NONE, -1);

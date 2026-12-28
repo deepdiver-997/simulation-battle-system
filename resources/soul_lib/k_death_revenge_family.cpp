@@ -17,7 +17,7 @@
 //       clear_stat_boosts 双方（common.h find_defeated_foe_slot 归因门同款判据）
 //   392 2 行 args[2,0]（2818/2870 雷锘同文）：「战斗阶段结束时若体力低于1/2，并且自身
 //       体力低于对手，则将对手的体力变成和自己的体力一致」
-//       → BATTLE_ROUND_END 桶：双门（self.hp*2 < max 且 self.hp < opp.hp）→ opp.hp 直写
+//       → BATTLE_ROUND_END 桶：双门（self.hp()*2 < max 且 self.hp() < opp.hp()）→ opp.hp() 直写
 //
 // 三查记录（2026-10-04）：①内核无四 id 硬编码；②effect_info 同 id 为技能空间模板；
 // ③registry 无四 id，未合并分支无实现。
@@ -117,11 +117,11 @@ EffectResult soulmark_304_arm(BattleContext* ctx, const EffectArgs& args) {
             if (it == storage.end()) {
                 it = storage.emplace(304 * 100 + 1, int{0}).first;
             }
-            int* used = std::any_cast<int>(&it->second);
+            int* used = storage_cast<int>(&it->second);
             if (!used || *used >= charges) {
                 return;
             }
-            if (self.hp > 0) {
+            if (self.hp() > 0) {
                 return;   // 致死门（1067 同款：hp==0 即门，不挑事件类型）
             }
             if (!roll_soul_percent(*wctx, 304, 0, owner, owner, pct)) {
@@ -129,8 +129,9 @@ EffectResult soulmark_304_arm(BattleContext* ctx, const EffectArgs& args) {
             }
             *used += 1;
             const int slot = wctx->on_stage[owner];
-            if (g_core->revive_pet) {
-                g_core->revive_pet(wctx, owner, slot, resolve_pet_max_hp(self));
+            if (!g_core->revive_pet
+                || g_core->revive_pet(wctx, owner, slot, resolve_pet_max_hp(self)) <= 0) {
+                return;   // 清双方升降只在重生成功时附带
             }
             if (g_core->clear_stat_boosts) {
                 g_core->clear_stat_boosts(wctx, owner);
@@ -157,7 +158,7 @@ EffectResult soulmark_324_death(BattleContext* ctx, const EffectArgs& args) {
     }
     // 宿主已倒（死亡时点桶）+ 最后一击来自对手 → 复仇。
     const int slot = ctx->on_stage[owner];
-    if (ctx->seerRobot[owner].elfPets[slot].hp > 0) {
+    if (ctx->seerRobot[owner].elfPets[slot].hp() > 0) {
         return EffectResult::kOk;
     }
     const int foe = 1 - owner;
@@ -165,8 +166,8 @@ EffectResult soulmark_324_death(BattleContext* ctx, const EffectArgs& args) {
         return EffectResult::kOk;
     }
     ElfPet& opp = ctx->seerRobot[foe].elfPets[ctx->on_stage[foe]];
-    if (opp.hp > 0) {
-        opp.hp = 1;   // "降为1点"：非秒杀语义，不走 force_hp_to_zero 免秒杀查询
+    if (opp.hp() > 0) {
+        opp.hp() = 1;   // "降为1点"：非秒杀语义，不走 force_hp_to_zero 免秒杀查询
     }
     if (g_core && g_core->clear_stat_boosts) {
         g_core->clear_stat_boosts(ctx, owner);
@@ -187,12 +188,12 @@ EffectResult soulmark_392_round_end(BattleContext* ctx, const EffectArgs& args) 
     }
     ElfPet& self = ctx->getPet(owner);
     ElfPet& opp = ctx->getPet(ctx->opponent(owner));
-    if (self.hp <= 0 || opp.hp <= 0) {
+    if (self.hp() <= 0 || opp.hp() <= 0) {
         return EffectResult::kOk;
     }
     const int self_max = resolve_pet_max_hp(self);
-    if (self_max > 0 && self.hp * 2 < self_max && self.hp < opp.hp) {
-        opp.hp = self.hp;   // "对手的体力变成和自己的体力一致"
+    if (self_max > 0 && self.hp() * 2 < self_max && self.hp() < opp.hp()) {
+        opp.hp() = self.hp();   // "对手的体力变成和自己的体力一致"
     }
     return EffectResult::kOk;
 }

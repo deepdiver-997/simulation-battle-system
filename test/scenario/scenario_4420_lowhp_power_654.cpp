@@ -70,7 +70,7 @@ std::pair<int, bool> probe(int force_hp, bool with_mark = true) {
     sbs_srand(20261021);
     b.start();
     if (force_hp > 0) {
-        ctx.seerRobot[0].elfPets[0].hp = force_hp;
+        ctx.seerRobot[0].elfPets[0].hp() = force_hp;
     }
     ctx.debug_step_mode = true;
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);

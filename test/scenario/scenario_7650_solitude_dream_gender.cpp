@@ -36,7 +36,7 @@
 //     [435,510] 全带 >400）；雌性/低伤对照全闭。伙伴行档位差 350/350 独立带。
 //   - boss 门：两宏全节点（audit 缺席 + 纯 raw 带 + 提升残留）。
 //   - 全部 submit_operation + drive() 有限推进，绝不 while(!FINISHED)。
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 #include <vector>
@@ -145,7 +145,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -165,7 +165,7 @@ std::pair<bool, int> probe_death(const std::vector<int>& row, int seed, bool foe
     b.ctx().apply_abnormal_status_for_rounds(0, kFatigue, 6);
     if (!foe_sleep) {
         foe_use(b);
-        return {b.pet(1).hp <= 0, read_key(b, k1646DeathAudit)};
+        return {b.pet(1).hp() <= 0, read_key(b, k1646DeathAudit)};
     }
     b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
     b.ctx().debug_step_mode = true;
@@ -174,7 +174,7 @@ std::pair<bool, int> probe_death(const std::vector<int>& row, int seed, bool foe
     b.ctx().debug_step_mode = false;
     b.ctx().apply_abnormal_status_for_rounds(1, kSleep, 6);   // 注入对手睡眠
     b.drive();   // 跑完回合 → ROUND_END 死亡掷（对手睡眠 ×2）
-    return {b.pet(1).hp <= 0, read_key(b, k1646DeathAudit)};
+    return {b.pet(1).hp() <= 0, read_key(b, k1646DeathAudit)};
 }
 
 int find_death_seed(const std::vector<int>& row, bool foe_sleep, bool want) {
@@ -206,11 +206,11 @@ int main() {
         b.start();
         b.ctx().apply_abnormal_status_for_rounds(0, kFatigue, 6);   // 门夹具：异常在身
         foe_use(b);   // R1：对手用攻 → ROUND_END 10% 掷中 → 秒杀
-        CHECK_EQ(b.pet(1).hp, 0, "T7650a 孤梦噬魂：对手直接死亡（force_hp_to_zero，seed " +
+        CHECK_EQ(b.pet(1).hp(), 0, "T7650a 孤梦噬魂：对手直接死亡（force_hp_to_zero，seed " +
                                      std::to_string(s_kill) + "）");
         CHECK_EQ(read_key(b, k1646DeathAudit), 10, "T7650a 审计槽=申报概率 10（无睡眠）");
         CHECK_EQ(read_key(b, k1646DeathLand), 1, "T7650a 落地计数=1");
-        CHECK(b.pet(0).hp < kMaxHp,
+        CHECK(b.pet(0).hp() < kMaxHp,
               "T7650a 对手先攻击后死亡：自身挨过一拍（秒杀本体非伤害路径）");
         std::cout << "  [T7650a] 1646A 死亡掷中 通过 (seed " << s_kill << ")\n";
     }
@@ -223,7 +223,7 @@ int main() {
         b.start();
         b.ctx().apply_abnormal_status_for_rounds(0, kFatigue, 6);
         foe_use(b);
-        CHECK(b.pet(1).hp > 0, "T7650b 掷败：对手存活");
+        CHECK(b.pet(1).hp() > 0, "T7650b 掷败：对手存活");
         for (int i = 0; i < 6; ++i) {
             CHECK_EQ(b.ctx().ability_levels[1][i], -1,
                      "T7650b 全属性-1（六槽含命中，槽 " + std::to_string(i) + "）");
@@ -240,7 +240,7 @@ int main() {
                          make_party(foe_pet(Gender::MALE)));
         b.start();
         foe_use(b);
-        CHECK(b.pet(1).hp > 0, "T7650c 门闭：对手存活");
+        CHECK(b.pet(1).hp() > 0, "T7650c 门闭：对手存活");
         CHECK_EQ(read_key(b, k1646DeathAudit), -1, "T7650c 门闭：无掷点（audit 缺席）");
         for (int i = 0; i < 6; ++i) {
             CHECK_EQ(b.ctx().ability_levels[1][i], 0,
@@ -267,7 +267,7 @@ int main() {
         CHECK(b.ctx().has_active_abnormal_status(1, kSleep),
               "T7650d 夹具：战阶末对手睡眠在身（本回合已用攻）");
         b.drive();
-        CHECK_EQ(b.pet(1).hp, 0, "T7650d 睡眠翻倍：对手直接死亡（seed " +
+        CHECK_EQ(b.pet(1).hp(), 0, "T7650d 睡眠翻倍：对手直接死亡（seed " +
                                      std::to_string(s_kill2) + "）");
         CHECK_EQ(read_key(b, k1646DeathAudit), 20, "T7650d 审计槽=20（10×2 翻倍申报）");
         std::cout << "  [T7650d] 1646A 睡眠翻倍 通过 (seed " << s_kill2 << ")\n";
@@ -307,10 +307,10 @@ int main() {
         b.start();
         // hp=50000 夹具：B 掷败→战阶末回 33333 是无条件补偿——终值 d = raw-33333
         //（负带，同样确定性）；B 掷中→减半无补偿，d ∈ 减半带。
-        b.pet(0).hp = 50000;
-        const int hp0 = b.pet(0).hp;
+        b.pet(0).hp() = 50000;
+        const int hp0 = b.pet(0).hp();
         foe_use(b);
-        const int d = hp0 - b.pet(0).hp;
+        const int d = hp0 - b.pet(0).hp();
         if (s_half < 0 && in_band(d, 43, 51)) {
             s_half = s;
         }
@@ -325,9 +325,9 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(1646, kRow1646Body, 4058, /*speed=*/100)),
                          make_party(foe_pet(Gender::MALE, /*atk=*/300, /*speed=*/300)));
         b.start();
-        const int hp0 = b.pet(0).hp;
+        const int hp0 = b.pet(0).hp();
         foe_use(b);   // R1：受击 → 50% 掷中 → 减半 + 对手 pending 先制-1
-        const int d = hp0 - b.pet(0).hp;
+        const int d = hp0 - b.pet(0).hp();
         CHECK(in_band(d, 43, 51),
               "T7651a 减半掷中：受击 [87,102]×1/2（实测 " + std::to_string(d) + "）");
         CHECK_EQ(read_key(b, k1646BAudit), 50, "T7651a 审计槽=申报 50");
@@ -350,12 +350,12 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(1646, kRow1646Body, 4058)),
                          make_party(foe_pet(Gender::MALE)));
         b.start();
-        b.pet(0).hp = 50000;   // 留回血空间（探针同夹具）
-        const int hp0 = b.pet(0).hp;
+        b.pet(0).hp() = 50000;   // 留回血空间（探针同夹具）
+        const int hp0 = b.pet(0).hp();
         foe_use(b);
         // 终值 = 50000 - raw + 33333 ∈ [83231,83246]（raw [87,102]）——联合带同时
         // 钉住"未减半"与"战阶末回 33333"（任何减半/错额回血都出带）。
-        const int hp_after = b.pet(0).hp;
+        const int hp_after = b.pet(0).hp();
         CHECK(in_band(hp_after - hp0, 33231, 33246),
               "T7651b 掷败：净回血 33333-raw 联合带（实测 " +
                   std::to_string(hp_after - hp0) + "）");
@@ -373,9 +373,9 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(1646, kRow1646Body, 4058)),
                          make_party(foe_pet(Gender::MALE)));
         b.start();
-        b.pet(0).hp = 50000;
+        b.pet(0).hp() = 50000;
         idle_round(b);
-        CHECK_EQ(b.pet(0).hp, 50000, "T7651c 空跑：无受击无回血");
+        CHECK_EQ(b.pet(0).hp(), 50000, "T7651c 空跑：无受击无回血");
         CHECK_EQ(read_key(b, k1646BAudit), -1, "T7651c 空跑：无掷点");
         CHECK_EQ(read_key(b, k1646BLedger), -1, "T7651c 空跑：账本未写");
         std::cout << "  [T7651c] 1646B 空跑对照 通过\n";
@@ -390,10 +390,10 @@ int main() {
         b.start();
         // 满血夹具会吞断言带：C 掷败战阶末削对手上限 1/3(→33%) → 满血时 hp 被同步钳到 67000
         //（reduce_max_hp_pct 写点行为），d 全被污染成 33333——压低对手血避开钳制面
-        b.pet(1).hp = 50000;
-        const int hp0 = b.pet(1).hp;
+        b.pet(1).hp() = 50000;
+        const int hp0 = b.pet(1).hp();
         own_use(b);
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         if (s_dbl < 0 && in_band(d, 174, 204)) {
             s_dbl = s;
         }
@@ -408,10 +408,10 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(1646, kRow1646Body, 4058, /*speed=*/100)),
                          make_party(foe_pet(Gender::MALE, /*atk=*/300, /*speed=*/300)));
         b.start();
-        b.pet(1).hp = 50000;   // 避开 C 掷败削上限的 hp 钳制面（探针同夹具）
-        const int hp0 = b.pet(1).hp;
+        b.pet(1).hp() = 50000;   // 避开 C 掷败削上限的 hp 钳制面（探针同夹具）
+        const int hp0 = b.pet(1).hp();
         own_use(b);   // R1：命中 → 50% 掷中 → 翻倍 + 自身 pending +1
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d, 174, 204),
               "T7652a 翻倍掷中：输出 [87,102]×2（实测 " + std::to_string(d) + "）");
         CHECK_EQ(read_key(b, k1646CAudit), 50, "T7652a 审计槽=申报 50");
@@ -432,10 +432,10 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(1646, kRow1646Body, 4058)),
                          make_party(foe_pet(Gender::MALE)));
         b.start();
-        b.pet(1).hp = 50000;   // 探针同夹具（削上限钳制面规避）
-        const int hp0 = b.pet(1).hp;
+        b.pet(1).hp() = 50000;   // 探针同夹具（削上限钳制面规避）
+        const int hp0 = b.pet(1).hp();
         own_use(b);
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d, 87, 102), "T7652b 掷败：纯红伤（实测 " + std::to_string(d) + "）");
         CHECK_EQ(read_key(b, k1646CLedger), 70, "T7652b 爬坡账本=50+20");
         CHECK_EQ(b.pet(1).numericalBase[NumericalPropertyIndex::HP], 67000,
@@ -451,11 +451,11 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(1646, kRow1646Body, 4058)),
                          make_party(foe_pet(Gender::MALE)));
         b.start();
-        b.pet(0).hp = 50000;   // 回血钳制面规避
-        b.pet(1).hp = 50000;   // 削上限 hp 钳制面规避（探针同夹具）
-        const int hp0 = b.pet(1).hp;
+        b.pet(0).hp() = 50000;   // 回血钳制面规避
+        b.pet(1).hp() = 50000;   // 削上限 hp 钳制面规避（探针同夹具）
+        const int hp0 = b.pet(1).hp();
         dual_use(b);
-        const int d_foe = hp0 - b.pet(1).hp;
+        const int d_foe = hp0 - b.pet(1).hp();
         // 双败判据：己方受击未减半（[87,102]）且输出未翻倍（[87,102]）且上限被削。
         if (in_band(d_foe, 85, 104)
             && b.pet(1).numericalBase[NumericalPropertyIndex::HP] == 67000
@@ -469,16 +469,16 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(1646, kRow1646Body, 4058)),
                          make_party(foe_pet(Gender::MALE)));
         b.start();
-        b.pet(0).hp = 50000;
-        b.pet(1).hp = 50000;   // 探针同夹具
-        const int hp0 = b.pet(1).hp;
+        b.pet(0).hp() = 50000;
+        b.pet(1).hp() = 50000;   // 探针同夹具
+        const int hp0 = b.pet(1).hp();
         dual_use(b);
-        const int d_foe = hp0 - b.pet(1).hp;
+        const int d_foe = hp0 - b.pet(1).hp();
         CHECK(in_band(d_foe, 87, 102), "T7652c 双败：输出未翻倍（实测 " +
                                            std::to_string(d_foe) + "）");
         CHECK_EQ(b.pet(1).numericalBase[NumericalPropertyIndex::HP], 67000,
                  "T7652c C 补偿：削对手上限 1/3→33%");
-        CHECK(b.pet(0).hp > 50000, "T7652c B 补偿：自身回血（50000-raw+33333 > 50000）");
+        CHECK(b.pet(0).hp() > 50000, "T7652c B 补偿：自身回血（50000-raw+33333 > 50000）");
         CHECK_EQ(read_key(b, k1646HealLand), 1, "T7652c 回血计数=1");
         CHECK_EQ(read_key(b, k1646CutLand), 1, "T7652c 削上限计数=1");
         std::cout << "  [T7652c] 1646 双败并结 通过 (seed " << s_both
@@ -492,10 +492,10 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(1646, kRow1646Partner, 4058)),
                          make_party(foe_pet(Gender::MALE)));
         b.start();
-        b.pet(0).hp = 50000;   // B 掷败→战阶末回 33333 联合带（探针同夹具）
-        const int hp0 = b.pet(0).hp;
+        b.pet(0).hp() = 50000;   // B 掷败→战阶末回 33333 联合带（探针同夹具）
+        const int hp0 = b.pet(0).hp();
         foe_use(b);
-        const int d = hp0 - b.pet(0).hp;
+        const int d = hp0 - b.pet(0).hp();
         if (s_half_p < 0 && in_band(d, 43, 51)) {
             s_half_p = s;
         }
@@ -521,7 +521,7 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(1646, kRow1646Partner, 4058)),
                          make_party(foe_pet(Gender::MALE)));
         b.start();
-        b.pet(0).hp = 50000;
+        b.pet(0).hp() = 50000;
         foe_use(b);
         CHECK_EQ(read_key(b, k1646BLedger), 80, "T7652d 伙伴行爬坡=50+30（db[4] 档位差）");
         std::cout << "  [T7652d] 伙伴行爬坡 30 通过 (seed " << s_full_p << ")\n";
@@ -563,9 +563,9 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(1565, kRow1565Body, 3965)),
                          make_party(foe_pet(Gender::MALE)));
         b.start();
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         own_use(b);   // R1：对手雄性 → 增伤 50%（final ∈[131,153] <300 → 附加 100%）
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(b.ctx().ws.damage_add_pct[0] > 49.9f && b.ctx().ws.damage_add_pct[0] < 50.1f,
               "T7654a 增伤字段+50（ROUND_START 采样）");
         CHECK(in_band(d, 258, 310),
@@ -579,9 +579,9 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(1565, kRow1565Body, 3965)),
                          make_party(foe_pet(Gender::FEMALE)));
         b.start();
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         own_use(b);
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(b.ctx().ws.damage_add_pct[0] > -0.1f && b.ctx().ws.damage_add_pct[0] < 0.1f,
               "T7654a 雌性对照：无增伤");
         CHECK(in_band(d, 85, 104), "T7654a 雌性对照：纯红伤带（实测 " +
@@ -598,9 +598,9 @@ int main() {
                                                    /*atk=*/680)),
                          make_party(foe_pet(Gender::MALE)));
         b.start();
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         own_use(b);
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d, 586, 695),
               "T7654b 伙伴行 350 阈：[294,346]×2 外扩（实测 " + std::to_string(d) + "）");
         std::cout << "  [T7654b] 伙伴行低伤附加 通过 (d=" << d << ")\n";
@@ -612,9 +612,9 @@ int main() {
                                              /*atk=*/700)),
                          make_party(foe_pet(Gender::MALE)));
         c.start();
-        const int hp0 = c.pet(1).hp;
+        const int hp0 = c.pet(1).hp();
         own_use(c);
-        const int d = hp0 - c.pet(1).hp;
+        const int d = hp0 - c.pet(1).hp();
         CHECK(in_band(d, 301, 359),
               "T7654b 本体行 300 阈上沿：无附加纯 ×1.5（实测 " + std::to_string(d) + "）");
         std::cout << "  [T7654b] 本体行阈值上沿对照 通过 (d=" << d << ")\n";
@@ -626,9 +626,9 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(1565, kRow1565Body, 3965)),
                          make_party(foe_pet(Gender::MALE)));
         b.start();
-        const int hp0 = b.pet(0).hp;
+        const int hp0 = b.pet(0).hp();
         foe_use(b);
-        const int d = hp0 - b.pet(0).hp;
+        const int d = hp0 - b.pet(0).hp();
         CHECK(in_band(d, 43, 51), "T7655 雄性来源受击减半（实测 " + std::to_string(d) + "）");
         std::cout << "  [T7655] 1565② 雄性受击减伤 通过 (d=" << d << ")\n";
     }
@@ -637,9 +637,9 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(1565, kRow1565Body, 3965)),
                          make_party(foe_pet(Gender::FEMALE)));
         b.start();
-        const int hp0 = b.pet(0).hp;
+        const int hp0 = b.pet(0).hp();
         foe_use(b);
-        const int d = hp0 - b.pet(0).hp;
+        const int d = hp0 - b.pet(0).hp();
         CHECK(in_band(d, 85, 104), "T7655 雌性对照：全额受击（实测 " +
                                        std::to_string(d) + "）");
         std::cout << "  [T7655] 雌性对照 通过 (d=" << d << ")\n";
@@ -651,9 +651,9 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(1565, kRow1565Body, 3965)),
                          make_party(foe_pet(Gender::MALE, /*atk=*/3000)));
         b.start();
-        const int hp0 = b.pet(0).hp;
+        const int hp0 = b.pet(0).hp();
         foe_use(b);
-        const int d = hp0 - b.pet(0).hp;
+        const int d = hp0 - b.pet(0).hp();
         CHECK(in_band(d, 431, 512), "T7656 减伤后实扣 [865,1022]×1/2（实测 " +
                                         std::to_string(d) + "）");
         CHECK(b.ctx().has_active_abnormal_status(1, kFear), "T7656 害怕在身（100% 申报，落在对手=攻击方）");
@@ -667,9 +667,9 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(1565, kRow1565Body, 3965)),
                          make_party(foe_pet(Gender::FEMALE, /*atk=*/3000)));
         b.start();
-        const int hp0 = b.pet(0).hp;
+        const int hp0 = b.pet(0).hp();
         foe_use(b);
-        const int d = hp0 - b.pet(0).hp;
+        const int d = hp0 - b.pet(0).hp();
         CHECK(in_band(d, 865, 1022), "T7656 雌性对照：全额 [865,1022]（实测 " +
                                          std::to_string(d) + "）");
         CHECK(!b.ctx().has_active_abnormal_status(1, kFear), "T7656 雌性对照：不害怕");
@@ -709,10 +709,10 @@ int main() {
         b.start();
         // ⚠️ 不挂疲惫夹具：控制类异常会禁曹操行动（T7650 夹具教训）——boss 局节点
         //     不注册，A 门无意义；也不挂对手提升夹具（atk 槽 +2=×2 伤会污染纯带）。
-        const int hp0 = b.pet(1).hp;
-        const int own0 = b.pet(0).hp;
+        const int hp0 = b.pet(1).hp();
+        const int own0 = b.pet(0).hp();
         dual_use(b);
-        const int d_foe = hp0 - b.pet(1).hp;
+        const int d_foe = hp0 - b.pet(1).hp();
         CHECK(in_band(d_foe, 85, 104), "T7658 boss 1646：输出纯红伤（实测 " +
                                            std::to_string(d_foe) + "）");
         CHECK_EQ(read_key(b, k1646DeathAudit), -1, "T7658 boss：无死亡掷");
@@ -720,9 +720,9 @@ int main() {
         CHECK_EQ(read_key(b, k1646CAudit), -1, "T7658 boss：无翻倍掷");
         CHECK_EQ(b.pet(1).numericalBase[NumericalPropertyIndex::HP], kMaxHp,
                  "T7658 boss：上限未削");
-        CHECK(in_band(own0 - b.pet(0).hp, 85, 104),
+        CHECK(in_band(own0 - b.pet(0).hp(), 85, 104),
               "T7658 boss：受击全额（无减半无回血——全节点哑，实测 " +
-                  std::to_string(own0 - b.pet(0).hp) + "）");
+                  std::to_string(own0 - b.pet(0).hp()) + "）");
         std::cout << "  [T7658] 1646 boss 门 通过 (d=" << d_foe << ")\n";
     }
     {
@@ -735,13 +735,13 @@ int main() {
                                             //   slot0=atk ×2 / slot2=def ÷2 均污染）
         CHECK_EQ(b.ctx().ability_levels[1][1], 2, "T7658 boss 1565：提升残留（首登不消）");
         CHECK_EQ(read_key(b, k1565FirstDone), -1, "T7658 boss：首登节点未注册（旗未置）");
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         own_use(b);
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d, 85, 104), "T7658 boss：纯红伤（实测 " + std::to_string(d) + "）");
-        const int hp1 = b.pet(0).hp;
+        const int hp1 = b.pet(0).hp();
         foe_use(b);
-        const int d2 = hp1 - b.pet(0).hp;
+        const int d2 = hp1 - b.pet(0).hp();
         CHECK(in_band(d2, 85, 104), "T7658 boss：受击全额（实测 " + std::to_string(d2) + "）");
         CHECK(!b.ctx().has_active_abnormal_status(1, kFear), "T7658 boss：不害怕");
         std::cout << "  [T7658] 1565 boss 门 通过 (d=" << d << " d2=" << d2 << ")\n";
@@ -759,9 +759,9 @@ int main() {
         }
         ScenarioBattle b(make_party(plain), make_party(foe_pet(Gender::MALE)));
         b.start();
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         own_use(b);
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d, 85, 104), "T7659 无印对照纯红伤带（实测 " + std::to_string(d) + "）");
         std::cout << "  [T7659] 无印对照 通过 (d=" << d << ")\n";
     }

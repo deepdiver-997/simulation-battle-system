@@ -67,7 +67,7 @@ int main() {
                 make_party(foe_pet({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 4000;   // 压低起始体力，避免回血 clamp 掩盖
+            ctx.getPet(0).hp() = 4000;   // 压低起始体力，避免回血 clamp 掩盖
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
@@ -79,9 +79,9 @@ int main() {
             CHECK_EQ(ctx.getPet(0).hood_bank_.total(), 0,
                      "T5010.a 1422：粉伤 400 击破护罩（剩余 " +
                          std::to_string(ctx.getPet(0).hood_bank_.total()) + "）");
-            CHECK_EQ(ctx.getPet(0).hp, 4200,
+            CHECK_EQ(ctx.getPet(0).hp(), 4200,
                      "T5010.a 1422：破罩回 300（4000-100+300，实测 " +
-                         std::to_string(ctx.getPet(0).hp) + "）");
+                         std::to_string(ctx.getPet(0).hp()) + "）");
         }
         {   // (b) 对照：不施放载体 → 无护罩 → 粉伤 400 全落本体、无回血
             ScenarioBattle b(
@@ -89,15 +89,15 @@ int main() {
                 make_party(foe_pet({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 4000;
+            ctx.getPet(0).hp() = 4000;
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
             deal_damage(&ctx, 0, 400, DamageKind::FIXED, /*actor=*/1);
             ctx.event_center_.drain(&ctx, ctx.roundCount);
-            CHECK_EQ(ctx.getPet(0).hp, 3600,
+            CHECK_EQ(ctx.getPet(0).hp(), 3600,
                      "T5010.b 1422 对照：无护罩不回血（实测 " +
-                         std::to_string(ctx.getPet(0).hp) + "）");
+                         std::to_string(ctx.getPet(0).hp()) + "）");
         }
         std::cout << "  [T5010] 1422 护罩破回血 + 对照 通过\n";
     }

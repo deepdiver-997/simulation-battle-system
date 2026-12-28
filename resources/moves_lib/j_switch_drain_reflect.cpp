@@ -64,7 +64,7 @@ EffectResult effect_1779_switch_drain(BattleContext* ctx, const EffectArgs& args
             it->second = any_int_or(it->second) - 1;
             const auto dr = g_core->drain_hp(c, owner, opp, denom);
             fprintf(stderr, "[PROBE-1779] drain rc=%d target_hp=%d rc_now=%d\n",
-                    static_cast<int>(dr), c->getPet(opp).hp, c->roundCount);
+                    static_cast<int>(dr), c->getPet(opp).hp(), c->roundCount);
         },
         WatcherScope::TEAM);
     return EffectResult::kOk;

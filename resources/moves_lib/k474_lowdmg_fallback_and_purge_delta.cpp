@@ -357,7 +357,7 @@ EffectResult effect_1150_purge_then_stat_delta_row(BattleContext* ctx, const Eff
         EFFECT_ARG_GUARD(args.int_args[2 + i] >= -6 && args.int_args[2 + i] <= 6, 1150, args,
                          "需要 六槽 delta ∈ [-6,6]");
     }
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         // 生存门（K430 1079 口径）：目标已倒 → 整条跳过（不消除、不接差分）。
         set_storage_int_local(ctx, audit_key_of(k1150AuditBase, owner, 15), 1);
         return EffectResult::kOk;

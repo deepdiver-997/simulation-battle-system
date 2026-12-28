@@ -98,8 +98,8 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({100, 150, 600, 50, 50, 1}, 1000)),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 600;
-        b.ctx().getPet(1).hp = 500;   // 自身 600 ≥ 对手 500 → 基础率 100%
+        b.ctx().getPet(0).hp() = 600;
+        b.ctx().getPet(1).hp() = 500;   // 自身 600 ≥ 对手 500 → 基础率 100%
         idle_round(b);                // R1 末：lost 400 ×100% = 400（< cap 600）
         CHECK_EQ(b.ctx().getPet(0).shield_bank_.total(), 400, "T7410 ①基础率授盾 400");
     }
@@ -119,7 +119,7 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({100, 150, 600, 50, 50, 1}, 1000)),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 300;   // 300 < 900000 → 升档 150%：700×150%=1050
+        b.ctx().getPet(0).hp() = 300;   // 300 < 900000 → 升档 150%：700×150%=1050
         idle_round(b);
         CHECK_EQ(b.ctx().getPet(0).shield_bank_.total(), 600, "T7411 ①上限封顶 600");
     }
@@ -128,8 +128,8 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({100, 150, 600, 50, 50, 1}, 1000)),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 800;
-        b.ctx().getPet(1).hp = 900;   // 800 < 900 → 升档 150%：200×150%=300（未触顶）
+        b.ctx().getPet(0).hp() = 800;
+        b.ctx().getPet(1).hp() = 900;   // 800 < 900 → 升档 150%：200×150%=300（未触顶）
         idle_round(b);
         CHECK_EQ(b.ctx().getPet(0).shield_bank_.total(), 300, "T7411 ①升档未触顶 300");
     }
@@ -138,8 +138,8 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({100, 150, 600, 50, 50, 1}, 1000)),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 600;
-        b.ctx().getPet(1).hp = 600;   // 相等不算"低于" → 基础率 100%：400
+        b.ctx().getPet(0).hp() = 600;
+        b.ctx().getPet(1).hp() = 600;   // 相等不算"低于" → 基础率 100%：400
         idle_round(b);
         CHECK_EQ(b.ctx().getPet(0).shield_bank_.total(), 400, "T7411 ①等体力不升档");
         std::cout << "  [T7411] ①升档+封顶+等体力门 通过\n";
@@ -151,13 +151,13 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({100, 150, 600, 50, 50, 1}, 1000)),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 600;
-        b.ctx().getPet(1).hp = 500;
+        b.ctx().getPet(0).hp() = 600;
+        b.ctx().getPet(1).hp() = 500;
         idle_round(b);                // R1：盾 400
         CHECK_EQ(b.ctx().getPet(0).shield_bank_.total(), 400, "T7412 R1 盾 400");
-        const int hp0 = b.ctx().getPet(0).hp;
+        const int hp0 = b.ctx().getPet(0).hp();
         self_attack_round(b, 0);      // R2：自身攻击命中 → 回 400×50% = 200
-        CHECK_EQ(b.ctx().getPet(0).hp, hp0 + 200, "T7412 ②回复恰 200（无伤回合精确）");
+        CHECK_EQ(b.ctx().getPet(0).hp(), hp0 + 200, "T7412 ②回复恰 200（无伤回合精确）");
         // R2 末刷新：回血后 hp 800 → lost 200 ×100% = 200（叠加形会是 600）
         CHECK_EQ(b.ctx().getPet(0).shield_bank_.total(), 200,
                  "T7412 R2 末同源刷新 200（非叠加）");
@@ -170,14 +170,14 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({100, 150, 600, 50, 50, 1}, 1000)),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 600;
-        b.ctx().getPet(1).hp = 500;
+        b.ctx().getPet(0).hp() = 600;
+        b.ctx().getPet(1).hp() = 500;
         idle_round(b);                // R1：盾 400
-        const int foe0 = b.ctx().getPet(1).hp;
-        const int hp0 = b.ctx().getPet(0).hp;
+        const int foe0 = b.ctx().getPet(1).hp();
+        const int hp0 = b.ctx().getPet(0).hp();
         self_attack_round(b, 1);      // R2：属性技命中 → 对手吃 400×50% = 200 粉
-        CHECK_EQ(b.ctx().getPet(1).hp, foe0 - 200, "T7413 ②'粉伤恰 200");
-        CHECK_EQ(b.ctx().getPet(0).hp, hp0, "T7413 属性技不触发②回复");
+        CHECK_EQ(b.ctx().getPet(1).hp(), foe0 - 200, "T7413 ②'粉伤恰 200");
+        CHECK_EQ(b.ctx().getPet(0).hp(), hp0, "T7413 属性技不触发②回复");
         CHECK_EQ(b.ctx().getPet(0).shield_bank_.total(), 400,
                  "T7413 R2 末盾刷新不变（hp 未动）");
         std::cout << "  [T7413] ②'属性技附伤 通过\n";
@@ -189,13 +189,13 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({100, 150, 600, 50, 50, 1}, 1000)),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 600;
-        b.ctx().getPet(1).hp = 500;
+        b.ctx().getPet(0).hp() = 600;
+        b.ctx().getPet(1).hp() = 500;
         idle_round(b);                // R1：盾 400
-        const int hp0 = b.ctx().getPet(0).hp;
+        const int hp0 = b.ctx().getPet(0).hp();
         trade_round(b);   // R2：对手先手 raw D∈[87,102] 破盾 → 余 400-D；自身攻击
                           // → 回 (400-D)×50% ∈ [149,156]
-        const int healed = b.ctx().getPet(0).hp - hp0;
+        const int healed = b.ctx().getPet(0).hp() - hp0;
         CHECK(in_band(healed, 149, 156), "T7414 ②回复源=余量带 [149,156]");
         std::cout << "  [T7414] ②余量回复带 通过 (" << healed << ")\n";
     }
@@ -206,25 +206,25 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({150, 200, 3000, 100, 100, 1}, 5000)),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 1000;  // < 900000 → 200%：4000×200%=8000 → cap 3000
+        b.ctx().getPet(0).hp() = 1000;  // < 900000 → 200%：4000×200%=8000 → cap 3000
         idle_round(b);
         CHECK_EQ(b.ctx().getPet(0).shield_bank_.total(), 3000, "T7415 伙伴行①cap 3000");
-        const int hp0 = b.ctx().getPet(0).hp;
+        const int hp0 = b.ctx().getPet(0).hp();
         self_attack_round(b, 0);      // R2：回复 3000×100% = 3000（缺 4000 足额）
-        CHECK_EQ(b.ctx().getPet(0).hp, hp0 + 3000, "T7415 ②回复 100% 精确");
+        CHECK_EQ(b.ctx().getPet(0).hp(), hp0 + 3000, "T7415 ②回复 100% 精确");
         CHECK_EQ(b.ctx().getPet(0).shield_bank_.total(), 2000,
                  "T7415 R2 末刷新 2000（lost 1000×200%）");
-        const int foe0 = b.ctx().getPet(1).hp;
+        const int foe0 = b.ctx().getPet(1).hp();
         self_attack_round(b, 1);      // R3：属性技 → 粉 2000×100% = 2000
-        CHECK_EQ(b.ctx().getPet(1).hp, foe0 - 2000, "T7415 ②'附伤 100% 精确");
+        CHECK_EQ(b.ctx().getPet(1).hp(), foe0 - 2000, "T7415 ②'附伤 100% 精确");
     }
     {
         sbs_srand(7415);
         ScenarioBattle b(make_party(mark_pet({150, 200, 3000, 100, 100, 1}, 5000)),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 4000;
-        b.ctx().getPet(1).hp = 4500;  // 4000 < 4500 → 200%：1000×200%=2000（未触顶）
+        b.ctx().getPet(0).hp() = 4000;
+        b.ctx().getPet(1).hp() = 4500;  // 4000 < 4500 → 200%：1000×200%=2000（未触顶）
         idle_round(b);
         CHECK_EQ(b.ctx().getPet(0).shield_bank_.total(), 2000,
                  "T7415 伙伴行①未触顶 2000");
@@ -238,18 +238,18 @@ int main() {
                          make_party(foe_pet()));
         b.ctx().is_boss_challenge = true;
         b.start();
-        b.ctx().getPet(0).hp = 600;
-        b.ctx().getPet(1).hp = 500;
+        b.ctx().getPet(0).hp() = 600;
+        b.ctx().getPet(1).hp() = 500;
         idle_round(b);
         CHECK_EQ(b.ctx().getPet(0).shield_bank_.total(), 0, "T7416 boss：无授盾");
         CHECK(b.ctx().plugin_storage.find(kWiredKey) == b.ctx().plugin_storage.end(),
               "T7416 boss：DETECT 票未武装");
-        const int hp0 = b.ctx().getPet(0).hp;
+        const int hp0 = b.ctx().getPet(0).hp();
         self_attack_round(b, 0);
-        CHECK_EQ(b.ctx().getPet(0).hp, hp0, "T7416 boss：攻击命中无回复");
-        const int foe0 = b.ctx().getPet(1).hp;
+        CHECK_EQ(b.ctx().getPet(0).hp(), hp0, "T7416 boss：攻击命中无回复");
+        const int foe0 = b.ctx().getPet(1).hp();
         self_attack_round(b, 1);
-        CHECK_EQ(b.ctx().getPet(1).hp, foe0, "T7416 boss：属性技无附伤");
+        CHECK_EQ(b.ctx().getPet(1).hp(), foe0, "T7416 boss：属性技无附伤");
         std::cout << "  [T7416] boss 全门 通过\n";
     }
 

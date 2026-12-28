@@ -1,6 +1,7 @@
 #include <fsm/battleFsm.h>
 #include <fsm/battleContext.h>
 #include <fsm/state_snapshot.h>
+#include <fsm/switch_legality.h>
 #include <fsm/iControlBlock.h>
 #include <effects/continuousEffect.h>
 #include <effects/burn_perception.h>
@@ -69,8 +70,8 @@ bool field_has_on_stage_death(const BattleContext* ctx) {
     if (!ctx) {
         return false;
     }
-    return ctx->seerRobot[0].elfPets[ctx->on_stage[0]].hp <= 0
-        || ctx->seerRobot[1].elfPets[ctx->on_stage[1]].hp <= 0;
+    return ctx->seerRobot[0].elfPets[ctx->on_stage[0]].hp() <= 0
+        || ctx->seerRobot[1].elfPets[ctx->on_stage[1]].hp() <= 0;
 }
 
 // 终局评估（D4/D5 结束标志位模型）——定义在漏斗下方；漏斗尾部先调用。
@@ -114,11 +115,11 @@ void funnel_on_stage_deaths(BattleContext* ctx, DefeatCause cause) {
         const int s_slot = ctx->on_stage[survivor];
         const int v_slot = ctx->on_stage[victim];
         if (s_slot >= 0 && s_slot < 6 && v_slot >= 0 && v_slot < 6
-            && ctx->seerRobot[survivor].elfPets[s_slot].hp <= 0
-            && ctx->seerRobot[victim].elfPets[v_slot].hp <= 0
+            && ctx->seerRobot[survivor].elfPets[s_slot].hp() <= 0
+            && ctx->seerRobot[victim].elfPets[v_slot].hp() <= 0
             && !ctx->pet_death_notified[survivor][s_slot]
             && !ctx->pet_death_notified[victim][v_slot]) {
-            ctx->seerRobot[survivor].elfPets[s_slot].hp = 1;
+            ctx->seerRobot[survivor].elfPets[s_slot].hp() = 1;
         }
     }
     for (int pass = 0; pass < 8; ++pass) {
@@ -128,7 +129,7 @@ void funnel_on_stage_deaths(BattleContext* ctx, DefeatCause cause) {
             if (slot < 0 || slot >= 6) {
                 continue;
             }
-            if (ctx->seerRobot[side].elfPets[slot].hp > 0) {
+            if (ctx->seerRobot[side].elfPets[slot].hp() > 0) {
                 continue;
             }
             if (ctx->pet_death_notified[side][slot]) {
@@ -170,7 +171,7 @@ void evaluate_battle_end(BattleContext* ctx) {
         }
         bool has_alive = false;
         for (int i = 0; i < 6; ++i) {
-            if (ctx->seerRobot[side].elfPets[i].hp > 0) {
+            if (ctx->seerRobot[side].elfPets[i].hp() > 0) {
                 has_alive = true;
                 break;
             }
@@ -245,7 +246,7 @@ void anomaly_on_attack_hit_hook(BattleContext* ctx, int mover) {
     }
     const int victim = 1 - mover;
     ElfPet& victim_pet = ctx->getPet(victim);
-    if (victim_pet.hp <= 0) {
+    if (victim_pet.hp() <= 0) {
         return;
     }
 
@@ -316,36 +317,6 @@ void overclock_restore_selected_pp(BattleContext* ctx, int side) {
     }
 }
 
-
-// 能否**主动**切换精灵。
-//
-// 官方 effect_des kind=2：
-//   19 瘫痪「控制类异常状态，**限制类**异常状态，该状态下精灵无法行动、**主动切换**」
-//   32 凝滞「弱化类异常状态，**限制类**异常状态，该状态下精灵**无法切换**，同时免疫受到的控制类异常状态」
-// 魇昧(44)也归限制类，但本轮不实现操作封锁；这里只查询实际锁主动切换的异常。
-//
-// ⚠️ 只拦**主动**切换：死后换宠（必须补位，否则对局卡死）走 `is_forced=true` 绕过。
-// ⚠️ 与 `ElfPet::is_locked` 无关，别混：那个是 pet 级"能否被换**上场**"且引擎从不 set
-//    （语义方向相反）。目前"限制切换"的两个来源：锁切换异常（凝滞 32 / 瘫痪 19）与
-//    **回合类锁切票**（RuleCenter SWITCH_LOCK，「下N回合无法主动切换精灵」族，
-//    2026-09-20 莫塔里安第五技能接入）——两条独立来源，同在下面这个函数里查。
-bool is_active_switch_blocked(const BattleContext* ctx, int robot_id) {
-    if (!ctx || robot_id < 0 || robot_id > 1) {
-        return false;
-    }
-    // ① 实际锁主动切换的异常（凝滞 / 瘫痪）
-    for (int status_id = 0; status_id <= kOfficialAbnormalStatusMaxId; ++status_id) {
-        if (!abnormal_status_blocks_active_switch(static_cast<AbnormalStatusId>(status_id))) {
-            continue;
-        }
-        if (ctx->has_active_abnormal_status(robot_id, status_id)) {
-            return true;
-        }
-    }
-    // ② 回合类锁切票（RuleCenter SWITCH_LOCK：莫塔里安第五技能"下1回合令对手无法主动切换"）
-    return ctx->rule_center_.is_switch_locked(robot_id, ctx->roundCount);
-}
-
 int resolve_selected_skill_index(const BattleContext* ctx, int robot_id) {
     if (!ctx || robot_id < 0 || robot_id > 1) {
         return -1;
@@ -410,7 +381,7 @@ bool should_skip_action_flow(const BattleContext* ctx, int robot_id) {
     if (ctx->cannot_act_round[robot_id]) {
         return true;  // effect 39 族"当回合无法行动"：主流程与额外行动一并跳过
     }
-    if (ctx->seerRobot[robot_id].elfPets[ctx->on_stage[robot_id]].hp <= 0) {
+    if (ctx->seerRobot[robot_id].elfPets[ctx->on_stage[robot_id]].hp() <= 0) {
         return true;
     }
     return has_blocking_control_status(ctx, robot_id);
@@ -633,7 +604,7 @@ void perform_switch(BattleContext* ctx, int robot_id, int target_slot,
     ctx->sync_on_stage_trait(robot_id);
     // ③' 新精灵登场：死亡登记复位（这只宠若再次阵亡要能再发一次 EVENT_DEATH。
     //     per-slot 而非 per-side——场下精灵也会死，per-side 一个布尔表达不了）
-    ctx->pet_death_notified[robot_id][target_slot] = false;
+    ctx->reset_pet_defeat(robot_id, target_slot);
     // ④ 新精灵魂印激活（登场：STAGE 节点注册 + early 信号 + on_enter 钩子）+ 登记更新器
     {
         ElfPet& new_pet = ctx->getPet(robot_id);
@@ -697,7 +668,7 @@ void apply_forced_expels(BattleContext* ctx) {
         if (victim_slot < 0 || victim_slot >= 6) {
             continue;
         }
-        if (ctx->seerRobot[side].elfPets[victim_slot].hp <= 0) {
+        if (ctx->seerRobot[side].elfPets[victim_slot].hp() <= 0) {
             continue;   // 守卫：对象体力为 0 → 无法被驱逐（死切流程已接管）
         }
         // 候选 = 存活 + 不在场 + 未被放逐锁
@@ -705,7 +676,7 @@ void apply_forced_expels(BattleContext* ctx) {
         int candidate_count = 0;
         for (int slot = 0; slot < 6; ++slot) {
             const ElfPet& p = ctx->seerRobot[side].elfPets[slot];
-            if (slot != victim_slot && p.hp > 0 && !p.is_locked) {
+            if (slot != victim_slot && p.hp() > 0 && !p.is_locked) {
                 candidates[candidate_count++] = {slot, 1};
             }
         }
@@ -1006,7 +977,7 @@ void apply_resolved_damage(BattleContext* ctx) {
     }
 
     ElfPet& defender = ctx->seerRobot[damage.defenderId].elfPets[ctx->on_stage[damage.defenderId]];
-    const int hp_before = defender.hp;
+    const int hp_before = defender.hp();
     if (hp_before <= 0) {
         // 目标已被本次攻击中更早的结算打死（瞬杀特性 1-5 星的粉伤修正秒杀先落）：
         // 红伤对已死目标为 0（L310「先结算第五秒杀把犀牛体力降低到0…由于红伤为0
@@ -1022,7 +993,7 @@ void apply_resolved_damage(BattleContext* ctx) {
     //   `round_taken_attack_damage` 头注）：实扣 = 净掉血（护盾吸收不计、钳 0 后），
     //   逐笔 += 累计；本函数是攻击技能伤害落地的唯一收口（正常/技能无效两出口都经
     //   finish_attack_damage 汇到这里），效果侧直调 deal_damage 的路径不经过本函数。
-    if (const int taken = hp_before - defender.hp; taken > 0) {
+    if (const int taken = hp_before - defender.hp(); taken > 0) {
         ctx->ws.round_taken_attack_damage[damage.defenderId] += taken;
     }
 
@@ -1051,7 +1022,7 @@ void apply_resolved_damage(BattleContext* ctx) {
         << (damage.hitCount > 1 ? ("（" + std::to_string(damage.hitCount) + "连击）") : "")
         << " 固定伤害=" << fixed_damage
         << " 百分比伤害=" << percent_damage
-        << " hp:" << hp_before << "->" << defender.hp;
+        << " hp:" << hp_before << "->" << defender.hp();
     log_battle_line("INFO", oss.str());
 }
 
@@ -1106,7 +1077,7 @@ void finish_attack_damage(BattleContext* ctx, int attacker_id) {
             attacker_id, static_cast<int>(AbnormalStatusId::ThunderRelease))) {
         const int dealt = ctx->ws.raw_attack_damage[attacker_id];
         const int victim = 1 - attacker_id;
-        if (dealt > 0 && ctx->getPet(victim).hp > 0) {
+        if (dealt > 0 && ctx->getPet(victim).hp() > 0) {
             const int extra = dealt * 60 / 100;
             if (extra > 0) {
                 deal_damage(ctx, victim, extra, DamageKind::TRUE_DMG, attacker_id);
@@ -1196,7 +1167,7 @@ int resolve_pet_max_hp(const ElfPet& pet) {
         max_hp = pet.numericalProperties[NumericalPropertyIndex::HP];
     }
     if (max_hp <= 0) {
-        max_hp = pet.hp;
+        max_hp = pet.hp();
     }
     return max_hp;
 }
@@ -1208,7 +1179,7 @@ int resolve_pet_max_hp(const ElfPet& pet) {
 //   Fixed       固定档（流血 80 / 混乱 50×5%）；
 //   Percent     百分比档（沉默/烈焰诅咒/束缚）—— 不在本档（分别在回合扣减点/结束时，见
 //               tick_abnormal_statuses）。
-// 旧实现的问题：每条各 `max(1, max_hp/8)` 求和、填进一个 DamageSnapshot、**裸 `pet.hp -=`**，
+// 旧实现的问题：每条各 `max(1, max_hp/8)` 求和、填进一个 DamageSnapshot、**裸 `pet.hp() -=`**，
 // 于是护盾/护罩/伤害抗性/免粉/E05 事件/死亡归因**全不参与**。现在逐段走 `deal_damage`。
 //
 // 仍保留"先算快照、跑完桶再落血"的两段式（原有语义）：数值在 stage 冻结，
@@ -1222,7 +1193,7 @@ void stage_action_start_abnormal_damage(BattleContext* ctx, int robot_id) {
     ctx->ws.action_start_abnormal_damage_count[robot_id] = 0;
 
     ElfPet& pet = ctx->seerRobot[robot_id].elfPets[ctx->on_stage[robot_id]];
-    if (pet.hp <= 0) {
+    if (pet.hp() <= 0) {
         return;
     }
 
@@ -1292,7 +1263,7 @@ void settle_staged_action_start_abnormal_damage(BattleContext* ctx, int robot_id
     const int count = ctx->ws.action_start_abnormal_damage_count[robot_id];
     for (int i = 0; i < count; ++i) {
         ElfPet& pet = ctx->seerRobot[robot_id].elfPets[ctx->on_stage[robot_id]];
-        if (pet.hp <= 0) {
+        if (pet.hp() <= 0) {
             break;   // 前一段已打死 → 后续段不再结算（串联伤害不越过死亡）
         }
         const int status_id = ctx->ws.action_start_abnormal_damage_ids[robot_id][i];
@@ -1306,12 +1277,12 @@ void settle_staged_action_start_abnormal_damage(BattleContext* ctx, int robot_id
             case AbnormalDamageTier::Fixed:       kind = DamageKind::FIXED; break;
             case AbnormalDamageTier::None:        continue;
         }
-        const int hp_before = pet.hp;
+        const int hp_before = pet.hp();
         // 归因方 = 异常携带者自身（异常扣血是"自己扣自己"；寄生把血回给对面在下面处理）。
         deal_damage(ctx, robot_id, amount, kind, /*actor=*/robot_id);
         // 寄生（官方 3/4）："同时对手会恢复等量的体力" —— 按**实际扣掉的量**回给对面。
         if (profile.heal_opponent_equal) {
-            const int actual = hp_before - ctx->getPet(robot_id).hp;
+            const int actual = hp_before - ctx->getPet(robot_id).hp();
             if (actual > 0) {
                 heal_amount(ctx, 1 - robot_id, actual);
             }
@@ -1338,60 +1309,9 @@ BattleFsm::BattleFsm(bool enable_debug, LogMode log_mode)
         enable_verbose_trace = std::string_view(env) != "0";
     }
     verbose_trace_ = enable_verbose_trace;
-
-    initHandler();
 }
 
 BattleFsm::~BattleFsm() {
-}
-
-void BattleFsm::initHandler() {
-    stateHandlerMap[State::GAME_START] = &BattleFsm::handle_GameStart;
-    stateHandlerMap[State::OPERATION_ENTER_EXIT_STAGE] = &BattleFsm::handle_OperationEnterExitStage;
-    stateHandlerMap[State::OPERATION_CHOOSE_SKILL_MEDICAMENT] = &BattleFsm::handle_OperationChooseSkillMedicament;
-    stateHandlerMap[State::OPERATION_PROTECTION_MECHANISM_1] = &BattleFsm::handle_OperationProtectionMechanism1;
-    stateHandlerMap[State::OPERATION_ENTER_STAGE] = &BattleFsm::handle_OperationEnterStage;
-    stateHandlerMap[State::BATTLE_ROUND_START] = &BattleFsm::handle_BattleRoundStart;
-    stateHandlerMap[State::BATTLE_FIRST_MOVE_RIGHT] = &BattleFsm::handle_BattleFirstMoveRight;
-    stateHandlerMap[State::BATTLE_FIRST_ACTION_START] = &BattleFsm::handle_BattleFirstActionStart;
-    stateHandlerMap[State::BATTLE_FIRST_BEFORE_SKILL_HIT] = &BattleFsm::handle_BattleFirstBeforeSkillHit;
-    stateHandlerMap[State::BATTLE_FIRST_ON_SKILL_HIT] = &BattleFsm::handle_BattleFirstOnSkillHit;
-    stateHandlerMap[State::BATTLE_FIRST_SKILL_EFFECT] = &BattleFsm::handle_BattleFirstSkillEffect;
-    stateHandlerMap[State::BATTLE_FIRST_ATTACK_DAMAGE] = &BattleFsm::handle_BattleFirstAttackDamage;
-    stateHandlerMap[State::BATTLE_FIRST_AFTER_ACTION] = &BattleFsm::handle_BattleFirstAfterAction;
-    stateHandlerMap[State::BATTLE_FIRST_ACTION_END] = &BattleFsm::handle_BattleFirstActionEnd;
-    stateHandlerMap[State::BATTLE_FIRST_AFTER_ACTION_END] = &BattleFsm::handle_BattleFirstAfterActionEnd;
-    stateHandlerMap[State::BATTLE_FIRST_EXTRA_ACTION] = &BattleFsm::handle_BattleFirstExtraAction;
-    stateHandlerMap[State::BATTLE_FIRST_MOVER_DEATH] = &BattleFsm::handle_BattleFirstMoverDeath;
-    stateHandlerMap[State::BATTLE_SECOND_ACTION_START] = &BattleFsm::handle_BattleSecondActionStart;
-    stateHandlerMap[State::BATTLE_SECOND_BEFORE_SKILL_HIT] = &BattleFsm::handle_BattleSecondBeforeSkillHit;
-    stateHandlerMap[State::BATTLE_SECOND_ON_SKILL_HIT] = &BattleFsm::handle_BattleSecondOnSkillHit;
-    stateHandlerMap[State::BATTLE_SECOND_SKILL_EFFECT] = &BattleFsm::handle_BattleSecondSkillEffect;
-    stateHandlerMap[State::BATTLE_SECOND_ATTACK_DAMAGE] = &BattleFsm::handle_BattleSecondAttackDamage;
-    stateHandlerMap[State::BATTLE_SECOND_AFTER_ACTION] = &BattleFsm::handle_BattleSecondAfterAction;
-    stateHandlerMap[State::BATTLE_SECOND_ACTION_END] = &BattleFsm::handle_BattleSecondActionEnd;
-    stateHandlerMap[State::BATTLE_SECOND_AFTER_ACTION_END] = &BattleFsm::handle_BattleSecondAfterActionEnd;
-    stateHandlerMap[State::BATTLE_SECOND_EXTRA_ACTION] = &BattleFsm::handle_BattleSecondExtraAction;
-    stateHandlerMap[State::BATTLE_ROUND_END] = &BattleFsm::handle_BattleRoundEnd;
-    stateHandlerMap[State::BATTLE_SECOND_MOVER_DEATH] = &BattleFsm::handle_BattleSecondMoverDeath;
-    stateHandlerMap[State::BATTLE_OLD_ROUND_END_1] = &BattleFsm::handle_BattleOldRoundEnd1;
-    stateHandlerMap[State::BATTLE_ROUND_REDUCTION_ALL_ROUND_MINUS] = &BattleFsm::handle_BattleRoundReductionAllRoundMinus;
-    stateHandlerMap[State::BATTLE_ROUND_REDUCTION_NEW_ROUND_END] = &BattleFsm::handle_BattleRoundReductionNewRoundEnd;
-    stateHandlerMap[State::BATTLE_OLD_ROUND_END_2] = &BattleFsm::handle_BattleOldRoundEnd2;
-    stateHandlerMap[State::BATTLE_DEATH_TIMING] = &BattleFsm::handle_BattleDeathTiming;
-    stateHandlerMap[State::BATTLE_DEFEAT_STATUS] = &BattleFsm::handle_BattleDefeatStatus;
-    stateHandlerMap[State::BATTLE_OPPONENT_DEFEAT_STATUS] = &BattleFsm::handle_BattleOpponentDefeatStatus;
-    stateHandlerMap[State::BATTLE_NEW_DEFEAT_MECHANISM] = &BattleFsm::handle_BattleNewDefeatMechanism;
-    stateHandlerMap[State::OPERATION_PROTECTION_MECHANISM_2] = &BattleFsm::handle_OperationProtectionMechanism2;
-    stateHandlerMap[State::BATTLE_AFTER_DEFEATED] = &BattleFsm::handle_BattleAfterDefeated;
-    stateHandlerMap[State::CHOOSE_AFTER_DEATH] = &BattleFsm::handle_ChooseAfterDeath;
-    stateHandlerMap[State::BATTLE_AFTER_DEFEATING_OPPONENT] = &BattleFsm::handle_BattleAfterDefeatingOpponent;
-    stateHandlerMap[State::BATTLE_ROUND_COMPLETION] = &BattleFsm::handle_BattleRoundCompletion;
-    stateHandlerMap[State::FINISHED] = &BattleFsm::handle_Finished;
-}
-
-void BattleFsm::addStateAction(State state, HandlerType action) {
-    stateHandlerMap[state] = action;
 }
 
 bool BattleFsm::routine_logging_enabled(const BattleContext& context) noexcept {
@@ -1465,11 +1385,13 @@ bool BattleFsm::runInternal(BattleContext* battleContext) {
         return true;
     }
 
-    auto it = stateHandlerMap.find(battleContext->currentState);
-    if (it != stateHandlerMap.end()) {
+    // P2：静态表按 (int)State + 1 直接索引（表覆盖全部 42 个合法状态——原 map
+    // find 从不 miss，else 分支只可能被枚举域外的垃圾值触发，行为逐位保留）。
+    const int handler_index = static_cast<int>(battleContext->currentState) + 1;
+    if (handler_index >= 0 && handler_index < kStateHandlerCount) {
         const State before_state = battleContext->currentState;
         trace_fsm(battleContext, "before");
-        HandlerType handler = it->second;
+        HandlerType handler = kStateHandlers[handler_index];
         (this->*handler)(battleContext);
         if (before_state != battleContext->currentState) {
             trace_fsm(battleContext, "after-transition");
@@ -1518,7 +1440,7 @@ void BattleFsm::record_tape_sample(BattleContext* ctx, State state) {
             return;
         }
         const ElfPet& pet = ctx->seerRobot[side].elfPets[slot];
-        hp = pet.hp;
+        hp = pet.hp();
         max_hp = pet.numericalBase[NumericalPropertyIndex::HP];
         pet_id = pet.id;
         pet_name = pet.name;
@@ -1542,7 +1464,7 @@ void BattleFsm::record_tape_sample(BattleContext* ctx, State state) {
 
     ctx->tape_.record(static_cast<int>(state), ctx->roundCount, ctx->current_player_id_, hp, max_hp,
                       levels, ctx->ws.pendingDamage.final, ctx->ws.resolvedDamage.final,
-                      pet_id, pet_name, pet_slot);
+                      pet_id, pet_name, pet_slot, ctx->watcher_valid_id);
 }
 
 void BattleFsm::operation(BattleContext* battleContext, int robotId, ActionType actionType, int index,
@@ -1603,14 +1525,14 @@ void BattleFsm::operation(BattleContext* battleContext, int robotId, ActionType 
             }
             // 锁切换异常（凝滞 32 / 瘫痪 19）和锁切票只拦**主动**切换。
             // is_forced 只由死后补位（handle_ChooseAfterDeath）传 true —— 死亡后必须能补位。
-            if (!is_forced && is_active_switch_blocked(battleContext, robotId)) {
+            if (!is_forced && battle_rules::is_active_switch_blocked(*battleContext, robotId)) {
                 std::cerr << "Cannot switch pet: restricted by abnormal status (stasis/crippled)"
                           << std::endl;
                 return;
             }
             // is_locked = 放逐位（启灵元神 1581 [神殇] 的神秘结界，2026-09-21 起归其所有）：
             // 「使其不能**主动**切换上场」→ 死亡补位（is_forced）同样绕过——不是主动切换。
-            if (robot.elfPets[index].hp > 0
+            if (robot.elfPets[index].hp() > 0
                 && (is_forced || robot.elfPets[index].is_locked == false)) {
                 battleContext->roundChoice[robotId][0] = static_cast<int>(ActionType::CHOOSE_PET);
                 battleContext->roundChoice[robotId][1] = index;
@@ -1660,7 +1582,7 @@ void BattleFsm::trace_fsm(const BattleContext* battleContext, std::string_view p
         << "(" << static_cast<int>(battleContext->currentState) << ")"
         << " round=" << battleContext->roundCount
         << " current_player=" << battleContext->current_player_id_
-        << " waiting_empty=" << (battleContext->is_empty ? 1 : 0)
+        << " waiting_empty=" << (!battleContext->input_pending() ? 1 : 0)
         << " pending_final=" << battleContext->pendingDamage.final
         << " resolved_final=" << battleContext->resolvedDamage.final;
     std::cout << oss.str() << std::endl;
@@ -1697,7 +1619,7 @@ void BattleFsm::handle_OperationEnterExitStage(BattleContext* battleContext) {
                 return;
             }
             ElfPet& pet = battleContext->seerRobot[i].elfPets[slot];
-            if (pet.hp <= 0) {
+            if (pet.hp() <= 0) {
                 return;  // 阵亡精灵不提供魂印效果
             }
             const int mark_id = pet.soulMark.id;
@@ -1734,22 +1656,17 @@ void BattleFsm::handle_OperationEnterExitStage(BattleContext* battleContext) {
 }
 
 void BattleFsm::handle_OperationChooseSkillMedicament(BattleContext* battleContext) {
-    if (battleContext->m_buffer.size() < 4 * sizeof(int)) {
-        // Consume malformed packets before reporting, so synchronous controls
-        // return to the input wait instead of reprocessing the same bytes forever.
-        battleContext->m_buffer.clear();
-        battleContext->is_empty = true;
+    // 队首出队（总是消费）：坏包也在这里丢掉，同步控制块才回得到输入等待，不会反复重读
+    // 同一段字节。缓冲区里若还排着包，本 handler 返回后 run 循环会接着解析下一个——
+    // 解析顺序即写入顺序（见 BattleContext 输入缓冲成员注）。
+    int buf[4] = {0};
+    if (!battleContext->pop_input(buf)) {
         battleContext->control_block_->async_write(
             battleContext->current_player_id_,
             "Error: invalid input length\n",
             battleContext, this);
         return;
     }
-
-    int buf[4] = {0};
-    memcpy(buf, battleContext->m_buffer.data(), 4 * sizeof(int));
-    battleContext->m_buffer.clear();
-    battleContext->is_empty = true;
 
     if (buf[0] < 0 || buf[0] > 1) {
         battleContext->control_block_->async_write(
@@ -1761,14 +1678,26 @@ void BattleFsm::handle_OperationChooseSkillMedicament(BattleContext* battleConte
 
     const int actor = buf[0];
 
+    // ★ 该方已交过（2026-12-21 输入顺序线）：本收集窗口里同一方的第二个包一律拒绝，不覆盖
+    //   已收动作。缓冲区按到达顺序解析后，"同一方连交两次"会自然排到队首——以前靠服务端
+    //   只派发当前操作者挡着，挡不住提前交进来的包；不拦会覆盖 roundChoice、重跑
+    //   on_selected、再切一次。拒绝即消费：留在缓冲区会漂到下一个窗口变成过期意图。
+    //   克隆路径的同一道闸在 BattleCloneBranch::advance / submit_action，文案保持一致。
+    if (battleContext->operation_collected[actor]) {
+        battleContext->control_block_->async_write(
+            actor, "Error: action already submitted\n", battleContext, this);
+        return;
+    }
+
     // ★ 面板锁收包校验（2026-11-21 天尊强制驱逐线）：forced_expel_pending 置位的侧
     //   只接受 NONE（空过）——合法动作集（compute_legal_actions）与这里的接受集必须
     //   同源，否则客户端无视菜单发包就是漏洞窗口（现有"切换锁"同款双消费模式）。
     //   驱逐本身由 BATTLE_ROUND_START 锚点机器填参，玩家提交的 NONE 会被覆盖。
+    //   错误回给**提交方**：按到达顺序解析后，交包的不一定是 current_player_id_。
     if (battleContext->forced_expel_pending[actor] != 0
         && static_cast<ActionType>(buf[1]) != ActionType::NONE) {
         battleContext->control_block_->async_write(
-            battleContext->current_player_id_,
+            actor,
             "Error: operation locked (forced expulsion), only skip allowed\n",
             battleContext, this);
         return;
@@ -1808,13 +1737,17 @@ void BattleFsm::handle_OperationChooseSkillMedicament(BattleContext* battleConte
                 battleContext->roundChoice[actor][0] = old_type;
                 battleContext->roundChoice[actor][1] = old_index;
                 battleContext->control_block_->async_write(
-                    battleContext->current_player_id_,
+                    actor,
                     "Error: skill not selectable, please resubmit\n",
                     battleContext, this);
                 return;
             }
         }
         battleContext->operation_collected[actor] = true;
+        // 本窗口第一个交成的一方只记一次（之前交的是坏包不算——没走到这里）。
+        if (battleContext->first_submitted_side < 0) {
+            battleContext->first_submitted_side = static_cast<std::int8_t>(actor);
+        }
         // ★ 玄武重分类拦截（2026-11-21，LEAVE_CAUSE_RECLASS 票的查询桥——内核耦合清单
         //   登记点）：改写票 armed 且本次是实际换槽的 CHOOSE_PET → 操作记录改写为 EXPEL
         //   （**参数不变**，玩家选的槽照切；官方"视为驱逐"= 动作面不变、判定面按驱逐读）。
@@ -1847,9 +1780,12 @@ void BattleFsm::handle_OperationChooseSkillMedicament(BattleContext* battleConte
                 //   百鬼转化视频：无论点击顺序都是房主侧先挂）：挑战方的切换在房主
                 //   本回合输入收集完成之前先到 → 缓冲，两输入齐后按房主→挑战方应用。
                 //   第二回合起无此强制——按提交顺序（先切先登场，百鬼须后切才转化）。
+                //   "挑战方先交成"直接读首个提交成功方标记：此刻刚受理的是挑战方，
+                //   标记仍是挑战方 ⇔ 房主还没交成。
                 const bool defer_for_host_first = battleContext->roundCount == 0
                     && actor == battleContext->challenger_side()
-                    && !battleContext->operation_collected[battleContext->host_side];
+                    && battleContext->first_submitted_side
+                        == static_cast<std::int8_t>(battleContext->challenger_side());
                 if (defer_for_host_first) {
                     battleContext->deferred_switch_slot[actor] = buf[2];
                 } else {
@@ -1871,9 +1807,7 @@ void BattleFsm::handle_OperationChooseSkillMedicament(BattleContext* battleConte
         battleContext->roundChoice[actor][0] = old_type;
         battleContext->roundChoice[actor][1] = old_index;
         battleContext->control_block_->async_write(
-            battleContext->current_player_id_,
-            "Error: action rejected, please resubmit\n",
-            battleContext, this);
+            actor, "Error: action rejected, please resubmit\n", battleContext, this);
         return;
     }
 
@@ -1919,10 +1853,10 @@ void BattleFsm::handle_OperationProtectionMechanism1(BattleContext* battleContex
     battleContext->execute_registered_actions(battleContext->challenger_side(),
                                               State::OPERATION_PROTECTION_MECHANISM_1);
 
-    if (battleContext->seerRobot[0].elfPets[battleContext->on_stage[0]].hp <= 0)
-        battleContext->seerRobot[0].elfPets[battleContext->on_stage[0]].hp = 1;
-    if (battleContext->seerRobot[1].elfPets[battleContext->on_stage[1]].hp <= 0)
-        battleContext->seerRobot[1].elfPets[battleContext->on_stage[1]].hp = 1;
+    if (battleContext->seerRobot[0].elfPets[battleContext->on_stage[0]].hp() <= 0)
+        battleContext->seerRobot[0].elfPets[battleContext->on_stage[0]].hp() = 1;
+    if (battleContext->seerRobot[1].elfPets[battleContext->on_stage[1]].hp() <= 0)
+        battleContext->seerRobot[1].elfPets[battleContext->on_stage[1]].hp() = 1;
 
     battleContext->generateState();
 }
@@ -2494,8 +2428,8 @@ void BattleFsm::handle_BattleAfterDefeated(BattleContext* battleContext) {
     log("Battle: After Defeated.");
     battleContext->execute_registered_actions(-1, State::BATTLE_AFTER_DEFEATED);
 
-    const bool dead0 = battleContext->seerRobot[0].elfPets[battleContext->on_stage[0]].hp <= 0;
-    const bool dead1 = battleContext->seerRobot[1].elfPets[battleContext->on_stage[1]].hp <= 0;
+    const bool dead0 = battleContext->seerRobot[0].elfPets[battleContext->on_stage[0]].hp() <= 0;
+    const bool dead1 = battleContext->seerRobot[1].elfPets[battleContext->on_stage[1]].hp() <= 0;
 
     // 死亡事件收敛点（**对账兜底**）：本时点每回合必经，故在此把双方全部 6 槽扫一遍：
     //   - 补登记"hp<=0 且从未登记"的死亡（含**场下**那些绕过原语的直写：咤克斯连锁击杀
@@ -2534,28 +2468,24 @@ void BattleFsm::handle_ChooseAfterDeath(BattleContext* battleContext) {
     //   ⚠️ D2 根修（heal 封闭）+ D5 终局旗已把全灭/治疗两类逆转堵死；本守卫现在只在
     //   "非终局死亡被复活取消补位"这一正当路径可达——它就是该情形的正确续跑，不是活锁。
     //   判据必须与 need_input() / BATTLE_AFTER_DEFEATED 同口径（hp <= 0）。
-    const bool dead0 = battleContext->seerRobot[0].elfPets[battleContext->on_stage[0]].hp <= 0;
-    const bool dead1 = battleContext->seerRobot[1].elfPets[battleContext->on_stage[1]].hp <= 0;
+    const bool dead0 = battleContext->seerRobot[0].elfPets[battleContext->on_stage[0]].hp() <= 0;
+    const bool dead1 = battleContext->seerRobot[1].elfPets[battleContext->on_stage[1]].hp() <= 0;
     if (!dead0 && !dead1) {
         log("Death switch cancelled: both on-stage pets alive again (revival reversed a "
             "pending switch). Advancing.");
         battleContext->generateState();
         return;
     }
-    if (battleContext->m_buffer.size() < 4 * sizeof(int)) {
-        battleContext->m_buffer.clear();
-        battleContext->is_empty = true;
+    // 队首出队（总是消费）。死亡换宠期只有倒下的一方该交包：健康一方的包（应答过期提示、
+    // 连点）排到队首时在下面 "invalid death replacement" 处被拒并消费，不会漂去别处。
+    int buf[4] = {0};
+    if (!battleContext->pop_input(buf)) {
         battleContext->control_block_->async_write(
             battleContext->current_player_id_,
             "Error: invalid input length\n",
             battleContext, this);
         return;
     }
-
-    int buf[4] = {0};
-    memcpy(buf, battleContext->m_buffer.data(), 4 * sizeof(int));
-    battleContext->m_buffer.clear();
-    battleContext->is_empty = true;
 
     if (buf[0] < 0 || buf[0] >= 2) {
         battleContext->control_block_->async_write(
@@ -2564,22 +2494,20 @@ void BattleFsm::handle_ChooseAfterDeath(BattleContext* battleContext) {
     }
     if (buf[3] == 1) {
         battleContext->control_block_->async_write(
-            battleContext->current_player_id_, "Error: invalid death switch input\n", battleContext, this);
+            buf[0], "Error: invalid death switch input\n", battleContext, this);
         return;
     }
     if (static_cast<ActionType>(buf[1]) != ActionType::CHOOSE_PET) {
         battleContext->control_block_->async_write(
-            battleContext->current_player_id_,
-            "Error: must choose pet\n",
-            battleContext, this);
+            buf[0], "Error: must choose pet\n", battleContext, this);
         return;
     }
     const int actor = buf[0];
     const int target = buf[2];
     const int current = battleContext->on_stage[actor];
     if (current < 0 || current >= 6 || target < 0 || target >= 6 || target == current ||
-        battleContext->seerRobot[actor].elfPets[current].hp > 0 ||
-        battleContext->seerRobot[actor].elfPets[target].hp <= 0) {
+        battleContext->seerRobot[actor].elfPets[current].hp() > 0 ||
+        battleContext->seerRobot[actor].elfPets[target].hp() <= 0) {
         battleContext->control_block_->async_write(
             actor, "Error: invalid death replacement\n", battleContext, this);
         return;
@@ -2595,10 +2523,10 @@ void BattleFsm::handle_ChooseAfterDeath(BattleContext* battleContext) {
     const int other_side = 1 - buf[0];
     const int other_slot = battleContext->on_stage[other_side];
     if (other_slot >= 0 && other_slot < 6
-        && battleContext->seerRobot[other_side].elfPets[other_slot].hp <= 0) {
+        && battleContext->seerRobot[other_side].elfPets[other_slot].hp() <= 0) {
         bool other_has_alive = false;
         for (int i = 0; i < 6; ++i) {
-            if (battleContext->seerRobot[other_side].elfPets[i].hp > 0) {
+            if (battleContext->seerRobot[other_side].elfPets[i].hp() > 0) {
                 other_has_alive = true;
                 break;
             }

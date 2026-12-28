@@ -11,7 +11,7 @@
 //   - 审计槽断言门/旗：991031200+owner（门 1/0）、991031201+owner（旗 0/1）。
 #include <iostream>
 #include <string>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/numerical-properties.h>
 #include <entities/pet_factory.h>
@@ -60,7 +60,7 @@ int stor(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : 0;
 }
 
@@ -142,11 +142,11 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 载体
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);         // R2 对手攻击
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);   // 拍打
         b.drive();
-        const int loss = hp_before - ctx.getPet(0).hp;
+        const int loss = hp_before - ctx.getPet(0).hp();
         CHECK(loss > 0, "T6300.d 攻击技不受封属性影响（实测掉血 " +
                             std::to_string(loss) + "）");
     }

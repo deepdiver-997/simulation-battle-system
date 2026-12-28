@@ -11,7 +11,7 @@
 //   - 伤害比值：同载体"必暴局均伤 / 非暴局均伤" ∈ [1.7,2.3]（85%~100% 浮动由均值抹平）。
 //   - 低体构造按坑集 §4：make_pet 的 hp 同时是 max，满血构造后单独压当前 hp。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 #include <string>
 #include <vector>
 
@@ -61,7 +61,7 @@ int audit(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -999;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -999;
@@ -83,19 +83,19 @@ Trial run_trial(int carrier, int mode) {
         ctx.ability_levels[0][0] = 1;   // "处于能力提升状态"门（攻 +1）
     }
     if (mode == 2) {
-        ctx.getPet(0).hp = 1000;        // 当前体力压到对手之下（max 仍 99999）
+        ctx.getPet(0).hp() = 1000;        // 当前体力压到对手之下（max 仍 99999）
     }
     if (mode == 4) {
-        ctx.getPet(1).hp = 1000;        // 对手压到自身之下（自身高体）
+        ctx.getPet(1).hp() = 1000;        // 对手压到自身之下（自身高体）
     }
-    const int foe_before = ctx.getPet(1).hp;
+    const int foe_before = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.drive();
     Trial t;
     t.crit = ctx.crit_happened[0];
     t.is_crit_snapshot = ctx.resolvedDamage.isCrit;
-    t.damage = foe_before - ctx.getPet(1).hp;
+    t.damage = foe_before - ctx.getPet(1).hp();
     t.audit = audit(ctx, (carrier == k1639 ? k1639Audit : k1590Audit));
     return t;
 }

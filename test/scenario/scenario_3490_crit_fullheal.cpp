@@ -59,11 +59,11 @@ int main() {
                          make_party(plain_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 5000;   // 先压血（防空洞通过）
+        ctx.seerRobot[0].elfPets[0].hp() = 5000;   // 先压血（防空洞通过）
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 99999, "T3490 322：必暴 → 回满 99999");
+        CHECK_EQ(ctx.getPet(0).hp(), 99999, "T3490 322：必暴 → 回满 99999");
         std::cout << "  [T3490] 必暴回满 通过\n";
     }
 
@@ -73,12 +73,12 @@ int main() {
                          make_party(plain_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 5000;
-        const int my0 = ctx.getPet(0).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 5000;
+        const int my0 = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, my0, "T3491 322：非暴击 → 不回血");
+        CHECK_EQ(ctx.getPet(0).hp(), my0, "T3491 322：非暴击 → 不回血");
         std::cout << "  [T3491] 非暴击对照 通过\n";
     }
 

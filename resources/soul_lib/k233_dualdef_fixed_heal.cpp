@@ -120,7 +120,7 @@ EffectResult soulmark_844_arm(BattleContext* ctx, const EffectArgs& args) {
             const int opp = 1 - owner;
             const ElfPet& foe = wctx->getPet(opp);
             const ElfPet& self = wctx->getPet(owner);
-            if (foe.hp <= 0 || self.hp <= 0) {
+            if (foe.hp() <= 0 || self.hp() <= 0) {
                 return;
             }
             if (attach_pct > 0 && g_core && g_core->deal_pink_damage) {

@@ -37,14 +37,14 @@ int probe_attacker_loss(const SoulMark& mark) {
     BattleContext& ctx = b.ctx();
     sbs_srand(20260916);
     b.start();
-    const int hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
-    const int hp1 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+    const int hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
+    const int hp1 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    const int def_loss = hp0 - ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+    const int def_loss = hp0 - ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
     CHECK(def_loss > 1000, "基线落血量级");
-    return hp1 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+    return hp1 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
 }
 
 }  // namespace
@@ -73,10 +73,10 @@ int main() {
         BattleContext& ctx = b.ctx();
         sbs_srand(20260916);
         b.start();
-        const int hp1 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+        const int hp1 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
         deal_pink_damage(&ctx, 0, 100, DamageKind::FIXED, 1);
         ctx.event_center_.drain(&ctx, ctx.roundCount);   // 事件晚派发：引擎在回合内 drain，场景显式对齐
-        CHECK_EQ(hp1 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp, 60,
+        CHECK_EQ(hp1 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp(), 60,
                  "B 受到粉伤 100 → 反弹 60 给进攻方");
     }
     // ══ C 1057：受到攻击伤害 → 反弹 250（闪避/必暴子句记档不测）══════════════

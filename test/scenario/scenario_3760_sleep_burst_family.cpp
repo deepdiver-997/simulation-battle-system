@@ -130,9 +130,9 @@ int main() {
         BattleContext& ctx = b.ctx();
         ctx.set_abnormal_status_end_round(1, kSleepId,
                                           ctx.roundCount + 5);   // 预置睡眠（场景 057 同 API）
-        const int foe_hp0 = ctx.getPet(1).hp;
+        const int foe_hp0 = ctx.getPet(1).hp();
         mark_attacks(b);
-        const int loss = foe_hp0 - ctx.getPet(1).hp;
+        const int loss = foe_hp0 - ctx.getPet(1).hp();
         CHECK(loss >= kMaxHp / 3 + 1 && loss <= kMaxHp / 3 + 2,
               "T3762 834：命中睡眠对手 = 固定 1/3 + 红伤 1~2（实失 " +
                   std::to_string(loss) + "）");

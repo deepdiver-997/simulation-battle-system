@@ -85,7 +85,7 @@ int main() {
         submit(b, 0, 0);   // 表姐守御八方（先手）+ 哈莫高速移动
         b.drive();
         const int slot = ctx.on_stage[0];
-        CHECK_EQ(ctx.getPet(0).hp, 0, "A 表姐最终死亡（印记收尾）");
+        CHECK_EQ(ctx.getPet(0).hp(), 0, "A 表姐最终死亡（印记收尾）");
         CHECK(ctx.pet_death_notified[0][slot], "A 死亡登记成立");
         CHECK_EQ(ctx.skill_use_seq[1], 1,
                  "A 哈莫照常出招（固伤+免死在第一死亡检查点救场，未跳后手流程）");
@@ -103,7 +103,7 @@ int main() {
         submit(b, 0, 0);
         b.drive();
         const int slot = ctx.on_stage[0];
-        CHECK_EQ(ctx.getPet(0).hp, 0, "B 表姐死亡（自爆不触发免死——自身通道不可见）");
+        CHECK_EQ(ctx.getPet(0).hp(), 0, "B 表姐死亡（自爆不触发免死——自身通道不可见）");
         CHECK(ctx.pet_death_notified[0][slot], "B 死亡登记成立");
         CHECK_EQ(ctx.skill_use_seq[1], 0, "B 哈莫被死亡跳过（无固伤救场）");
         std::cout << "  [B] 对照：无魂印 → 第一检查点死亡、哈莫被跳过 ✓" << std::endl;
@@ -119,7 +119,7 @@ int main() {
         b.drive();
         auto legacy = ctx.plugin_storage.find(kLegacyPendingKey);
         CHECK(legacy != ctx.plugin_storage.end()
-                  && std::any_cast<int>(legacy->second) == 1,
+                  && storage_cast<int>(legacy->second) == 1,
               "C 表姐之死挂传承待决（下只登场减伤）");
         auto mark = ctx.plugin_storage.find(kSelfDestructMarkKey);
         CHECK(mark == ctx.plugin_storage.end(), "C 自爆印记已消费（不残留、不追杀复活体）");

@@ -75,5 +75,5 @@ EffectResult k196_390_round_start(BattleContext* ctx, const EffectArgs& args) {
 
 }  // namespace
 
-// ── 效果注册（静态自注册）—— SOUL_PROGRAM 总数 +1（只增不改）────────────────
-SOUL_PROGRAM(390, {SoulMarkNodeRef(State::BATTLE_ROUND_START, &k196_390_round_start)});
+// R10：只认证煌怒·天煞载体；另外四行仍执行原逻辑，但不参加克隆准入。
+SOUL_PROGRAM_AUDITED(390, 2815, 7, {SoulMarkNodeRef(State::BATTLE_ROUND_START, &k196_390_round_start)});

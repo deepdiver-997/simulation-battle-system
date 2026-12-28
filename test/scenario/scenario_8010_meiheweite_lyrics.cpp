@@ -15,7 +15,7 @@
 //     等级项，绝对值断言可用）：无唱词→2376 翻倍+2；有唱词→+1；下场清零→再翻倍。
 //   - 白盒预置直读 plugin_storage（7970 同款：既是断言面也是 K419 消费端对接验收面）。
 //   - roundCount 映射（人类第 N 回合 roundCount==N-1）不直读，行为表达。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <vector>
 
@@ -60,7 +60,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -159,7 +159,7 @@ int main() {
             ScenarioBattle b(my_party(frail, me_pet({kZhuRi, kPaDa, kPaDa, kPaDa, kPaDa})),
                              make_party(foe_pet(/*speed=*/1000, /*atk=*/300)));
             b.start();
-            b.ctx().getPet(0).hp = 1;   // 场上桩压到 1 血，对手先手一刀致倒
+            b.ctx().getPet(0).hp() = 1;   // 场上桩压到 1 血，对手先手一刀致倒
             round_drive(b, 0, 1, 0);    // 我方提交拍打（慢于对手，先被击倒）
             b.submit_operation(0, BattleFsm::ActionType::CHOOSE_PET, 1);   // 死亡补位
             b.drive();
@@ -303,11 +303,11 @@ int main() {
         preset_lyric(b, 0, 3, 1, 1);   // 欢歌 1
         preset_lyric(b, 0, 3, 2, 1);   // 叙事诗 1
         preset_lyric(b, 0, 3, 3, 1);   // 摇篮曲 1（count=3 覆写同值）
-        b.ctx().getPet(0).hp = kMaxHp - 30000;   // 自身低于对手 → 欢歌条件成立
+        b.ctx().getPet(0).hp() = kMaxHp - 30000;   // 自身低于对手 → 欢歌条件成立
         const int pp_start = b.pet(0).skills[0].pp;
         round_drive(b, 0, -1);   // R1 拍打 vs NONE
         // ROUND_END 时点：条件并集成立 → 三条齐触发
-        CHECK_EQ(b.pet(0).hp, kMaxHp - 30000 + kMaxHp / 6,
+        CHECK_EQ(b.pet(0).hp(), kMaxHp - 30000 + kMaxHp / 6,
                  "T8010f ROUND_END 摇篮曲回上限 1/6");
         CHECK_EQ(b.pet(0).skills[0].pp, pp_start,
                  "T8010f ROUND_END 欢歌 PP+1（用技 -1 后回补，回到初值）");
@@ -323,7 +323,7 @@ int main() {
         CHECK_EQ(read_key(b, kNarrPendingKey + 0), b.ctx().roundCount - 1,
                  "T8010f R2 TAKE_DAMAGE 共享判定再触发 → pending 重挂=本回合（多时点）");
         // R2 中对手攻击落地（TAKE_DAMAGE 时点）→ 共享判定再触发（多时点）
-        CHECK_EQ(b.pet(0).hp, kMaxHp,
+        CHECK_EQ(b.pet(0).hp(), kMaxHp,
                  "T8010f TAKE_DAMAGE 时点摇篮曲再回血（-13334+16666 钳满）");
         std::cout << "  [T8010f] 共享判定三时点（ROUND_END/FMR 消费/TAKE_DAMAGE） 通过\n";
     }
@@ -336,9 +336,9 @@ int main() {
                              make_party(foe_pet()));
             b.start();
             preset_lyric(b, 0, 1, 3, 1);   // 只有摇篮曲
-            b.ctx().getPet(0).hp = kMaxHp - 30000;
+            b.ctx().getPet(0).hp() = kMaxHp - 30000;
             round_drive(b, 0, 1, 1);   // R1 拍打 vs 高速移动（对手得速度+2）
-            CHECK_EQ(b.pet(0).hp, kMaxHp - 30000 + kMaxHp / 6,
+            CHECK_EQ(b.pet(0).hp(), kMaxHp - 30000 + kMaxHp / 6,
                      "T8010f2 对手提升（叙事诗前提）→ 摇篮曲照常触发（共享条件）");
             CHECK_EQ(read_key(b, kHuangetAudit + 0), -1, "T8010f2 未持欢歌 → PP 审计未写");
             CHECK_EQ(read_key(b, kNarrPendingKey + 0), -1, "T8010f2 未持叙事诗 → pending 未写");
@@ -350,7 +350,7 @@ int main() {
             b.start();
             preset_lyric(b, 0, 1, 3, 1);
             round_drive(b, 0, -1);   // R1 拍打 vs NONE；血量持平、对手无提升
-            CHECK_EQ(b.pet(0).hp, kMaxHp, "T8010f2 反例：无条件 → 摇篮曲不触发");
+            CHECK_EQ(b.pet(0).hp(), kMaxHp, "T8010f2 反例：无条件 → 摇篮曲不触发");
         }
         std::cout << "  [T8010f2] 共享条件隔离正反例 通过\n";
     }
@@ -366,12 +366,12 @@ int main() {
         preset_lyric(b, 0, 3, 2, 1);
         preset_lyric(b, 0, 3, 3, 1);
         round_drive(b, 1, -1);   // R1 七重沙海：arm 843 窗（自身回合类效果）
-        b.ctx().getPet(0).hp = kMaxHp - 5000;   // 停泊期压血 → 摇篮曲条件可观测
+        b.ctx().getPet(0).hp() = kMaxHp - 5000;   // 停泊期压血 → 摇篮曲条件可观测
         CHECK(b.ctx().has_round_effects(0), "T8010f3 前置：自身回合类效果在身");
         REQUIRE(break_round_effects(&b.ctx(), 0) == BreakResult::SUCCESS);
         b.ctx().event_center_.drain(&b.ctx(), b.ctx().roundCount);   // 手动 drain（090 口径）
         CHECK(!b.ctx().has_round_effects(0), "T8010f3 前置：回合类效果已被断");
-        CHECK_EQ(b.pet(0).hp, kMaxHp, "T8010f3 BREAK 时点 → 摇篮曲回血（-5000+16666 钳满）");
+        CHECK_EQ(b.pet(0).hp(), kMaxHp, "T8010f3 BREAK 时点 → 摇篮曲回血（-5000+16666 钳满）");
         CHECK_EQ(read_key(b, kYaolanAudit + 0), kMaxHp / 6, "T8010f3 摇篮曲审计");
         std::cout << "  [T8010f3] BREAK 时点共享判定 通过\n";
     }
@@ -383,9 +383,9 @@ int main() {
             ScenarioBattle b(make_party(me_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})),
                              make_party(foe_pet(/*speed=*/1000, /*atk=*/300)));
             b.start();
-            const int hp0 = b.pet(0).hp;
+            const int hp0 = b.pet(0).hp();
             round_drive(b, 0, 1, 0);   // 对手先手拍打
-            d0 = hp0 - b.pet(0).hp;
+            d0 = hp0 - b.pet(0).hp();
             CHECK(d0 > 0, "T8010g 前置：基线伤害落地");
         }
         {   // 持 2 句 → -30%
@@ -394,9 +394,9 @@ int main() {
                              make_party(foe_pet(/*speed=*/1000, /*atk=*/300)));
             b.start();
             preset_lyric(b, 0, 2, 1, 2);
-            const int hp0 = b.pet(0).hp;
+            const int hp0 = b.pet(0).hp();
             round_drive(b, 0, 1, 0);
-            const int d2 = hp0 - b.pet(0).hp;
+            const int d2 = hp0 - b.pet(0).hp();
             CHECK_EQ(d2, d0 * 70 / 100, "T8010g 持 2 句 → 受伤 ×70%（15%×2 加算）");
             CHECK_EQ(read_key(b, kChiyaoRedAudit + 0), 30, "T8010g 减伤审计=30");
         }
@@ -406,9 +406,9 @@ int main() {
                              make_party(foe_pet(/*speed=*/1000, /*atk=*/300)));
             b.start();
             b.ctx().plugin_storage[kCountBase + 0] = 5;   // 白盒超上限档（钳位验证）
-            const int hp0 = b.pet(0).hp;
+            const int hp0 = b.pet(0).hp();
             round_drive(b, 0, 1, 0);
-            const int d5 = hp0 - b.pet(0).hp;
+            const int d5 = hp0 - b.pet(0).hp();
             CHECK_EQ(d5, d0 * 40 / 100, "T8010g 钳 60% → 受伤 ×40%");
             CHECK_EQ(read_key(b, kChiyaoRedAudit + 0), 60, "T8010g 减伤审计=60（钳位）");
         }
@@ -465,7 +465,7 @@ int main() {
                          make_party(foe_pet(/*speed=*/1000, /*atk=*/300)));
         b.start();
         preset_lyric(b, 0, 2, 2, 2);
-        b.ctx().getPet(0).hp = 1;   // 压到 1 血
+        b.ctx().getPet(0).hp() = 1;   // 压到 1 血
         round_drive(b, 0, 1, 0);    // 对手先手一刀致倒
         // ⚠️ 引擎口径：on_exit 钩子在 perform_switch（死亡补位共同漏斗）触发——
         //    阵亡后、补位前清空尚未发生（battleFsm:600 唯一 deactivate 调用点）。

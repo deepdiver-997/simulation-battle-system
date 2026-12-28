@@ -679,6 +679,11 @@ EffectResult effect_52_tick(BattleContext* ctx, const EffectArgs& args) {
 }
 
 EffectResult effect_52_first_move_seal(BattleContext* ctx, const EffectArgs& args) {
+    // Tagged ticks keep the registered cast identity across cloning.
+    if (args.int_count == 2 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 2) {
+        return effect_52_tick(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 3) {
         return EffectResult::kOk;
     }
@@ -688,8 +693,15 @@ EffectResult effect_52_first_move_seal(BattleContext* ctx, const EffectArgs& arg
         return EffectResult::kOk;
     }
     // 挂在 FIRST_BEFORE_SKILL_HIT（只跑先手方的桶）——见 effect_52_tick 的注释。
-    register_round_effect(ctx, State::BATTLE_FIRST_BEFORE_SKILL_HIT, owner, kEffect52Ticks,
-                          rounds, {owner, 1 - owner}, &effect_52_tick);
+    const auto kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(kEffect52Ticks) : EffectWindowKind::InRounds;
+    const int start = ctx->round_effect_start_round(owner, rounds, kind);
+    const auto timing = State::BATTLE_FIRST_BEFORE_SKILL_HIT;
+    Effect effect(kEffect52Ticks, 0, owner, rounds, EffectArgs({owner, 1 - owner}, {0}, {2}),
+                  &effect_52_first_move_seal);
+    ContinuousEffect node(std::move(effect), timing, owner, rounds, start);
+    node.source_id_ = kEffect52Ticks;
+    ctx->register_skill_effect(timing, owner, std::move(node));
     return EffectResult::kOk;
 }
 
@@ -699,12 +711,12 @@ EffectResult effect_52_first_move_seal(BattleContext* ctx, const EffectArgs& arg
     SKILL_EFFECT(2000, effect_2000_conditional_priority);      // 条件先制+必中
     SKILL_EFFECT(2126, effect_2126_skill_invalid_compensation); // 技能无效补偿
     SKILL_EFFECT(999900, effect_xiaoqiang_bixian);            // 消强成功→下一回合必先
-    SKILL_EFFECT(781, effect_781_zhixu_zhizhu);               // 消回合+命中失效封属(秩序之助)
+    SKILL_EFFECT_AUDITED(781, effect_781_zhixu_zhizhu);               // 消回合+命中失效封属(秩序之助)
     SKILL_EFFECT(610, effect_610_predator_priority);          // 璨灵圣光: 遇天敌先制+{0}(选择期)
     SKILL_EFFECT(695, effect_695_chance_seal_attribute);      // 圣灵悲魂曲: N回合内{X}%封属性
     SKILL_EFFECT(700, effect_700_first_move_pp);              // 圣灵悲魂曲: 先出手降对手所有PP
     SKILL_EFFECT(1217, effect_1217_clear_boost_then_seal_attack); // 神灵之触: 消强成功→下N次攻击技能无效
-    SKILL_EFFECT(936, effect_936_anomaly_or_seal);            // 圣光吟诵: {X}%异常/未触发则封属性
+    SKILL_EFFECT_AUDITED(936, effect_936_anomaly_or_seal);            // 圣光吟诵: {X}%异常/未触发则封属性
     SKILL_EFFECT(1236, effect_1236_punish_attacker);          // 圣光吟诵: 受攻击→伤害前附加百分比
     SKILL_EFFECT(1237, effect_1237_purge_both_sides);         // 神圣复苏: 双方PP归零+净化
     SKILL_EFFECT(1222, effect_1222_first_move_random_pp_zero); // 神圣启示歌: 先出手随机N个PP归零
@@ -719,7 +731,7 @@ EffectResult effect_52_first_move_seal(BattleContext* ctx, const EffectArgs& arg
     SKILL_EFFECT(785, effect_785_self_weak_priority);
     SKILL_EFFECT(2030, effect_2030_skill_weak_priority);
     SKILL_EFFECT(499, effect_499_second_move_next_priority);  // 神圣启示歌: 后出手下回合先制+N
-    SKILL_EFFECT(52, effect_52_first_move_seal);        // 虚无: 先手则令对手技能失效
+    SKILL_EFFECT_AUDITED(52, effect_52_first_move_seal);        // 虚无: 先手则令对手技能失效
 // ════════════════════════════════════════════════════════════════════
 // 批 6：消回合成功族（2026-09-17，220 技）——break_round_effects 结果分支：
 //   SUCCESS（真的清掉了东西）才给后续子句，NO_EFFECTS（对手本来就没有）不给。
@@ -808,9 +820,9 @@ EffectResult effect_39_lower_pp_then_lock(BattleContext* ctx, const EffectArgs& 
 }
 
     // ── 批 6：消回合成功族（2026-09-17）──
-    SKILL_EFFECT(797, effect_797_break_then_heal_block);  // 消回合成功→对手N回合封回血
-    SKILL_EFFECT(889, effect_889_break_then_anomaly);     // 消回合成功→令对手异常{0}
-    SKILL_EFFECT(87, effect_87_restore_all_pp);         // 永恒: 恢复自身所有PP
-    SKILL_EFFECT(39, effect_39_lower_pp_then_lock);     // 降PP→所选技能PP=0→当回合无法行动
+    SKILL_EFFECT_AUDITED(797, effect_797_break_then_heal_block);  // 消回合成功→对手N回合封回血
+    SKILL_EFFECT_AUDITED(889, effect_889_break_then_anomaly);     // 消回合成功→令对手异常{0}
+    SKILL_EFFECT_AUDITED(87, effect_87_restore_all_pp);         // 永恒: 恢复自身所有PP
+    SKILL_EFFECT_AUDITED(39, effect_39_lower_pp_then_lock);     // 降PP→所选技能PP=0→当回合无法行动
 
 }  // namespace

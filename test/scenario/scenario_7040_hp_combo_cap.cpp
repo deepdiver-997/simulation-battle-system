@@ -55,19 +55,19 @@ std::vector<int> beat_down(int self_hp, int foe_hp, int rounds) {
     b.start();
     BattleContext& ctx = b.ctx();
     if (self_hp != kSelfHp) {
-        ctx.getPet(0).hp = self_hp;
+        ctx.getPet(0).hp() = self_hp;
     }
     if (foe_hp != kFoeHp) {
-        ctx.getPet(1).hp = foe_hp;
+        ctx.getPet(1).hp() = foe_hp;
     }
     ctx.getPet(0).skills[0].pp = 99;   // 灌满 PP（DB max_pp=10，撑不起 24 轮连打；-1 反被判不可用）
     std::vector<int> losses;
-    int prev = ctx.getPet(1).hp;
+    int prev = ctx.getPet(1).hp();
     for (int r = 0; r < rounds; ++r) {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 连环殴打
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        const int now = ctx.getPet(1).hp;
+        const int now = ctx.getPet(1).hp();
         losses.push_back(prev - now);
         prev = now;
     }

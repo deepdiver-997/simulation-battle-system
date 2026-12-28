@@ -1,3 +1,4 @@
+#include <entities/definition_cache.h>
 #include <utils/sbs_rand.h>
 #include <utils/registration_arbiter.h>
 #include <effects/effect.h>
@@ -287,14 +288,17 @@ void EffectFactory::register_effect(int effect_id, EffectFn fn, const std::strin
     const EffectFnRegistration entry{fn, source, fn ? copy : BattleCallbackCopy::Unverified};
     if (it == effect_cache_.end()) {
         effect_cache_.emplace(effect_id, entry);
+        definition_cache::invalidate();
     } else if (fn == nullptr) {
         // fn=nullptr = 显式运行期注销（7921 MissingMoves1470 模式；无条件生效），
         // 注销态条目接受任何非空注册接管——两分支覆盖注销/恢复双向。
         it->second = {};
+        definition_cache::invalidate();
     } else if (it->second.fn == nullptr
                || registration_arbiter::should_replace(it->second.source, source)) {
         // 撞号仲裁：按 basename 稳定序保留现役实现，审计标记和函数一起替换。
         it->second = entry;
+        definition_cache::invalidate();
     }
     // 仲裁落败方：已由 id_collision 记账，不覆盖现役实现
 }
@@ -368,17 +372,19 @@ void EffectFactory::registerCarryEffect(int effect_id, CarryEffectFn fn,
     // id 撞号审计（2026-10-22）：该表按 id 覆盖语义 → 同 id 两处 = 后者盖前者。
     id_collision::instance().record(id_collision::Category::CarryEffect, effect_id,
                                     source);
+    std::unique_lock<std::shared_mutex> lock(cache_mutex_);
     carry_effects_[effect_id] = fn;
+    definition_cache::invalidate();
 }
 
 CarryEffectFn EffectFactory::find_carry_effect(int effect_id) const {
+    std::shared_lock<std::shared_mutex> lock(cache_mutex_);
     const auto it = carry_effects_.find(effect_id);
     return it != carry_effects_.end() ? it->second : nullptr;
 }
 
 std::vector<int> EffectFactory::registered_effect_ids() const {
-    // effect_cache_ 走读锁；carry_effects_ 只在插件 flush（启动期）写、此后只读，
-    // 与 find_carry_effect 同口径不加锁。
+    // 两张注册表使用同一把读锁。
     std::shared_lock<std::shared_mutex> read_lock(cache_mutex_);
     std::vector<int> ids;
     ids.reserve(effect_cache_.size() + carry_effects_.size());
@@ -401,7 +407,15 @@ void EffectFactory::registerSoulMarkPreBattle(int soulmark_id, PreBattlePhase ph
     // 也会被报出（两个管理器的补丁共用一条执行线）。
     id_collision::instance().record(id_collision::Category::PreBattlePatch, soulmark_id,
                                     source, static_cast<int>(phase));
+    std::unique_lock<std::shared_mutex> write_lock(cache_mutex_);
     pre_battle_patches_.push_back(PreBattlePatchEntry{soulmark_id, phase, fn, source});
+}
+
+bool EffectFactory::has_soulmark_pre_battle_patch(int id) {
+    const auto& factory = instance();
+    std::shared_lock<std::shared_mutex> read_lock(factory.cache_mutex_);
+    return std::any_of(factory.pre_battle_patches_.begin(), factory.pre_battle_patches_.end(),
+                       [id](const auto& patch) { return patch.soulmark_id == id; });
 }
 
 void EffectFactory::run_pre_battle_patches(BattleContext* ctx, PreBattlePhase phase) {

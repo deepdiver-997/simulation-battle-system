@@ -70,13 +70,13 @@ int main() {
         context.seerRobot[0].elfPets[context.on_stage[0]].skills[0].execute(&context, 0, State::BATTLE_FIRST_ON_SKILL_HIT);
         context.execute_registered_actions(0, State::BATTLE_FIRST_SKILL_EFFECT);
 
-        const int hp_before = context.seerRobot[0].elfPets[context.on_stage[0]].hp;
+        const int hp_before = context.seerRobot[0].elfPets[context.on_stage[0]].hp();
         context.resolvedDamage.attackerId = 0;
         context.resolvedDamage.defenderId = 1;
         context.resolvedDamage.final = 40;
         context.execute_registered_actions(0, State::BATTLE_FIRST_ATTACK_DAMAGE);
 
-        const int hp_after = context.seerRobot[0].elfPets[context.on_stage[0]].hp;
+        const int hp_after = context.seerRobot[0].elfPets[context.on_stage[0]].hp();
         assert(hp_after == hp_before - 10); // 40 / 4
     }
 
@@ -89,7 +89,7 @@ int main() {
         context.seerRobot[0].elfPets[context.on_stage[0]].skills[1].execute(&context, 0, State::BATTLE_FIRST_ON_SKILL_HIT);
 
         auto& defender = context.seerRobot[1].elfPets[context.on_stage[1]];
-        defender.hp = 30;
+        defender.hp() = 30;
         context.resolvedDamage.attackerId = 0;
         context.resolvedDamage.defenderId = 1;
         context.resolvedDamage.final = 50;
@@ -157,8 +157,8 @@ int main() {
         assert(garden_skill.name.find("乐园之初诞") != std::string::npos);
 
         // 37087 的 effect 列表应含 2006（技能无效时触发分支已路由到 SKILL_INVALID）
-        auto it_invalid = no_mind_skill.effectBranches.find(SkillExecResult::SKILL_INVALID);
-        assert(it_invalid != no_mind_skill.effectBranches.end());
+        auto it_invalid = no_mind_skill.effectBranches().find(SkillExecResult::SKILL_INVALID);
+        assert(it_invalid != no_mind_skill.effectBranches().end());
         bool has_2006 = false;
         for (const auto& node : it_invalid->second) {
             if (node.effect.id == 2006) {
@@ -372,7 +372,7 @@ int main() {
         bool on_stage_executed = false;
         bool team_executed = false;
         for (auto& [key, eff] : context.skills_effects.at(State::BATTLE_FIRST_SKILL_EFFECT, 0)) {
-            if (eff->scope_ == EffectScope::TEAM) {
+            if (eff.scope_ == EffectScope::TEAM) {
                 team_executed = true;  // 能被枚举到
             } else {
                 on_stage_executed = true;  // ON_STAGE 条目仍存在但 valid_id 失效
@@ -386,7 +386,7 @@ int main() {
         auto& map = context.skills_effects.at(State::BATTLE_FIRST_SKILL_EFFECT, 0);
         assert(map.size() == 1);  // 只剩 TEAM
         for (auto& [key, eff] : map) {
-            assert(eff->scope_ == EffectScope::TEAM);
+            assert(eff.scope_ == EffectScope::TEAM);
         }
 
         context.clearAllEffects();
@@ -518,7 +518,7 @@ int main() {
         assert(!plain.penetration_flags.ignore_damage_limit);
         assert(pierce.penetration_flags.ignore_attack_immunity);
         assert(pierce.penetration_flags.ignore_damage_limit);
-        assert(pierce.effectBranches.empty());  // 697/699 不注册为分支效果（凭证贡献者）
+        assert(pierce.effectBranches().empty());  // 697/699 不注册为分支效果（凭证贡献者）
 
         // A) 无凭证 + 攻击免疫阻挡 → 被挡（阻挡次数消费）
         context.rule_center_.clear_all();
@@ -766,7 +766,7 @@ int main() {
         //    概率闸门申报）→ loadSkills 走插件路径、不再落解析器兜底（parsed_units_
         //    为空）。解析器本体的解析/执行能力由本节 1)/2)/3)/5) 直接覆盖。
         Skills s_916(19531);  // 红炎冲击波：side_effect=[916], args=[50,2]
-        assert(!s_916.effectBranches.empty());  // 插件注册的 916 已挂进分支
+        assert(!s_916.effectBranches().empty());  // 插件注册的 916 已挂进分支
         assert(s_916.parsed_units().empty());    // 插件路径：不再产生解析单元
 
         // 5) 执行器兜底：chance=0 → 未触发 → on_other（Heal 自身）执行
@@ -774,10 +774,10 @@ int main() {
         const ParsedEffectProgram heal_program(storage);
         ElfPet& self_pet = context.getPet(0);
         const int self_max = self_pet.numericalBase[NumericalPropertyIndex::HP];
-        self_pet.hp = self_max / 2;  // 半血
+        self_pet.hp() = self_max / 2;  // 半血
         const BranchKey key_fallback = execute_effect_unit(&context, exec_args, heal_program, root_idx);
         assert(key_fallback == BranchKey::Success);
-        assert(self_pet.hp > self_max / 2);  // 恢复生效
+        assert(self_pet.hp() > self_max / 2);  // 恢复生效
 
         // 连续追加 JSON 程序，早先的分支索引跨扩容仍指向原来的子节点。
         const char* json = R"({"tag":"PowerBoost","param0":7,"condition":"TargetHpBelow",
@@ -800,16 +800,16 @@ int main() {
 
         // 准入仅跳根条件，子分支自己的条件仍然生效。
         const auto saved_view = context.ws.skill_power_view[0];
-        const int saved_target_hp = target_pet.hp;
+        const int saved_target_hp = target_pet.hp();
         context.ws.skill_power_view[0] = 100;
-        target_pet.hp = 1;
+        target_pet.hp() = 1;
         const auto rng_before = context.rng().state();
         assert(execute_effect_unit(&context, exec_args, json_program, 0) == BranchKey::Never);
         assert(context.ws.skill_power_view[0] == 100);
         assert(execute_effect_unit_unconditional(&context, exec_args, json_program, 0) == BranchKey::Never);
         assert(context.ws.skill_power_view[0] == 107 && context.rng().state() == rng_before);
         context.ws.skill_power_view[0] = saved_view;
-        target_pet.hp = saved_target_hp;
+        target_pet.hp() = saved_target_hp;
 
         for (int invalid_edge : {-2, 0, 1}) {
             EffectUnit malformed;
@@ -821,7 +821,7 @@ int main() {
         }
 
         target_pet.marks.clear();
-        context.getPet(0).hp = self_max;
+        context.getPet(0).hp() = self_max;
         context.clearAllEffects();
     }
 

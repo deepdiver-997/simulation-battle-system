@@ -70,12 +70,12 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 武装 5 回合窗
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        ctx.getPet(0).hp = 90000;   // 留出镜像回血空间
-        ctx.getPet(1).hp = 50000;   // 对手有回血余量（heal 原语按实际落地发事件）
+        ctx.getPet(0).hp() = 90000;   // 留出镜像回血空间
+        ctx.getPet(1).hp() = 50000;   // 对手有回血余量（heal 原语按实际落地发事件）
         (void)heal_amount(&ctx, 1, 500);   // 对手恢复 500（窗口内）
         ctx.event_center_.drain(&ctx, ctx.roundCount);   // 回血事件晚 drain（驱动 746 镜像）
-        CHECK_EQ(ctx.getPet(1).hp, 50500, "T1 前置：对手实际恢复 500");
-        CHECK_EQ(ctx.getPet(0).hp, 90000 + 400,
+        CHECK_EQ(ctx.getPet(1).hp(), 50500, "T1 前置：对手实际恢复 500");
+        CHECK_EQ(ctx.getPet(0).hp(), 90000 + 400,
                  "T1 核心：对手回血 500 → 自身镜像 4/5 = 400");
         std::cout << "  [T1] 746 对手回血镜像 通过\n";
     }
@@ -127,13 +127,13 @@ int main() {
                                                    kHarmless, kHarmless})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 50000;   // 恰为最大体力的 1/2
+        ctx.getPet(0).hp() = 50000;   // 恰为最大体力的 1/2
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         CHECK(!ctx.has_active_abnormal_status(1, 8),
               "T4 核心：体力恰为 1/2 不算'高于' → 不附睡");
-        CHECK_EQ(ctx.getPet(0).hp, 50000, "T4 前置：1135 不触发（50000 不低于 1/2）");
+        CHECK_EQ(ctx.getPet(0).hp(), 50000, "T4 前置：1135 不触发（50000 不低于 1/2）");
         std::cout << "  [T4] 1447 边界不触发 通过\n";
     }
 
@@ -146,13 +146,13 @@ int main() {
                                                    kHarmless, kHarmless})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 30000;           // 低于 1/2
+        ctx.getPet(0).hp() = 30000;           // 低于 1/2
         ctx.getPet(0).skills[0].power = 0;  // 主伤钳小： foe 掉血 = 固伤 70000 + 红伤(1~2)
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 100000, "T5 核心：恢复自身全部体力");
-        const int foe_loss = 100000 - ctx.getPet(1).hp;
+        CHECK_EQ(ctx.getPet(0).hp(), 100000, "T5 核心：恢复自身全部体力");
+        const int foe_loss = 100000 - ctx.getPet(1).hp();
         CHECK(foe_loss >= 70000 + 1 && foe_loss <= 70000 + 2,
               "T5 核心：等量固定伤害 70000 + 主伤 1~2（红伤随机因子）");
         std::cout << "  [T5] 1135 回满+等量固伤 通过\n";

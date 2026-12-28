@@ -161,7 +161,7 @@ EffectResult encarlos_1164_threshold_branch(BattleContext* ctx, const EffectArgs
     int dealt = 0;
     auto snap = ctx->plugin_storage.find(kHpSnapKey + owner);
     if (snap != ctx->plugin_storage.end()) {
-        dealt = any_int_or(snap->second) - ctx->getPet(foe).hp;
+        dealt = any_int_or(snap->second) - ctx->getPet(foe).hp();
         if (dealt < 0) {
             dealt = 0;
         }
@@ -273,7 +273,7 @@ EffectResult encarlos_1164_blessing_boost(BattleContext* ctx, const EffectArgs& 
         return EffectResult::kOk;   // "下3次攻击技能"
     }
     // ②的落地伤害快照（攻击前对手体力；miss/被盾后按差值=0/剩余计）。
-    ctx->plugin_storage[kHpSnapKey + owner] = ctx->getPet(1 - owner).hp;
+    ctx->plugin_storage[kHpSnapKey + owner] = ctx->getPet(1 - owner).hp();
     ElfPet& self = ctx->seerRobot[owner].elfPets[ctx->on_stage[owner]];
     auto it = self.on_stage_storage.find(kBoostChargeKey);
     if (it == self.on_stage_storage.end()) {
@@ -347,7 +347,7 @@ EffectResult encarlos_1164_arm(BattleContext* ctx, const EffectArgs& args) {
             }
             storage[kBlessUsedKey] = 1;
             // 当回合残留 1 点体力（拦下契约：写回 >0）。
-            c->seerRobot[side].elfPets[slot].hp = 1;
+            c->seerRobot[side].elfPets[slot].hp() = 1;
             // 战斗阶段结束时解除自身异常（回合结束档——当回合解不了控制）。
             c->plugin_storage[kCureRoundKey + owner] = c->roundCount;
             // 下3次攻击 +150%：次数存 on_stage_storage（切走即清）。

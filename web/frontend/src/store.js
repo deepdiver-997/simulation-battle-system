@@ -310,6 +310,7 @@ const EVENT_LABELS = {
   EVENT_HIT: '命中',
   EVENT_TAKE_DAMAGE: '受伤',
   EVENT_TAKE_PINK_DAMAGE: '粉伤',
+  EVENT_DAMAGE_PACKET: '伤害结算（未扣血）',
   EVENT_DEATH: '死亡',
   EVENT_CONTROLLED: '控制',
   EVENT_ANOMALY_APPLIED: '施加异常',
@@ -349,6 +350,28 @@ export const DAMAGE_KINDS = {
   3: { cls: 'pink', label: '粉伤' },
   4: { cls: 'true', label: '真伤' },
   5: { cls: 'attr', label: '属性伤' },
+}
+
+// 新引擎对同一段实扣粉伤会发两种机制通知；显示只取带伤害分型的那条。
+// 按笔数匹配，避免把数值相等的两段粉伤误合成一段；旧引擎仍能靠专用通知显示。
+function displayCombatEvents(events) {
+  if (!events.some((e) => e.type === 'EVENT_TAKE_PINK_DAMAGE')) return events
+  const key = (e) => `${e.actor}:${e.target}:${e.amount}`
+  const paired = new Map()
+  for (const e of events) {
+    if (e.type === 'EVENT_TAKE_DAMAGE' && [1, 2, 3].includes(e.damageKind)) {
+      const k = key(e)
+      paired.set(k, (paired.get(k) || 0) + 1)
+    }
+  }
+  return events.filter((e) => {
+    if (e.type !== 'EVENT_TAKE_PINK_DAMAGE') return true
+    const k = key(e)
+    const count = paired.get(k) || 0
+    if (count === 0) return true
+    paired.set(k, count - 1)
+    return false
+  })
 }
 
 // ── 事件带（结构化行，2026-10-04 可读性重做）──
@@ -405,7 +428,7 @@ export function pushTape(data) {
     // 只在**发生变化**的采样上显示，否则一个伤害数字会糊满整个行动的所有时点行
     const resolvedPrev = prevSample ? prevSample.resolved_damage : undefined
     const lvDelta = levelDeltas(s.levels)
-    const events = (s.events || []).map((e) => ({ ...e, label: eventLabel(e.type) }))
+    const events = displayCombatEvents(s.events || []).map((e) => ({ ...e, label: eventLabel(e.type) }))
     const hpChanged = !!hpPrev && (s.hp[0] !== hpPrev[0] || s.hp[1] !== hpPrev[1])
     battle.tapeLines.push({
       kind: 'sample', key: 's' + (tapeKeySeq++),
@@ -448,6 +471,7 @@ function applyFx(samples, hpBefore, stageIdsBefore, stageSlotsBefore) {
   if (!battle.fxEnabled || !samples.length) return
   const agg = {
     dmg: [{}, {}],            // side → { red: n, pink: n, true: n, attr: n }
+    packets: [[], []],        // 名义伤害不计入实际扣血数字
     heal: [0, 0],
     hit: [false, false],      // side 被命中（抖动）
     shield: [false, false],
@@ -458,13 +482,15 @@ function applyFx(samples, hpBefore, stageIdsBefore, stageSlotsBefore) {
   let last = null
   for (const s of samples) {
     last = s
-    for (const e of s.events || []) {
+    for (const e of displayCombatEvents(s.events || [])) {
       const t = e.target
       if (e.type === 'EVENT_TAKE_DAMAGE') {
         const k = (DAMAGE_KINDS[e.damageKind ?? 0] || DAMAGE_KINDS[0]).cls
         agg.dmg[t][k] = (agg.dmg[t][k] || 0) + (e.amount || 0)
       } else if (e.type === 'EVENT_TAKE_PINK_DAMAGE') {
         agg.dmg[t].pink = (agg.dmg[t].pink || 0) + (e.amount || 0)
+      } else if (e.type === 'EVENT_DAMAGE_PACKET' && (t === 0 || t === 1)) {
+        agg.packets[t].push(e)
       } else if (e.type === 'EVENT_HEAL_RESTORED') {
         agg.heal[t] += e.amount || 0
       } else if (e.type === 'EVENT_HIT') {
@@ -491,6 +517,11 @@ function applyFx(samples, hpBefore, stageIdsBefore, stageSlotsBefore) {
     if (d.true) pushFx(side, 'dmg-true', '真 -' + d.true)
     if (d.attr) pushFx(side, 'dmg-attr', '属 -' + d.attr)
     if (d.pink) pushFx(side, 'dmg-pink', '-' + d.pink)
+    for (const e of agg.packets[side]) {
+      if (e.slot !== last.petSlots?.[side] || e.stageEpoch !== last.petEpochs?.[side]) continue
+      const k = DAMAGE_KINDS[e.damageKind] || DAMAGE_KINDS[0]
+      pushFx(side, `dmg-${k.cls}`, `${k.label} ${e.nominalAmount}（未扣血）`)
+    }
     if (agg.heal[side]) pushFx(side, 'heal', '+' + agg.heal[side])
     // 血量动了但事件没解释（体力修正通道：自爆 HP_CONSUME、斩杀印记等）→ 兜底通用数字。
     // 批内换过宠的方不算（全血上场会被误判成"回血 +N"）。身份 = id+槽位。

@@ -63,7 +63,7 @@ EffectResult j130_691_kill_probe(BattleContext* c, const EffectArgs& a) {
     if (c->ws.skill_exec_result[self] != SkillExecResult::HIT) {
         return EffectResult::kOk;   // "命中后"门：miss 不触发
     }
-    if (c->getPet(opp).hp <= 0) {
+    if (c->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;   // 已被本次攻击打死（存活门，2295）
     }
     if (roll_skill_percent(*c, 691, 0, self, opp, pct)) {

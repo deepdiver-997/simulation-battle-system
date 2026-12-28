@@ -74,8 +74,8 @@ int main() {
                          make_party(plain_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 5000;
-        const int my0 = ctx.getPet(0).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 5000;
+        const int my0 = ctx.getPet(0).hp();
         ctx.debug_step_mode = true;
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
@@ -84,7 +84,7 @@ int main() {
         ctx.ability_levels[1][2] = -1;   // 对手防御 -1（回合内变化）
         b.drive();
         REQUIRE(foe_dropped(ctx));
-        CHECK_EQ(ctx.getPet(0).hp, my0 + 99999 / 6,
+        CHECK_EQ(ctx.getPet(0).hp(), my0 + 99999 / 6,
                  "T3640 338：对手等级变化 → RC 回 1/6 最大 HP（16666）");
         std::cout << "  [T3640] 等级变化回血 通过\n";
     }
@@ -95,10 +95,10 @@ int main() {
                          make_party(plain_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 5000;
-        const int my0 = ctx.getPet(0).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 5000;
+        const int my0 = ctx.getPet(0).hp();
         my_round(b);
-        CHECK_EQ(ctx.getPet(0).hp, my0, "T3641 338：无等级变化 → 不回血");
+        CHECK_EQ(ctx.getPet(0).hp(), my0, "T3641 338：无等级变化 → 不回血");
         std::cout << "  [T3641] 无变化对照 通过\n";
     }
 

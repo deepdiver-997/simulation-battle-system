@@ -71,7 +71,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 3000 - ctx.getPet(1).hp;
+            const int loss = 3000 - ctx.getPet(1).hp();
             CHECK(loss >= 1000 && loss <= 1004,
                   "T1200.a 1046：粉 1000（max_hp/3）+红（实测 " + std::to_string(loss) + "）");
         }
@@ -85,7 +85,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 3000 - ctx.getPet(1).hp;
+            const int loss = 3000 - ctx.getPet(1).hp();
             CHECK(loss < 500, "T1200.b 1046 门：对手处于异常不附粉（中毒跳伤 ~375 属噪声，实测 " +
                                   std::to_string(loss) + "）");
         }
@@ -146,7 +146,7 @@ int main() {
             + ctx.ws.getTempAbilityValue(0, NumericalPropertyIndex::SPECIAL_DEFENSE);
         const int pink = def_sum * 30 / 100;
         CHECK(pink > 0, "T1202 前置：视图双防和>0（实测和 " + std::to_string(def_sum) + "）");
-        const int loss = 99999 - ctx.getPet(1).hp;
+        const int loss = 99999 - ctx.getPet(1).hp();
         CHECK(loss >= pink + 1 && loss <= pink + 4,
               "T1202 943：粉 " + std::to_string(pink) + "（双防和 " +
                   std::to_string(def_sum) + "×30%）+红 1~3（实测掉 " +

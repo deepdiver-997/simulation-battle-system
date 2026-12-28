@@ -54,7 +54,7 @@ EffectResult effect_1230_low_hp_next_priority(BattleContext* ctx, const EffectAr
     EFFECT_ARG_GUARD(owner >= 0 && owner <= 1 && opp >= 0 && opp <= 1 && owner != opp, 1230,
                      args, "需要 owner/target ∈ {0,1}");
     // 严格小于（模板"低于"）；相等不触发。
-    if (ctx->getPet(owner).hp >= ctx->getPet(opp).hp) {
+    if (ctx->getPet(owner).hp() >= ctx->getPet(opp).hp()) {
         return EffectResult::kOk;
     }
     // 行参在位即消费：times/bonus 直读，0/负档不注册（不回退默认值）。

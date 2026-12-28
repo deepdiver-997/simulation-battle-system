@@ -73,10 +73,10 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 武装（先手 300>100）
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 对手拍打命中
         b.drive();
-        const int taken = kMaxHp - ctx.getPet(0).hp;
+        const int taken = kMaxHp - ctx.getPet(0).hp();
         CHECK(taken >= 58 && taken <= 69,
               "T2110.a 前置：自身承伤带（实测 " + std::to_string(taken) + "）");
-        const int foe_loss = kMaxHp - ctx.getPet(1).hp;
+        const int foe_loss = kMaxHp - ctx.getPet(1).hp();
         CHECK_EQ(foe_loss, 150,
                  "T2110.a 642：同回合受击即反击恰 150（实测 " + std::to_string(foe_loss) + "）");
     }
@@ -88,9 +88,9 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 武装
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);   // R1 对手高速移动（属性技）
         b.drive();
-        const int taken = kMaxHp - ctx.getPet(0).hp;
+        const int taken = kMaxHp - ctx.getPet(0).hp();
         CHECK_EQ(taken, 0, "T2110.b 前置：属性技无伤害阶段（实测掉 " + std::to_string(taken) + "）");
-        const int foe_loss = kMaxHp - ctx.getPet(1).hp;
+        const int foe_loss = kMaxHp - ctx.getPet(1).hp();
         CHECK_EQ(foe_loss, 0,
                  "T2110.b 642：无红伤事件不反击（实测对手掉 " + std::to_string(foe_loss) + "）");
     }
@@ -102,20 +102,20 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 武装
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 对手拍打
         b.drive();
-        int hp1 = ctx.getPet(1).hp;
+        int hp1 = ctx.getPet(1).hp();
         CHECK_EQ(kMaxHp - hp1, 150, "T2110.c 642：R1 反击恰 150");
 
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);          // R2 自方不出手
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 对手拍打
         b.drive();
-        const int r2 = hp1 - ctx.getPet(1).hp;
+        const int r2 = hp1 - ctx.getPet(1).hp();
         CHECK_EQ(r2, 150, "T2110.c 642：R2 窗内仍反击恰 150（实测 " + std::to_string(r2) + "）");
-        hp1 = ctx.getPet(1).hp;
+        hp1 = ctx.getPet(1).hp();
 
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);          // R3 自方不出手
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R3 对手拍打
         b.drive();
-        const int r3 = hp1 - ctx.getPet(1).hp;
+        const int r3 = hp1 - ctx.getPet(1).hp();
         CHECK_EQ(r3, 0, "T2110.c 642：R3 窗过期不反击（实测 " + std::to_string(r3) + "）");
     }
     // ══ T2110.d 重铠武装 [4,100,4]：档位 4=250 ══════════════════════════════
@@ -126,7 +126,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int foe_loss = kMaxHp - ctx.getPet(1).hp;
+        const int foe_loss = kMaxHp - ctx.getPet(1).hp();
         CHECK_EQ(foe_loss, 250,
                  "T2110.d 642：档位 4 反击恰 250（实测 " + std::to_string(foe_loss) + "）");
     }
@@ -138,7 +138,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int foe_loss = kMaxHp - ctx.getPet(1).hp;
+        const int foe_loss = kMaxHp - ctx.getPet(1).hp();
         CHECK_EQ(foe_loss, 200,
                  "T2110.e 642：档位 3 反击恰 200（实测 " + std::to_string(foe_loss) + "）");
     }
@@ -150,7 +150,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 自方特攻（atk=1 红伤 1~2）
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);          // R1 对手不出手
         b.drive();
-        int hp1 = ctx.getPet(1).hp;
+        int hp1 = ctx.getPet(1).hp();
         const int r1 = kMaxHp - hp1;
         CHECK(r1 >= 1 && r1 <= 5,
               "T2110.f 前置：R1 仅自方红伤小带（实测 " + std::to_string(r1) + "）");
@@ -158,15 +158,15 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);          // R2 自方不出手
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 对手拍打命中
         b.drive();
-        const int r2 = hp1 - ctx.getPet(1).hp;
+        const int r2 = hp1 - ctx.getPet(1).hp();
         CHECK_EQ(r2, 300,
                  "T2110.f 642：R2 受击反击恰 300（实测 " + std::to_string(r2) + "）");
-        hp1 = ctx.getPet(1).hp;
+        hp1 = ctx.getPet(1).hp();
 
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);          // R3 自方不出手
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R3 对手拍打
         b.drive();
-        const int r3 = hp1 - ctx.getPet(1).hp;
+        const int r3 = hp1 - ctx.getPet(1).hp();
         CHECK_EQ(r3, 0, "T2110.f 642：R3 两回合窗过期不反击（实测 " + std::to_string(r3) + "）");
     }
 

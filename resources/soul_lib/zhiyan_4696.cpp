@@ -54,19 +54,19 @@ void zhiyan_swap_hp(BattleContext* ctx, int side) {
     const long long self_max = std::max(1, self.numericalBase[NumericalPropertyIndex::HP]);
     const long long foe_max = std::max(1, foe.numericalBase[NumericalPropertyIndex::HP]);
     // 百分比互换：各自以对方当前体力百分比 × 自己最大体力重算（64 位中间量防溢出）。
-    const long long new_self = static_cast<long long>(foe.hp) * self_max / foe_max;
-    const long long new_foe = static_cast<long long>(self.hp) * foe_max / self_max;
-    self.hp = static_cast<int>(std::min<long long>(std::max<long long>(new_self, 0), self_max));
-    foe.hp = static_cast<int>(std::min<long long>(std::max<long long>(new_foe, 0), foe_max));
+    const long long new_self = static_cast<long long>(foe.hp()) * self_max / foe_max;
+    const long long new_foe = static_cast<long long>(self.hp()) * foe_max / self_max;
+    self.hp() = static_cast<int>(std::min<long long>(std::max<long long>(new_self, 0), self_max));
+    foe.hp() = static_cast<int>(std::min<long long>(std::max<long long>(new_foe, 0), foe_max));
     // 换到 0 血 → 走死亡漏斗（效果直接扣血归因；死亡拦截器/免死/击败监听照常）。
     if (g_core && g_core->defeat_pet) {
-        if (self.hp <= 0) {
-            self.hp = 0;
+        if (self.hp() <= 0) {
+            self.hp() = 0;
             g_core->defeat_pet(ctx, side, ctx->on_stage[side], /*actor=*/opp,
                                DefeatCause::EFFECT);
         }
-        if (foe.hp <= 0) {
-            foe.hp = 0;
+        if (foe.hp() <= 0) {
+            foe.hp() = 0;
             g_core->defeat_pet(ctx, opp, ctx->on_stage[opp], /*actor=*/side,
                                DefeatCause::EFFECT);
         }
@@ -119,7 +119,7 @@ EffectResult zhiyan_round_end(BattleContext* ctx, const EffectArgs& args) {
     }
     ElfPet& self = ctx->getPet(side);
     const int max_hp = resolve_pet_max_hp(self);
-    const int lost = max_hp - self.hp;
+    const int lost = max_hp - self.hp();
     if (lost <= 0 || !g_core || !g_core->heal_amount) {
         return EffectResult::kOk;
     }

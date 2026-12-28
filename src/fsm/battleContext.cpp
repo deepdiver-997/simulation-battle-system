@@ -1,10 +1,12 @@
 #include <fsm/battleContext.h>
 #include <effects/display_registry.h>
 #include <fsm/battleFsm.h>
+#include <fsm/switch_legality.h>
 #include <entities/soul_mark_manager.h>
 #include <primitives/battle_primitives.h>
 
 #include <algorithm>
+#include <cstring>
 #include <numerical-calculation/calculation.h>
 #include <iostream>
 #include <sstream>
@@ -304,7 +306,6 @@ BattleContext::BattleContext(IControlBlock* control_block, const SeerRobot robot
     , failed_attempts(0)
     , control_block_(control_block)
     , current_player_id_(0)
-    , m_buffer(1024)
     , roundChoice(ws.roundChoice)
     , lastActionType(ws.lastActionType)
     , lastActionIndex(ws.lastActionIndex)
@@ -322,6 +323,9 @@ BattleContext::BattleContext(IControlBlock* control_block, const SeerRobot robot
                              bool pvp_battle, std::optional<unsigned int> seed)
     : BattleContext(control_block, robots, SbsRng(seed ? *seed : static_cast<unsigned int>(sbs_rand_state()))) {
     is_pvp_battle = pvp_battle;
+    // Normal rooms retain their initial wire buffer. The clone-only base path
+    // leaves it empty: blueprint materialization will transfer the exact buffer.
+    m_buffer.resize(1024);
     // 装备/套装静态数据：穿戴清单从机器人原样拷入，激活套装与数值加成在此一次算定
     // （战斗中只读）。空穿戴清单不触 DB（场景测试/旧协议零开销）。
     for (int side = 0; side < 2; ++side) {
@@ -1019,15 +1023,18 @@ void BattleContext::install_default_damage_amp() {
 }
 
 bool BattleContext::need_input() const {
-    if (!is_empty) return false;
+    return at_input_state() && !input_pending();
+}
+
+bool BattleContext::at_input_state() const {
     switch (currentState) {
         case State::CHOOSE_AFTER_DEATH:
         // 判据统一为 hp <= 0（与 BATTLE_AFTER_DEFEATED / needDeathSwitch JSON 同口径；
         // 原先 == 0 漏掉负体力——死后选择入场判 hp<=0、这里判 hp==0 会两头不一致）。
         // 若两边场上都活着（死亡被奶活/复活逆转），这里返回 false、
         // handle_ChooseAfterDeath 的活锁守卫负责推进状态——两处判据必须一致。
-        if (seerRobot[0].elfPets[on_stage[0]].hp <= 0
-            || seerRobot[1].elfPets[on_stage[1]].hp <= 0
+        if (seerRobot[0].elfPets[on_stage[0]].hp() <= 0
+            || seerRobot[1].elfPets[on_stage[1]].hp() <= 0
         ) return true;
         else return false;
         case State::OPERATION_CHOOSE_SKILL_MEDICAMENT:
@@ -1035,6 +1042,52 @@ bool BattleContext::need_input() const {
         default:
             return false;
     }
+}
+
+// ── 输入缓冲（FIFO）：多线程下的访问口，全部持 input_mutex（锁序见成员处）────────
+// 队首弹出用 erase：缓冲区里只有个位数的包，搬移代价可以忽略，换来"顺序 = 写入顺序"。
+
+void BattleContext::push_input(const int packet[4]) {
+    push_input(reinterpret_cast<const char*>(packet));
+}
+
+void BattleContext::push_input(const char* bytes) {
+    std::lock_guard<std::mutex> lk(input_mutex);
+    if (is_empty) {
+        m_buffer.clear();  // 空闲期的预留/残留字节不算输入，队列从干净处起头
+    }
+    m_buffer.insert(m_buffer.end(), bytes, bytes + kInputPacketBytes);
+    is_empty = false;
+}
+
+bool BattleContext::input_pending() const {
+    std::lock_guard<std::mutex> lk(input_mutex);
+    return !is_empty;
+}
+
+bool BattleContext::pop_input(int out[4]) {
+    std::lock_guard<std::mutex> lk(input_mutex);
+    if (is_empty || m_buffer.size() < kInputPacketBytes) {
+        // 不足一个整包 = 坏数据：丢弃，免得同一个残包被反复解析。
+        m_buffer.clear();
+        is_empty = true;
+        return false;
+    }
+    std::memcpy(out, m_buffer.data(), kInputPacketBytes);
+    m_buffer.erase(m_buffer.begin(), m_buffer.begin() + static_cast<std::ptrdiff_t>(kInputPacketBytes));
+    is_empty = m_buffer.empty();
+    return true;
+}
+
+void BattleContext::clear_input() {
+    std::lock_guard<std::mutex> lk(input_mutex);
+    m_buffer.clear();
+    is_empty = true;
+}
+
+std::size_t BattleContext::queued_input_packets() const {
+    std::lock_guard<std::mutex> lk(input_mutex);
+    return is_empty ? 0 : m_buffer.size() / kInputPacketBytes;
 }
 
 void BattleContext::generateState() {
@@ -1069,7 +1122,7 @@ void BattleContext::finish_battle() {
         for (int side = 0; side < 2; ++side) {
             int alive = 0;
             for (int i = 0; i < 6; ++i) {
-                if (seerRobot[side].elfPets[i].hp > 0) {
+                if (seerRobot[side].elfPets[i].hp() > 0) {
                     ++alive;
                 }
             }
@@ -1092,7 +1145,7 @@ int BattleContext::settlement_alive_count(int side) const {
     } else {
         alive = 0;
         for (int i = 0; i < 6; ++i) {
-            if (seerRobot[side].elfPets[i].hp > 0) {
+            if (seerRobot[side].elfPets[i].hp() > 0) {
                 ++alive;
             }
         }
@@ -1100,7 +1153,7 @@ int BattleContext::settlement_alive_count(int side) const {
     // "视为存活"加账（薇尔诗黄金万象，effect_des 523）：快照口径下已死、
     // 但结算视为存活的槽——在汇报时点读取（晚于立旗，亡语侧的置位赶得上）。
     for (int i = 0; i < 6; ++i) {
-        if (settlement_treated_alive[side][i] && seerRobot[side].elfPets[i].hp <= 0) {
+        if (settlement_treated_alive[side][i] && seerRobot[side].elfPets[i].hp() <= 0) {
             ++alive;
         }
     }
@@ -1135,6 +1188,46 @@ void BattleContext::registerEffect(State trigger, int owner, std::unique_ptr<Con
                                                 round_effect_valid_id[owner]);
 }
 
+void BattleContext::registerEffect(State trigger, int owner, ContinuousEffect&& effect,
+                                   EffectContainer container) {
+    bucket_for(this, container).register_effect(trigger, owner, std::move(effect),
+                                                round_effect_valid_id[owner]);
+}
+
+bool BattleContext::dispatch_lethal_damage(const LethalDamageNotice& hit) {
+    if (hit.side < 0 || hit.side > 1 || hit.slot < 0 || hit.slot >= 6) return true;
+    const int side = hit.side;
+    auto& dispatch = lethal_damage_dispatch_[side];
+    const auto still_lethal = [&] {
+        return on_stage[side] == hit.slot && watcher_valid_id[side] == hit.stage_epoch
+            && roundCount == hit.round && currentState == hit.state
+            && seerRobot[side].elfPets[hit.slot].hp() == 0 && !is_death_registered(side, hit.slot)
+            && !is_vanished(side, hit.slot);
+    };
+    if (!still_lethal()) return true;
+    if (dispatch.active) {
+        dispatch.superseded = true;
+        return true;
+    }
+    if (lethal_damage_hooks_[side].empty()) return true;
+
+    // 同侧不递归；允许插入伤害触发对侧（最多两层）。回调可换宠/改登记，遍历快照。
+    const auto hooks = lethal_damage_hooks_[side];
+    struct DispatchGuard {
+        bool& active;
+        ~DispatchGuard() { active = false; }
+    } guard{dispatch.active};
+    dispatch = {true, false};
+    for (const auto& binding : hooks) {
+        if (dispatch.superseded || !still_lethal()) break;
+        if (binding.slot == hit.slot && binding.stage_epoch == hit.stage_epoch) {
+            binding.fn(this, hit);
+        }
+    }
+    // 保命已完成、已经裁定死亡或目标变化，都不能再发本笔预死亡通知。
+    return !dispatch.superseded && still_lethal();
+}
+
 void BattleContext::clear_on_stage_abnormal_statuses(int robotId) {
     if (robotId < 0 || robotId > 1) {
         return;
@@ -1154,6 +1247,7 @@ void BattleContext::cleanup_expired_effects() {
     // 同时扣减各自的回合计数。判定谓词只在 TimedBucket::cleanup 内写一次。
     skills_effects.cleanup(roundCount, round_effect_valid_id);
     soul_mark_effects.cleanup(roundCount, round_effect_valid_id);
+    death_cleanup_effects.cleanup(roundCount, round_effect_valid_id);
     suit_effects.cleanup(roundCount, round_effect_valid_id);   // 套装 TEAM 条目不随回合过期，清理只走惰性移除
     passive_effects.cleanup(roundCount, round_effect_valid_id);
 
@@ -1221,6 +1315,21 @@ bool BattleContext::has_active_abnormal_status(int robotId, int statusId) const 
     return roundCount < abnormal_status_end_round[robotId][statusId];
 }
 
+bool battle_rules::is_active_switch_blocked(const BattleContext& ctx, int side) {
+    if (side < 0 || side > 1) {
+        return false;
+    }
+    // 只查实际禁止主动切换的异常（凝滞、瘫痪），不是整个限制类异常集合。
+    for (int id = 0; id <= kOfficialAbnormalStatusMaxId; ++id) {
+        if (abnormal_status_blocks_active_switch(static_cast<AbnormalStatusId>(id)) &&
+            ctx.has_active_abnormal_status(side, id)) {
+            return true;
+        }
+    }
+    // 回合类锁切票是独立来源，例如莫塔里安第五技能。
+    return ctx.rule_center_.is_switch_locked(side, ctx.roundCount);
+}
+
 // 「被击败效果失效」覆盖的死亡时点桶（百罗鬼帝 2085，2026-09-22）。
 // 只收"倒下方自己的被击败效果"两个桶：DEFEAT_STATUS = 新版"未被击败/被击败时"、
 // AFTER_DEFEATED = "被击败后"。击败方的两个桶（OPPONENT_DEFEAT_STATUS /
@@ -1241,6 +1350,12 @@ static EffectResult hp_consume_mark_settle_node(BattleContext* ctx, const Effect
 static bool is_defeated_timing_state(State state) {
     return state == State::BATTLE_DEFEAT_STATUS
         || state == State::BATTLE_AFTER_DEFEATED;
+}
+
+void BattleContext::register_death_cleanup_effect(State trigger, int owner,
+                                                  std::unique_ptr<ContinuousEffect> effect) {
+    if (!is_defeated_timing_state(trigger) || owner < 0 || owner > 1) return;
+    death_cleanup_effects.register_effect(trigger, owner, std::move(effect), round_effect_valid_id[owner]);
 }
 
 // 动作流程时点：这些桶的前提是"该 owner 本回合出了手（选择技能）"。
@@ -1270,8 +1385,14 @@ void BattleContext::execute_registered_actions(int robotId, State state) {
 
     // 「被击败效果失效」（event_center_.defeat_effects_suppressed，2026-09-22）：
     // 该方被压制时，它的"被击败时/被击败后"桶整体不执行 = 被击败效果无法触发。
-    const bool defeated_suppressed =
-        event_center_.defeat_effects_suppressed[robotId] && is_defeated_timing_state(state);
+    const bool death_timing = is_defeated_timing_state(state);
+    const int slot = on_stage[robotId];
+    // 场下精灵死亡不压制同侧在场精灵的时点桶。
+    const bool registered_death = death_timing && is_death_registered(robotId, slot)
+        && seerRobot[robotId].elfPets[slot].hp() <= 0 && !is_vanished(robotId, slot);
+    const bool legacy_suppressed = death_timing && event_center_.defeat_effects_suppressed[robotId];
+    const bool defeated_suppressed = legacy_suppressed || (registered_death
+        && pet_defeat_reactions[robotId][slot] == DefeatReactionPolicy::CleanupOnly);
 
     if (run_action_buckets && !defeated_suppressed) {
         // 魂印容器 → 套装容器 → 技能容器（官方口径：回合开始"先结算魂印，后结算套装"，
@@ -1283,6 +1404,9 @@ void BattleContext::execute_registered_actions(int robotId, State state) {
     // 被动桶：不受动作流程守门；被击败压制同口径生效。
     if (!defeated_suppressed) {
         passive_effects.execute_at(state, robotId, this);
+    }
+    if (registered_death && !legacy_suppressed) {
+        death_cleanup_effects.execute_at(state, robotId, this);
     }
 }
 
@@ -1300,7 +1424,7 @@ void BattleContext::attach_hp_consume_mark(int marker_side, int marker_slot,
             return;  // 幂等：同挂印者-同目标只挂一条
         }
     }
-    if (seerRobot[target_side].elfPets[target_slot].hp <= 0) {
+    if (seerRobot[target_side].elfPets[target_slot].hp() <= 0) {
         return;  // 目标已倒：没有可消耗的体力
     }
     hp_consume_marks.push_back(
@@ -1316,14 +1440,13 @@ void BattleContext::attach_hp_consume_mark(int marker_side, int marker_slot,
                            State::BATTLE_SECOND_EXTRA_ACTION}) {
         Effect wrapper(kSettleEffectId, 0, marker_side, /*left_round=*/-1, args,
                        &hp_consume_mark_settle_node);
-        auto ce = std::make_unique<ContinuousEffect>(
-            wrapper, st, marker_side, /*duration=*/-1, roundCount);
-        ce->source_id_ = kHpConsumeMarkSourceId;
+        ContinuousEffect ce(std::move(wrapper), st, marker_side, /*duration=*/-1, roundCount);
+        ce.source_id_ = kHpConsumeMarkSourceId;
         // ON_STAGE（用户 2026-09-23 口径"挂印者切走即失效"）：挂印者下场时
         // perform_switch bump epoch 使节点作废；断回合不走此路
         // （invalidate_all_round_effects 对被动桶常驻条目刷 epoch 保命——
         // 印记是非回合类，不吃断回合）。
-        ce->scope_ = EffectScope::ON_STAGE;
+        ce.scope_ = EffectScope::ON_STAGE;
         passive_effects.register_effect(st, marker_side, std::move(ce),
                                         round_effect_valid_id[marker_side]);
     }
@@ -1359,12 +1482,12 @@ void BattleContext::settle_hp_consume_marks(int marker_side) {
             continue;  // 14/24 两个结算节点只让先到的生效
         }
         ElfPet& target = seerRobot[mark.target_side].elfPets[mark.target_slot];
-        if (target.hp <= 0) {
+        if (target.hp() <= 0) {
             continue;  // 已死：尾部统一解除
         }
         // 消耗全部体力：目标体力直清 0 → 死亡漏斗（免死不可见 / 复活可见，
         // 真二命每回合掉一命——赛学必修15口径）。
-        target.hp = 0;
+        target.hp() = 0;
         defeat_pet(this, mark.target_side, mark.target_slot, marker_side,
                    DefeatCause::HP_CONSUME);
         // INTERCEPTED（复活拉起）→ 印记保留，下回合再算（白龙"斩杀延后"）
@@ -1380,7 +1503,7 @@ void BattleContext::settle_hp_consume_marks(int marker_side) {
     hp_consume_marks.erase(
         std::remove_if(hp_consume_marks.begin(), hp_consume_marks.end(),
                        [this](const HpConsumeMark& m) {
-                           return seerRobot[m.target_side].elfPets[m.target_slot].hp <= 0;
+                           return seerRobot[m.target_side].elfPets[m.target_slot].hp() <= 0;
                        }),
         hp_consume_marks.end());
 }
@@ -1476,21 +1599,21 @@ std::string BattleContext::getStateJson() const {
                 (void)state;
                 for (const auto& [key, eff] : per_player[robot_id]) {
                     (void)key;
-                    if (!eff || !eff->isRoundEffect() || eff->isActionOneShot()
-                        || eff->isExpired(roundCount)) {
+                    if (!eff.isRoundEffect() || eff.isActionOneShot()
+                        || eff.isExpired(roundCount)) {
                         continue;
                     }
-                    if (eff->scope_ == EffectScope::ON_STAGE
-                        && eff->valid_id_ != round_effect_valid_id[robot_id]) {
+                    if (eff.scope_ == EffectScope::ON_STAGE
+                        && eff.valid_id_ != round_effect_valid_id[robot_id]) {
                         continue;
                     }
                     SummaryEntry e;
-                    e.effect_id = eff->getEffectId();
-                    e.source_id = eff->source_id_;
-                    e.remaining = eff->getDurationRounds()
-                        - (roundCount - eff->getRegisteredRound());
-                    e.scope = eff->scope_ == EffectScope::TEAM ? 1 : 0;
-                    if (const Effect* pe = eff->getEffect(); pe && pe->args.int_count > 0) {
+                    e.effect_id = eff.getEffectId();
+                    e.source_id = eff.source_id_;
+                    e.remaining = eff.getDurationRounds()
+                        - (roundCount - eff.getRegisteredRound());
+                    e.scope = eff.scope_ == EffectScope::TEAM ? 1 : 0;
+                    if (const Effect* pe = eff.getEffect(); pe && pe->args.int_count > 0) {
                         for (int ai = 0; ai < pe->args.int_count; ++ai) {
                             e.args.push_back(pe->args.int_args[ai]);
                         }
@@ -1546,7 +1669,11 @@ std::string BattleContext::getStateJson() const {
             oss << "{\"sourceEffectId\":" << t.source_effect_id
                 << ",\"category\":" << static_cast<int>(t.category)
                 << ",\"counts\":" << t.remaining_counts
-                << ",\"rounds\":" << t.remaining_rounds << "}";
+                << ",\"rounds\":" << t.remaining_rounds;
+            if (t.category == RuleCategory::HEAL_MOD_PCT) {
+                oss << ",\"healModPct\":" << t.heal_mod_pct;
+            }
+            oss << "}";
         }
         oss << "],\"watchers\":[";
         // 事件 watcher 窗口（G3 新收编的驻留显示态，2026-11-23 考古发现）：
@@ -1620,9 +1747,9 @@ std::string BattleContext::getStateJson() const {
                 << "\"slot\":" << slot << ","
                 << "\"id\":" << pet.id << ","
                 << "\"name\":\"" << pet.name << "\","
-                << "\"hp\":" << pet.hp << ","
+                << "\"hp\":" << pet.hp() << ","
                 << "\"maxHp\":" << max_hp << ","
-                << "\"alive\":" << (pet.hp > 0 ? "true" : "false") << ","
+                << "\"alive\":" << (pet.hp() > 0 ? "true" : "false") << ","
                 << "\"onStage\":" << (on_stage[robot_id] == slot ? "true" : "false") << ",";
             append_skills(oss, pet);
             oss << "}";
@@ -1635,11 +1762,11 @@ std::string BattleContext::getStateJson() const {
 
     const bool wait_input_state = currentState == State::OPERATION_CHOOSE_SKILL_MEDICAMENT
         || currentState == State::CHOOSE_AFTER_DEATH;
-    const bool waiting_input = wait_input_state && is_empty;
+    const bool waiting_input = wait_input_state && !input_pending();
     const bool need_death_switch0 = waiting_input && currentState == State::CHOOSE_AFTER_DEATH
-        && seerRobot[0].elfPets[on_stage[0]].hp <= 0;
+        && seerRobot[0].elfPets[on_stage[0]].hp() <= 0;
     const bool need_death_switch1 = waiting_input && currentState == State::CHOOSE_AFTER_DEATH
-        && seerRobot[1].elfPets[on_stage[1]].hp <= 0;
+        && seerRobot[1].elfPets[on_stage[1]].hp() <= 0;
 
     std::ostringstream oss;
     oss << "{";
@@ -1661,7 +1788,7 @@ std::string BattleContext::getStateJson() const {
     oss << "\"pet\":{";
     oss << "\"id\":" << pet0.id << ",";
     oss << "\"name\":\"" << pet0.name << "\",";
-    oss << "\"hp\":" << pet0.hp << ",";
+    oss << "\"hp\":" << pet0.hp() << ",";
     oss << "\"maxHp\":" << pet0.numericalBase[NumericalPropertyIndex::HP] << ",";
     oss << "\"levels\":[";
     for (int i = 0; i < kAbilityLevelSlotCount; ++i) {
@@ -1688,7 +1815,7 @@ std::string BattleContext::getStateJson() const {
     oss << "\"pet\":{";
     oss << "\"id\":" << pet1.id << ",";
     oss << "\"name\":\"" << pet1.name << "\",";
-    oss << "\"hp\":" << pet1.hp << ",";
+    oss << "\"hp\":" << pet1.hp() << ",";
     oss << "\"maxHp\":" << pet1.numericalBase[NumericalPropertyIndex::HP] << ",";
     oss << "\"levels\":[";
     for (int i = 0; i < kAbilityLevelSlotCount; ++i) {
@@ -1733,7 +1860,7 @@ std::string BattleContext::getStateJson() const {
     // 是审计面的事（fullstate registered:false），不进"立刻可渲染"出口。
     oss << ",\"storage\":{";
     auto append_storage_summary = [&](std::ostringstream& oss,
-                                      const std::map<int, std::any>& store,
+                                      const FlatStorage& store,
                                       int robot, int slot, const char* container) {
         bool first = true;
         for (const auto& [key, value] : store) {
@@ -1777,7 +1904,7 @@ std::string BattleContext::getStateJson() const {
     return oss.str();
 }
 
-std::string BattleContext::getFullStateJson() const {
+std::string BattleContext::getFullStateJson(bool include_pending_input) const {
     // Shared helpers
     auto json_escape = [](const std::string& s) -> std::string {
         std::string out;
@@ -1832,16 +1959,14 @@ std::string BattleContext::getFullStateJson() const {
             << "\"slot\":" << slot << ","
             << "\"id\":" << pet.id << ","
             << "\"name\":\"" << json_escape(pet.name) << "\","
-            << "\"hp\":" << pet.hp << ","
+            << "\"hp\":" << pet.hp() << ","
             << "\"maxHp\":" << max_hp << ","
-            << "\"alive\":" << (pet.hp > 0 ? "true" : "false") << ","
+            << "\"alive\":" << (pet.hp() > 0 ? "true" : "false") << ","
             << "\"onStage\":" << (on_stage[robot_id] == slot ? "true" : "false") << ","
-            // 真实护盾 = ShieldBank 总额（pet.shield 是未参与计算的旧死字段；2026-09-26
-            // 修正——精灵王线登场盾等全在 bank 里，客户端此前恒显示 0）
+            // 真实护盾 = ShieldBank 总额；不随旧盾记账字段退役而移除。
             << "\"shield\":" << pet.shield_bank_.total() << ","
             << "\"cover\":" << pet.cover << ","
-            << "\"isLocked\":" << (pet.is_locked ? "true" : "false") << ","
-            << "\"speedPriority\":" << pet.speed_priority << ",";
+            << "\"isLocked\":" << (pet.is_locked ? "true" : "false") << ",";
         // Numerical properties
         oss << "\"stats\":{"
             << "\"attack\":" << pet.numericalProperties[NumericalPropertyIndex::PHYSICAL_ATTACK] << ","
@@ -1866,7 +1991,6 @@ std::string BattleContext::getFullStateJson() const {
         }
         oss << "],";
         oss << "\"elementalAttributes\":[" << pet.elementalAttributes[0] << "," << pet.elementalAttributes[1] << "],";
-        oss << "\"soulSeal\":" << pet.soulSeal << ",";
         oss << "\"gender\":" << static_cast<int>(pet.gender) << ",";
         oss << "\"soulMark\":{"
             << "\"id\":" << pet.soulMark.id << ","
@@ -1903,12 +2027,20 @@ std::string BattleContext::getFullStateJson() const {
     std::ostringstream oss;
     oss << "{";
 
+    bool input_idle = true;
+    std::size_t buffer_size = 0;
+    if (include_pending_input) {
+        std::lock_guard<std::mutex> lock(input_mutex);
+        input_idle = is_empty;
+        buffer_size = is_empty ? 0 : m_buffer.size();
+    }
+
     // Basic info
     oss << "\"uuid\":" << uuid << ",";
     oss << "\"round\":" << roundCount << ",";
     oss << "\"state\":" << static_cast<int>(currentState) << ",";
     oss << "\"stateName\":\"" << state_name_cn(currentState) << "\",";
-    oss << "\"needInput\":" << (need_input() ? "true" : "false") << ",";
+    oss << "\"needInput\":" << (input_idle && at_input_state() ? "true" : "false") << ",";
     oss << "\"inputPlayer\":" << current_player_id_ << ",";
 
     // Debug settings
@@ -1926,10 +2058,10 @@ std::string BattleContext::getFullStateJson() const {
     oss << "]},";
 
     // Need death switch
-    const bool need_ds0 = currentState == State::CHOOSE_AFTER_DEATH && is_empty &&
-        seerRobot[0].elfPets[on_stage[0]].hp <= 0;
-    const bool need_ds1 = currentState == State::CHOOSE_AFTER_DEATH && is_empty &&
-        seerRobot[1].elfPets[on_stage[1]].hp <= 0;
+    const bool need_ds0 = currentState == State::CHOOSE_AFTER_DEATH && input_idle &&
+        seerRobot[0].elfPets[on_stage[0]].hp() <= 0;
+    const bool need_ds1 = currentState == State::CHOOSE_AFTER_DEATH && input_idle &&
+        seerRobot[1].elfPets[on_stage[1]].hp() <= 0;
     oss << "\"needDeathSwitch\":{\"player0\":" << (need_ds0 ? "true" : "false")
         << ",\"player1\":" << (need_ds1 ? "true" : "false") << "},";
 
@@ -2119,24 +2251,24 @@ std::string BattleContext::getFullStateJson() const {
                     // 分组折叠（§2.2）；invalidated = ON_STAGE 且 epoch 不符（已被断回合/
                     // 切换作废、等 cleanup 移除的条目，控制台可标灰）；数据面只出原始
                     // 两维 duration/registeredRound，剩余回合客户端自算（§2.1）。
-                    const bool invalidated = eff->scope_ == EffectScope::ON_STAGE
-                        && eff->valid_id_ != round_effect_valid_id[p];
+                    const bool invalidated = eff.scope_ == EffectScope::ON_STAGE
+                        && eff.valid_id_ != round_effect_valid_id[p];
                     oss << "{"
-                        << "\"effectId\":" << eff->getEffectId() << ","
-                        << "\"owner\":" << eff->owner() << ","
-                        << "\"sourceId\":" << eff->source_id_ << ","
-                        << "\"scope\":" << (eff->scope_ == EffectScope::TEAM ? 1 : 0) << ","
-                        << "\"isExpired\":" << (eff->isExpired(roundCount) ? "true" : "false") << ","
-                        << "\"isRoundEffect\":" << (eff->isRoundEffect() ? "true" : "false") << ","
-                        << "\"once\":" << (eff->once_ ? "true" : "false") << ","
-                        << "\"actionOneShot\":" << (eff->isActionOneShot() ? "true" : "false") << ","
+                        << "\"effectId\":" << eff.getEffectId() << ","
+                        << "\"owner\":" << eff.owner() << ","
+                        << "\"sourceId\":" << eff.source_id_ << ","
+                        << "\"scope\":" << (eff.scope_ == EffectScope::TEAM ? 1 : 0) << ","
+                        << "\"isExpired\":" << (eff.isExpired(roundCount) ? "true" : "false") << ","
+                        << "\"isRoundEffect\":" << (eff.isRoundEffect() ? "true" : "false") << ","
+                        << "\"once\":" << (eff.once_ ? "true" : "false") << ","
+                        << "\"actionOneShot\":" << (eff.isActionOneShot() ? "true" : "false") << ","
                         << "\"invalidated\":" << (invalidated ? "true" : "false") << ","
-                        << "\"duration\":" << eff->getDurationRounds() << ","
-                        << "\"registeredRound\":" << eff->getRegisteredRound();
+                        << "\"duration\":" << eff.getDurationRounds() << ","
+                        << "\"registeredRound\":" << eff.getRegisteredRound();
                     // Stage 2 数据面补全（开工文档 §2.1）：桶条目带 args 整数组，
                     // 客户端按 effect_info 模板 {n} 代入；魂印程序节点的 args 含
                     // 运行时绑定（owner/host_slot），渲染时以 tips 文本为主。
-                    if (const Effect* e = eff->getEffect(); e && e->args.int_count > 0) {
+                    if (const Effect* e = eff.getEffect(); e && e->args.int_count > 0) {
                         oss << ",\"args\":[";
                         for (int ai = 0; ai < e->args.int_count; ++ai) {
                             if (ai) oss << ",";
@@ -2213,6 +2345,8 @@ std::string BattleContext::getFullStateJson() const {
                 oss << ",\"coverage\":" << t.coverage;
             } else if (t.category == RuleCategory::ANOMALY_POOL_MOD) {
                 oss << ",\"poolMod\":" << (t.pool_mod ? "true" : "false");
+            } else if (t.category == RuleCategory::HEAL_MOD_PCT) {
+                oss << ",\"healModPct\":" << t.heal_mod_pct;
             }
             oss << "}";
         }
@@ -2226,7 +2360,7 @@ std::string BattleContext::getFullStateJson() const {
     // 编在登记名里（如 "蚩庸之锁层数(方1)"）。
     oss << "\"storage\":{";
     auto append_storage_list = [&](std::ostringstream& oss,
-                                   const std::map<int, std::any>& store,
+                                   const FlatStorage& store,
                                    int robot, int slot, const char* container,
                                    bool registered_only) {
         bool first = true;
@@ -2272,17 +2406,19 @@ std::string BattleContext::getFullStateJson() const {
     // Operation log
     oss << "\"operationLog\":\"" << json_escape(operation_log_) << "\",";
 
-    // Raw buffer info
+    // 开局预留的 1024 字节不是输入，空闲时记 0。
     oss << "\"bufferInfo\":{"
-        << "\"isEmpty\":" << (is_empty ? "true" : "false") << ","
-        << "\"bufferSize\":" << m_buffer.size()
+        << "\"isEmpty\":" << (input_idle ? "true" : "false") << ","
+        << "\"bufferSize\":" << buffer_size
         << "},";
 
     // Operation collection status
     oss << "\"operationCollected\":{"
         << "\"player0\":" << (operation_collected[0] ? "true" : "false") << ","
         << "\"player1\":" << (operation_collected[1] ? "true" : "false")
-        << "}";
+        << "},";
+    // 本收集窗口先交成的一方（-1 = 还没有人交成）
+    oss << "\"firstSubmittedSide\":" << static_cast<int>(first_submitted_side);
 
     oss << "}";
     return oss.str();

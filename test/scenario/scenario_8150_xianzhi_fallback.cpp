@@ -69,7 +69,7 @@ constexpr int kAudit1722 = 1017220000;
 int a1079(BattleContext& ctx, int owner, int slot, int def = 0) {
     const auto it = ctx.plugin_storage.find(kAudit1079 + owner * 16 + slot);
     if (it == ctx.plugin_storage.end()) return def;
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 bool has1079(BattleContext& ctx, int owner, int slot) {
@@ -78,7 +78,7 @@ bool has1079(BattleContext& ctx, int owner, int slot) {
 int a1722(BattleContext& ctx, int owner, int slot, int def = 0) {
     const auto it = ctx.plugin_storage.find(kAudit1722 + owner * 16 + slot);
     if (it == ctx.plugin_storage.end()) return def;
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 bool has1722(BattleContext& ctx, int owner, int slot) {
@@ -174,7 +174,7 @@ int main() {
         CHECK_EQ(a1079(ctx, 0, 9), 0, "T1 先制窗计数=0");
         CHECK(ctx.has_active_abnormal_status(1, static_cast<int>(AbnormalStatusId::Fatigue)),
               "T1 疲惫落地");
-        CHECK_EQ(ctx.getPet(1).hp, kFoeMax, "T1 属性技零红伤 + 疲惫零 tick → hp 精确无损");
+        CHECK_EQ(ctx.getPet(1).hp(), kFoeMax, "T1 属性技零红伤 + 疲惫零 tick → hp 精确无损");
         std::cout << "  [T1] 1079 P=80 过闸侧 通过\n";
     }
 
@@ -270,7 +270,7 @@ int main() {
         CHECK_EQ(a1079(ctx, 0, 7), 0, "T5 过闸无先制窗");
         CHECK(ctx.has_active_abnormal_status(1, static_cast<int>(AbnormalStatusId::Fear)),
               "T5 害怕落地");
-        const int loss = kFoeMax - ctx.getPet(1).hp;
+        const int loss = kFoeMax - ctx.getPet(1).hp();
         CHECK(loss > 0 && loss <= 10,
               "T5 物攻红伤已落地（atk=1 带宽 [1,10]）实测 " + std::to_string(loss));
         std::cout << "  [T5] 1079 物攻过闸侧（异常+红伤并存）通过\n";
@@ -311,7 +311,7 @@ int main() {
         }
         run_cast(b, 0, 42);
         CHECK(has1079(ctx, 0, 0) == false, "T7 miss → SKILL_EFFECT 桶不跑 → 审计键缺席");
-        CHECK_EQ(ctx.getPet(1).hp, kFoeMax, "T7 miss 零伤");
+        CHECK_EQ(ctx.getPet(1).hp(), kFoeMax, "T7 miss 零伤");
         std::cout << "  [T7] miss 门 通过\n";
     }
 

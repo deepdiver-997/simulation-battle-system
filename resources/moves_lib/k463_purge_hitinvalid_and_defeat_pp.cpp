@@ -216,7 +216,7 @@ void k463_2027_enter_consume(BattleContext* c, const BattleEvent& ev, int self, 
     const auto slot_it = armed.on_stage_storage.find(k2027SlotKey);
     const int armed_slot = slot_it == armed.on_stage_storage.end() ? -1
                                                                   : any_int_or(slot_it->second);
-    if (armed_slot < 0 || armed_slot > 5 || c->on_stage[self] != armed_slot || armed.hp <= 0) {
+    if (armed_slot < 0 || armed_slot > 5 || c->on_stage[self] != armed_slot || armed.hp() <= 0) {
         set_stor_int_local(c, audit_key_of(k2027AuditBase, self, 9), 2);  // 跳过：门闭
         return;
     }
@@ -252,14 +252,14 @@ EffectResult k463_2027_defeat_bridge(BattleContext* ctx, const EffectArgs& args)
     }
     set_stor_int_local(ctx, audit_key_of(k2027AuditBase, self, 3), amount);
     // 击败门：对手在场宠 hp<=0（582/1049/2075 同判据——被本次攻击击败）。
-    if (ctx->getPet(opp).hp > 0) {
+    if (ctx->getPet(opp).hp() > 0) {
         set_stor_int_local(ctx, audit_key_of(k2027AuditBase, self, 8), 0);  // 未击败
         return EffectResult::kOk;
     }
     // 自身存活门：官方「击败」=未死亡精灵可触发的时点（K453 同款）——自爆/亡语
     // 同波击倒施放者 → 不立票（per-pet 下场失效建模）。
     ElfPet& armed = ctx->getPet(self);
-    if (armed.hp <= 0) {
+    if (armed.hp() <= 0) {
         set_stor_int_local(ctx, audit_key_of(k2027AuditBase, self, 8), 3);  // 击败但自亡
         return EffectResult::kOk;
     }

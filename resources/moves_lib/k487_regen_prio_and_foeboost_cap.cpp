@@ -227,7 +227,7 @@ EffectResult k487_953_regen_tick(BattleContext* ctx, const EffectArgs& args) {
         return EffectResult::kOk;   // 窗外（含后手 cast 当回合伪进/窗后过期）
     }
     set_audit(ctx, k953AuditBase, self, 12, ctx->roundCount);
-    if (ctx->getPet(self).hp <= 0) {
+    if (ctx->getPet(self).hp() <= 0) {
         return EffectResult::kOk;   // 已阵亡不结算（762 同款）
     }
     // {1} 在位即消费：<=0 = 回血子句关闸（不尝试不报故障，K314/K340 纪律）。
@@ -239,14 +239,14 @@ EffectResult k487_953_regen_tick(BattleContext* ctx, const EffectArgs& args) {
         set_audit(ctx, k953AuditBase, self, 15, 1);
         return EffectResult::kOk;
     }
-    const int hp_before = ctx->getPet(self).hp;
+    const int hp_before = ctx->getPet(self).hp();
     g_core->heal_amount(ctx, self, max_hp_of(ctx, self) / denom);
-    const int actual = ctx->getPet(self).hp - hp_before;
+    const int actual = ctx->getPet(self).hp() - hp_before;
     set_audit(ctx, k953AuditBase, self, 10,
               get_audit(ctx, k953AuditBase, self, 10) + 1);
     set_audit(ctx, k953AuditBase, self, 11, actual);
     set_audit(ctx, k953AuditBase, self, 13, hp_before);
-    set_audit(ctx, k953AuditBase, self, 14, ctx->getPet(self).hp);
+    set_audit(ctx, k953AuditBase, self, 14, ctx->getPet(self).hp());
     return EffectResult::kOk;
 }
 
@@ -310,7 +310,7 @@ EffectResult effect_953_regen_window_lowhp_priority(BattleContext* ctx, const Ef
         }
     }
     // ①先制半：严格低于 {2}%（整数直乘无截断；恰 {2}% → 门闭，454/1397/K469 口径）。
-    const bool open = ctx->getPet(self).hp * 100 < max_hp_of(ctx, self) * pct;
+    const bool open = ctx->getPet(self).hp() * 100 < max_hp_of(ctx, self) * pct;
     set_audit(ctx, k953AuditBase, self, 4, open ? 1 : 0);
     set_audit(ctx, k953AuditBase, self, 7, ctx->roundCount);
     add_audit(ctx, k953AuditBase, self, 5, 1);

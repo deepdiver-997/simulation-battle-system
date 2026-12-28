@@ -19,7 +19,7 @@
 //   - 伙伴行 = 范围内行为同本体（db[0]/db[1] 恒同值），db[2]/db[3] 划界无行为差；
 //   - 全部 submit_operation + drive() 有限回合，绝不 while(!FINISHED)。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 #include <vector>
@@ -99,7 +99,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -121,19 +121,19 @@ int main() {
         CHECK_EQ(read_key(b, kGateAmp), 0, "T7736a 等血门闭（严格 > 不含等号）");
         CHECK_EQ(static_cast<int>(ctx.ws.damage_add_pct[0]), 0,
                  "T7736a 等血 ws 增幅=0");
-        ctx.getPet(1).hp = 50000;   // 对手压血 → 自身高于对手
+        ctx.getPet(1).hp() = 50000;   // 对手压血 → 自身高于对手
         idle_round(b);   // R1 RS：门开
         CHECK_EQ(read_key(b, kGateAmp), 100, "T7736a 高体门审计=100");
         CHECK_EQ(static_cast<int>(ctx.ws.damage_add_pct[0]), 100,
                  "T7736a ws.damage_add_pct=100（当回合全攻击红伤）");
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int drop = hp0 - ctx.getPet(1).hp;
+        const int drop = hp0 - ctx.getPet(1).hp();
         CHECK(drop >= 174 && drop <= 204, "T7736a 增伤带 [174,204]（raw×2，实测 " +
                                               std::to_string(drop) + "）");
-        ctx.getPet(0).hp = 1000;   // 自身压血 → 门闭
+        ctx.getPet(0).hp() = 1000;   // 自身压血 → 门闭
         idle_round(b);   // R2 RS：重写回 0（不叠加）
         CHECK_EQ(read_key(b, kGateAmp), 0, "T7736a 低体门闭");
         CHECK_EQ(static_cast<int>(ctx.ws.damage_add_pct[0]), 0,
@@ -163,7 +163,7 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(kRowBase)), make_party(foe_pet()));
         b.ctx().is_boss_challenge = true;
         b.start();
-        b.ctx().getPet(1).hp = 50000;   // 高体门素材
+        b.ctx().getPet(1).hp() = 50000;   // 高体门素材
         idle_round(b);   // R1 RS：门开（boss 局照常）
         CHECK_EQ(read_key(b, kGateAmp), 100, "T7736c boss：高体门照常开");
         own_hit_foe_attr_round(b);   // R1：命中 → 封属；对手属性技被废
@@ -184,7 +184,7 @@ int main() {
         CHECK_EQ(read_key(b, kSealCnt), 1, "T7736d 伙伴：封属计数=1");
         const int lv_r1 = foe_attr_round(b);   // R1：下回合仍封（db[0] 恒 2）
         CHECK_EQ(lv_r1, 0, "T7736d 伙伴：下回合仍封");
-        b.ctx().getPet(1).hp = 50000;
+        b.ctx().getPet(1).hp() = 50000;
         idle_round(b);   // R2 RS：高体门同本体（db[1] 恒 100）
         CHECK_EQ(read_key(b, kGateAmp), 100, "T7736d 伙伴：高体门同本体");
         const int lv_r2 = foe_attr_round(b);   // R3：窗过恢复

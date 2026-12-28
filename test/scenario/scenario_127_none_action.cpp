@@ -5,7 +5,7 @@
 //    is_skill_action=false → 跳主流程，回合类/异常后续照走）
 // B. NONE 计"未使用技能"：1287 自然祝福回合末"用技 -1 / 未用 +1"在 NONE 回合走 +1
 //    （回合类效果在空操作回合照常触发）
-#include <any>
+#include <utils/flat_storage.h>
 #include <entities/pet_factory.h>
 #include <plugin/core_api.h>
 #include <primitives/battle_primitives.h>
@@ -25,7 +25,7 @@ int pub_get(BattleContext& x, int key) {
     if (it == x.plugin_storage.end()) {
         return 0;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : 0;
 }
 
@@ -54,8 +54,8 @@ int main() {
         BattleContext& x = b.ctx();
 
         // R1：空操作——对手攻击照常落地，自己不出手、不扣 PP
-        const int foe_hp_before = x.getPet(1).hp;
-        const int my_hp_before = x.getPet(0).hp;
+        const int foe_hp_before = x.getPet(1).hp();
+        const int my_hp_before = x.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         // ⚠️ 选择记录只在选择期可读：提交 side 1 的操作会同步跑完整个回合并重置
         const int choice0 = x.roundChoice[0][0];
@@ -63,8 +63,8 @@ int main() {
         b.drive();
         CHECK_EQ(choice0, static_cast<int>(BattleFsm::ActionType::NONE),
                  "A4 选择记录 = NONE");
-        CHECK_EQ(x.getPet(1).hp, foe_hp_before, "A1 空操作：自己未出手（对手 hp 不变）");
-        CHECK(x.getPet(0).hp < my_hp_before, "A2 对手攻击照常落地（空操作不挡攻击）");
+        CHECK_EQ(x.getPet(1).hp(), foe_hp_before, "A1 空操作：自己未出手（对手 hp 不变）");
+        CHECK(x.getPet(0).hp() < my_hp_before, "A2 对手攻击照常落地（空操作不挡攻击）");
         CHECK_EQ(x.seerRobot[0].elfPets[x.on_stage[0]].skills[0].pp,
                  x.seerRobot[0].elfPets[x.on_stage[0]].skills[0].maxPP,
                  "A3 空操作不扣 PP");

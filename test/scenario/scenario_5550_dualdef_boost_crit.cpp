@@ -53,12 +53,12 @@ void fields(Levels initial,std::vector<int> args,const std::vector<Levels>& expe
 void attack(int rate,bool expected_crit) {
     ScenarioBattle b(make_party(pet(true,{1,1,rate,1})),make_party(pet(false,{})));
     b.start();
-    const int before=b.ctx().getPet(1).hp;
+    const int before=b.ctx().getPet(1).hp();
     b.submit_operation(0,BattleFsm::ActionType::SELECT_SKILL,0);
     b.submit_operation(1,BattleFsm::ActionType::NONE,-1);
     b.drive();
     CHECK_EQ(b.ctx().crit_happened[0],expected_crit,"base=0下100百分点必暴、显式0不暴");
-    CHECK(b.ctx().getPet(1).hp<before,"真实技能红伤结算");
+    CHECK(b.ctx().getPet(1).hp()<before,"真实技能红伤结算");
     std::cout<<"real-crit rate="<<rate<<" happened="<<b.ctx().crit_happened[0]<<'\n';
 }
 }  // namespace

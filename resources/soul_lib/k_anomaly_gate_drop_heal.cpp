@@ -151,9 +151,9 @@ EffectResult k856_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
     // ④ 每回合恢复已损体力（分号独立子句，无异常门）
     if (heal_pct > 0 && g_core->heal_amount) {
         ElfPet& self = ctx->getPet(owner);
-        if (self.hp > 0) {
+        if (self.hp() > 0) {
             const int max_hp = resolve_pet_max_hp(self);
-            const int heal = (max_hp - self.hp) * heal_pct / 100;
+            const int heal = (max_hp - self.hp()) * heal_pct / 100;
             if (heal > 0) {
                 (void)g_core->heal_amount(ctx, owner, heal);
             }
@@ -201,11 +201,11 @@ EffectResult k856_roll_power(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;   // 只翻攻击技（K4 判据：类型表门）
     }
     ElfPet& self = ctx->getPet(owner);
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return EffectResult::kOk;
     }
     const int max_hp = resolve_pet_max_hp(self);
-    const int pct = (max_hp - self.hp) * 100 / max_hp;   // 已损失体力百分比
+    const int pct = (max_hp - self.hp()) * 100 / max_hp;   // 已损失体力百分比
     if (pct <= 0 || !roll_soul_percent(*ctx, kMarkId, 1, owner, 1 - owner, pct)) {
         return EffectResult::kOk;   // 满血不翻；本地掷点（威力翻倍非异常通道）
     }

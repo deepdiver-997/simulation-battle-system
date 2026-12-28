@@ -56,7 +56,7 @@ ElfPet foe_pet() {
 
 // 一回合互拍（印主先手小挠，对手后手致死刀），回对手血量后驱动。
 void fatal_round(ScenarioBattle& b, int foe_hp) {
-    b.ctx().getPet(1).hp = foe_hp;
+    b.ctx().getPet(1).hp() = foe_hp;
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
@@ -76,9 +76,9 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         fatal_round(b, 1000);
-        CHECK_EQ(b.ctx().getPet(0).hp, 1,
+        CHECK_EQ(b.ctx().getPet(0).hp(), 1,
                  "T4260.a 365：致死攻击 + 对手不足1/4 → 残留 1 点体力（实测 hp=" +
-                     std::to_string(b.ctx().getPet(0).hp) + "）");
+                     std::to_string(b.ctx().getPet(0).hp()) + "）");
         std::cout << "  [T4260.a] 门开残留 1 点 通过\n";
     }
 
@@ -88,9 +88,9 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         fatal_round(b, kFoeMaxHp);
-        CHECK_EQ(b.ctx().getPet(0).hp, 0,
+        CHECK_EQ(b.ctx().getPet(0).hp(), 0,
                  "T4260.b 365：对手满血 → 门闭，致死成立（实测 hp=" +
-                     std::to_string(b.ctx().getPet(0).hp) + "）");
+                     std::to_string(b.ctx().getPet(0).hp()) + "）");
         std::cout << "  [T4260.b] 门闭死亡对照 通过\n";
     }
 
@@ -102,9 +102,9 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         fatal_round(b, kFoeMaxHp / 4 + 2);
-        CHECK_EQ(b.ctx().getPet(0).hp, 0,
+        CHECK_EQ(b.ctx().getPet(0).hp(), 0,
                  "T4261 365：对手结算时 hp 恰 ≥ max/4 → 非'不足'，门闭死亡（实测 hp=" +
-                     std::to_string(b.ctx().getPet(0).hp) + "）");
+                     std::to_string(b.ctx().getPet(0).hp()) + "）");
         std::cout << "  [T4261] 半线严格边界 通过\n";
     }
 
@@ -115,9 +115,9 @@ int main() {
         b.start();
         b.ctx().is_boss_challenge = true;
         fatal_round(b, 1000);
-        CHECK_EQ(b.ctx().getPet(0).hp, 0,
+        CHECK_EQ(b.ctx().getPet(0).hp(), 0,
                  "T4262 365：boss 无效子句 → 门开也不拉（实测 hp=" +
-                     std::to_string(b.ctx().getPet(0).hp) + "）");
+                     std::to_string(b.ctx().getPet(0).hp()) + "）");
         std::cout << "  [T4262] boss 无效门 通过\n";
     }
 

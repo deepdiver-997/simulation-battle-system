@@ -85,10 +85,10 @@ EffectResult effect_1073_hit_heal_recoil(BattleContext* ctx, const EffectArgs& a
                 return;
             }
             c->plugin_storage.erase(key);
-            const int before = c->getPet(owner).hp;
+            const int before = c->getPet(owner).hp();
             (void)heal_max_hp_fraction(c, owner, 1);   // 回满（实际恢复量受钳满/封回血）
-            const int healed = c->getPet(owner).hp - before;
-            if (healed > 0 && c->getPet(opp).hp > 0) {
+            const int healed = c->getPet(owner).hp() - before;
+            if (healed > 0 && c->getPet(opp).hp() > 0) {
                 (void)g_core->fixed_damage(c, opp, healed);
             }
         },

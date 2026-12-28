@@ -70,14 +70,14 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 武装
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 对手拍打
             b.drive();
-            const int taken = kMaxHp - ctx.getPet(0).hp;
+            const int taken = kMaxHp - ctx.getPet(0).hp();
             CHECK(taken >= 58 && taken <= 69,
                   "T1750.a 前置：自身承伤带（实测 " + std::to_string(taken) + "）");
             CHECK(ctx.has_active_abnormal_status(1, kCrippled),
                   "T1750.a 1195：受击 100% 瘫痪落地");
-            CHECK_EQ(kMaxHp - ctx.getPet(1).hp, 0,
+            CHECK_EQ(kMaxHp - ctx.getPet(1).hp(), 0,
                      "T1750.a 1195：命中路径无兜底固伤（对手满血，实测掉 " +
-                         std::to_string(kMaxHp - ctx.getPet(1).hp) + "）");
+                         std::to_string(kMaxHp - ctx.getPet(1).hp()) + "）");
         }
         // b) 兜底路径：对手免疫 → apply 必败 → 对手恰吃 300 固伤
         {
@@ -90,7 +90,7 @@ int main() {
             b.drive();
             CHECK(ctx.has_active_abnormal_status(1, kCrippled) == false,
                   "T1750.b 前置：免疫期瘫痪未落地");
-            const int foe_loss = kMaxHp - ctx.getPet(1).hp;
+            const int foe_loss = kMaxHp - ctx.getPet(1).hp();
             CHECK_EQ(foe_loss, 300,
                      "T1750.b 1195：未触发兜底恰 300 固伤（实测 " +
                          std::to_string(foe_loss) + "）");

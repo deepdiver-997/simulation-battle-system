@@ -95,7 +95,7 @@ EffectResult effect_969_second_flat_reduce(BattleContext* ctx, const EffectArgs&
                                                     EffectWindowKind::NextRounds);
     auto win = std::make_shared<Win>(start, start + 1);
     if (ctx->plugin_storage.count(key)) {
-        *std::any_cast<std::shared_ptr<Win>>(ctx->plugin_storage[key]) = *win;
+        *storage_cast<std::shared_ptr<Win>>(ctx->plugin_storage[key]) = *win;
         return EffectResult::kOk;   // 重复使用=刷新窗口，不叠加（463 同形）
     }
     ctx->plugin_storage[key] = win;
@@ -166,5 +166,5 @@ EffectResult effect_1616_counter_force_involve(BattleContext* ctx, const EffectA
 
 SKILL_EFFECT(1247, effect_1247_first_heal_block)
 SKILL_EFFECT(969, effect_969_second_flat_reduce)
-SKILL_EFFECT(1439, effect_1439_drop_cond_amp)
+SKILL_EFFECT_AUDITED(1439, effect_1439_drop_cond_amp)
 SKILL_EFFECT(1616, effect_1616_counter_force_involve)

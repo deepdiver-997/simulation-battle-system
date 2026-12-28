@@ -10,7 +10,7 @@
 //   - 门闭窗：AFTER_ACTION tick 末审计 991143100=1 次、991143200 mask 恰 2 位；
 //     抽中码逐位核对宿主异常（若两码同为控场 15/22，控场替换只会留一个 → 至少一位）。
 //   - 窗长=1：R2 改用拍打（不再施放 1143），tick 计数保持 1、mask 不变。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <vector>
 
@@ -43,7 +43,7 @@ int audit_value(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -1;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -85,7 +85,7 @@ int foe_hp_after_attack(bool with_anomaly, int& gate) {
     ctx.debug_step_mode = true;
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.step_past(State::BATTLE_FIRST_ATTACK_DAMAGE);
-    const int hp = ctx.getPet(1).hp;
+    const int hp = ctx.getPet(1).hp();
     ctx.debug_step_mode = false;
     b.drive();   // 跑完本回合（门开局也不应有窗 tick）
     gate = audit_value(ctx, kGateBase + 0);

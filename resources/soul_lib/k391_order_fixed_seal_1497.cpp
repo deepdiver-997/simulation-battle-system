@@ -171,7 +171,7 @@ EffectResult k391_sample(BattleContext* ctx, const SoulNodeArgs& a) {
     }
     ElfPet& self = ctx->getPet(a.owner);
     ElfPet& foe = ctx->getPet(1 - a.owner);
-    const bool high = self.hp > 0 && self.hp > foe.hp;
+    const bool high = self.hp() > 0 && self.hp() > foe.hp();
     ctx->plugin_storage[kHighHpKeyBase + a.owner] = high ? 1 : 0;
     return EffectResult::kOk;
 }
@@ -186,7 +186,7 @@ EffectResult k391_first_fixed(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     const int opp = 1 - owner;
-    if (ctx->getPet(opp).hp <= 0 || ctx->getPet(owner).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0 || ctx->getPet(owner).hp() <= 0) {
         return EffectResult::kOk;   // K387 同款存活门
     }
     const HostRow row = host_row(ctx, a, kMarkId);
@@ -208,7 +208,7 @@ EffectResult k391_second_stamp(BattleContext* ctx, const SoulNodeArgs& a) {
     if (!onstage_has_soul_mark(ctx, a.owner, kMarkId)) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(a.owner).hp <= 0) {
+    if (ctx->getPet(a.owner).hp() <= 0) {
         return EffectResult::kOk;
     }
     const HostRow row = host_row(ctx, a, kMarkId);

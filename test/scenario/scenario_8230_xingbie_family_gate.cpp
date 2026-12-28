@@ -37,7 +37,7 @@
 // 确定性纪律：129/131 无概率 → 全部断言种子无关；130/红伤带 0.84~1.0 方差 →
 // 一律同种子"门开 vs 门关"对照取精确差值。攻击载体 must_hit=1 短路命中率链；
 // 暴击率 harness 默认清零。129 威力断言按坑集 #6 读 ws.skill_power_view 字段。
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <iostream>
 
@@ -68,7 +68,7 @@ constexpr int k130Audit = 1001300000;  // +owner×16+slot：8 槽审计链
 int stor(const BattleContext& ctx, int key, int def = 0) {
     const auto it = ctx.plugin_storage.find(key);
     if (it == ctx.plugin_storage.end()) return def;
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -178,7 +178,7 @@ int main() {
             const int view = power_after_skill_effect(b, ctx);
             CHECK_EQ(view, 240, "T8231 [1]雄门 vs 雄性 → 120×2=240");
             CHECK_EQ(stor(ctx, k129Audit + 0), 2, "T8231 审计倍率=2");
-            hp_on = ctx.getPet(1).hp;
+            hp_on = ctx.getPet(1).hp();
         }
         {
             ScenarioBattle b(scenario::make_party(caster({kEMeng, kPaiDa, kPaiDa, kPaiDa, kPaiDa})),
@@ -214,9 +214,9 @@ int main() {
             round_drive(b, 0, Gender::MALE);   // R1 红光幻盾 vs 拍打
             BattleContext& ctx = b.ctx();
             CHECK_EQ(stor(ctx, k131Audit), 1, "T8233 [1]雄门 vs 雄性 → 匹配位=1");
-            CHECK_EQ(ctx.getPet(0).hp, kMyMax, "T8233 免疫当前回合伤害（HP 不变）");
+            CHECK_EQ(ctx.getPet(0).hp(), kMyMax, "T8233 免疫当前回合伤害（HP 不变）");
             round_drive(b, 1, Gender::MALE);   // R2 拍打过渡（票 InRounds=1 已过期）
-            CHECK(ctx.getPet(0).hp < kMyMax, "T8233 次回合票过期（伤害恢复落地）");
+            CHECK(ctx.getPet(0).hp() < kMyMax, "T8233 次回合票过期（伤害恢复落地）");
         }
         {
             ScenarioBattle b(scenario::make_party(caster({kHongGuang, kPaiDa, kPaiDa, kPaiDa, kPaiDa})),
@@ -225,7 +225,7 @@ int main() {
             round_drive(b, 0, Gender::FEMALE);
             BattleContext& ctx = b.ctx();
             CHECK_EQ(stor(ctx, k131Audit), 0, "T8233 反例：[1]雄门 vs 雌性 → 匹配位=0");
-            CHECK(ctx.getPet(0).hp < kMyMax, "T8233 反例：无免疫 → 对手拍打落地");
+            CHECK(ctx.getPet(0).hp() < kMyMax, "T8233 反例：无免疫 → 对手拍打落地");
         }
         std::cout << "  [T8233] 131 码1雄门双向 通过\n";
     }
@@ -239,7 +239,7 @@ int main() {
             round_drive(b, 0, Gender::FEMALE);
             BattleContext& ctx = b.ctx();
             CHECK_EQ(stor(ctx, k131Audit), 1, "T8234 [2]雌门 vs 雌性 → 匹配位=1（码2→雌直证）");
-            CHECK_EQ(ctx.getPet(0).hp, kMyMax, "T8234 免疫当前回合伤害（HP 不变）");
+            CHECK_EQ(ctx.getPet(0).hp(), kMyMax, "T8234 免疫当前回合伤害（HP 不变）");
         }
         {
             ScenarioBattle b(scenario::make_party(caster({kLanGuang, kPaiDa, kPaiDa, kPaiDa, kPaiDa})),
@@ -248,7 +248,7 @@ int main() {
             round_drive(b, 0, Gender::MALE);
             BattleContext& ctx = b.ctx();
             CHECK_EQ(stor(ctx, k131Audit), 0, "T8234 反例：[2]雌门 vs 雄性 → 匹配位=0");
-            CHECK(ctx.getPet(0).hp < kMyMax, "T8234 反例：无免疫 → 对手拍打落地");
+            CHECK(ctx.getPet(0).hp() < kMyMax, "T8234 反例：无免疫 → 对手拍打落地");
         }
         std::cout << "  [T8234] 131 码2雌门双向 通过\n";
     }
@@ -261,7 +261,7 @@ int main() {
         round_drive(b, 0, Gender::NONE);
         BattleContext& ctx = b.ctx();
         CHECK_EQ(stor(ctx, k131Audit), 0, "T8235 [1]雄门 vs 无性别 → 匹配位=0");
-        CHECK(ctx.getPet(0).hp < kMyMax, "T8235 无免疫 → 对手拍打落地");
+        CHECK(ctx.getPet(0).hp() < kMyMax, "T8235 无免疫 → 对手拍打落地");
         std::cout << "  [T8235] 131 无性别门闭 通过\n";
     }
 
@@ -285,14 +285,14 @@ int main() {
             BattleContext& ctx_on = b_on.ctx();
             CHECK_EQ(stor(ctx_on, k130Audit + 0 * 16 + 0), 2, "T8236 130 局：申报码=2（同码表照常）");
             CHECK_EQ(stor(ctx_on, k130Audit + 0 * 16 + 6), 1, "T8236 130 局：成功计数=1");
-            const int foe_hp_on = ctx_on.getPet(1).hp;
+            const int foe_hp_on = ctx_on.getPet(1).hp();
             CHECK(key_absent(ctx_on, k129Audit + 0), "T8236 130 局：129 倍率键零写入");
             CHECK(key_absent(ctx_on, k131Audit), "T8236 130 局：131 匹配位键零写入");
             ScenarioBattle b_off(scenario::make_party(caster({kShenLan, kPaiDa, kPaiDa, kPaiDa, kPaiDa})),
                                  scenario::make_party(foe(Gender::MALE)));
             b_off.start();
             run_cast(b_off, 0, 20261108, Gender::MALE);
-            CHECK_EQ(kFoeMax - b_off.ctx().getPet(1).hp, kFoeMax - foe_hp_on - 60,
+            CHECK_EQ(kFoeMax - b_off.ctx().getPet(1).hp(), kFoeMax - foe_hp_on - 60,
                      "T8236 130 局同种子精确差值：雌性对手多扣 60（rider 逐位）");
         }
         std::cout << "  [T8236] 129×130 同码表隔离 通过\n";
@@ -318,14 +318,14 @@ int main() {
             BattleContext& ctx_on = b_on.ctx();
             CHECK_EQ(stor(ctx_on, k130Audit + 0 * 16 + 0), 1, "T8237 130 局：申报码=1");
             CHECK_EQ(stor(ctx_on, k130Audit + 0 * 16 + 6), 1, "T8237 130 局：成功计数=1");
-            const int foe_hp_on = ctx_on.getPet(1).hp;
+            const int foe_hp_on = ctx_on.getPet(1).hp();
             CHECK(key_absent(ctx_on, k131Audit), "T8237 130 局：131 匹配位键零写入");
             CHECK(key_absent(ctx_on, k129Audit + 0), "T8237 130 局：129 倍率键零写入");
             ScenarioBattle b_off(scenario::make_party(caster({kShenHong, kPaiDa, kPaiDa, kPaiDa, kPaiDa})),
                                  scenario::make_party(foe(Gender::FEMALE)));
             b_off.start();
             run_cast(b_off, 0, 20261109, Gender::FEMALE);
-            CHECK_EQ(kFoeMax - b_off.ctx().getPet(1).hp, kFoeMax - foe_hp_on - 100,
+            CHECK_EQ(kFoeMax - b_off.ctx().getPet(1).hp(), kFoeMax - foe_hp_on - 100,
                      "T8237 130 局同种子精确差值：雄性对手多扣 100（rider 逐位）");
         }
         std::cout << "  [T8237] 131×130 同码表隔离 通过\n";
@@ -340,17 +340,17 @@ int main() {
         BattleContext& ctx_on = b_on.ctx();
         CHECK_EQ(stor(ctx_on, k130Audit + 0 * 16 + 0), 1, "T8238 申报码=1（250 切片归 130，雄门）");
         CHECK_EQ(stor(ctx_on, k130Audit + 0 * 16 + 6), 1, "T8238 成功计数=1");
-        const int foe_hp_on = ctx_on.getPet(1).hp;
+        const int foe_hp_on = ctx_on.getPet(1).hp();
         // 雌性对照：130 门闭 + 898 哨兵（预扣 500 不自愈）。
         ScenarioBattle b_off(scenario::make_party(caster({kJingShi, kPaiDa, kPaiDa, kPaiDa, kPaiDa})),
                              scenario::make_party(foe(Gender::FEMALE)));
         b_off.start();
         BattleContext& ctx_off = b_off.ctx();
-        ctx_off.getPet(0).hp = kMyMax - 500;
+        ctx_off.getPet(0).hp() = kMyMax - 500;
         run_cast(b_off, 0, 20261111, Gender::FEMALE);
-        CHECK_EQ(kFoeMax - ctx_off.getPet(1).hp, kFoeMax - foe_hp_on - 250,
+        CHECK_EQ(kFoeMax - ctx_off.getPet(1).hp(), kFoeMax - foe_hp_on - 250,
                  "T8238 同种子精确差值：雄性对手多扣 250（130 切片性别门）");
-        CHECK_EQ(ctx_off.getPet(0).hp, kMyMax - 250,
+        CHECK_EQ(ctx_off.getPet(0).hp(), kMyMax - 250,
                  "T8238 898 哨兵：对手雌性时「不是雄性恢复250」条件真，预扣 500 回血 250"
                  "（2026-11-09 勘误：原断言误写不回血、依赖 898 no-op 旧世界，K436 正确实现落地后必红）");
         std::cout << "  [T8238] 19343 混链 + 898 哨兵 通过\n";
@@ -369,10 +369,10 @@ int main() {
             CHECK_EQ(view, 240, "T8239 威力视图两开全等（240）");
             if (rep == 0) {
                 audit_a = stor(ctx, k129Audit + 0);
-                hp_a = ctx.getPet(1).hp;
+                hp_a = ctx.getPet(1).hp();
             } else {
                 audit_b = stor(ctx, k129Audit + 0);
-                hp_b = ctx.getPet(1).hp;
+                hp_b = ctx.getPet(1).hp();
             }
         }
         CHECK_EQ(audit_b, audit_a, "T8239 审计倍率两开全等");

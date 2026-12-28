@@ -14,9 +14,9 @@
 // ⚠️ 插件侧解码器（STATE_DISPLAY_FN）——std::any 跨 dylib type_info 不统一，
 //    内核 generic any_cast 对插件写入值必抛（mistike_skills.cpp 同注）。
 namespace {
-bool nutao_decode_int(const std::any& stored, DecodedValue& out) {
+bool nutao_decode_int(const StorageValue& stored, DecodedValue& out) {
     try {
-        std::snprintf(out.text, sizeof(out.text), "%d", std::any_cast<int>(stored));
+        std::snprintf(out.text, sizeof(out.text), "%d", storage_cast<int>(stored));
         return true;
     } catch (...) {
         return false;
@@ -346,7 +346,7 @@ EffectResult soulmark_2099_arm_beilong(BattleContext* ctx, const EffectArgs& arg
             if (!onstage_has_soul_mark(wctx, owner, kXiaocheMarkId)) {
                 return;   // 换宠/失去魂印后失效
             }
-            if (wctx->getPet(owner).hp <= 0) {
+            if (wctx->getPet(owner).hp() <= 0) {
                 return;   // 「自身体力为0时不会触发」
             }
             if (ev.amount < kXiaochePinkThreshold) {

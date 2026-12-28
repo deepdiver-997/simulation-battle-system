@@ -60,11 +60,11 @@ int probe_loss(int anomaly_id) {
         apply_anomaly(&ctx, /*target=*/1, anomaly_id, /*duration_rounds=*/5, /*actor=*/0);
         CHECK(ctx.has_active_abnormal_status(1, anomaly_id), "探针前置：异常施加成功");
     }
-    const int hp0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+    const int hp0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
-    return hp0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+    return hp0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
 }
 
 }  // namespace

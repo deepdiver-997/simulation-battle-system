@@ -114,7 +114,7 @@ EffectResult k12_319_enter(BattleContext* ctx, const EffectArgs& args) {
                     c->plugin_storage.find(static_cast<unsigned long long>(k319Kills +
                                                                                side));
                 const int kills =
-                    it == c->plugin_storage.end() ? 0 : std::any_cast<int>(it->second);
+                    it == c->plugin_storage.end() ? 0 : storage_cast<int>(it->second);
                 const int pct = base + step * kills;
                 fprintf(stderr, "[DBG] amp319 side=%d kills=%d pct=%d rc=%d\n", side, kills,
                         pct, c->roundCount);
@@ -142,7 +142,7 @@ EffectResult k12_319_enter(BattleContext* ctx, const EffectArgs& args) {
                     c->plugin_storage.find(static_cast<unsigned long long>(k319Kills +
                                                                                side));
                 const int kills =
-                    it == c->plugin_storage.end() ? 0 : std::any_cast<int>(it->second);
+                    it == c->plugin_storage.end() ? 0 : storage_cast<int>(it->second);
                 const int pct = base + step * kills;
                 if (pct <= 0) {
                     return;
@@ -166,7 +166,7 @@ EffectResult k12_319_after_defeated(BattleContext* ctx, const EffectArgs& args) 
     const int slot_dbg = ctx ? ctx->on_stage[opp_dbg] : -1;
     fprintf(stderr, "[DBG319] after_def R=%d owner=%d slot=%d hp=%d actor=%d counted=%d\n",
             ctx ? ctx->roundCount : -1, owner, slot_dbg,
-            ctx ? ctx->seerRobot[opp_dbg].elfPets[slot_dbg].hp : -1,
+            ctx ? ctx->seerRobot[opp_dbg].elfPets[slot_dbg].hp() : -1,
             ctx ? (int)ctx->last_damage_actor[opp_dbg][slot_dbg] : -1,
             ctx ? (int)ctx->plugin_storage.count(
                       static_cast<unsigned long long>(k319Counted + opp_dbg * 8 + slot_dbg))
@@ -180,7 +180,7 @@ EffectResult k12_319_after_defeated(BattleContext* ctx, const EffectArgs& args) 
         return EffectResult::kOk;
     }
     const auto counted_key = static_cast<unsigned long long>(k319Counted + opp * 8 + slot);
-    if (ctx->seerRobot[opp].elfPets[slot].hp > 0) {
+    if (ctx->seerRobot[opp].elfPets[slot].hp() > 0) {
         ctx->plugin_storage.erase(counted_key);   // 该槽又有活口（换入/复活）→ 重新可计
         return EffectResult::kOk;
     }
@@ -193,7 +193,7 @@ EffectResult k12_319_after_defeated(BattleContext* ctx, const EffectArgs& args) 
     ctx->plugin_storage[counted_key] = 1;
     const auto key = static_cast<unsigned long long>(k319Kills + owner);
     const auto it = ctx->plugin_storage.find(key);
-    const int cur = it == ctx->plugin_storage.end() ? 0 : std::any_cast<int>(it->second);
+    const int cur = it == ctx->plugin_storage.end() ? 0 : storage_cast<int>(it->second);
     ctx->plugin_storage[key] = cur + 1;
     return EffectResult::kOk;
 }
@@ -211,7 +211,7 @@ EffectResult k12_310_rc(BattleContext* ctx, const EffectArgs& args) {
     const int opp = 1 - owner;
     const auto key = static_cast<unsigned long long>(k310Streak + owner);
     const auto it = ctx->plugin_storage.find(key);
-    int streak = it == ctx->plugin_storage.end() ? 0 : std::any_cast<int>(it->second);
+    int streak = it == ctx->plugin_storage.end() ? 0 : storage_cast<int>(it->second);
     fprintf(stderr, "[DBG310] rc pr=%d owner=%d\n", (int)ctx->preemptive_right, owner);
     const bool opp_first = ctx->preemptive_right == PreemptiveRight::SEER_ROBOT_2
         ? opp == 1
@@ -244,7 +244,7 @@ EffectResult k12_310_fmr(BattleContext* ctx, const EffectArgs& args) {
     const int chance = db_at(row, 1, 50);
     const auto key = static_cast<unsigned long long>(k310Streak + owner);
     const auto it = ctx->plugin_storage.find(key);
-    int streak = it == ctx->plugin_storage.end() ? 0 : std::any_cast<int>(it->second);
+    int streak = it == ctx->plugin_storage.end() ? 0 : storage_cast<int>(it->second);
     fprintf(stderr, "[DBG310] fmr streak=%d threshold=%d\n", streak, threshold);
     if (streak < threshold || streak <= 0) {
         return EffectResult::kOk;
@@ -289,7 +289,7 @@ EffectResult k12_762_enter(BattleContext* ctx, const EffectArgs& args) {
                 if (d.attackerId != side || !d.isRed || d.final <= 0) {
                     return;
                 }
-                if (c->getPet(side).hp <= c->getPet(1 - side).hp) {
+                if (c->getPet(side).hp() <= c->getPet(1 - side).hp()) {
                     return;   // 高体门：自身体力**高于**对方
                 }
                 d.addPct += amp_pct;
@@ -305,7 +305,7 @@ EffectResult k12_762_enter(BattleContext* ctx, const EffectArgs& args) {
                 if (d.defenderId != side || !d.isRed || d.final <= 0) {
                     return;
                 }
-                if (c->getPet(side).hp >= c->getPet(1 - side).hp) {
+                if (c->getPet(side).hp() >= c->getPet(1 - side).hp()) {
                     return;   // 低体门：自身体力**低于**对方
                 }
                 d.final -= d.final * reduce_pct / 100;

@@ -66,7 +66,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        const int loss = 999999 - ctx.getPet(1).hp;
+        const int loss = 999999 - ctx.getPet(1).hp();
         const int red = ctx.resolvedDamage.final;
         const int pink = 999999 / 3;
         CHECK_EQ(loss, red + pink,
@@ -88,7 +88,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int before = ctx.getPet(0).hp;
+            const int before = ctx.getPet(0).hp();
             // R2 前把对手命中率压没（必 miss）→ 本轮净变化=纯回复
             for (Skills& sk : ctx.getPet(1).skills) {
                 sk.accuracy = 1;
@@ -98,9 +98,9 @@ int main() {
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
             const int red = ctx.resolvedDamage.final;
-            CHECK_EQ(ctx.getPet(0).hp - before, red / 3,
+            CHECK_EQ(ctx.getPet(0).hp() - before, red / 3,
                      "T2361.a 172 后手：回 red/3（回 " +
-                         std::to_string(ctx.getPet(0).hp - before) + " red=" +
+                         std::to_string(ctx.getPet(0).hp() - before) + " red=" +
                          std::to_string(red) + "）");
         }
         {   // (b) 先手对照 → 不回
@@ -114,7 +114,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int before = ctx.getPet(0).hp;
+            const int before = ctx.getPet(0).hp();
             // R2：双方都出手（我速 400 真先手攻 → 172 后手门不成立，不回）；对手必 miss
             for (Skills& sk : ctx.getPet(1).skills) {
                 sk.accuracy = 1;
@@ -123,7 +123,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, before, "T2361.b 172 先手对照：不回体");
+            CHECK_EQ(ctx.getPet(0).hp(), before, "T2361.b 172 先手对照：不回体");
         }
         std::cout << "  [T2361] 172 后手损伤回体+对照 通过\n";
     }
@@ -140,7 +140,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int before = ctx.getPet(0).hp;
+            const int before = ctx.getPet(0).hp();
             CHECK(before <= 3000 - 1250, "T2362.a 前置：缺口≥1250（before=" +
                                              std::to_string(before) + "）");
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -148,9 +148,9 @@ int main() {
             b.drive();
             const int red = ctx.resolvedDamage.final;
             CHECK(red > 200, "T2362.a 前置：红>200（red=" + std::to_string(red) + "）");
-            CHECK_EQ(ctx.getPet(0).hp - before, 3000 / 4,
+            CHECK_EQ(ctx.getPet(0).hp() - before, 3000 / 4,
                      "T2362.a 689：回 max/4=750（回 " +
-                         std::to_string(ctx.getPet(0).hp - before) + "）");
+                         std::to_string(ctx.getPet(0).hp() - before) + "）");
         }
         {   // (b) atk=1：红 <200 → 不回
             ScenarioBattle b(make_party(self_pet({kLanSe, kPaiDa, kPaiDa, kPaiDa, kPaiDa}, 300,
@@ -161,11 +161,11 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int before = ctx.getPet(0).hp;
+            const int before = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, before, "T2362.b 689 低伤对照：不回");
+            CHECK_EQ(ctx.getPet(0).hp(), before, "T2362.b 689 低伤对照：不回");
         }
         std::cout << "  [T2362] 689 高伤回体+对照 通过\n";
     }

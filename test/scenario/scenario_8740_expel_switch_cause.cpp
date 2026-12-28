@@ -18,7 +18,7 @@
 //
 // 断言全部行为面（HP / on_stage / plugin_storage 键 / 事件记录），无随机依赖
 // （D 组候选集 {1,2} 两者皆合法，断言"∈ 集合"覆盖随机分支；sbs_srand 播种保序）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <vector>
 
@@ -46,7 +46,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -160,7 +160,7 @@ int main() {
         b.drive();
 
         CHECK_EQ(ctx.on_stage[1], 1, "A1 前置：1 号方实际切场（slot1 登场——动作面不变）");
-        CHECK_EQ(ctx.seerRobot[1].elfPets[1].hp, 99999,
+        CHECK_EQ(ctx.seerRobot[1].elfPets[1].hp(), 99999,
                  "A1 ★ 玄武在场：1 号方中切视为驱逐 → 神印零挂层零扣血"
                  "（若有 bug 挂层，阶段末扣 4000/8=500）");
         bool saw_expelled_enter = false;
@@ -199,7 +199,7 @@ int main() {
         b2.submit_operation(0, BattleFsm::ActionType::CHOOSE_PET, 0);
         b2.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);
         b2.drive();
-        CHECK_EQ(b2.ctx().seerRobot[1].elfPets[1].hp, 99999 - kHolderMaxHp / 8,
+        CHECK_EQ(b2.ctx().seerRobot[1].elfPets[1].hp(), 99999 - kHolderMaxHp / 8,
                  "A2 ★ 对照（无玄武）：神印照常挂层 → 阶段末扣 4000/8=500");
         CHECK(!rec2.swap_causes.empty() && rec2.swap_causes.back()
                       == static_cast<int>(SwitchCause::ACTIVE),
@@ -273,7 +273,7 @@ int main() {
         ElfPet locked  = plain_pet(5004, "被放逐", 100, 99999);
         locked.is_locked = true;   // 神殇放逐位（神殇线同款字段）
         ElfPet dead    = plain_pet(5005, "阵亡", 100, 99999);
-        dead.hp = 0;
+        dead.hp() = 0;
         std::array<ElfPet, 6> party0{victim, cand_a, cand_b, locked, dead, dead};
         std::array<ElfPet, 6> party1{plain_pet(4001, "对手", 100, 99999),
                                      plain_pet(4001, "对手", 100, 99999),
@@ -307,8 +307,8 @@ int main() {
         CHECK(stage == 1 || stage == 2,
               "D3 ★ 随机补位 ∈ {替补A, 替补B}——放逐锁(slot3)与阵亡(slot4/5)被排除"
               "（2026-11-21 用户口径：补位候选排除神殇 is_locked）");
-        CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp, 99999, "D4 前置：受驱逐者下场存活（不是死亡）");
-        CHECK(ctx.seerRobot[0].elfPets[stage].hp > 0, "D5 前置：新登场者存活");
+        CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp(), 99999, "D4 前置：受驱逐者下场存活（不是死亡）");
+        CHECK(ctx.seerRobot[0].elfPets[stage].hp() > 0, "D5 前置：新登场者存活");
         bool d_expelled = false;
         for (int c : rec.enter_causes) {
             if (c == static_cast<int>(SwitchCause::EXPELLED)) {
@@ -323,7 +323,7 @@ int main() {
         sbs_srand(87405);
         ElfPet last = plain_pet(5001, "独苗", 100, 99999);
         ElfPet corpse = plain_pet(5005, "阵亡", 100, 99999);
-        corpse.hp = 0;
+        corpse.hp() = 0;
         std::array<ElfPet, 6> solo{last, corpse, corpse, corpse, corpse, corpse};
         ScenarioBattle b2(solo, party1);
         b2.start();
@@ -382,7 +382,7 @@ int main() {
                     return false;
                 }
                 const int h = c->find_mark_in_roster(1, 2553);
-                return h >= 0 && c->seerRobot[1].elfPets[h].hp > 0;
+                return h >= 0 && c->seerRobot[1].elfPets[h].hp() > 0;
             },
             EffectScope::TEAM, /*outfield_block_exempt=*/false);
         CHECK(!ctx.rule_center_.has_leave_cause_reclass(&ctx, ctx.roundCount, gate),

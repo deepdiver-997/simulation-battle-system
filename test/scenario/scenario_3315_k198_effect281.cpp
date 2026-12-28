@@ -40,14 +40,14 @@ int probe_hp(bool foe_attacks, int rounds) {
     BattleContext& ctx = b.ctx();
     sbs_srand(20261007);
     b.start();
-    ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp = 5000;   // 压低避封顶
+    ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp() = 5000;   // 压低避封顶
     for (int r = 0; r < rounds; ++r) {
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, foe_attacks ? BattleFsm::ActionType::SELECT_SKILL : BattleFsm::ActionType::NONE,
                            foe_attacks ? 0 : -1);
         b.drive();
     }
-    return ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+    return ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
 }
 
 }  // namespace
@@ -70,15 +70,15 @@ int main() {
         BattleContext& ctx = b.ctx();
         sbs_srand(20261007);
         b.start();
-        ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp = 5000;
+        ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp() = 5000;
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp, 5000 - 2, "C r1 受击不回");
+        CHECK_EQ(ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp(), 5000 - 2, "C r1 受击不回");
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        CHECK_EQ(ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp, 5000 - 2 + 100,
+        CHECK_EQ(ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp(), 5000 - 2 + 100,
                  "C r2 未受击 +100");
     }
 

@@ -24,7 +24,7 @@
 //     武装腿必须命中）；暴击全清零；行参变档走 EffectParamOverride；
 //   · 回血腿先压当前 hp 到不钳区间（45000/30000 整除，max=90000）；
 //   · 50% 掷点档（28365/27112）按定标种子断言确切序列（MINSTD 确定性）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <iostream>
 #include <utility>
@@ -79,7 +79,7 @@ int audit_int(BattleContext& ctx, int key, int def) {
     if (it == ctx.plugin_storage.end()) {
         return def;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : def;
 }
 int s2230(BattleContext& ctx, int owner, int slot) {
@@ -108,8 +108,8 @@ ElfPet base_pet(int id, const char* name, const std::array<int, 5>& moves, int s
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{}, CommonTrait{},
-                  base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0, /*is_locked=*/false,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{}, CommonTrait{},
+                  base, /*initial_hp=*/hp, /*cover=*/0, /*is_locked=*/false,
                   std::move(skills));
 }
 
@@ -155,8 +155,8 @@ ElfPet override_pet(int id, const char* name, int carrier, int effect_id, int mo
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{}, CommonTrait{},
-                  base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0, /*is_locked=*/false,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{}, CommonTrait{},
+                  base, /*initial_hp=*/hp, /*cover=*/0, /*is_locked=*/false,
                   std::move(skills));
 }
 
@@ -165,10 +165,10 @@ std::array<ElfPet, 6> party_of(const ElfPet& lead) {
 }
 
 void set_onstage_hp(ScenarioBattle& b, int side, int v) {
-    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp = v;
+    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp() = v;
 }
 int onstage_hp(ScenarioBattle& b, int side) {
-    return b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp;
+    return b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp();
 }
 int onstage_slot_pp(ScenarioBattle& b, int side, int idx) {
     return b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].skills[idx].pp;
@@ -188,10 +188,10 @@ void run_round(ScenarioBattle& b, BattleFsm::ActionType a0, int i0, BattleFsm::A
     b.submit_operation(1, a1, i1);
     b.drive();
     while (b.state() == State::CHOOSE_AFTER_DEATH) {
-        const int dead = b.ctx().getPet(0).hp <= 0 ? 0 : 1;
+        const int dead = b.ctx().getPet(0).hp() <= 0 ? 0 : 1;
         int slot = 1;
         for (int i = 0; i < 6; ++i) {
-            if (i != b.ctx().on_stage[dead] && b.ctx().seerRobot[dead].elfPets[i].hp > 0) {
+            if (i != b.ctx().on_stage[dead] && b.ctx().seerRobot[dead].elfPets[i].hp() > 0) {
                 slot = i;
                 break;
             }

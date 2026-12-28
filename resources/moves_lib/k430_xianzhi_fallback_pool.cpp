@@ -144,7 +144,7 @@ int storage_int_local(BattleContext* ctx, int key, int def = 0) {
     if (it == ctx->plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -205,7 +205,7 @@ EffectResult effect_1079_hit_prob_preempt_fallback(BattleContext* ctx, const Eff
     }
 
     // 生存门（2295 口径）：目标已倒 → 整条跳过（不施异常、不注册先制窗）。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, key1079(owner, 5), -1);
         set_storage_int_local(ctx, key1079(owner, 6), 0);
         set_storage_int_local(ctx, key1079(owner, 7), 0);
@@ -263,7 +263,7 @@ EffectResult effect_1722_no_crit_preempt(BattleContext* ctx, const EffectArgs& a
     EFFECT_ARG_GUARD(bonus > 0, 1722, args, "需要 先制量 > 0");
 
     // 生存门（2295 口径）：目标已倒 → 整条跳过。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, key1722(owner, 2), ctx->crit_happened[owner] ? 1 : 0);
         set_storage_int_local(ctx, key1722(owner, 3), 0);
         set_storage_int_local(ctx, key1722(owner, 5), 2);

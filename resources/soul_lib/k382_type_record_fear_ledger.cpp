@@ -71,7 +71,7 @@ K382Runtime& k382_runtime(BattleContext* ctx, int owner) {
     if (!storage.count(kMarkId)) {
         storage[kMarkId] = K382Runtime{};
     }
-    return std::any_cast<K382Runtime&>(storage[kMarkId]);
+    return storage_cast<K382Runtime&>(storage[kMarkId]);
 }
 
 // ── 宿主行参数（db_at 原序读 owned_int_args——K279/K363 同款）──────────────────
@@ -167,7 +167,7 @@ EffectResult k382_2501_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     const int opp = 1 - owner;
-    if (ctx->getPet(owner).hp <= 0) {
+    if (ctx->getPet(owner).hp() <= 0) {
         return EffectResult::kOk;
     }
     if (!foe_executed_this_round(ctx, opp)) {
@@ -293,9 +293,9 @@ EffectResult k382_2501_on_skill_hit(BattleContext* ctx, const SoulNodeArgs& a) {
         pct = floor_pct;
     }
     shift_fear_rounds(ctx, opp, +1);
-    if (ctx->getPet(opp).hp > 0 && pct > 0) {
+    if (ctx->getPet(opp).hp() > 0 && pct > 0) {
         int drain = resolve_pet_max_hp(ctx->getPet(opp)) * pct / 100;
-        const int foe_hp = ctx->getPet(opp).hp;
+        const int foe_hp = ctx->getPet(opp).hp();
         if (drain > foe_hp) {
             drain = foe_hp;   // 吸取不越过存量（K302/K338 口径）
         }

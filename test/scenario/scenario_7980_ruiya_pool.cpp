@@ -61,7 +61,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -156,9 +156,9 @@ int main() {
               "T7980a R4 封攻票同步到期注销");
         CHECK(foe_has_round_state(b), "T7980a R4 到期行为：超速闪身生效（843 新窗）");
         // R5 对手拍打 → 封攻已到期 → 我方血量下降（封攻到期行为面）
-        const int hp_before = b.ctx().getPet(0).hp;
+        const int hp_before = b.ctx().getPet(0).hp();
         cast(b, 1, 2);
-        CHECK(b.ctx().getPet(0).hp < hp_before, "T7980a R5 到期行为：拍打落地（血量下降）");
+        CHECK(b.ctx().getPet(0).hp() < hp_before, "T7980a R5 到期行为：拍打落地（血量下降）");
         std::cout << "  [T7980a] 2433/2434 正例+封属行为+到期 通过\n";
     }
 
@@ -172,12 +172,12 @@ int main() {
         cast(b, 0, 1);   // R2 予神繁祉（对手凭先手拍打先落地，随即封攻授予）
         CHECK(seal_ticket_alive(b, 1, SealKind::SEAL_ATTACK, 2434),
               "T7980a2 R2 封攻票在身");
-        const int hp_after_r2 = b.ctx().getPet(0).hp;
+        const int hp_after_r2 = b.ctx().getPet(0).hp();
         cast(b, 1, 1);   // R3（窗口内）对手拍打 → 封攻拦截
-        CHECK_EQ(b.ctx().getPet(0).hp, hp_after_r2,
+        CHECK_EQ(b.ctx().getPet(0).hp(), hp_after_r2,
                  "T7980a2 R3 封攻行为：拍打被拦（血量不动）");
         cast(b, 1, 1);   // R4（到期）对手拍打 → 落地
-        CHECK(b.ctx().getPet(0).hp < hp_after_r2, "T7980a2 R4 到期行为：拍打落地");
+        CHECK(b.ctx().getPet(0).hp() < hp_after_r2, "T7980a2 R4 到期行为：拍打落地");
         std::cout << "  [T7980a2] 2434 封攻行为+到期 通过\n";
     }
 
@@ -195,7 +195,7 @@ int main() {
               "T7980b 未成功 → 无封属票");
         CHECK(!seal_ticket_alive(b, 1, SealKind::SEAL_ATTACK, 2434),
               "T7980b 未成功 → 无封攻票");
-        CHECK(b.ctx().getPet(0).hp < kMaxHp, "T7980b 无封攻 → 对手拍打落地");
+        CHECK(b.ctx().getPet(0).hp() < kMaxHp, "T7980b 无封攻 → 对手拍打落地");
         std::cout << "  [T7980b] 2433/2434/2435 三无反例 通过\n";
     }
 

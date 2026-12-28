@@ -50,12 +50,12 @@ int main() {
         sbs_srand(20261007);
         b.start();
         ctx.ability_levels[0][kAtkSlot] = -2;
-        const int foe0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+        const int foe0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
         CHECK_EQ(ctx.ability_levels[0][kAtkSlot], 2, "A 降态反转为提升（-2→+2）");
-        CHECK_EQ(foe0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp, 300,
+        CHECK_EQ(foe0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp(), 300,
                  "A 附加 300 固伤打对手");
     }
 
@@ -72,11 +72,11 @@ int main() {
         sbs_srand(20261007);
         b.start();
         ctx.ability_levels[0][kAtkSlot] = -1;
-        const int foe0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+        const int foe0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        CHECK_EQ(foe0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp, 400,
+        CHECK_EQ(foe0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp(), 400,
                  "B row2 附加 400 固伤（args 驱动）");
     }
 
@@ -92,12 +92,12 @@ int main() {
         BattleContext& ctx = b.ctx();
         sbs_srand(20261007);
         b.start();
-        const int foe0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+        const int foe0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
         CHECK_EQ(ctx.ability_levels[0][kAtkSlot], 0, "C 无降态等级不动");
-        CHECK_EQ(foe0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp, 0, "C 无降态零固伤");
+        CHECK_EQ(foe0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp(), 0, "C 无降态零固伤");
     }
 
     // ══ D 强化冰封 50%：40 回合统计带 ═════════════════════════════════════

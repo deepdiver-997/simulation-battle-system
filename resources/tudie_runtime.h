@@ -12,7 +12,7 @@
 // ⚠️ 新增键先 grep 全库 plugin_storage 键段（4861xxxx 段无既有占用；bool 与 int
 //    分键段存放——「armed_flag bool 撞 int」坑已发生 2 次）。
 
-#include <any>
+#include <utils/flat_storage.h>
 #include <map>
 #include <string>
 
@@ -42,21 +42,21 @@ constexpr int kCurtainSeenBase = 48610200;
 constexpr int kArmedFlagBase = 48610300;
 
 // 读幕颜色（键不存在 = 无幕）。
-inline int curtain_color(const std::map<int, std::any>& storage, int side) {
+inline int curtain_color(const FlatStorage& storage, int side) {
     const auto it = storage.find(kCurtainColorBase + side);
-    return it == storage.end() ? kWuMu : std::any_cast<int>(it->second);
+    return it == storage.end() ? kWuMu : storage_cast<int>(it->second);
 }
 
 // 「出现过」位图读 / 写。
-inline int seen_colors(const std::map<int, std::any>& storage, int side) {
+inline int seen_colors(const FlatStorage& storage, int side) {
     const auto it = storage.find(kCurtainSeenBase + side);
-    return it == storage.end() ? 0 : std::any_cast<int>(it->second);
+    return it == storage.end() ? 0 : storage_cast<int>(it->second);
 }
 
 // 最近一次颜色改变的回合（kNoChange = 本场尚无）。
-inline int change_round(const std::map<int, std::any>& storage) {
+inline int change_round(const FlatStorage& storage) {
     const auto it = storage.find(kChangeRoundKey);
-    return it == storage.end() ? kNoChange : std::any_cast<int>(it->second);
+    return it == storage.end() ? kNoChange : storage_cast<int>(it->second);
 }
 
 // 技能名颜色字符 → 颜色枚举（UTF-8 多字节子串查找；无颜色字符返回 kWhite）。
@@ -81,7 +81,7 @@ inline int name_color(const std::string& name) {
 //   ① 写颜色槽 + 真颜色记入「出现过」位图；
 //   ② 颜色值变化且**涉及真颜色**（无幕→白幕的初始授予不算改变）→ 记变色回合。
 // 返回是否发生「颜色改变」（回合末回复子句的触发条件）。
-inline bool dye_curtain(std::map<int, std::any>& storage, int side, int color, int round) {
+inline bool dye_curtain(FlatStorage& storage, int side, int color, int round) {
     const int old = curtain_color(storage, side);
     storage[kCurtainColorBase + side] = color;
     if (color > kWhite) {
@@ -96,7 +96,7 @@ inline bool dye_curtain(std::map<int, std::any>& storage, int side, int color, i
 
 // 白幕授予（「为己方/对方添加白幕」）：无幕→白幕**不算**颜色改变（初始授予），
 // 已是白幕幂等。有真颜色的幕不会被本函数覆盖——调用方先查 `curtain_color() < 1`。
-inline void grant_white(std::map<int, std::any>& storage, int side) {
+inline void grant_white(FlatStorage& storage, int side) {
     dye_curtain(storage, side, kWhite, kNoChange);
 }
 

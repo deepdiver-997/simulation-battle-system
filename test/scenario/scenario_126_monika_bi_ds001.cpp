@@ -9,7 +9,7 @@
 // D. DS-001 自清（第五技 1237 双方归零）：**照常清空**（自清不走保留），
 //    且**不触发**庇的"对手清 PP → 挂先制限制"反应（无归属事件被过滤）
 // E. 二次传承：庇 =2（层数的增减伤语料未给值，先只记账）
-#include <any>
+#include <utils/flat_storage.h>
 #include <entities/pet_factory.h>
 #include <plugin/core_api.h>
 #include <primitives/battle_primitives.h>
@@ -35,7 +35,7 @@ int pub_get_oss_until(BattleContext& x, int key) {
     if (it == oss.end()) {
         return -1;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : -1;
 }
 
@@ -44,7 +44,7 @@ int pub_get(BattleContext& x, int key) {
     if (it == x.plugin_storage.end()) {
         return 0;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : 0;
 }
 

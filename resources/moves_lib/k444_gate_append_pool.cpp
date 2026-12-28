@@ -201,7 +201,7 @@ int storage_int_local(BattleContext* ctx, int key, int def = 0) {
     if (it == ctx->plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -249,7 +249,7 @@ EffectResult effect_1680_no_anomaly_true_damage(BattleContext* ctx, const Effect
         return EffectResult::kOk;
     }
     // 生存门（K442 口径）：对手已倒 → 整条跳过。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key(k1680AuditBase, owner, 9), 1);
         return EffectResult::kOk;
     }
@@ -265,9 +265,9 @@ EffectResult effect_1680_no_anomaly_true_damage(BattleContext* ctx, const Effect
         set_storage_int_local(ctx, audit_key(k1680AuditBase, owner, 9), 0);
         return EffectResult::kOk;
     }
-    const int before = ctx->getPet(opp).hp;
+    const int before = ctx->getPet(opp).hp();
     g_core->deal_true_damage(ctx, opp, amount, owner);
-    const int dealt = before - ctx->getPet(opp).hp;
+    const int dealt = before - ctx->getPet(opp).hp();
     set_storage_int_local(ctx, audit_key(k1680AuditBase, owner, 3), amount);
     set_storage_int_local(ctx, audit_key(k1680AuditBase, owner, 4), dealt);
     bump_use_count(ctx, k1680AuditBase, owner);
@@ -300,12 +300,12 @@ EffectResult effect_996_hp_high_percent_damage(BattleContext* ctx, const EffectA
         set_storage_int_local(ctx, audit_key(k996AuditBase, owner, 9), 2);
         return EffectResult::kOk;
     }
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key(k996AuditBase, owner, 9), 1);
         return EffectResult::kOk;
     }
     const int threshold = max_hp_of(ctx, owner) / denom;
-    const int self_hp = ctx->getPet(owner).hp;
+    const int self_hp = ctx->getPet(owner).hp();
     set_storage_int_local(ctx, audit_key(k996AuditBase, owner, 3), threshold);
     set_storage_int_local(ctx, audit_key(k996AuditBase, owner, 4), self_hp);
     const bool cond = self_hp > threshold;   // "高于"严格不含等号（1447 同门判据）
@@ -319,9 +319,9 @@ EffectResult effect_996_hp_high_percent_damage(BattleContext* ctx, const EffectA
     }
     // 量 = 自身当前体力 ×{1}%（int 乘区 checked_pct_mul：pct_delta = pct-100）。
     const int dmg = checked_pct_mul(self_hp, pct - 100, "996 自身体力百分比乘区");
-    const int before = ctx->getPet(opp).hp;
+    const int before = ctx->getPet(opp).hp();
     (void)g_core->deal_pink_damage(ctx, opp, dmg, DamageKind::PERCENT_VALUE, owner);
-    const int dealt = before - ctx->getPet(opp).hp;
+    const int dealt = before - ctx->getPet(opp).hp();
     set_storage_int_local(ctx, audit_key(k996AuditBase, owner, 5), dmg);
     set_storage_int_local(ctx, audit_key(k996AuditBase, owner, 6), dealt);
     bump_use_count(ctx, k996AuditBase, owner);
@@ -351,7 +351,7 @@ EffectResult effect_825_opp_boost_percent_damage(BattleContext* ctx, const Effec
         set_storage_int_local(ctx, audit_key(k825AuditBase, owner, 9), 2);
         return EffectResult::kOk;
     }
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key(k825AuditBase, owner, 9), 1);
         return EffectResult::kOk;
     }
@@ -367,9 +367,9 @@ EffectResult effect_825_opp_boost_percent_damage(BattleContext* ctx, const Effec
         set_storage_int_local(ctx, audit_key(k825AuditBase, owner, 9), 0);
         return EffectResult::kOk;
     }
-    const int before = ctx->getPet(opp).hp;
+    const int before = ctx->getPet(opp).hp();
     (void)g_core->deal_pink_damage(ctx, opp, dmg, DamageKind::PERCENT_VALUE, owner);
-    const int dealt = before - ctx->getPet(opp).hp;
+    const int dealt = before - ctx->getPet(opp).hp();
     set_storage_int_local(ctx, audit_key(k825AuditBase, owner, 4), dealt);
     bump_use_count(ctx, k825AuditBase, owner);
     set_storage_int_local(ctx, audit_key(k825AuditBase, owner, 9), 0);
@@ -400,7 +400,7 @@ EffectResult effect_1477_clear_both_drain(BattleContext* ctx, const EffectArgs& 
         set_storage_int_local(ctx, audit_key(k1477AuditBase, owner, 9), 2);
         return EffectResult::kOk;
     }
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key(k1477AuditBase, owner, 9), 1);
         return EffectResult::kOk;
     }
@@ -419,11 +419,11 @@ EffectResult effect_1477_clear_both_drain(BattleContext* ctx, const EffectArgs& 
         return EffectResult::kOk;
     }
     // 吸取对手最大体力 1/{0}（kernel drain_hp 分数版真原语；实扣/回血走 hp 差审计）。
-    const int foe_before = ctx->getPet(opp).hp;
-    const int self_before = ctx->getPet(owner).hp;
+    const int foe_before = ctx->getPet(opp).hp();
+    const int self_before = ctx->getPet(owner).hp();
     const DrainHpResult dr = g_core->drain_hp(ctx, /*actor=*/owner, /*target=*/opp, denom);
-    set_storage_int_local(ctx, audit_key(k1477AuditBase, owner, 4), foe_before - ctx->getPet(opp).hp);
-    set_storage_int_local(ctx, audit_key(k1477AuditBase, owner, 5), ctx->getPet(owner).hp - self_before);
+    set_storage_int_local(ctx, audit_key(k1477AuditBase, owner, 4), foe_before - ctx->getPet(opp).hp());
+    set_storage_int_local(ctx, audit_key(k1477AuditBase, owner, 5), ctx->getPet(owner).hp() - self_before);
     set_storage_int_local(ctx, audit_key(k1477AuditBase, owner, 6), static_cast<int>(dr));
     bump_use_count(ctx, k1477AuditBase, owner);
     set_storage_int_local(ctx, audit_key(k1477AuditBase, owner, 9), 0);

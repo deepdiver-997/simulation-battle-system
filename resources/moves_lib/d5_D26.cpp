@@ -100,7 +100,7 @@ EffectResult effect_1709_drain_heal_tick(BattleContext* ctx, const EffectArgs& a
     if (owner < 0 || owner > 1 || target < 0 || target > 1 || denom <= 0) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(target).hp <= 0) {
+    if (ctx->getPet(target).hp() <= 0) {
         return EffectResult::kOk;   // 已击败对手：不恢复
     }
     const int drain = max_hp_of(ctx, target) / denom;
@@ -114,6 +114,12 @@ EffectResult effect_1709_drain_heal_tick(BattleContext* ctx, const EffectArgs& a
 
 // ── 1709 —— 附加对手最大体力1/{0}的百分比伤害，未击败则恢复自身等量体力值 ──
 EffectResult effect_1709_drain_heal(BattleContext* ctx, const EffectArgs& args) {
+    // The owned vector tag identifies the original AFTER_ACTION callback. Its
+    // integer payload is the same shape as the DB cast, which has no vector.
+    if (args.int_count == 3 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 3) {
+        return effect_1709_drain_heal_tick(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 3) {
         return EffectResult::kOk;
     }
@@ -127,10 +133,18 @@ EffectResult effect_1709_drain_heal(BattleContext* ctx, const EffectArgs& args) 
     std::cerr << "[probe-1709arm] ran once_flag=" << storage_int(ctx, key) << "\n";
     if (storage_int(ctx, key) == 0) {
         ctx->plugin_storage[key] = 1;
+        constexpr int rounds = 1;
         for (State st : {State::BATTLE_FIRST_AFTER_ACTION,
                          State::BATTLE_SECOND_AFTER_ACTION}) {
-            register_round_effect(ctx, st, owner, 1709, 1,
-                                  {owner, target, denom}, &effect_1709_drain_heal_tick);
+            Effect e(1709, 0, owner, rounds, EffectArgs({owner, target, denom}, {0}, {3}),
+                     &effect_1709_drain_heal);
+            const EffectWindowKind window_kind = (g_core && g_core->effect_window_kind)
+                ? g_core->effect_window_kind(1709)
+                : EffectWindowKind::InRounds;
+            const int start_round = ctx->round_effect_start_round(owner, rounds, window_kind);
+            auto ce = std::make_unique<ContinuousEffect>(e, st, owner, rounds, start_round);
+            ce->source_id_ = 1709;
+            ctx->register_skill_effect(st, owner, std::move(ce));
         }
     }
     return EffectResult::kOk;
@@ -147,7 +161,7 @@ EffectResult effect_2252_immune_tick(BattleContext* ctx, const EffectArgs& args)
     if (owner < 0 || owner > 1 || target < 0 || target > 1 || counts <= 0) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(target).hp > 0) {
+    if (ctx->getPet(target).hp() > 0) {
         return EffectResult::kOk;   // 未击败：不武装
     }
     // 次数型全异常免疫（2087 grant_immunity counts 型同款）
@@ -186,5 +200,5 @@ EffectResult effect_2252_immune_on_kill(BattleContext* ctx, const EffectArgs& ar
 
 SKILL_EFFECT(1395, effect_1395_first_mover_crit);
 SKILL_EFFECT(2343, effect_2343_weiqie_seal);
-SKILL_EFFECT(1709, effect_1709_drain_heal);
+SKILL_EFFECT_AUDITED(1709, effect_1709_drain_heal);
 SKILL_EFFECT(2252, effect_2252_immune_on_kill);

@@ -36,7 +36,7 @@ EffectResult k332_688_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
     }
     const int opp = 1 - owner;
     ElfPet& foe = ctx->getPet(opp);
-    if (foe.hp <= 0 || ctx->getPet(owner).hp <= 0) {
+    if (foe.hp() <= 0 || ctx->getPet(owner).hp() <= 0) {
         return EffectResult::kOk;
     }
     int denom = 9;
@@ -66,8 +66,8 @@ EffectResult k332_688_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
     ctx->plugin_storage[key] = num;
     const int foe_max = resolve_pet_max_hp(foe);
     int dmg = foe_max * num / denom;
-    if (dmg > foe.hp) {
-        dmg = foe.hp;   // 吸取不越过对手存量（K302 口径）
+    if (dmg > foe.hp()) {
+        dmg = foe.hp();   // 吸取不越过对手存量（K302 口径）
     }
     if (dmg <= 0) {
         return EffectResult::kOk;

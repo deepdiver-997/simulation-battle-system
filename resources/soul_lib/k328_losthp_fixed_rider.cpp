@@ -55,7 +55,7 @@ EffectResult k328_960_arm(BattleContext* ctx, const SoulNodeArgs& a) {
             }
             const int opp = 1 - owner;
             ElfPet& foe = c->getPet(opp);
-            if (foe.hp <= 0) {
+            if (foe.hp() <= 0) {
                 return;   // 存活门
             }
             int pct = 30;
@@ -68,7 +68,7 @@ EffectResult k328_960_arm(BattleContext* ctx, const SoulNodeArgs& a) {
                 }
             }
             const int foe_max = resolve_pet_max_hp(foe);
-            const int lost = foe_max - foe.hp;
+            const int lost = foe_max - foe.hp();
             if (lost <= 0) {
                 return;   // 满血无已损 → 不附加
             }

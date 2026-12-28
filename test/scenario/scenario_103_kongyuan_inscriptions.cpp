@@ -239,17 +239,17 @@ int main() {
 
         // 第 1 回合：先走到**对手（先手方）行动后** —— 空元已挨刀（d1），还没出手
         play_round_step(b, /*kong_slot=*/3, /*foe_slot=*/0, State::BATTLE_FIRST_AFTER_ACTION);
-        const int d1 = 5000 - ctx.getPet(0).hp;
+        const int d1 = 5000 - ctx.getPet(0).hp();
         CHECK(d1 > 0, "D1) 前置：对手先手攻击已造成伤害");
 
         // 再走到"空元打完伤害、**尚未**结算'使用后'"（后手方的 ATTACK_DAMAGE 之后）
         b.step_past(State::BATTLE_SECOND_ATTACK_DAMAGE);
-        const int foe_hp_before_drain = ctx.getPet(1).hp;
-        const int kong_hp_before_drain = ctx.getPet(0).hp;
+        const int foe_hp_before_drain = ctx.getPet(1).hp();
+        const int kong_hp_before_drain = ctx.getPet(0).hp();
         b.step_past(State::BATTLE_SECOND_AFTER_ACTION);   // ★ 卌 的"使用后"时点
-        CHECK_EQ(foe_hp_before_drain - ctx.getPet(1).hp, 400,
+        CHECK_EQ(foe_hp_before_drain - ctx.getPet(1).hp(), 400,
                  "D1) ★ 吸取对手**最大体力**的 40%（1000 → 减 400）");
-        CHECK_EQ(ctx.getPet(0).hp - kong_hp_before_drain, 400,
+        CHECK_EQ(ctx.getPet(0).hp() - kong_hp_before_drain, 400,
                  "D1) ★ 按**实际减少量**回血（自身 +400）");
         b.drive();   // 跑完第 1 回合
 
@@ -262,9 +262,9 @@ int main() {
         CHECK_EQ(slot_pct, 40, "D2) ★ 下回合 ROUND_START 重写加算减伤槽 = 40");
 
         // 同回合继续推进到对手（先手方）打完这一刀
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         b.step_past(State::BATTLE_FIRST_AFTER_ACTION);
-        const int d2 = hp_before - ctx.getPet(0).hp;
+        const int d2 = hp_before - ctx.getPet(0).hp();
         CHECK(d2 > d1 * 45 / 100 && d2 < d1 * 80 / 100,
               "D3) ★ 本次攻击伤害约为未减伤时的 60%（d1=" + std::to_string(d1)
                   + " d2=" + std::to_string(d2) + "）");

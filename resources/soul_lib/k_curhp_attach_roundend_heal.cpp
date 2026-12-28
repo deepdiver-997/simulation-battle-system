@@ -121,10 +121,10 @@ EffectResult k359_1045_arm(BattleContext* ctx, const SoulNodeArgs& a) {
                 return;   // 显式 0 = 子句① 关闸，不回退 fallback
             }
             const ElfPet& self = c->getPet(owner);
-            if (self.hp <= 0) {
+            if (self.hp() <= 0) {
                 return;
             }
-            const int attach = self.hp / denom;   // 基数 = 印主**当前**体力
+            const int attach = self.hp() / denom;   // 基数 = 印主**当前**体力
             if (attach > 0) {
                 (void)g_core->deal_pink_damage(c, c->opponent(owner), attach,
                                                DamageKind::FIXED, owner);
@@ -159,7 +159,7 @@ EffectResult k359_1045_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
     }
     const ElfPet& self = ctx->getPet(owner);
     const int max_hp = resolve_pet_max_hp(self);
-    if (max_hp <= 0 || self.hp <= 0) {
+    if (max_hp <= 0 || self.hp() <= 0) {
         return EffectResult::kOk;
     }
     const int heal = max_hp / denom;   // 基数 = 印主**最大**体力

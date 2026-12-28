@@ -74,13 +74,13 @@ int main() {
                          make_party(foe_pet({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(1).hp = kMaxHp - 4000;   // 对手缺口 4000 → 固伤恰 1000
-        ctx.getPet(0).hp = kMaxHp - 2000;   // 己方留回吸空间
+        ctx.getPet(1).hp() = kMaxHp - 4000;   // 对手缺口 4000 → 固伤恰 1000
+        ctx.getPet(0).hp() = kMaxHp - 2000;   // 己方留回吸空间
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        const int foe_loss = (kMaxHp - 4000) - ctx.getPet(1).hp;
-        const int self_gain = ctx.getPet(0).hp - (kMaxHp - 2000);
+        const int foe_loss = (kMaxHp - 4000) - ctx.getPet(1).hp();
+        const int self_gain = ctx.getPet(0).hp() - (kMaxHp - 2000);
         CHECK(foe_loss >= 1000 && foe_loss <= 1004,
               "T1190.a 105：损伤 1/4 = 1000 固伤（实测掉 " + std::to_string(foe_loss) +
                   "，含载体红伤）");
@@ -102,7 +102,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            loss_base = kMaxHp - ctx.getPet(1).hp;
+            loss_base = kMaxHp - ctx.getPet(1).hp();
         }
         CHECK(loss_base >= 100 && loss_base <= 104,
               "T1191.a 423：= 对手防御值 100（实测掉 " + std::to_string(loss_base) + "）");
@@ -116,7 +116,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            loss_boosted = kMaxHp - ctx.getPet(1).hp;
+            loss_boosted = kMaxHp - ctx.getPet(1).hp();
         }
         CHECK(loss_boosted > loss_base,
               "T1191.b 423：读视图值（对手防强化后固伤上升 " +

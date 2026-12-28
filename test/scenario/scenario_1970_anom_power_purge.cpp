@@ -84,7 +84,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            d_poison = 99999 - ctx.getPet(1).hp;
+            d_poison = 99999 - ctx.getPet(1).hp();
             CHECK_EQ(self_anom_count(ctx), 0,
                      "T1970.a 513：命中后烧伤/中毒/冻伤全解除（残留 " +
                          std::to_string(self_anom_count(ctx)) + "）");
@@ -99,7 +99,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            d_base = 99999 - b.ctx().getPet(1).hp;
+            d_base = 99999 - b.ctx().getPet(1).hp();
         }
         CHECK(d_base > 0, "T1970 前置：基础伤 > 0（实测 " + std::to_string(d_base) + "）");
         CHECK(d_poison * 100 >= d_base * 170 && d_poison * 100 <= d_base * 235,

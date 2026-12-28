@@ -12,7 +12,7 @@
 //   - 伤害比值：rolled=1 局均伤 / rolled=0 局均伤 ∈ [2.5,3.5]（{1}=3 倍；85%~100%
 //     浮动由均值抹平）。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/pet_factory.h>
 #include <entities/numerical-properties.h>
@@ -57,7 +57,7 @@ int audit(BattleContext& ctx) {
     if (it == ctx.plugin_storage.end()) {
         return -1;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -1;
@@ -74,14 +74,14 @@ Trial run_trial(unsigned seed) {
     b.ctx().seed_rng(seed);
     b.start();
     BattleContext& ctx = b.ctx();
-    const int foe_before = ctx.getPet(1).hp;
+    const int foe_before = ctx.getPet(1).hp();
     // R1：己方用 921 载体；对手不出手。
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.drive();
     Trial t;
     t.rolled = (audit(ctx) == 1);
-    t.damage = foe_before - ctx.getPet(1).hp;
+    t.damage = foe_before - ctx.getPet(1).hp();
     // R2：己方不出手；对手用精准探封印。
     b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);

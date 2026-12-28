@@ -42,7 +42,7 @@
 //     →T.j 掷中腿；M9 40→100→T.i 掷歪腿；M10 kStatMap 错序→T.k1 23037 槽1；
 //     M11 翻倍支删→T.j 双倍面；M12 增量硬编码 1→T.k2 27217 攻+4。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <cstdint>
 #include <iostream>
@@ -92,7 +92,7 @@ int audit_int(BattleContext& ctx, int key, int def) {
     if (it == ctx.plugin_storage.end()) {
         return def;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : def;
 }
 
@@ -117,8 +117,8 @@ ElfPet carrier_pet(int id, const char* name, int carrier, int speed, int atk, in
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -149,8 +149,8 @@ ElfPet override_pet(int id, const char* name, int carrier, int monster_id, int a
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -171,8 +171,8 @@ ElfPet foe_pet(int id, const char* name, int speed, int atk, int hp) {
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -184,7 +184,7 @@ void set_foe_pp(ScenarioBattle& b, int side, const std::array<int, 5>& v) {
 }
 
 void set_onstage_hp(ScenarioBattle& b, int side, int v) {
-    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp = v;
+    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp() = v;
 }
 
 int next_replacement_slot(ScenarioBattle& b, int side) {
@@ -192,7 +192,7 @@ int next_replacement_slot(ScenarioBattle& b, int side) {
         if (slot == b.ctx().on_stage[side]) {
             continue;
         }
-        if (b.ctx().seerRobot[side].elfPets[slot].hp > 0) {
+        if (b.ctx().seerRobot[side].elfPets[slot].hp() > 0) {
             return slot;
         }
     }
@@ -206,7 +206,7 @@ void run_round(ScenarioBattle& b, BattleFsm::ActionType a0, int i0,
     b.submit_operation(1, a1, i1);
     b.drive();
     while (b.state() == State::CHOOSE_AFTER_DEATH) {
-        const int dead = b.ctx().getPet(0).hp <= 0 ? 0 : 1;
+        const int dead = b.ctx().getPet(0).hp() <= 0 ? 0 : 1;
         b.submit_operation(dead, BattleFsm::ActionType::CHOOSE_PET,
                            next_replacement_slot(b, dead));
         b.drive();

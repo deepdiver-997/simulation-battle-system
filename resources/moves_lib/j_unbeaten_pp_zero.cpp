@@ -38,7 +38,7 @@ EffectResult effect_739_unbeaten_pp_zero_tick(BattleContext* ctx, const EffectAr
     if (self < 0 || self > 1 || opp < 0 || opp > 1 || self == opp || chance <= 0) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;   // 当回合已击败 → 不触发
     }
     const bool rolled = roll_skill_percent(*ctx, 739, 0, self, opp, chance);

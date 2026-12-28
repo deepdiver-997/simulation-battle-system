@@ -66,7 +66,7 @@ EffectResult effect_795_ramp_amp(BattleContext* ctx, const EffectArgs& args) {
                 }
                 wctx->plugin_storage.erase(k795UsesKeyBase + owner);
             },
-            WatcherScope::TEAM);
+            WatcherScope::TEAM, 0, 0, BattleCallbackCopy::Audited);
     }
     const auto it = ctx->plugin_storage.find(key);
     const int uses = (it == ctx->plugin_storage.end() ? 0 : any_int_or(it->second)) + 1;
@@ -125,5 +125,5 @@ EffectResult effect_1327_low_damage_drain_shield(BattleContext* ctx, const Effec
 
 }  // namespace
 
-SKILL_EFFECT(795, effect_795_ramp_amp);
+SKILL_EFFECT_AUDITED(795, effect_795_ramp_amp);
 SKILL_EFFECT(1327, effect_1327_low_damage_drain_shield);

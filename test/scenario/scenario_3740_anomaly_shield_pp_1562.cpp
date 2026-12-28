@@ -51,7 +51,7 @@ ElfPet foe_pet(int atk) {
 
 int audit_int(BattleContext& ctx, int key) {
     const auto it = ctx.plugin_storage.find(key);
-    return it == ctx.plugin_storage.end() ? -1 : std::any_cast<int>(it->second);
+    return it == ctx.plugin_storage.end() ? -1 : storage_cast<int>(it->second);
 }
 
 int zero_pp_slots(BattleContext& ctx) {
@@ -111,12 +111,12 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(row1, 99999)), make_party(foe_pet(300)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 66666;   // 预留 1/3 回复余量（满血封顶会吞回复）
+        ctx.seerRobot[0].elfPets[0].hp() = 66666;   // 预留 1/3 回复余量（满血封顶会吞回复）
         one_round(b, BattleFsm::ActionType::SELECT_SKILL);
         const int dmg = audit_int(ctx, kDmgSumBase + 0);
         CHECK(dmg >= 1 && dmg < 99999 / 3, "T3740.c 实扣红伤 < 门（正例前提）");
         CHECK_EQ(audit_int(ctx, kGateBase + 0), 99999 / 3, "T3740.c 门值审计 = max/3");
-        CHECK_EQ(ctx.getPet(0).hp, 66666 - dmg + 99999 / 3, "T3740.c 回复等式 = max/3");
+        CHECK_EQ(ctx.getPet(0).hp(), 66666 - dmg + 99999 / 3, "T3740.c 回复等式 = max/3");
         std::cout << "  [T3740.c] 受击门正例+回复等式 通过\n";
     }
 
@@ -125,11 +125,11 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(row1, 99999)), make_party(foe_pet(250000)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp0 = ctx.getPet(0).hp;
+        const int hp0 = ctx.getPet(0).hp();
         one_round(b, BattleFsm::ActionType::SELECT_SKILL);
         const int dmg = audit_int(ctx, kDmgSumBase + 0);
         CHECK(dmg >= 99999 / 3, "T3740.d 实扣红伤 ≥ 门（负例前提，atk=250000 保底）");
-        CHECK_EQ(ctx.getPet(0).hp, hp0 - dmg, "T3740.d 伤过门不回复");
+        CHECK_EQ(ctx.getPet(0).hp(), hp0 - dmg, "T3740.d 伤过门不回复");
         std::cout << "  [T3740.d] 受击门负例 通过\n";
     }
 
@@ -138,14 +138,14 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(row2, 99999)), make_party(foe_pet(250000)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp0 = ctx.getPet(0).hp;
+        const int hp0 = ctx.getPet(0).hp();
         one_round(b, BattleFsm::ActionType::SELECT_SKILL);
         const int dmg = audit_int(ctx, kDmgSumBase + 0);
         CHECK_EQ(audit_int(ctx, kGateBase + 0), 99999 / 2, "T3740.e row2 门值审计 = max/2");
         if (dmg < 99999 / 2) {
-            CHECK_EQ(ctx.getPet(0).hp, hp0 - dmg + 99999 / 3, "T3740.e 未过 1/2 门 → 回复");
+            CHECK_EQ(ctx.getPet(0).hp(), hp0 - dmg + 99999 / 3, "T3740.e 未过 1/2 门 → 回复");
         } else {
-            CHECK_EQ(ctx.getPet(0).hp, hp0 - dmg, "T3740.e 过 1/2 门 → 不回复");
+            CHECK_EQ(ctx.getPet(0).hp(), hp0 - dmg, "T3740.e 过 1/2 门 → 不回复");
         }
         std::cout << "  [T3740.e] row2 门值+一致性 通过（实扣=" << dmg << "）\n";
     }

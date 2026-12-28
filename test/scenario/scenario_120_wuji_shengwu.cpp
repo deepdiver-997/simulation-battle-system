@@ -50,7 +50,7 @@ int yaolt_of(const BattleContext& ctx, int side) {
     for (const ElfPet& pet : ctx.seerRobot[side].elfPets) {
         if (pet.soulMark.id == kWuji || pet.soulMark.monster_id == kWuji) {
             auto it = pet.soulmark_storage.find(kWujiYaoltKey);
-            return it == pet.soulmark_storage.end() ? -1 : std::any_cast<int>(it->second);
+            return it == pet.soulmark_storage.end() ? -1 : storage_cast<int>(it->second);
         }
     }
     return -1;
@@ -175,11 +175,11 @@ int main() {
             if (with_weiqie) {
                 b.pet(0).on_stage_storage[kWujiWeiqieKey] = 999;   // 预置：持威怯
             }
-            const int hp0 = b.pet(1).hp;
+            const int hp0 = b.pet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            return hp0 - b.pet(1).hp;
+            return hp0 - b.pet(1).hp();
         };
         const int control = run(false);
         const int tested = run(true);

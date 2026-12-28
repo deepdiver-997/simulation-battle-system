@@ -63,11 +63,11 @@ int probe_red_loss(bool with_mark, int monster_id, bool opp_bleeding) {
     if (opp_bleeding) {
         apply_anomaly(&ctx, 1, kBleedId, 5, 0);
     }
-    const int hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+    const int hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    return hp0 - ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+    return hp0 - ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
 }
 
 }  // namespace
@@ -99,11 +99,11 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         ctx.debug_step_mode = false;
         b.step_past(State::BATTLE_OLD_ROUND_END_1);   // 红伤+吸取已结算，rc 未进位
-        const int h1 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+        const int h1 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
         deal_pink_damage(&ctx, 0, 200, DamageKind::FIXED, 1);   // 第二类 -25%
-        const int h2 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+        const int h2 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
         deal_pink_damage(&ctx, 0, 200, DamageKind::PERCENT_VALUE, 1); // 第三类 → 满 2 类翻倍
-        const int h3 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+        const int h3 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
         b.drive();
         CHECK_EQ(h1 - h2, 150, "A2a 第二类（固定粉）-25%（200→150）");
         CHECK_EQ(h2 - h3, 100, "A2b 满 2 类后第三类翻倍（200→100）");
@@ -149,11 +149,11 @@ int main() {
             tctx.seed_rng(20261004);
             t.start();
             apply_anomaly(&tctx, 1, kBleedId, 3, 0);
-            const int hp0 = tctx.seerRobot[1].elfPets[tctx.on_stage[1]].hp;
+            const int hp0 = tctx.seerRobot[1].elfPets[tctx.on_stage[1]].hp();
             t.submit_operation(0, BattleFsm::ActionType::NONE, -1);
             t.submit_operation(1, BattleFsm::ActionType::NONE, -1);
             t.drive();
-            tick = hp0 - tctx.seerRobot[1].elfPets[tctx.on_stage[1]].hp;
+            tick = hp0 - tctx.seerRobot[1].elfPets[tctx.on_stage[1]].hp();
         }
         CHECK(tick > 0, "流血 tick 量测为正");
         ScenarioBattle b(scenario::make_party(holder_pet(4830)),
@@ -161,13 +161,13 @@ int main() {
         BattleContext& ctx = b.ctx();
         ctx.seed_rng(20261004);
         b.start();
-        const int opp_hp0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
-        ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp = 999000;   // 留出回血空间（满血 heal 封顶）
+        const int opp_hp0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
+        ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp() = 999000;   // 留出回血空间（满血 heal 封顶）
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int opp_loss = opp_hp0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
-        const int self_gain = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp - 999000;
+        const int opp_loss = opp_hp0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
+        const int self_gain = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp() - 999000;
         CHECK_EQ(opp_loss, 400 + tick, "D 回合末吸取 400 + 流血 tick");
         CHECK_EQ(self_gain, 400, "D2 等量回血（tick 不回吸）");
     }

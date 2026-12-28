@@ -83,7 +83,7 @@ constexpr int kNamedFive[5] = {6, 20, 2, 5, 1};
 int audit_int(BattleContext& ctx, int base, int owner, int slot, int def = -99) {
     const auto it = ctx.plugin_storage.find(base + owner * 16 + slot);
     if (it == ctx.plugin_storage.end()) return def;
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 int a846(BattleContext& ctx, int owner, int slot) { return audit_int(ctx, kAudit846, owner, slot); }
@@ -347,9 +347,9 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         grant_gate(b, /*above_result=*/100);
-        const int foe_hp0 = ctx.getPet(1).hp;
+        const int foe_hp0 = ctx.getPet(1).hp();
         run_cast(b, 0, 20261108);
-        CHECK_EQ(ctx.getPet(1).hp, foe_hp0, "T8 属性技不落伤害（power=0）");
+        CHECK_EQ(ctx.getPet(1).hp(), foe_hp0, "T8 属性技不落伤害（power=0）");
         CHECK_EQ(active_anomaly_count(ctx, 1), 1, "T8 核心：846 切片照常触发（属性技进桶）");
         const int id = a846(ctx, 0, 4);
         CHECK(is_control_abnormal_status(static_cast<AbnormalStatusId>(id)),
@@ -421,7 +421,7 @@ int main() {
                          scenario::make_party(foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int foe_hp0 = ctx.getPet(1).hp;
+        const int foe_hp0 = ctx.getPet(1).hp();
         run_cast(b, 0, 20261108);
         // 前链 1001（切片 [1]）：全属性 +1；对手彼时净空（1001 先于 846 执行）不翻倍
         //——等级恰 +1 而非 +2 同时证「链序」与「前链切片不串位」。
@@ -430,7 +430,7 @@ int main() {
         }
         // 中链 846（切片 [100,1]）：属性技不落伤害；pct 审计=100 即中间位切片不串位的
         // 直接证明（平面行参 [owner,opp,1,100,1,4] 中 [100,1] 恰为 846 自有段）。
-        CHECK_EQ(ctx.getPet(1).hp, foe_hp0, "T11 属性技不落伤害（power=0）");
+        CHECK_EQ(ctx.getPet(1).hp(), foe_hp0, "T11 属性技不落伤害（power=0）");
         CHECK_EQ(active_anomaly_count(ctx, 1), 1, "T11 核心：中链 846 恰落 1 控制类");
         const int id = a846(ctx, 0, 4);
         CHECK(is_control_abnormal_status(static_cast<AbnormalStatusId>(id)),

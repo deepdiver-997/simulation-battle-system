@@ -6,7 +6,7 @@
 //     载体 传承 20749 [59]|[4,5] → 官方速(4)/命中(5) → 引擎槽 4/5 各 +1（锁映射）。
 //   - 自爆：首位宠物 hp==0、on_stage 已切换；下一只出场宠 hp>0。
 //   - 审计 991059000+0 = 1（传功一次）；非目标槽全 0。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <string>
 
@@ -33,7 +33,7 @@ int audit_value(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -1;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -72,7 +72,7 @@ void run_case(int carrier, int (&levels)[BattleContext::kAbilityLevelSlotCount],
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.drive();
     audit = audit_value(ctx, kAuditBase + 0);
-    old_hp = ctx.seerRobot[0].elfPets[0].hp;
+    old_hp = ctx.seerRobot[0].elfPets[0].hp();
     new_on_stage = ctx.on_stage[0];
     for (int i = 0; i < BattleContext::kAbilityLevelSlotCount; ++i) {
         levels[i] = ctx.ability_levels[0][i];

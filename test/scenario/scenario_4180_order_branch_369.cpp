@@ -72,21 +72,21 @@ ElfPet foe_pet(int speed) {
 // 印主自己出手一次（对手 NONE）→ 返回对手掉血。
 int mark_strike(ScenarioBattle& b) {
     BattleContext& ctx = b.ctx();
-    const int hp0 = ctx.getPet(1).hp;
+    const int hp0 = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
-    return hp0 - ctx.getPet(1).hp;
+    return hp0 - ctx.getPet(1).hp();
 }
 
 // 攻方出手一次（印主 NONE）→ 返回印主掉血。
 int foe_strike(ScenarioBattle& b) {
     BattleContext& ctx = b.ctx();
-    const int hp0 = ctx.getPet(0).hp;
+    const int hp0 = ctx.getPet(0).hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    return hp0 - ctx.getPet(0).hp;
+    return hp0 - ctx.getPet(0).hp();
 }
 
 }  // namespace
@@ -148,11 +148,11 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(100)), make_party(foe_pet(300)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int foe_hp0 = ctx.getPet(1).hp;
+        const int foe_hp0 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int foe_loss = foe_hp0 - ctx.getPet(1).hp;
+        const int foe_loss = foe_hp0 - ctx.getPet(1).hp();
         // 对手先手打了印主 raw（87~102），并因"对手先出手"额外掉 1/3 最大HP。
         CHECK(foe_loss >= kThird, "T4181 369：对手先出手 → 对手额外掉 1/3 最大HP（33333）");
         std::cout << "  [T4181] 对手先手扣血 通过（foe_loss=" << foe_loss << "）\n";
@@ -163,11 +163,11 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(300)), make_party(foe_pet(100)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int foe_hp0 = ctx.getPet(1).hp;
+        const int foe_hp0 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int foe_loss = foe_hp0 - ctx.getPet(1).hp;
+        const int foe_loss = foe_hp0 - ctx.getPet(1).hp();
         CHECK(foe_loss == 0, "T4182 369：自己先手 → 对手无 1/3 额外掉血（门闭）");
         std::cout << "  [T4182] 门闭对照 通过\n";
     }

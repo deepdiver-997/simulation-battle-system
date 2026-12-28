@@ -78,11 +78,11 @@ int main() {
                 make_party(foe_pet({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = kMaxHp / 3;
+            ctx.getPet(0).hp() = kMaxHp / 3;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            d_lowhp = kMaxHp - ctx.getPet(1).hp;   // 对手满血起算（未还手）
+            d_lowhp = kMaxHp - ctx.getPet(1).hp();   // 对手满血起算（未还手）
         }
         CHECK(d_lowhp > 50, "T1120 前置：低血局正伤");
         {
@@ -94,7 +94,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            d_full = kMaxHp - ctx.getPet(1).hp;
+            d_full = kMaxHp - ctx.getPet(1).hp();
         }
         const int ratio_x100 = d_full * 100 / d_lowhp;
         CHECK(ratio_x100 >= 127 && ratio_x100 <= 176,
@@ -119,7 +119,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK(ctx.getPet(1).hp <= 0, "T1121.a 前置：对手被击倒");
+            CHECK(ctx.getPet(1).hp() <= 0, "T1121.a 前置：对手被击倒");
             CHECK_EQ(ctx.ability_levels[0][0], 4,
                      "T1121.a 709：击败 → 攻击 +2 翻倍为 +4");
         }
@@ -135,7 +135,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK(ctx.getPet(1).hp > 0, "T1121.b 前置：对手存活");
+            CHECK(ctx.getPet(1).hp() > 0, "T1121.b 前置：对手存活");
             CHECK_EQ(ctx.ability_levels[0][0], 2, "T1121.b 709 门：未击败不翻倍");
         }
         // c) 门负例：击杀但无提升 → 不动
@@ -170,7 +170,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = kMaxHp - ctx.getPet(1).hp;
+            const int loss = kMaxHp - ctx.getPet(1).hp();
             CHECK(loss >= 160 && loss <= 164,
                   "T1122.a 808：两种提升 → 160 固伤（实测掉 " + std::to_string(loss) + "）");
         }
@@ -185,7 +185,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = kMaxHp - ctx.getPet(1).hp;
+            const int loss = kMaxHp - ctx.getPet(1).hp();
             CHECK(loss >= 0 && loss <= 3,
                   "T1122.b 808 门：无提升无固伤（实测掉 " + std::to_string(loss) + "）");
         }

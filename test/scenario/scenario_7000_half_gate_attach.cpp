@@ -101,14 +101,14 @@ struct Round {
 
 Round one_strike(ScenarioBattle& b) {
     BattleContext& ctx = b.ctx();
-    const int foe_hp0 = ctx.getPet(1).hp;
-    const int own_hp0 = ctx.getPet(0).hp;
+    const int foe_hp0 = ctx.getPet(1).hp();
+    const int own_hp0 = ctx.getPet(0).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
     Round r;
-    r.foe_loss = foe_hp0 - ctx.getPet(1).hp;
-    r.own_loss = own_hp0 - ctx.getPet(0).hp;
+    r.foe_loss = foe_hp0 - ctx.getPet(1).hp();
+    r.own_loss = own_hp0 - ctx.getPet(0).hp();
     return r;
 }
 
@@ -138,7 +138,7 @@ int main() {
     {
         ScenarioBattle b(make_party(mark_pet({2, kFlat})), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = kLowHp;   // 压到一半以下（最大体力仍是 200000）
+        b.ctx().getPet(0).hp() = kLowHp;   // 压到一半以下（最大体力仍是 200000）
         const Round r = one_strike(b);
         CHECK(r.foe_loss >= kFlatLow + kRedLo && r.foe_loss <= kFlatLow + kRedHi,
               "T7001 1421 低体力档：对手总掉血 = 翻倍 300 固伤 + 红伤（实测 " +
@@ -150,7 +150,7 @@ int main() {
     {
         ScenarioBattle b(make_party(mark_pet({2, kFlat})), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = kHalfHp;
+        b.ctx().getPet(0).hp() = kHalfHp;
         const Round r = one_strike(b);
         CHECK(r.foe_loss >= kRedLo && r.foe_loss <= kRedHi,
               "T7002 1421 等号档：只掉红伤，无附加固伤（实测 " +
@@ -208,18 +208,18 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({2, kFlat})), make_party(foe_striker()));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int own_hp0 = ctx.getPet(0).hp;
-        const int foe_hp0 = ctx.getPet(1).hp;
+        const int own_hp0 = ctx.getPet(0).hp();
+        const int foe_hp0 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const long long own_loss = own_hp0 - ctx.getPet(0).hp;
+        const long long own_loss = own_hp0 - ctx.getPet(0).hp();
         CHECK(own_loss >= kRedLo && own_loss <= kRedHi,
               "T7007 1421 归属门：对手反击 → 印主只掉红伤（实测 " +
                   std::to_string(own_loss) + "，期望带 [85,104]）");
-        CHECK(ctx.getPet(1).hp == foe_hp0,
+        CHECK(ctx.getPet(1).hp() == foe_hp0,
               "T7007 1421 归属门：对手零掉血（对手自己打的伤害不触发印主的附加，实测差 " +
-                  std::to_string(foe_hp0 - ctx.getPet(1).hp) + "）");
+                  std::to_string(foe_hp0 - ctx.getPet(1).hp()) + "）");
         std::cout << "  [T7007] 1421 归属门（只认印主自己的伤害）通过\n";
     }
 

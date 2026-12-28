@@ -15,6 +15,14 @@
 | （内含）`SkillReplaceSource` | 技能替换**执行期重定向描述符**（kExecOnly/kFull） | 去 `battleContext.h` 的 `pending_skill_replacement`、`battleWorkspace` 的 `skill_effect_source` | CLAUDE.md §3.4 |
 | （内含）`DamageSnapshot` | 单次攻击的伤害快照 | 去 `battleContext.h` / `damage_pipeline.h` | CLAUDE.md §3.7 |
 
+**输入缓冲区（`battleContext.h`，2026-12-21 起是 FIFO）**：`push_input` 追加整包，FSM 在等输入的
+时点用 `pop_input` 取队首一包——解析顺序 = 写入顺序，双方中切的登场先后因此取决于"提交成功"的
+先后。多出来的包留着下次用；只有坏包报错（残包 / 非法动作 / 该方本窗口已交过）。
+`first_submitted_side` 记本收集窗口首个提交成功的一方（只记事实，首回合仍强制房主先登场）。
+缓冲区由 `input_mutex` 单独保护、永远是最内层锁；多线程下一律走访问口，直接读写
+`m_buffer` / `is_empty` 只属于单线程 harness。服务端怎么写入、怎么防丢唤醒见
+[网络层与服务端形状 §2.3](../01-架构与设计/网络层与服务端形状.md)。
+
 **关键区分 — "ws" vs "context"：**
 
 | | `BattleWorkspace ws` | `BattleContext`（字段） |

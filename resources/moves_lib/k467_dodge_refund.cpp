@@ -168,7 +168,7 @@ EffectResult k467_2067_refund_tick(BattleContext* ctx, const EffectArgs& args) {
     if (ctx->roundCount != start + rounds - 1) {
         return EffectResult::kOk;   // 窗内非末格 / 理论不可达（isExpired 主挡）
     }
-    if (ctx->getPet(owner).hp <= 0) {
+    if (ctx->getPet(owner).hp() <= 0) {
         set_storage_int_local(ctx, audit_key_of(k2067AuditBase, owner, 9), 3);
         return EffectResult::kOk;   // 存活门：自身已倒不回补（官方"恢复自身"前提）
     }

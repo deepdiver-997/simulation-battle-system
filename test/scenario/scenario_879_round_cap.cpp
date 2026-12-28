@@ -62,8 +62,8 @@ int main() {
         CHECK_EQ(finish_calls, 1, "A on_finish 恰好一次");
         CHECK_EQ(ctx.roundCount, 2, "A 恰好打满 2 个整回合（roundCount 停在 2）");
         // 双方主力都还活着：终局来自上限，不是全灭。
-        CHECK(ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp > 0
-                  && ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp > 0,
+        CHECK(ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp() > 0
+                  && ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp() > 0,
               "A 双方场上存活（终局来自回合上限而非全灭）");
         std::cout << "  [A] 上限=2：打满两整回合、第 3 回合入口 FINISH ✓" << std::endl;
     }

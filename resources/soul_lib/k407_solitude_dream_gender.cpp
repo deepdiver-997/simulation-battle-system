@@ -260,7 +260,7 @@ bool foe_is_male(const BattleContext* c, int owner) {
         return false;
     }
     const ElfPet& foe_pet = c->seerRobot[foe].elfPets[c->on_stage[foe]];
-    return foe_pet.hp > 0 && foe_pet.gender == Gender::MALE;
+    return foe_pet.hp() > 0 && foe_pet.gender == Gender::MALE;
 }
 
 // 执行判据私副本（速查 §四点五；K402 同款）。
@@ -443,7 +443,7 @@ EffectResult k407_1646_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
     erase_int(ctx, base + k1646AStamp);   // 当回合戳必消费（活跃与否都清）
     if (a_stamp > 0 && a_stamp == ctx->roundCount + 1) {
         const int foe_slot = ctx->on_stage[foe];
-        if (foe_slot >= 0 && foe_slot <= 5 && ctx->seerRobot[foe].elfPets[foe_slot].hp > 0
+        if (foe_slot >= 0 && foe_slot <= 5 && ctx->seerRobot[foe].elfPets[foe_slot].hp() > 0
             && executed_skill_this_round(ctx, foe) && executed_skill_is_attack(ctx, foe)) {
             const int death_base = db_at(row, 0, 10);   // db[0]，兜底字面 10
             int pct = death_base;
@@ -474,7 +474,7 @@ EffectResult k407_1646_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
     if (read_int(ctx, base + k1646BFail) == 1) {
         erase_int(ctx, base + k1646BFail);
         const ElfPet& self = ctx->getPet(owner);
-        if (self.hp > 0) {
+        if (self.hp() > 0) {
             const int max_hp = resolve_pet_max_hp(self);
             if (max_hp / 3 > 0) {
                 (void)g_core->heal_amount(ctx, owner, max_hp / 3);
@@ -488,7 +488,7 @@ EffectResult k407_1646_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
         erase_int(ctx, base + k1646CFail);
         const int foe_slot2 = ctx->on_stage[foe];
         if (foe_slot2 >= 0 && foe_slot2 <= 5
-            && ctx->seerRobot[foe].elfPets[foe_slot2].hp > 0) {
+            && ctx->seerRobot[foe].elfPets[foe_slot2].hp() > 0) {
             (void)g_core->reduce_max_hp_pct(ctx, foe, foe_slot2, 100 / 3, 0);
             write_int(ctx, base + k1646CutLand, read_int(ctx, base + k1646CutLand) + 1);
         }

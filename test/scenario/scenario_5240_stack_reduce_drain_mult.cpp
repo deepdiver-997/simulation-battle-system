@@ -61,21 +61,21 @@ ElfPet attacker_pet() {
 // owner 不出手（NONE），对手攻击；返回 owner 掉血量。
 long long take_hit_round(ScenarioBattle& b) {
     BattleContext& ctx = b.ctx();
-    const int hp0 = ctx.getPet(0).hp;
+    const int hp0 = ctx.getPet(0).hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    return hp0 - ctx.getPet(0).hp;
+    return hp0 - ctx.getPet(0).hp();
 }
 
 // owner 攻击，对手 NONE；返回对手掉血量。
 long long deal_hit_round(ScenarioBattle& b) {
     BattleContext& ctx = b.ctx();
-    const int hp0 = ctx.getPet(1).hp;
+    const int hp0 = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
-    return hp0 - ctx.getPet(1).hp;
+    return hp0 - ctx.getPet(1).hp();
 }
 
 int reduce_slot0(const BattleContext& ctx) {
@@ -117,9 +117,9 @@ int main() {
                          make_party(attacker_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp -= 1000;   // 压血
+        ctx.getPet(0).hp() -= 1000;   // 压血
         const long long foe_dmg = deal_hit_round(b);
-        const long long heal = ctx.getPet(0).hp - (kHp - 1000);
+        const long long heal = ctx.getPet(0).hp() - (kHp - 1000);
         CHECK(heal == foe_dmg / 2,
               "T5241 1059：非暴击吸血 == floor(final/2)（heal=" +
                   std::to_string(heal) + " dmg=" + std::to_string(foe_dmg) + "）");
@@ -132,9 +132,9 @@ int main() {
         ScenarioBattle b(make_party(crit), make_party(attacker_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp -= 1000;
+        ctx.getPet(0).hp() -= 1000;
         const long long foe_dmg = deal_hit_round(b);
-        const long long heal = ctx.getPet(0).hp - (kHp - 1000);
+        const long long heal = ctx.getPet(0).hp() - (kHp - 1000);
         CHECK(foe_dmg >= 2 * kRedLo,
               "T5241 1059：暴击红伤 ≈×2（实测 " + std::to_string(foe_dmg) + "）");
         CHECK(heal == foe_dmg,
@@ -151,9 +151,9 @@ int main() {
             make_party(attacker_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp -= 1000;
+        ctx.getPet(0).hp() -= 1000;
         const long long foe_dmg = deal_hit_round(b);
-        const long long heal = ctx.getPet(0).hp - (kHp - 1000);
+        const long long heal = ctx.getPet(0).hp() - (kHp - 1000);
         CHECK(foe_dmg >= 425 && foe_dmg <= 520,
               "T5242 1060：概率 100 档五倍伤害 ∈ [425,520]（实测 " +
                   std::to_string(foe_dmg) + "）");
@@ -171,9 +171,9 @@ int main() {
             make_party(attacker_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp -= 1000;
+        ctx.getPet(0).hp() -= 1000;
         const long long foe_dmg = deal_hit_round(b);
-        const long long heal = ctx.getPet(0).hp - (kHp - 1000);
+        const long long heal = ctx.getPet(0).hp() - (kHp - 1000);
         CHECK(foe_dmg >= kRedLo && foe_dmg <= kRedHi,
               "T5243 1060c：零概率对照普通红伤（实测 " +
                   std::to_string(foe_dmg) + "）");

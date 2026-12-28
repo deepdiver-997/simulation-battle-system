@@ -15,7 +15,7 @@
 //     以"效果落地"为观测：若被误拦，SKILL_INVALID 不注册效果、等级不动）。
 //   - 必中判定先于暴击判定先于盔判定（query_usage 第0步凭证物化 → ①.5 判暴 →
 //     ② notify），两判据在盔层均为现成值——内核钩子查证详见实现头注。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <string>
 
@@ -53,7 +53,7 @@ int audit_or(BattleContext& ctx, int key, int fallback) {
     if (it == ctx.plugin_storage.end()) {
         return fallback;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return fallback;
@@ -98,10 +98,10 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         // R1：己方先手百无一失（开窗 [R2,R3,R4]）；同回合对手必暴拍打照常落地。
-        const int self_before_r1 = ctx.getPet(0).hp;
+        const int self_before_r1 = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,
                   BattleFsm::ActionType::SELECT_SKILL, 0);
-        const int taken_r1 = self_before_r1 - ctx.getPet(0).hp;
+        const int taken_r1 = self_before_r1 - ctx.getPet(0).hp();
         CHECK(taken_r1 > 0,
               "T7680.a NextRounds 本回合不算：R1 同回合对手必暴刀落地（实测掉 " +
                   std::to_string(taken_r1) + "）");
@@ -113,23 +113,23 @@ int main() {
                  "T7680.a 审计：R1 尚无 tick 重授予（窗从下回合起；槽未写=0）");
         // R2/R3/R4：窗内，对手必暴拍打被拦（hp 精确不变）。
         for (int r = 2; r <= 4; ++r) {
-            const int self_before = ctx.getPet(0).hp;
+            const int self_before = ctx.getPet(0).hp();
             run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1,
                       BattleFsm::ActionType::SELECT_SKILL, 0);
-            CHECK_EQ(ctx.getPet(0).hp, self_before,
+            CHECK_EQ(ctx.getPet(0).hp(), self_before,
                      "T7680.a R" + std::to_string(r) +
                          " 窗内：必暴非必中拍打被拦 → 己方不掉血（实测掉 " +
-                         std::to_string(self_before - ctx.getPet(0).hp) + "）");
+                         std::to_string(self_before - ctx.getPet(0).hp()) + "）");
         }
         CHECK_EQ(audit_or(ctx, kTickAudit + 0, -1), 3,
                  "T7680.a 审计：R2-R4 每回合 tick 重授予 1 次，共 3 次");
         // R5：窗过期（rounds=3），必暴拍打恢复落地。
-        const int self_before_r5 = ctx.getPet(0).hp;
+        const int self_before_r5 = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1,
                   BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK(self_before_r5 - ctx.getPet(0).hp > 0,
+        CHECK(self_before_r5 - ctx.getPet(0).hp() > 0,
               "T7680.a R5 窗过期：必暴拍打恢复落地（实测掉 " +
-                  std::to_string(self_before_r5 - ctx.getPet(0).hp) + "）");
+                  std::to_string(self_before_r5 - ctx.getPet(0).hp()) + "）");
         std::cout << "  [T7680.a] 窗内拦暴击技/当回合不算/3回合过期 ✓\n";
     }
 
@@ -142,14 +142,14 @@ int main() {
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,
                   BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 开窗
         CHECK_EQ(audit_or(ctx, kArmedAudit + 0, -1), 1, "T7680.b 前置：窗已开");
-        const int self_before_r2 = ctx.getPet(0).hp;
+        const int self_before_r2 = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1,
                   BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 窗内必中暴击刀
         CHECK(ctx.crit_happened[1],
               "T7680.b 前置：对手必中拍打确打出致命一击");
-        CHECK(self_before_r2 - ctx.getPet(0).hp > 0,
+        CHECK(self_before_r2 - ctx.getPet(0).hp() > 0,
               "T7680.b 窗内必中技豁免：必中暴击拍打落地不拦（实测掉 " +
-                  std::to_string(self_before_r2 - ctx.getPet(0).hp) + "）");
+                  std::to_string(self_before_r2 - ctx.getPet(0).hp()) + "）");
         std::cout << "  [T7680.b] 必中技不受窗影响 ✓\n";
     }
 
@@ -161,14 +161,14 @@ int main() {
         BattleContext& ctx = b.ctx();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,
                   BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 开窗
-        const int self_before_r2 = ctx.getPet(0).hp;
+        const int self_before_r2 = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1,
                   BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 窗内普通拍打
         CHECK(!ctx.crit_happened[1],
               "T7680.c 前置：crit=0 → 未打出致命一击");
-        CHECK(self_before_r2 - ctx.getPet(0).hp > 0,
+        CHECK(self_before_r2 - ctx.getPet(0).hp() > 0,
               "T7680.c 窗内非暴击技不拦：普通拍打落地（实测掉 " +
-                  std::to_string(self_before_r2 - ctx.getPet(0).hp) + "）");
+                  std::to_string(self_before_r2 - ctx.getPet(0).hp()) + "）");
         std::cout << "  [T7680.c] 非暴击技不受窗影响 ✓\n";
     }
 
@@ -184,10 +184,10 @@ int main() {
         for (int s = 0; s < 6; ++s) {
             before[s] = ctx.ability_levels[0][s];
         }
-        const int self_before_r2 = ctx.getPet(0).hp;
+        const int self_before_r2 = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1,
                   BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 窗内瞪眼
-        CHECK_EQ(ctx.getPet(0).hp, self_before_r2,
+        CHECK_EQ(ctx.getPet(0).hp(), self_before_r2,
                  "T7680.d 前置：属性技无伤害阶段，己方不掉血");
         int drops = 0;
         int total_delta = 0;
@@ -211,25 +211,25 @@ int main() {
                          make_party(foe_pet(kPaiDa, /*must_hit=*/false, /*crit=*/16)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int self_before_r1 = ctx.getPet(0).hp;
+        const int self_before_r1 = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,
                   BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 开窗（当回合不算）
-        CHECK(self_before_r1 - ctx.getPet(0).hp > 0,
+        CHECK(self_before_r1 - ctx.getPet(0).hp() > 0,
               "T7680.e R1 同回合必暴刀落地（NextRounds 本回合不算）");
-        const int self_before_r2 = ctx.getPet(0).hp;
+        const int self_before_r2 = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1,
                   BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 窗内
-        CHECK_EQ(ctx.getPet(0).hp, self_before_r2,
+        CHECK_EQ(ctx.getPet(0).hp(), self_before_r2,
                  "T7680.e R2 窗内：必暴拍打被拦（实测掉 " +
-                     std::to_string(self_before_r2 - ctx.getPet(0).hp) + "）");
+                     std::to_string(self_before_r2 - ctx.getPet(0).hp()) + "）");
         CHECK_EQ(audit_or(ctx, kTickAudit + 0, -1), 1,
                  "T7680.e 审计：rounds=1 → tick 重授予恰 1 次");
-        const int self_before_r3 = ctx.getPet(0).hp;
+        const int self_before_r3 = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1,
                   BattleFsm::ActionType::SELECT_SKILL, 0);   // R3 窗外
-        CHECK(self_before_r3 - ctx.getPet(0).hp > 0,
+        CHECK(self_before_r3 - ctx.getPet(0).hp() > 0,
               "T7680.e R3 过期：必暴拍打恢复落地（实测掉 " +
-                  std::to_string(self_before_r3 - ctx.getPet(0).hp) + "）");
+                  std::to_string(self_before_r3 - ctx.getPet(0).hp()) + "）");
         std::cout << "  [T7680.e] rounds=1 档 R2 拦 R3 过期 ✓\n";
     }
 
@@ -240,18 +240,18 @@ int main() {
                                             /*speed=*/300)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int self_before_r1 = ctx.getPet(0).hp;
+        const int self_before_r1 = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,
                   BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 对手先手刀+己方后手开窗
-        CHECK(self_before_r1 - ctx.getPet(0).hp > 0,
+        CHECK(self_before_r1 - ctx.getPet(0).hp() > 0,
               "T7680.f R1 对手先手刀在注册前 → 落地（实测掉 " +
-                  std::to_string(self_before_r1 - ctx.getPet(0).hp) + "）");
+                  std::to_string(self_before_r1 - ctx.getPet(0).hp()) + "）");
         CHECK_EQ(audit_or(ctx, kArmedAudit + 0, -1), 1,
                  "T7680.f 前置：后手百无一失命中 → 窗已开");
-        const int self_before_r2 = ctx.getPet(0).hp;
+        const int self_before_r2 = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1,
                   BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 窗内
-        CHECK_EQ(ctx.getPet(0).hp, self_before_r2,
+        CHECK_EQ(ctx.getPet(0).hp(), self_before_r2,
                  "T7680.f R2 窗内：必暴拍打被拦（后手 NextRounds 从 R2 起算，不再顺延）");
         std::cout << "  [T7680.f] 后手开窗次回合生效 ✓\n";
     }

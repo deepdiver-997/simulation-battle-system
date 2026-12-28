@@ -132,7 +132,7 @@ EffectResult j177_1318_kill_probe(BattleContext* c, const EffectArgs& a) {
     if (c->ws.skill_exec_result[self] != SkillExecResult::HIT) {
         return EffectResult::kOk;   // 命中门（J130 口径）
     }
-    if (c->getPet(opp).hp <= 0) {
+    if (c->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;   // 已被本次攻击打死
     }
     if (!roll_skill_percent(*c, 1318, 0, self, opp, chance)) {

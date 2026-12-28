@@ -48,9 +48,6 @@ public:
 
     using HandlerType = void (BattleFsm::*)(BattleContext*);
 
-    void initHandler();
-    void addStateAction(State state, HandlerType action);
-
     // 首次 run/operation 绑定本实例；此后不允许换 FSM（抛 std::logic_error），
     // FSM 的生命周期必须覆盖该 context 的使用。空 context 抛 std::invalid_argument。
     // run 自行持有 run_mutex；直接调用 operation 须由调用方保证与所有 context 操作
@@ -72,7 +69,6 @@ public:
 private:
     friend class BattleClone;
     friend class BattleCloneBranch;
-    std::unordered_map<State, HandlerType> stateHandlerMap;
     bool verbose_trace_ = false;
     LogMode log_mode_ = LogMode::Normal;
 
@@ -136,6 +132,58 @@ private:
     void handle_BattleAfterDefeatingOpponent(BattleContext* battleContext);
     void handle_BattleRoundCompletion(BattleContext* battleContext);
     void handle_Finished(BattleContext* battleContext);
+
+    // ── P2 克隆优化：静态处理函数表（进程级共享，编译期定稿）──────────────
+    // State 枚举连续（-1..40，42 项）→ 定长数组按 (int)State + 1 索引。
+    // 原实现每个 BattleFsm 实例构造一张 unordered_map（42 项插入 ≈7µs/克隆），
+    // battle_clone 还要整表比较确保默认表；表从来只有一份默认值
+    //（addStateAction 全仓零调用者，已随本次删除）→ 表改共享 constexpr：
+    // 构造归零、逐实例表与整表比较不再存在。
+    static constexpr int kStateHandlerCount = 42;   // GAME_START(-1)..FINISHED(40)
+    static constexpr HandlerType kStateHandlers[kStateHandlerCount] = {
+        &BattleFsm::handle_GameStart,                            // GAME_START
+        &BattleFsm::handle_OperationEnterExitStage,              // OPERATION_ENTER_EXIT_STAGE
+        &BattleFsm::handle_OperationChooseSkillMedicament,       // OPERATION_CHOOSE_SKILL_MEDICAMENT
+        &BattleFsm::handle_OperationProtectionMechanism1,        // OPERATION_PROTECTION_MECHANISM_1
+        &BattleFsm::handle_OperationEnterStage,                  // OPERATION_ENTER_STAGE
+        &BattleFsm::handle_BattleRoundStart,                     // BATTLE_ROUND_START
+        &BattleFsm::handle_BattleFirstMoveRight,                 // BATTLE_FIRST_MOVE_RIGHT
+        &BattleFsm::handle_BattleFirstActionStart,               // BATTLE_FIRST_ACTION_START
+        &BattleFsm::handle_BattleFirstBeforeSkillHit,            // BATTLE_FIRST_BEFORE_SKILL_HIT
+        &BattleFsm::handle_BattleFirstOnSkillHit,                // BATTLE_FIRST_ON_SKILL_HIT
+        &BattleFsm::handle_BattleFirstSkillEffect,               // BATTLE_FIRST_SKILL_EFFECT
+        &BattleFsm::handle_BattleFirstAttackDamage,              // BATTLE_FIRST_ATTACK_DAMAGE
+        &BattleFsm::handle_BattleFirstAfterAction,               // BATTLE_FIRST_AFTER_ACTION
+        &BattleFsm::handle_BattleFirstActionEnd,                 // BATTLE_FIRST_ACTION_END
+        &BattleFsm::handle_BattleFirstAfterActionEnd,            // BATTLE_FIRST_AFTER_ACTION_END
+        &BattleFsm::handle_BattleFirstExtraAction,               // BATTLE_FIRST_EXTRA_ACTION
+        &BattleFsm::handle_BattleFirstMoverDeath,                // BATTLE_FIRST_MOVER_DEATH
+        &BattleFsm::handle_BattleSecondActionStart,              // BATTLE_SECOND_ACTION_START
+        &BattleFsm::handle_BattleSecondBeforeSkillHit,           // BATTLE_SECOND_BEFORE_SKILL_HIT
+        &BattleFsm::handle_BattleSecondOnSkillHit,               // BATTLE_SECOND_ON_SKILL_HIT
+        &BattleFsm::handle_BattleSecondSkillEffect,              // BATTLE_SECOND_SKILL_EFFECT
+        &BattleFsm::handle_BattleSecondAttackDamage,             // BATTLE_SECOND_ATTACK_DAMAGE
+        &BattleFsm::handle_BattleSecondAfterAction,              // BATTLE_SECOND_AFTER_ACTION
+        &BattleFsm::handle_BattleSecondActionEnd,                // BATTLE_SECOND_ACTION_END
+        &BattleFsm::handle_BattleSecondAfterActionEnd,           // BATTLE_SECOND_AFTER_ACTION_END
+        &BattleFsm::handle_BattleSecondExtraAction,              // BATTLE_SECOND_EXTRA_ACTION
+        &BattleFsm::handle_BattleRoundEnd,                       // BATTLE_ROUND_END
+        &BattleFsm::handle_BattleSecondMoverDeath,               // BATTLE_SECOND_MOVER_DEATH
+        &BattleFsm::handle_BattleOldRoundEnd1,                   // BATTLE_OLD_ROUND_END_1
+        &BattleFsm::handle_BattleRoundReductionAllRoundMinus,    // BATTLE_ROUND_REDUCTION_ALL_ROUND_MINUS
+        &BattleFsm::handle_BattleRoundReductionNewRoundEnd,      // BATTLE_ROUND_REDUCTION_NEW_ROUND_END
+        &BattleFsm::handle_BattleOldRoundEnd2,                   // BATTLE_OLD_ROUND_END_2
+        &BattleFsm::handle_BattleDeathTiming,                    // BATTLE_DEATH_TIMING
+        &BattleFsm::handle_BattleDefeatStatus,                   // BATTLE_DEFEAT_STATUS
+        &BattleFsm::handle_BattleOpponentDefeatStatus,           // BATTLE_OPPONENT_DEFEAT_STATUS
+        &BattleFsm::handle_BattleNewDefeatMechanism,             // BATTLE_NEW_DEFEAT_MECHANISM
+        &BattleFsm::handle_OperationProtectionMechanism2,        // OPERATION_PROTECTION_MECHANISM_2
+        &BattleFsm::handle_BattleAfterDefeated,                  // BATTLE_AFTER_DEFEATED
+        &BattleFsm::handle_ChooseAfterDeath,                     // CHOOSE_AFTER_DEATH
+        &BattleFsm::handle_BattleAfterDefeatingOpponent,         // BATTLE_AFTER_DEFEATING_OPPONENT
+        &BattleFsm::handle_BattleRoundCompletion,                // BATTLE_ROUND_COMPLETION
+        &BattleFsm::handle_Finished,                             // FINISHED
+    };
 };
 
 #endif // BATTLEFSM_H

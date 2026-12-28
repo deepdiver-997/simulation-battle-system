@@ -184,7 +184,7 @@ EffectResult soulmark_4541_not_defeat(BattleContext* ctx, const EffectArgs& args
     }
     const int foe = 1 - owner;
     // 官方口径（机制解析 idx=389 #4 同族语义）：未击败分支只在对手未死亡时结算。
-    if (ctx->seerRobot[foe].elfPets[ctx->on_stage[foe]].hp <= 0) {
+    if (ctx->seerRobot[foe].elfPets[ctx->on_stage[foe]].hp() <= 0) {
         return EffectResult::kOk;
     }
     for (int stat = 0; stat < BattleContext::kAbilityLevelSlotCount; ++stat) {

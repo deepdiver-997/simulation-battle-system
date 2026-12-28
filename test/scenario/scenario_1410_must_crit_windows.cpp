@@ -75,7 +75,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 圣甲幻瞳术（开窗）
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 对手攻击（miss）
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, kMaxHp,
+            CHECK_EQ(ctx.getPet(0).hp(), kMaxHp,
                      "T1410.a 前置：对手 miss 未伤我");
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 拍打
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -152,19 +152,19 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             set_crit_sixteenths(ctx.getPet(0), 16);   // 之后我方攻击必暴
-            ctx.getPet(0).hp = kMaxHp / 2;            // 预置半血缺口
+            ctx.getPet(0).hp() = kMaxHp / 2;            // 预置半血缺口
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 抛掷蓄力（挂窗）
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);           // 对手不动，隔离血量
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, kMaxHp / 2,
+            CHECK_EQ(ctx.getPet(0).hp(), kMaxHp / 2,
                      "T1412.a 702：R1（挂窗当回合）不回血——'下{0}回合'起算");
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 拍打（必暴）
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
             CHECK(ctx.crit_happened[0], "T1412.a 前置：R2 打出致命一击");
-            CHECK_EQ(ctx.getPet(0).hp, kMaxHp,
+            CHECK_EQ(ctx.getPet(0).hp(), kMaxHp,
                      "T1412.a 702：暴击后回满（实测 " +
-                         std::to_string(ctx.getPet(0).hp) + "）");
+                         std::to_string(ctx.getPet(0).hp()) + "）");
         }
         // b) 对照：窗内攻击未暴（crit_rate=0）→ 不回
         {
@@ -173,7 +173,7 @@ int main() {
                 make_party(foe_pet({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = kMaxHp / 2;
+            ctx.getPet(0).hp() = kMaxHp / 2;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
@@ -181,9 +181,9 @@ int main() {
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
             CHECK(!ctx.crit_happened[0], "T1412.b 前置：R2 未暴");
-            CHECK_EQ(ctx.getPet(0).hp, kMaxHp / 2,
+            CHECK_EQ(ctx.getPet(0).hp(), kMaxHp / 2,
                      "T1412.b 702 对照：未暴不回（实测 " +
-                         std::to_string(ctx.getPet(0).hp) + "）");
+                         std::to_string(ctx.getPet(0).hp()) + "）");
         }
         std::cout << "  [T1412] 702 暴击回满 通过\n";
     }

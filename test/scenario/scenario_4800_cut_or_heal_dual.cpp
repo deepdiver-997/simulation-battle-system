@@ -66,11 +66,11 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int foe0 = ctx.getPet(1).hp;   // 800000 → 削 266666
+        const int foe0 = ctx.getPet(1).hp();   // 800000 → 削 266666
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // 拍打
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int drop = foe0 - ctx.getPet(1).hp;
+        const int drop = foe0 - ctx.getPet(1).hp();
         CHECK(drop >= 266666 + 87 && drop <= 266666 + 102,
               "T4800 653：攻击技 → 削 1/3 现血 266666+红伤（实测 " +
                   std::to_string(drop) + "）");
@@ -83,17 +83,17 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 100000;
-        const int foe0 = ctx.getPet(1).hp;
+        ctx.getPet(0).hp() = 100000;
+        const int foe0 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 精准
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 100200,
+        CHECK_EQ(ctx.getPet(0).hp(), 100200,
                  "T4801 653：属性技 → 自回血恰 200（实测 hp=" +
-                     std::to_string(ctx.getPet(0).hp) + "）");
-        CHECK_EQ(ctx.getPet(1).hp, foe0,
+                     std::to_string(ctx.getPet(0).hp()) + "）");
+        CHECK_EQ(ctx.getPet(1).hp(), foe0,
                  "T4801 653：属性技 → 对手不动（实测变化 -" +
-                     std::to_string(foe0 - ctx.getPet(1).hp) + "）");
+                     std::to_string(foe0 - ctx.getPet(1).hp()) + "）");
         std::cout << "  [T4801] 属性技回血 通过\n";
     }
 
@@ -104,11 +104,11 @@ int main() {
         b.ctx().is_boss_challenge = true;
         b.start();
         BattleContext& ctx = b.ctx();
-        const int foe0 = ctx.getPet(1).hp;
+        const int foe0 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int drop = foe0 - ctx.getPet(1).hp;
+        const int drop = foe0 - ctx.getPet(1).hp();
         CHECK(drop >= 87 && drop <= 102,
               "T4802 653：boss 无效 → 只红伤 [87,102]（实测 " + std::to_string(drop) +
                   "）");

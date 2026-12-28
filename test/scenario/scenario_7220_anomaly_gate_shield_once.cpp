@@ -138,10 +138,10 @@ int main() {
         // 害怕(6)：控制类无伤害 tick——烧伤/中毒会 tick 污染 hp_loss 断言。
         b.ctx().apply_abnormal_status_for_rounds(0, static_cast<int>(AbnormalStatusId::Fear),
                                                  9);
-        const int hp0 = b.ctx().getPet(0).hp;
+        const int hp0 = b.ctx().getPet(0).hp();
         foe_attack_round(b);   // R2：对手先手攻（raw [345,408]）→ 盾吸收 300 破盾
         CHECK_EQ(holder_shield(b), 0, "T7222 盾被击破（吸收 300 后归零）");
-        const int hp_loss = hp0 - b.ctx().getPet(0).hp;
+        const int hp_loss = hp0 - b.ctx().getPet(0).hp();
         CHECK(hp_loss >= 40 && hp_loss <= 115,
                    "T7222 穿透 = raw-300 ∈ [45,108]（外扩余量）");
         foe_attack_round(b);   // R3：仍异常但 once 已置 → 无新盾，伤害直落

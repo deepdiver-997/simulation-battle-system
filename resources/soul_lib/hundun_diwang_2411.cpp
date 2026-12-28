@@ -109,7 +109,7 @@ EffectResult diwang_on_enter(BattleContext* ctx, const EffectArgs& args) {
                 return;
             }
             ElfPet& me = wctx->getPet(owner);
-            if (me.hp <= 0) {
+            if (me.hp() <= 0) {
                 return;   // 默认 0 血不触发
             }
             const int threshold = resolve_pet_max_hp(me) / 3;
@@ -210,9 +210,9 @@ EffectResult diwang_phase_end(BattleContext* ctx, const EffectArgs& args) {
         // 吸取对手最大体力 1/3 并获得等量护盾（"最高叠加至400点"按本盾笔钳制）。
         // 等量基准 = 对手实际被吸掉的体力（ heal 侧有自身体力上限封顶，不能用作盾基数）。
         ElfPet& opp_pet = ctx->getPet(1 - owner);
-        const int opp_before = opp_pet.hp;
+        const int opp_before = opp_pet.hp();
         g_core->drain_hp(ctx, owner, 1 - owner, /*fraction_denom=*/3);
-        const int drained = opp_before - opp_pet.hp;
+        const int drained = opp_before - opp_pet.hp();
         if (drained > 0) {
             const int cur = me.shield_bank_.quantity_of(kMark);
             const int add = (cur + drained > kDiwangShieldUnit) ? kDiwangShieldUnit - cur

@@ -233,7 +233,7 @@ EffectResult effect_1476_all_drop_lowhp_double(BattleContext* ctx, const EffectA
         return EffectResult::kOk;
     }
     // "自身体力低于1/{1}"——严格档（K377）；整型交叉相乘免截断。
-    const bool low = ctx->getPet(owner).hp * denom < max_hp_of(ctx, owner);
+    const bool low = ctx->getPet(owner).hp() * denom < max_hp_of(ctx, owner);
     const int per = low ? drop * 2 : drop;
     for (int i = 0; i < BattleContext::kAbilityLevelSlotCount; ++i) {
         (void)g_core->stat_drop(ctx, target, i, per, owner);
@@ -457,7 +457,7 @@ EffectResult effect_1762_lowhp_anomaly_fallback_prio(BattleContext* ctx, const E
     EFFECT_ARG_GUARD(pct > 0 && prio > 0, 1762, args, "需要 概率/先制量>0");
     EFFECT_ARG_GUARD(is_valid_abnormal_status_id(anomaly), 1762, args, "异常码越界（≤43）");
     // 门闭（自身体力不低于对手）→ 整个条件子句跳过（无掷骰无兜底）。
-    if (ctx->getPet(owner).hp >= ctx->getPet(target).hp) {
+    if (ctx->getPet(owner).hp() >= ctx->getPet(target).hp()) {
         return EffectResult::kOk;
     }
     bool landed = false;

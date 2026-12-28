@@ -132,7 +132,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            d_same = 99999 - b.ctx().getPet(1).hp;
+            d_same = 99999 - b.ctx().getPet(1).hp();
         }
         // b) 异系（{3,0} ≠ type6）：加成关、无 STAB
         int d_diff = 0;
@@ -147,7 +147,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            d_diff = 99999 - b.ctx().getPet(1).hp;
+            d_diff = 99999 - b.ctx().getPet(1).hp();
         }
         CHECK(d_diff > 0, "T1781 前置：基础伤 > 0（实测 " + std::to_string(d_diff) + "）");
         // a/b 差 = (0.84×170+2)×1.5×r1 − (0.84×150+2)×r2，r∈[0.85,1]、restraint=1

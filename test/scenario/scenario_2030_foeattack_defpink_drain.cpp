@@ -69,22 +69,22 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 自身武装
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);   // R1 对手拍打（触发）
         b.drive();
-        int foe_loss = kMaxHp - ctx.getPet(1).hp;
+        int foe_loss = kMaxHp - ctx.getPet(1).hp();
         CHECK(foe_loss >= 80 && foe_loss <= 80,
               "T2030 944：R1 对手攻击触发 80 粉（实测 " + std::to_string(foe_loss) + "）");
-        int prev = ctx.getPet(1).hp;
+        int prev = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 自身拍打
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 对手拍打（再触发）
         b.drive();
-        const int delta_r2 = prev - ctx.getPet(1).hp;
+        const int delta_r2 = prev - ctx.getPet(1).hp();
         CHECK(delta_r2 >= 80 && delta_r2 <= 82,
               "T2030 944：R2 再触发 80 粉（实测 " + std::to_string(delta_r2) +
                   "，含自身拍打红伤 1~2）");
-        prev = ctx.getPet(1).hp;
+        prev = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R3 自身拍打
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R3 对手属性技（不触发）
         b.drive();
-        const int delta_r3 = prev - ctx.getPet(1).hp;
+        const int delta_r3 = prev - ctx.getPet(1).hp();
         CHECK(delta_r3 >= 0 && delta_r3 <= 2,
               "T2030 944：R3 对手属性技不触发（实测 " + std::to_string(delta_r3) +
                   "，仅自身拍打红伤 1~2）");
@@ -100,14 +100,14 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 武装（当次不吸）
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        ctx.getPet(0).hp = kMaxHp / 2;   // 预扣血承接回吸
-        const int self_hp0 = ctx.getPet(0).hp;
-        const int foe_hp0 = ctx.getPet(1).hp;
+        ctx.getPet(0).hp() = kMaxHp / 2;   // 预扣血承接回吸
+        const int self_hp0 = ctx.getPet(0).hp();
+        const int foe_hp0 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 拍打（触发）
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        const int self_gain = ctx.getPet(0).hp - self_hp0;
-        const int foe_loss = foe_hp0 - ctx.getPet(1).hp;
+        const int self_gain = ctx.getPet(0).hp() - self_hp0;
+        const int foe_loss = foe_hp0 - ctx.getPet(1).hp();
         CHECK_EQ(self_gain, kMaxHp / 3,
                  "T2031 924：R2 攻击技吸血 1/3（实测回 " + std::to_string(self_gain) + "）");
         CHECK(foe_loss >= kMaxHp / 3 && foe_loss <= kMaxHp / 3 + 2,
@@ -116,18 +116,18 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R3 拍打
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        const int self_hp1 = ctx.getPet(0).hp;
-        const int foe_hp1 = ctx.getPet(1).hp;
+        const int self_hp1 = ctx.getPet(0).hp();
+        const int foe_hp1 = ctx.getPet(1).hp();
         // R4 窗过期 → 无吸血
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R4 拍打
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp - self_hp1, 0,
+        CHECK_EQ(ctx.getPet(0).hp() - self_hp1, 0,
                  "T2031 924：R4 窗过期无吸血（实测回 " +
-                     std::to_string(ctx.getPet(0).hp - self_hp1) + "）");
-        CHECK(foe_hp1 - ctx.getPet(1).hp <= 2,
+                     std::to_string(ctx.getPet(0).hp() - self_hp1) + "）");
+        CHECK(foe_hp1 - ctx.getPet(1).hp() <= 2,
               "T2031 924：R4 对手仅红伤 1~2（实测 " +
-                  std::to_string(foe_hp1 - ctx.getPet(1).hp) + "）");
+                  std::to_string(foe_hp1 - ctx.getPet(1).hp()) + "）");
         std::cout << "  [T2031] 924 吸取窗 通过\n";
     }
 

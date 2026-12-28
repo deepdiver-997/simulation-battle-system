@@ -38,7 +38,7 @@ EffectResult k331_683_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
     const int opp = 1 - owner;
     const ElfPet& self = ctx->getPet(owner);
     const ElfPet& foe = ctx->getPet(opp);
-    if (self.hp <= 0 || foe.hp <= 0) {
+    if (self.hp() <= 0 || foe.hp() <= 0) {
         return EffectResult::kOk;
     }
     int denom = 4;
@@ -54,11 +54,11 @@ EffectResult k331_683_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
             reduce = db[2];
         }
     }
-    if (self.hp < foe.hp) {
+    if (self.hp() < foe.hp()) {
         (void)g_core->drain_hp(ctx, owner, opp, denom);
         return EffectResult::kOk;
     }
-    if (self.hp > foe.hp) {
+    if (self.hp() > foe.hp()) {
         int(&slots)[4] = ctx->ws.damage_reduce_add[owner];
         for (int i = 0; i < 4; ++i) {
             if (slots[i] == 0) {

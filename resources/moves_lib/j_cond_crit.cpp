@@ -75,7 +75,7 @@ EffectResult effect_1590_low_hp_crit(BattleContext* ctx, const EffectArgs& args)
     const int target = args.int_args[1];
     EFFECT_ARG_GUARD(owner >= 0 && owner <= 1 && target >= 0 && target <= 1 && owner != target,
                      1590, args, "需要 owner/target ∈ {0,1}");
-    if (ctx->getPet(owner).hp >= ctx->getPet(target).hp) {
+    if (ctx->getPet(owner).hp() >= ctx->getPet(target).hp()) {
         ctx->plugin_storage[k1590AuditBase + owner] = -1;   // 门闭（相等不触发）
         return EffectResult::kOk;
     }

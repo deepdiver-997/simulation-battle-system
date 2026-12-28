@@ -83,7 +83,7 @@ EffectResult k330_674_arm(BattleContext* ctx, const SoulNodeArgs& a) {
             const int rebound = ev.amount * reflect_pct / 100;
             if (rebound > 0) {
                 const ElfPet& foe = c->getPet(ev.actor);
-                if (foe.hp > 0) {
+                if (foe.hp() > 0) {
                     (void)g_core->deal_pink_damage(c, ev.actor, rebound,
                                                    DamageKind::FIXED, owner);
                 }

@@ -64,8 +64,8 @@ EffectResult k236_648_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
     if (!onstage_has_soul_mark(ctx, owner, kMarkId)) {
         return EffectResult::kOk;
     }
-    const int self_hp = ctx->getPet(owner).hp;
-    const int foe_hp = ctx->getPet(ctx->opponent(owner)).hp;
+    const int self_hp = ctx->getPet(owner).hp();
+    const int foe_hp = ctx->getPet(ctx->opponent(owner)).hp();
     if (self_hp > 0 && self_hp < foe_hp) {
         ctx->plugin_storage[kGateBase + owner] = ctx->roundCount;
     }

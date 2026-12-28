@@ -15,7 +15,8 @@
 //   - 审计槽逐局校验：991429100 = roll 结果与 crit_happened 一致；
 //     991420100 = -1（门闭）/0（roll 未中）/1（暴击）。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
+#include <stdexcept>
 #include <vector>
 
 #include <entities/pet_factory.h>
@@ -25,6 +26,7 @@
 #include <plugin/core_api.h>
 #include <primitives/battle_primitives.h>
 
+#include "chance_probe_mode.h"
 #include "scenario_harness.h"
 
 using namespace scenario;
@@ -64,7 +66,7 @@ int audit(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -999;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -999;
@@ -88,14 +90,14 @@ Trial run_trial(int carrier, int anomaly_id, bool boosted, unsigned seed) {
     if (boosted) {
         ctx.ability_levels[0][0] = 1;   // "处于能力提升状态"门
     }
-    const int foe_before = ctx.getPet(1).hp;
+    const int foe_before = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.drive();
     Trial t;
     t.crit = ctx.crit_happened[0];
     t.is_crit_snapshot = ctx.resolvedDamage.isCrit;
-    t.damage = foe_before - ctx.getPet(1).hp;
+    t.damage = foe_before - ctx.getPet(1).hp();
     t.roll_audit = audit(ctx, 991429100);
     t.result_audit = audit(ctx, 991429110);
     t.audit_1420 = audit(ctx, 991420100);
@@ -198,6 +200,47 @@ int main() {
         CHECK(crit_plain == 0, "T5700.c 无提升 → 必暴门闭（实测 " + std::to_string(crit_plain) + "）");
         CHECK(audit_ok == 2 * N, "T5700.c 审计槽逐局吻合（实测 " + std::to_string(audit_ok) +
                                       "/" + std::to_string(2 * N) + "）");
+    }
+
+    // T5700.d: isolate the 1420 skill-effect state and compare with the legacy modulo draw.
+    if (scenario::run_chance_probes()) {
+        for (const bool boosted : {false, true}) {
+            struct Observe final : ChanceResolver {
+                int calls = 0;
+                int outcome = -1;
+                bool should_enumerate(const ChancePoint&) const override { return false; }
+                int choose(const ChancePoint&) override { throw std::logic_error("sample-only resolver"); }
+                void record_sample(const ChancePoint& p, int id) override {
+                    CHECK(p.kind == ChanceSiteKind::NativeSkill && p.rule_id == 1420 &&
+                              p.subsite_id == 0 && p.actor == 0 && p.target == 1 && p.percent == 50 &&
+                              p.state == State::BATTLE_FIRST_SKILL_EFFECT && p.draw == ChanceDraw::LegacyModulo,
+                          "1420 identifies the gated critical hit on the defender at SKILL_EFFECT");
+                    ++calls;
+                    outcome = id;
+                }
+            } observed;
+            ScenarioBattle b(make_party(mk_owner(kManTian)), make_party(mk_foe()));
+            BattleContext& ctx = b.ctx();
+            ctx.seed_rng(20261022U);
+            b.start();
+            if (boosted) ctx.ability_levels[0][0] = 1;
+            ctx.debug_step_mode = true;
+            b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
+            b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
+            ctx.debug_step_mode = false;
+            b.step_until(State::BATTLE_FIRST_SKILL_EFFECT);
+            CHECK(b.state() == State::BATTLE_FIRST_SKILL_EFFECT, "1420 reaches the skill-effect state");
+
+            SbsRng legacy = ctx.rng();
+            const int expected = boosted ? (legacy.next() % 100 < 50) : -1;
+            ctx.binary_chance_replay.emplace().weighted_resolver = &observed;
+            b.step();
+            ctx.binary_chance_replay.reset();
+            CHECK_EQ(observed.calls, boosted ? 1 : 0, "1420 rolls only with the boost gate open");
+            CHECK_EQ(observed.outcome, expected, "1420 samples the legacy modulo result");
+            CHECK_EQ(audit(ctx, 991420100), expected, "1420 retains the original gate/roll result");
+            CHECK_EQ(ctx.rng().state(), legacy.state(), "1420 consumes exactly the original RNG draws");
+        }
     }
 
     std::cout << "scenario_5700 PASS (J239 致命一击概率族)" << std::endl;

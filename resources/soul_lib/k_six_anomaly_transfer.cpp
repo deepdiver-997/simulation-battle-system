@@ -250,7 +250,7 @@ EffectResult k408_1805_enter(BattleContext* ctx, const SoulNodeArgs& a) {
                 return;
             }
             const int opp = 1 - owner;
-            if (c->getPet(opp).hp <= 0) {
+            if (c->getPet(opp).hp() <= 0) {
                 return;   // 对手已倒地不掷（记档：不掷则也不走补偿）
             }
             // 六连掷：逐异常独立申报（审计槽掷前写，K662/F9 形）。
@@ -362,7 +362,7 @@ EffectResult k408_1668_enter(BattleContext* ctx, const SoulNodeArgs& a) {
                 return;
             }
             const int opp = 1 - owner;
-            if (c->getPet(opp).hp <= 0) {
+            if (c->getPet(opp).hp() <= 0) {
                 return;   // 对手已倒地不结算（K401 口径）
             }
             // ① 吸取：对手正等级整体搬到自身（免消除强化挡下返回 0 且对手保有提升）。
@@ -464,11 +464,11 @@ EffectResult k408_1668_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
     const int own_boost = read_int(ctx, k1668SnapOwn + owner);
     const int opp_drop = read_int(ctx, k1668SnapOpp + owner);
     const int opp = 1 - owner;
-    if (own_boost > 0 && heal_per > 0 && ctx->getPet(owner).hp > 0) {
+    if (own_boost > 0 && heal_per > 0 && ctx->getPet(owner).hp() > 0) {
         (void)g_core->heal_amount(ctx, owner, heal_per * own_boost);
         write_int(ctx, k1668HealLast + owner, heal_per * own_boost);
     }
-    if (opp_drop > 0 && dmg_per > 0 && ctx->getPet(opp).hp > 0) {
+    if (opp_drop > 0 && dmg_per > 0 && ctx->getPet(opp).hp() > 0) {
         (void)g_core->deal_pink_damage(ctx, opp, dmg_per * opp_drop, DamageKind::FIXED,
                                        owner);
         write_int(ctx, k1668DmgLast + owner, dmg_per * opp_drop);

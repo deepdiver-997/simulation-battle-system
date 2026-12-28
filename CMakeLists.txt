@@ -37,9 +37,11 @@ if(NOT NLOHMANN_INCLUDE_DIR)
     find_path(NLOHMANN_INCLUDE_DIR nlohmann/json.hpp)
 endif()
 
-# ── 引擎自有确定性 RNG ──────────────────────────────────────────────────
-# 宿主与插件链接同一实现；对局各自持有 RNG 状态，旧无参 API 使用独立的线程本地序列。
-# 仍保留 macOS libc rand 的序列（含零种子与撞零行为）。详见 include/utils/sbs_rand.h。
+# ── 引擎自有确定性 RNG（2026-10-25，决策 D13→D15）──────────────────────────
+# 全工程源码级替换 std::rand/srand（sed 机械迁移），编为 SHARED：宿主 exe 与插件 DLL
+# 进程内共享单一状态，对齐 macOS 单一 libc rand 语义。历史两方案退役：#define 强制头
+# 被 libstdc++ <cstdlib> 的 #undef rand 击毙；-Wl,--wrap 是 GNU-ld 专属不满足社区多工具链。
+# Mac 序列与 libc rand 实证全等（10 种子×1000 值），基线零变化。详见 include/utils/sbs_rand.h。
 add_library(sbs_rand SHARED src/utils/sbs_rand.cpp)
 set_target_properties(sbs_rand PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
 target_include_directories(sbs_rand PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
@@ -254,6 +256,24 @@ if(BUILD_SMOKE_TEST AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/test/test_id_collisio
     add_executable(sim_id_collision_registration test/test_id_collision_registration.cpp)
     target_link_libraries(sim_id_collision_registration PRIVATE sim_core)
 endif()
+if(BUILD_SMOKE_TEST AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/test/test_soul_clone_admission.cpp)
+    add_executable(sim_soul_clone_admission test/test_soul_clone_admission.cpp)
+    target_link_libraries(sim_soul_clone_admission PRIVATE sim_core)
+    enable_testing()
+    add_test(NAME public_soul_clone_admission COMMAND sim_soul_clone_admission)
+endif()
+if(BUILD_SMOKE_TEST AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/test/test_death_reaction_lanes.cpp)
+    add_executable(sim_death_reaction_lanes test/test_death_reaction_lanes.cpp)
+    target_link_libraries(sim_death_reaction_lanes PRIVATE sim_core)
+    enable_testing()
+    add_test(NAME public_death_reaction_lanes COMMAND sim_death_reaction_lanes)
+endif()
+if(BUILD_SMOKE_TEST AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/test/test_heal_modifier_rules.cpp)
+    add_executable(sim_heal_modifier_rules test/test_heal_modifier_rules.cpp)
+    target_link_libraries(sim_heal_modifier_rules PRIVATE sim_core)
+    enable_testing()
+    add_test(NAME public_heal_modifier_rules COMMAND sim_heal_modifier_rules)
+endif()
 
 # fuzz 夜跑工具链（POSIX alarm/SIGALRM/unsetenv）明确不移植 Windows（任务书既定口径），
 # Windows 侧守卫跳过；test/ 是本地维护目录，公开检出不存在 → EXISTS 守卫同款语义。
@@ -364,4 +384,15 @@ add_custom_target(suit_plugin_deploy ALL
 target_link_libraries(moves_plugin PRIVATE sbs_rand)
 target_link_libraries(soul_plugin PRIVATE sbs_rand)
 target_link_libraries(suit_plugin PRIVATE sbs_rand)
+
+# Opt-in baseline: use the plugins from this build directory without deploying them.
+add_executable(sim_bench_battle EXCLUDE_FROM_ALL tools/bench_battle.cpp src/server/battle_init.cpp)
+target_include_directories(sim_bench_battle PRIVATE ${NLOHMANN_INCLUDE_DIR})
+target_link_libraries(sim_bench_battle PRIVATE sim_core)
+add_dependencies(sim_bench_battle moves_plugin soul_plugin suit_plugin)
+
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/test_definition_cache.cpp")
+    add_executable(sim_definition_cache_test test/test_definition_cache.cpp)
+    target_link_libraries(sim_definition_cache_test PRIVATE sim_core)
+endif()
 endif()

@@ -77,7 +77,7 @@ EffectResult j100_991_arm_probe(BattleContext* c, const EffectArgs& a) {
     const int opp = a.int_args[1];
     const int attacks = a.int_args[2];
     const int pct = a.int_args[3];
-    if (c->getPet(opp).hp <= 0) {
+    if (c->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;   // 已击败：门关
     }
     if (!j100_bucket_acting_side(c, self)) {

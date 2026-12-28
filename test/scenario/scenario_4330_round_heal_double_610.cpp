@@ -57,13 +57,13 @@ ElfPet plain_pet() {
 int one_round(ScenarioBattle& b, int cur_hp = 0) {
     BattleContext& ctx = b.ctx();
     if (cur_hp > 0) {
-        ctx.getPet(0).hp = cur_hp;   // 压体力（max 不变）
+        ctx.getPet(0).hp() = cur_hp;   // 压体力（max 不变）
     }
-    const int hp0 = ctx.getPet(0).hp;
+    const int hp0 = ctx.getPet(0).hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
-    return ctx.getPet(0).hp - hp0;
+    return ctx.getPet(0).hp() - hp0;
 }
 
 }  // namespace
@@ -147,9 +147,9 @@ int main() {
         ctx.debug_step_mode = false;
         b.step_until(State::BATTLE_ROUND_START);
         REQUIRE(ctx.currentState == State::BATTLE_ROUND_START);
-        ctx.getPet(0).hp = 0;
+        ctx.getPet(0).hp() = 0;
         b.step();
-        CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp, 0,
+        CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp(), 0,
                  "610：ROUND_START 普通回血不复活已倒宿主");
     }
 

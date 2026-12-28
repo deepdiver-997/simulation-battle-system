@@ -95,7 +95,7 @@ int main() {
     REQUIRE(slot_p3 != ctx.on_stage[0]);
 
     // --- P4：把槽 2 那只打死（hp=0）→ 查询返回 -1（存活判定：阵亡不提供效果）
-    ctx.seerRobot[0].elfPets[2].hp = 0;
+    ctx.seerRobot[0].elfPets[2].hp() = 0;
     const int slot_p4 = ctx.find_pet_with_soulmark(0, kTestSoulMarkId);
     std::cout << "  [P4] 槽2 阵亡后 find=" << slot_p4 << " (期望 -1)" << std::endl;
     REQUIRE(slot_p4 == -1);

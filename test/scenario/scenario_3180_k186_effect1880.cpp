@@ -41,12 +41,12 @@ int probe_pursue(int db0, int foe_cur_hp) {
     BattleContext& ctx = b.ctx();
     sbs_srand(20261007);
     b.start();
-    ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp = foe_cur_hp;
-    const int foe0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+    ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp() = foe_cur_hp;
+    const int foe0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
-    return foe0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+    return foe0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
 }
 
 }  // namespace
@@ -102,7 +102,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         sbs_srand(20261007);
         b.start();
-        ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp = 10000;   // 已损 99%
+        ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp() = 10000;   // 已损 99%
         int wins = 0;
         for (int r = 0; r < 40; ++r) {
             b.submit_operation(0, BattleFsm::ActionType::NONE, -1);

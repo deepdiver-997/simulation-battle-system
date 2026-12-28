@@ -57,6 +57,10 @@ EffectResult j274_reduce_tick(BattleContext* ctx, const EffectArgs& args) {
 // int_args = [owner, target, rounds, next_rounds, pct]（args_num=3）。
 EffectResult effect_1886_break_effect_reduce_window(BattleContext* ctx,
                                                     const EffectArgs& args) {
+    if (args.int_count == 2 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 2) {
+        return j274_reduce_tick(ctx, args);
+    }
     EFFECT_ARG_GUARD(ctx != nullptr, 1886, args, "需要 ctx");
     EFFECT_ARG_GUARD(args.int_args != nullptr && args.int_count >= 5, 1886, args,
                      "1886 布局=[owner,target,回合,下回合数,减伤%]");
@@ -81,13 +85,18 @@ EffectResult effect_1886_break_effect_reduce_window(BattleContext* ctx,
             const int prev = any_int_or(c->plugin_storage[kBreakBase + self]);
             c->plugin_storage[kBreakBase + self] = prev + 1;
             c->plugin_storage[kPctBase + self] = pct;
-            register_next_rounds_effect(c, State::BATTLE_ROUND_START, self, 1886,
-                                        next_rounds, {self, pct}, &j274_reduce_tick);
+            constexpr State timing = State::BATTLE_ROUND_START;
+            Effect tick(1886, 0, self, next_rounds, EffectArgs({self, pct}, {0}, {2}),
+                        &effect_1886_break_effect_reduce_window);
+            const int start = c->round_effect_start_round(self, next_rounds, EffectWindowKind::NextRounds);
+            ContinuousEffect node(std::move(tick), timing, self, next_rounds, start);
+            node.source_id_ = 1886;
+            c->register_skill_effect(timing, self, std::move(node));
         },
-        WatcherScope::TEAM);
+        WatcherScope::TEAM, 0, 0, BattleCallbackCopy::Audited);
     return EffectResult::kOk;
 }
 
 }  // namespace
 
-SKILL_EFFECT(1886, effect_1886_break_effect_reduce_window)
+SKILL_EFFECT_AUDITED(1886, effect_1886_break_effect_reduce_window)

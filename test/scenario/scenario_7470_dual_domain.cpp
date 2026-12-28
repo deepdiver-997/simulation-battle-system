@@ -23,7 +23,7 @@
 //   1780 基座 990178000 / 1935 基座 990193500；槽 0=类别(1机械/2次元) 1=到期回合。
 // 伤害带：燕返 atk2500 裸伤 [1074,1262]（K392 同款推导）；atk100 → [44,52]。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <vector>
 
@@ -48,7 +48,7 @@ int stor(const BattleContext& ctx, int base, int owner, int slot) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : 0;
 }
 
@@ -82,11 +82,11 @@ void idle_round(ScenarioBattle& b) {
 // 对手拍印主一回合（对手燕返 / 印主 NONE），返回印主本回合掉血。
 int foe_hit_round(ScenarioBattle& b) {
     const int slot = b.ctx().on_stage[0];
-    const int hp0 = b.ctx().seerRobot[0].elfPets[slot].hp;
+    const int hp0 = b.ctx().seerRobot[0].elfPets[slot].hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    return hp0 - b.ctx().seerRobot[0].elfPets[slot].hp;
+    return hp0 - b.ctx().seerRobot[0].elfPets[slot].hp();
 }
 
 }  // namespace
@@ -106,16 +106,16 @@ int main() {
         CHECK_EQ(stor(ctx, 990178000, 0, 0), 1, "T1 账本：机械领域(对手1000>500)");
         CHECK_EQ(stor(ctx, 990178000, 0, 1), 3, "T1 账本：到期回合=登场回合+3");
         CHECK_EQ(foe_hit_round(b), 600, "T1 R1 CAP 精确 600（max1000×60%）");
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         CHECK_EQ(foe_hit_round(b), 600, "T1 R2 CAP 精确 600");
         CHECK_EQ(ctx.getPet(0).shield_bank_.total(), 0, "T1 R2 末：盾未授（领域未结束）");
         CHECK_EQ(ctx.getPet(0).cover, 0, "T1 R2 末：罩未授");
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         CHECK_EQ(foe_hit_round(b), 600, "T1 R3 CAP 精确 600（本回合伤害先于⑤盾）");
         CHECK_EQ(ctx.getPet(0).shield_bank_.total(), 500, "T1 R3 末：⑤盾 500");
         CHECK_EQ(ctx.getPet(0).cover, 500, "T1 R3 末：⑤罩 500");
         CHECK_EQ(stor(ctx, 990178000, 0, 0), 0, "T1 R3 末：领域账本已清");
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         const int loss4 = foe_hit_round(b);
         CHECK(loss4 >= 574 && loss4 <= 762,
               "T1 R4 CAP 到期（盾吸 500 后损耗 " + std::to_string(loss4) + " ∈[574,762]；"
@@ -131,13 +131,13 @@ int main() {
         b.start();
         CHECK_EQ(stor(ctx, 990193500, 0, 0), 1, "T2 账本：机械领域");
         CHECK_EQ(foe_hit_round(b), 400, "T2 R1 CAP 精确 400（max1000×40%）");
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         CHECK_EQ(foe_hit_round(b), 400, "T2 R2 CAP 精确 400");
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         CHECK_EQ(foe_hit_round(b), 400, "T2 R3 CAP 精确 400");
         CHECK_EQ(ctx.getPet(0).shield_bank_.total(), 500, "T2 R3 末：⑤盾 500（两行同值）");
         CHECK_EQ(ctx.getPet(0).cover, 500, "T2 R3 末：⑤罩 500");
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         const int loss4 = foe_hit_round(b);
         CHECK(loss4 >= 574 && loss4 <= 762, "T2 R4 CAP 到期（损耗 ∈[574,762]）");
         std::cout << "  [T2] 1935 档位差（400 vs 600）通过\n";
@@ -183,20 +183,20 @@ int main() {
         BattleContext& ctx = b.ctx();
         b.start();
         CHECK_EQ(stor(ctx, 990178000, 0, 0), 2, "T5 账本：次元领域(400≤500)");
-        ctx.getPet(1).hp = 200;
+        ctx.getPet(1).hp() = 200;
         heal(&ctx, 1, 2);   // 对手"技能恢复"必经原语（heal_impl=一切恢复入口）
         CHECK_EQ(ctx.ws.last_heal_amount[1], 0, "T5 次元领域：对手回复被整笔封锁");
-        CHECK_EQ(ctx.getPet(1).hp, 200, "T5 对手体力未动");
+        CHECK_EQ(ctx.getPet(1).hp(), 200, "T5 对手体力未动");
     }
     {
         ScenarioBattle b(scenario::make_party(host_pet(kMark1780, 200, 1000)),
                          scenario::make_party(foe_pet(90, 1000)));
         BattleContext& ctx = b.ctx();
         b.start();
-        ctx.getPet(1).hp = 200;
+        ctx.getPet(1).hp() = 200;
         heal(&ctx, 1, 2);
         CHECK_EQ(ctx.ws.last_heal_amount[1], 500, "T5 机械领域对照：回复正常（封锁仅次元；max/2=500）");
-        CHECK_EQ(ctx.getPet(1).hp, 700, "T5 对照局体力已回（200+500）");
+        CHECK_EQ(ctx.getPet(1).hp(), 700, "T5 对照局体力已回（200+500）");
         std::cout << "  [T5] 次元封回血 + 对照通过\n";
     }
 
@@ -206,14 +206,14 @@ int main() {
                          scenario::make_party(foe_pet(90, 400, /*atk=*/100)));
         BattleContext& ctx = b.ctx();
         b.start();
-        ctx.getPet(0).hp = 200;   // 压血防回复封顶（SOP §五.2）
+        ctx.getPet(0).hp() = 200;   // 压血防回复封顶（SOP §五.2）
         const int slot = ctx.on_stage[0];
-        const int hp0 = ctx.seerRobot[0].elfPets[slot].hp;
+        const int hp0 = ctx.seerRobot[0].elfPets[slot].hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 燕返 atk100 → [44,52]
         b.drive();
-        CHECK_EQ(400 - ctx.getPet(1).hp, 133, "T6 对手被吸取 400/3=133（精确）");
-        const int host_hp = ctx.seerRobot[0].elfPets[slot].hp;
+        CHECK_EQ(400 - ctx.getPet(1).hp(), 133, "T6 对手被吸取 400/3=133（精确）");
+        const int host_hp = ctx.seerRobot[0].elfPets[slot].hp();
         CHECK(host_hp >= hp0 - 52 + 133 && host_hp <= hp0 - 44 + 133,
               "T6 自身等量回复（净 " + std::to_string(host_hp - hp0) + " ∈[81,89]）");
         std::cout << "  [T6] 次元吸取 1/3 通过\n";
@@ -227,9 +227,9 @@ int main() {
         ctx.is_boss_challenge = true;   // 必须前置位（K294 勘误：start 后置位不生效）
         b.start();
         CHECK_EQ(foe_hit_round(b), 600, "T7 boss 局 CAP 照常（⑤才无效）");
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         foe_hit_round(b);
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         foe_hit_round(b);
         CHECK_EQ(ctx.getPet(0).shield_bank_.total(), 0, "T7 boss 局：⑤盾不授");
         CHECK_EQ(ctx.getPet(0).cover, 0, "T7 boss 局：⑤罩不授");
@@ -369,7 +369,7 @@ int main() {
             BattleContext& ctx = b.ctx();
             b.start();
             CHECK_EQ(stor(ctx, 990178000, 0, 0), 2, "T12 恰500：≤500 → 次元领域");
-            ctx.getPet(1).hp = 200;
+            ctx.getPet(1).hp() = 200;
             heal(&ctx, 1, 2);
             CHECK_EQ(ctx.ws.last_heal_amount[1], 0, "T12 恰500：封回血生效");
         }
@@ -379,7 +379,7 @@ int main() {
             BattleContext& ctx = b.ctx();
             b.start();
             CHECK_EQ(stor(ctx, 990178000, 0, 0), 1, "T12 501：>500 → 机械领域");
-            ctx.getPet(1).hp = 200;
+            ctx.getPet(1).hp() = 200;
             heal(&ctx, 1, 2);
             CHECK_EQ(ctx.ws.last_heal_amount[1], 250, "T12 501：不封回血（对照）");
         }
@@ -392,19 +392,19 @@ int main() {
                          scenario::make_party(foe_pet(90, 400)));
         BattleContext& ctx = b.ctx();
         b.start();
-        ctx.getPet(1).hp = 200;
+        ctx.getPet(1).hp() = 200;
         heal(&ctx, 1, 2);
         CHECK_EQ(ctx.ws.last_heal_amount[1], 0, "T13 R1 封回血");
         idle_round(b);
-        ctx.getPet(1).hp = 200;
+        ctx.getPet(1).hp() = 200;
         heal(&ctx, 1, 2);
         CHECK_EQ(ctx.ws.last_heal_amount[1], 0, "T13 R2 封回血");
         idle_round(b);
-        ctx.getPet(1).hp = 200;
+        ctx.getPet(1).hp() = 200;
         heal(&ctx, 1, 2);
         CHECK_EQ(ctx.ws.last_heal_amount[1], 0, "T13 R3 封回血（末回合仍在窗）");
         idle_round(b);
-        ctx.getPet(1).hp = 200;
+        ctx.getPet(1).hp() = 200;
         heal(&ctx, 1, 2);
         CHECK_EQ(ctx.ws.last_heal_amount[1], 200, "T13 R4 领域到期：恢复放行");
         std::cout << "  [T13] 次元领域 3 回合到期通过\n";

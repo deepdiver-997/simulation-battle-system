@@ -11,7 +11,7 @@
 //     未封 → 防御等级 +1。
 //   - 1458 兜底 = 100% 睡眠(8)；1622 兜底 = 1 次受伤 -50%（对手拍打 atk200 红伤带
 //     [68,80] → 减半后 [34,40]，门闭对照 ≥60）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 
@@ -21,6 +21,7 @@
 #include <fsm/battleFsm.h>
 #include <abnormal-system/abnormal-types.h>
 
+#include "chance_probe_mode.h"
 #include "scenario_harness.h"
 
 using namespace scenario;
@@ -44,7 +45,7 @@ int storage_int(BattleContext& ctx, int key, int fallback) {
     if (it == ctx.plugin_storage.end()) {
         return fallback;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : fallback;
 }
 
@@ -146,6 +147,47 @@ int main() {
               "T6020.d 1622：无减伤票 → 对手物理攻击全额（实测 " +
                   std::to_string(taken) + "）");
         std::cout << "  [T6020.d] 1622 命中封属不兜底 通过 (taken=" << taken << ")\n";
+    }
+
+    // T6020.e: the shared roll must expose each source rule and honor a forced outcome
+    // opposite to the seeded result, without altering the ordinary trace.
+    if (scenario::run_chance_probes()) {
+        struct SealRoll final : ChanceResolver {
+            int rule_id = 0;
+            int outcome = 0;
+            int calls = 0;
+            bool should_enumerate(const ChancePoint& p) const override {
+                return p.kind == ChanceSiteKind::NativeSkill && p.rule_id == rule_id;
+            }
+            int choose(const ChancePoint& p) override {
+                ++calls;
+                CHECK(p.subsite_id == 0 && p.actor == 0 && p.target == 1 && p.percent == 50 &&
+                          p.draw == ChanceDraw::LegacyModulo,
+                      "T6020.e seal roll exposes the caster, recipient, and legacy percent site");
+                return outcome;
+            }
+        };
+        for (int rule_id : {1458, 1622}) {
+            const bool anomaly = rule_id == 1458;
+            SealRoll resolver;
+            resolver.rule_id = rule_id;
+            resolver.outcome = anomaly ? 0 : 1;
+            ScenarioBattle b(make_party(self_pet(anomaly ? kMiLi : kShaYi)),
+                             make_party(foe_pet(kPaiDa, /*atk=*/200)));
+            b.start();
+            b.ctx().binary_chance_replay.emplace().weighted_resolver = &resolver;
+            const auto foe_choice = anomaly ? BattleFsm::ActionType::NONE
+                                            : BattleFsm::ActionType::SELECT_SKILL;
+            self_first(b, anomaly ? 1 : 8, foe_choice, 0);
+            CHECK_EQ(resolver.calls, 1, "T6020.e exactly one roll for each source rule");
+            if (anomaly) {
+                CHECK(b.ctx().has_active_abnormal_status(1, kSleep),
+                      "T6020.e forced 1458 miss sleeps the foe");
+            } else {
+                CHECK(b.ctx().resolvedDamage.final >= 60,
+                      "T6020.e forced 1622 hit skips damage reduction");
+            }
+        }
     }
 
     std::cout << "scenario_6020 PASS (J271 每回合概率封属兜底族)" << std::endl;

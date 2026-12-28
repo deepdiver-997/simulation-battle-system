@@ -44,13 +44,13 @@ Probe probe_use_skill(std::vector<int> db_args, int monster_id, int skill_id, in
     BattleContext& ctx = b.ctx();
     ctx.seed_rng(20261004);
     b.start();
-    ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp = holder_hp;
-    const int dummy_hp0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+    ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp() = holder_hp;
+    const int dummy_hp0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
-    return {ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp,
-            dummy_hp0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp};
+    return {ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp(),
+            dummy_hp0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp()};
 }
 
 }  // namespace

@@ -29,7 +29,7 @@
 //   羽翼遮云斩[1115,496]（1115 真"下1次攻击无效"对照通道；496 致命一击门，
 //   crit_rate=0 恒闭）/ 28830 驰魂合鸣[946,57,1083]（属性技断回合，后出手条件，
 //   速度差确定性满足）/ 21944 势不可挡[4,433]（433 三回合窗，重武装用，K454 同款）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <db/official_data_repository.h>
@@ -69,7 +69,7 @@ int stor_int(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : 0;
 }
 int audit(const BattleContext& ctx, int owner, int slot) {
@@ -97,8 +97,8 @@ ElfPet carrier_pet(int id, const std::string& name, const std::array<int, 5>& mo
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -118,7 +118,7 @@ std::array<ElfPet, 6> two_pet_party(const ElfPet& lead, const ElfPet& sub) {
 }
 
 void set_onstage_hp(ScenarioBattle& b, int side, int v) {
-    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp = v;
+    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp() = v;
 }
 
 int next_replacement_slot(ScenarioBattle& b, int side) {
@@ -126,7 +126,7 @@ int next_replacement_slot(ScenarioBattle& b, int side) {
         if (slot == b.ctx().on_stage[side]) {
             continue;
         }
-        if (b.ctx().seerRobot[side].elfPets[slot].hp > 0) {
+        if (b.ctx().seerRobot[side].elfPets[slot].hp() > 0) {
             return slot;
         }
     }
@@ -140,7 +140,7 @@ void run_round(ScenarioBattle& b, BattleFsm::ActionType a0, int i0,
     b.submit_operation(1, a1, i1);
     b.drive();
     while (b.state() == State::CHOOSE_AFTER_DEATH) {
-        const int dead = b.ctx().getPet(0).hp <= 0 ? 0 : 1;
+        const int dead = b.ctx().getPet(0).hp() <= 0 ? 0 : 1;
         b.submit_operation(dead, BattleFsm::ActionType::CHOOSE_PET,
                            next_replacement_slot(b, dead));
         b.drive();
@@ -213,9 +213,9 @@ int main() {
         CHECK_EQ(audit(ctx, 0, 3), 1, "T8420 授予面审计=1");
         // R3：对手 36897 → ③层消费：红伤照常、1974 消强被剥（强化保留）+ 回 PP 半段不发生
         (void)stat_change(&ctx, 0, 0, 2);
-        const int hp0_before = ctx.getPet(0).hp;
+        const int hp0_before = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 1);
-        CHECK(ctx.getPet(0).hp < hp0_before, "T8420 剥离趟红伤照常落地（kEffectsOnly）");
+        CHECK(ctx.getPet(0).hp() < hp0_before, "T8420 剥离趟红伤照常落地（kEffectsOnly）");
         CHECK_EQ(ctx.ability_levels[0][0], 2, "T8420 1974 消强被剥（+2 强化保留）");
         CHECK_EQ(ctx.rule_center_.hit_invalid_remaining(0, 0), 0, "T8420 票已消费（1 次）");
         CHECK_EQ(ctx.ws.skill_exec_result[1], SkillExecResult::HIT,
@@ -416,10 +416,10 @@ int main() {
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK(has_arm_flag(ctx, 1), "T8425.a 38378 命中趟：1794 武装旗在");
         set_onstage_hp(b, 1, 300);
-        const int hp0_before = ctx.getPet(0).hp;
+        const int hp0_before = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 1);
-        CHECK_EQ(ctx.getPet(0).hp, hp0_before, "T8425.a miss 无伤");
-        CHECK_EQ(ctx.getPet(1).hp, 300 + 99999 / 2,
+        CHECK_EQ(ctx.getPet(0).hp(), hp0_before, "T8425.a miss 无伤");
+        CHECK_EQ(ctx.getPet(1).hp(), 300 + 99999 / 2,
                  "T8425.a 真无效/miss 趟：1794 回血 1/2 max（精确值）");
         CHECK(!has_arm_flag(ctx, 1), "T8425.a 1794 一次性旗已消费");
         std::cout << "  [T8425.a] 真趟 1794 落地腿 通过\n";
@@ -438,10 +438,10 @@ int main() {
                   BattleFsm::ActionType::SELECT_SKILL, 0);   // R1：施放 + 对断 → 票在
         CHECK_EQ(ctx.rule_center_.hit_invalid_remaining(0, 0), 1, "T8425.b R1 票在");
         set_onstage_hp(b, 1, 300);
-        const int hp0_before = ctx.getPet(0).hp;
+        const int hp0_before = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 1);
-        CHECK(ctx.getPet(0).hp < hp0_before, "T8425.b 剥离趟红伤照常");
-        CHECK_EQ(ctx.getPet(1).hp, 300, "T8425.b 1794 未回血（压迫血量排除满血伪阴性）");
+        CHECK(ctx.getPet(0).hp() < hp0_before, "T8425.b 剥离趟红伤照常");
+        CHECK_EQ(ctx.getPet(1).hp(), 300, "T8425.b 1794 未回血（压迫血量排除满血伪阴性）");
         CHECK(!has_arm_flag(ctx, 1),
               "T8425.b 1794 连武装都不发生（效果节点整支被 nullify 过滤——非 SKILL_INVALID 实证）");
         CHECK_EQ(ctx.rule_center_.hit_invalid_remaining(0, 0), 0, "T8425.b 票已消费");
@@ -463,7 +463,7 @@ int main() {
         // 自身置降级（1115 的"解除自身能力下降"门）——直改原语（被消侧 setup，K454 口径）
         CHECK_EQ(stat_drop(&ctx, 0, 0, 1, 1), StatDropResult::SUCCESS,
                  "T8426 setup 自身降级成功");
-        const int hp0_before = ctx.getPet(0).hp;
+        const int hp0_before = ctx.getPet(0).hp();
         // R1：仅自身施放（对手 NONE——封攻击票是"下1次攻击技"，同回合让对手出招会当场消费）
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
         CHECK_EQ(ctx.ability_levels[0][0], 0, "T8426 1115 解除降级落地（门开）");
@@ -477,7 +477,7 @@ int main() {
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(ctx.ws.skill_exec_result[1], SkillExecResult::SKILL_INVALID,
                  "T8426 真无效通道：SKILL_INVALID（对照 1786 的 HIT）");
-        CHECK_EQ(ctx.getPet(0).hp, hp0_before, "T8426 无效趟无伤害");
+        CHECK_EQ(ctx.getPet(0).hp(), hp0_before, "T8426 无效趟无伤害");
         std::cout << "  [T8426] 1115 真无效对照腿 通过\n";
     }
 

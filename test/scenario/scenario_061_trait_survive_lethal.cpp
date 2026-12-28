@@ -75,7 +75,7 @@ int main() {
                                        frail_defender(scenario::make_trait("顽强", 5, {1000, 1})));
         b.start();
         strike(b);
-        CHECK_EQ(b.pet(1).hp, 1, "S1 顽强应余下 1 点体力");
+        CHECK_EQ(b.pet(1).hp(), 1, "S1 顽强应余下 1 点体力");
         std::cout << "S1 PASS 顽强：致死后余下 1 点\n";
     }
 
@@ -85,7 +85,7 @@ int main() {
                                        frail_defender(scenario::make_trait("顽强", 5, {1000, 2})));
         b.start();
         strike(b);
-        CHECK_EQ(b.pet(1).hp, 2, "S1b 顽强 5 星应余下 2 点（args[1]=2）");
+        CHECK_EQ(b.pet(1).hp(), 2, "S1b 顽强 5 星应余下 2 点（args[1]=2）");
         std::cout << "S1b PASS 顽强 5 星：余下 2 点\n";
     }
 
@@ -98,7 +98,7 @@ int main() {
             frail_defender(scenario::make_trait("顽强", 5, {1000, 1})));
         b.start();
         strike(b);
-        CHECK_EQ(b.pet(1).hp, 1,
+        CHECK_EQ(b.pet(1).hp(), 1,
                  "S2 瞬杀归零后顽强应抬回 1 点（顺序：先归零、后存活判定）");
         std::cout << "S2 PASS 顽强在瞬杀归零之后生效（不短路）\n";
     }
@@ -110,7 +110,7 @@ int main() {
         b.start();
         const int max_hp = b.pet(1).numericalBase[NumericalPropertyIndex::HP];
         strike(b);
-        CHECK_EQ(b.pet(1).hp, max_hp, "S3 回神应在致死后回满");
+        CHECK_EQ(b.pet(1).hp(), max_hp, "S3 回神应在致死后回满");
         std::cout << "S3 PASS 回神：致死回满（" << max_hp << "）\n";
     }
 
@@ -126,18 +126,18 @@ int main() {
                                              200, 30, 4000);
         ScenarioBattle ctrl = make_battle(weak_atk, make_def({}));
         ctrl.start();
-        ctrl.pet(1).hp = 55;
+        ctrl.pet(1).hp() = 55;
         strike(ctrl);
-        const int dmg = 55 - ctrl.pet(1).hp;
+        const int dmg = 55 - ctrl.pet(1).hp();
         CHECK(dmg > 0 && dmg < 55, "S4 前提：本次弱攻非致死（实伤 " + std::to_string(dmg) + "）");
-        CHECK(ctrl.pet(1).hp <= 50, "S4 前提：对照组的体力已落到阈值(50)以下");
+        CHECK(ctrl.pet(1).hp() <= 50, "S4 前提：对照组的体力已落到阈值(50)以下");
 
         ScenarioBattle b = make_battle(weak_atk, make_def(scenario::make_trait("回神", 5, {8, 1000})));
         b.start();
-        b.pet(1).hp = 55;   // 同起点
+        b.pet(1).hp() = 55;   // 同起点
         strike(b);
         const int max_hp = b.pet(1).numericalBase[NumericalPropertyIndex::HP];
-        CHECK_EQ(b.pet(1).hp, max_hp, "S4 回神在非致死的 1/8 阈值也回满");
+        CHECK_EQ(b.pet(1).hp(), max_hp, "S4 回神在非致死的 1/8 阈值也回满");
         std::cout << "S4 PASS 回神在 1/8 阈值触发（非致死，实伤 " << dmg << "）\n";
     }
 
@@ -151,8 +151,8 @@ int main() {
         ScenarioBattle b = make_battle(atk, def);
         b.start();
         strike(b);
-        CHECK(b.pet(1).hp > 1, "S5 未致死时顽强不应介入（保留实伤后的体力）");
-        std::cout << "S5 PASS 顽强需致死才触发（实伤后体力 " << b.pet(1).hp << "）\n";
+        CHECK(b.pet(1).hp() > 1, "S5 未致死时顽强不应介入（保留实伤后的体力）");
+        std::cout << "S5 PASS 顽强需致死才触发（实伤后体力 " << b.pet(1).hp() << "）\n";
     }
 
     //========== S6 非攻击伤害出口的归零不触发顽强（仅战斗阶段）==========
@@ -161,10 +161,10 @@ int main() {
                                        frail_defender(scenario::make_trait("顽强", 5, {1000, 1})));
         b.start();
         // 直接调归零原语（模拟回合结束类的致死；不走攻击伤害出口）
-        const int hp_before = b.pet(1).hp;
+        const int hp_before = b.pet(1).hp();
         CHECK(hp_before > 0, "S6 前提：守方存活");
         (void)force_hp_to_zero(&b.ctx(), 1, 0);
-        CHECK_EQ(b.pet(1).hp, 0, "S6 攻击伤害出口之外的归零不应被顽强救回");
+        CHECK_EQ(b.pet(1).hp(), 0, "S6 攻击伤害出口之外的归零不应被顽强救回");
         std::cout << "S6 PASS 仅战斗阶段（攻击出口）触发\n";
     }
 

@@ -67,12 +67,12 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 66000;   // 高体（>max/2）且回复余量足
-        const int hp0 = ctx.getPet(0).hp;
-        const int foe_hp0 = ctx.getPet(1).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 66000;   // 高体（>max/2）且回复余量足
+        const int hp0 = ctx.getPet(0).hp();
+        const int foe_hp0 = ctx.getPet(1).hp();
         one_round(b, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK_EQ(ctx.getPet(0).hp - hp0, 99999 / 3, "T4000.a 回复 = max/3");
-        const int foe_delta = foe_hp0 - ctx.getPet(1).hp;
+        CHECK_EQ(ctx.getPet(0).hp() - hp0, 99999 / 3, "T4000.a 回复 = max/3");
+        const int foe_delta = foe_hp0 - ctx.getPet(1).hp();
         CHECK(foe_delta > 33415 && foe_delta < 33440,
               "T4000.a 对手掉血 = 红伤带 + 附加 33333");
         std::cout << "  [T4000.a] 高体双触发 通过（对手掉血=" << foe_delta << "）\n";
@@ -83,12 +83,12 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 4000;   // < max/2（ROUND_END 判当前血）
-        const int hp0 = ctx.getPet(0).hp;
-        const int foe_hp0 = ctx.getPet(1).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 4000;   // < max/2（ROUND_END 判当前血）
+        const int hp0 = ctx.getPet(0).hp();
+        const int foe_hp0 = ctx.getPet(1).hp();
         one_round(b, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK_EQ(ctx.getPet(0).hp - hp0, 99999 / 3 * 2, "T4000.b 低体回复翻倍 = max/3×2");
-        const int foe_delta = foe_hp0 - ctx.getPet(1).hp;
+        CHECK_EQ(ctx.getPet(0).hp() - hp0, 99999 / 3 * 2, "T4000.b 低体回复翻倍 = max/3×2");
+        const int foe_delta = foe_hp0 - ctx.getPet(1).hp();
         CHECK(foe_delta > 66745 && foe_delta < 66775,
               "T4000.b 对手掉血 = 红伤带 + 附加 66666");
         std::cout << "  [T4000.b] 低体翻倍 通过（对手掉血=" << foe_delta << "）\n";
@@ -99,12 +99,12 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 4000;   // 即使低体也无旗
-        const int hp0 = ctx.getPet(0).hp;
-        const int foe_hp0 = ctx.getPet(1).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 4000;   // 即使低体也无旗
+        const int hp0 = ctx.getPet(0).hp();
+        const int foe_hp0 = ctx.getPet(1).hp();
         one_round(b, BattleFsm::ActionType::NONE, -1);
-        CHECK_EQ(ctx.getPet(0).hp, hp0, "T4000.c 无攻击不回复");
-        CHECK_EQ(ctx.getPet(1).hp, foe_hp0, "T4000.c 无攻击不附加");
+        CHECK_EQ(ctx.getPet(0).hp(), hp0, "T4000.c 无攻击不回复");
+        CHECK_EQ(ctx.getPet(1).hp(), foe_hp0, "T4000.c 无攻击不附加");
         std::cout << "  [T4000.c] 无攻击静默 通过\n";
     }
 
@@ -113,12 +113,12 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 4000;
-        const int hp0 = ctx.getPet(0).hp;
-        const int foe_hp0 = ctx.getPet(1).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 4000;
+        const int hp0 = ctx.getPet(0).hp();
+        const int foe_hp0 = ctx.getPet(1).hp();
         one_round(b, BattleFsm::ActionType::SELECT_SKILL, 1);
-        CHECK_EQ(ctx.getPet(0).hp, hp0, "T4000.d 属性技不回复");
-        CHECK_EQ(ctx.getPet(1).hp, foe_hp0, "T4000.d 属性技不附加");
+        CHECK_EQ(ctx.getPet(0).hp(), hp0, "T4000.d 属性技不回复");
+        CHECK_EQ(ctx.getPet(1).hp(), foe_hp0, "T4000.d 属性技不附加");
         std::cout << "  [T4000.d] 属性技静默 通过\n";
     }
 

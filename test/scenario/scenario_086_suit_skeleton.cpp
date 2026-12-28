@@ -12,8 +12,8 @@
 //      有套装方伤害 = 无套装方 × 1.4（其它修正全零、暴击关）。
 //   P4 影翼裁决 462 无护罩减粉：满血、无护罩 → 受固定伤害减少 5%；
 //      有护罩（回合开始时）→ 不减。乘法取整 final -= final*5/100。
-//   P5 单件属性层：custom_equip_stats 空表 → equip_stat_flat/pct 全零（有行才累计，
-//      口径实测后编码——本场景只守护"空表不崩、不误加"）。
+//   P5 单件属性层：custom_equip_stats 空表 → 双方在场宠六维基线/当前面板原值不变。
+//      P3-A：从退役的汇总视图迁移到实际生效值，P6 同样验证 PVE/PVP 面板过滤。
 #include <cassert>
 #include <cstdlib>
 #include <iostream>
@@ -84,9 +84,16 @@ int main() {
         CHECK_EQ(battle.ctx().active_suits[0][0], 462, "激活的应是 462");
         CHECK(battle.ctx().active_suits[1].empty(), "3 件不应激活");
         // P5：数值层空表不误加
-        for (int s = 0; s < 6; ++s) {
-            CHECK_EQ(battle.ctx().equip_stat_flat[0][s], 0, "flat 空表应全零");
-            CHECK_EQ(battle.ctx().equip_stat_pct[0][s], 0, "pct 空表应全零");
+        for (int side = 0; side < 2; ++side) {
+            const ElfPet& expected = side == 0 ? p0 : p1;
+            const ElfPet& actual = battle.ctx().getPet(side);
+            for (int s = 0; s < 6; ++s) {
+                const auto stat = static_cast<NumericalPropertyIndex>(s);
+                CHECK_EQ(actual.numericalBase[stat], expected.numericalBase[stat],
+                         "P5 空表不改变真实精灵基线面板");
+                CHECK_EQ(actual.numericalProperties[stat], expected.numericalProperties[stat],
+                         "P5 空表不改变真实精灵当前面板");
+            }
         }
         std::cout << "P1 激活判定 + P5 数值层空表  OK" << std::endl;
     }
@@ -119,13 +126,20 @@ int main() {
         auto p1 = make_pet(1, "pvp方", 100);
         scenario::ScenarioBattle pve_battle(scenario::make_party(p0), scenario::make_party(p1),
                                             {}, {}, equip, /*pvp=*/false);
-        CHECK_EQ(pve_battle.ctx().equip_stat_flat[0][0], 50, "P6 PVE 对局：pve-only 行生效");
+        const auto attack = NumericalPropertyIndex::PHYSICAL_ATTACK;
+        CHECK_EQ(pve_battle.ctx().getPet(0).numericalBase[attack], p0.numericalBase[attack] + 50,
+                 "P6 PVE 对局：pve-only 行实际增加攻击基线 50");
+        CHECK_EQ(pve_battle.ctx().getPet(0).numericalProperties[attack], p0.numericalProperties[attack] + 50,
+                 "P6 PVE 对局：pve-only 行实际增加当前攻击 50");
 
         auto q0 = make_pet(0, "pve方b", 100);
         auto q1 = make_pet(1, "pvp方b", 100);
         scenario::ScenarioBattle pvp_battle(scenario::make_party(q0), scenario::make_party(q1),
                                             {}, {}, equip, /*pvp=*/true);
-        CHECK_EQ(pvp_battle.ctx().equip_stat_flat[0][0], 0, "P6 PVP 对局：pve-only 行不生效");
+        CHECK_EQ(pvp_battle.ctx().getPet(0).numericalBase[attack], q0.numericalBase[attack],
+                 "P6 PVP 对局：pve-only 行不改变实际攻击基线");
+        CHECK_EQ(pvp_battle.ctx().getPet(0).numericalProperties[attack], q0.numericalProperties[attack],
+                 "P6 PVP 对局：pve-only 行不改变实际当前攻击");
 
         sqlite3_exec(raw,
             "DELETE FROM custom_equip_stats WHERE item_id = 999900001",
@@ -204,8 +218,8 @@ int main() {
         std::cout << "P2 桶序（魂印→套装→技能）  OK" << std::endl;
 
         // P3：0 方穿满（增伤 40%）打 1 方；1 方裸装打 0 方——同镜像数值互推基准。
-        const int hp1_lost = 50000 - battle.pet(1).hp;
-        const int hp0_lost = 50000 - battle.pet(0).hp;
+        const int hp1_lost = 50000 - battle.pet(1).hp();
+        const int hp0_lost = 50000 - battle.pet(0).hp();
         CHECK(hp1_lost > 0, "套装方应造成伤害");
         CHECK(hp0_lost > 0, "对照方应造成伤害");
         // 增伤 40%：d0 = B×1.4×r0，d1 = B×r1，官方伤害浮动 r = (217+sbs_rand()%39)/255 ∈
@@ -217,11 +231,11 @@ int main() {
         // P4：减粉——0 方（套装方）本回合开始时无护罩 → 给 0 方一段固定伤害应减粉。
         // 档位按官方公式随当前体力变化：5% + 每降 15% 体力 +5%（≤25%）；测试内复算同式。
         const int pink_amount = 400;
-        const int hp_before = battle.pet(0).hp;
+        const int hp_before = battle.pet(0).hp();
         const FixedDamageResult r = core_api().deal_pink_damage(
             &ctx, 0, pink_amount, DamageKind::FIXED, 1);
         (void)r;
-        const int actual = hp_before - battle.pet(0).hp;
+        const int actual = hp_before - battle.pet(0).hp();
         const int max_hp = 50000;
         const int lost_pct = (max_hp - hp_before) * 100 / max_hp;
         int reduce = 5 + (lost_pct / 15) * 5;

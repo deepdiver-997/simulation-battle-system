@@ -59,7 +59,7 @@ EffectResult effect_845_high_hp_power_up(BattleContext* ctx, const EffectArgs& a
     const int pct = args.int_args[3];
     EFFECT_ARG_GUARD(self >= 0 && self <= 1, 845, args, "owner 越界");
     EFFECT_ARG_GUARD(denom > 0 && pct > 0, 845, args, "需要 denom>0 && pct>0");
-    const int hp = ctx->getPet(self).hp;
+    const int hp = ctx->getPet(self).hp();
     if (hp <= max_hp_of(ctx, self) / denom) {
         return EffectResult::kOk;   // 前提：当前体力高于 1/{denom}（严格高于）
     }
@@ -79,7 +79,7 @@ EffectResult j27_709_kill_double_probe(BattleContext* c, const EffectArgs& a) {
     if (self < 0 || self > 1 || j27_bucket_acting_side(c) != self) {
         return EffectResult::kOk;   // 只在"自己出手流程结束"判
     }
-    if (c->getPet(1 - self).hp > 0) {
+    if (c->getPet(1 - self).hp() > 0) {
         return EffectResult::kOk;   // "击败对手时"门（J12 桥反向）
     }
     bool any_boost = false;

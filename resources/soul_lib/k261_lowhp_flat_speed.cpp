@@ -152,8 +152,8 @@ EffectResult k261_373_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
     }
     // 子句①：回合开始时估"自身体力 < 对手体力" → 写旗（回合内不重估）。
     const int opp = ctx->opponent(owner);
-    const int self_hp = ctx->getPet(owner).hp;
-    const int opp_hp = ctx->getPet(opp).hp;
+    const int self_hp = ctx->getPet(owner).hp();
+    const int opp_hp = ctx->getPet(opp).hp();
     ctx->plugin_storage[kLowHpFlagBase + owner] = (self_hp < opp_hp) ? 1 : 0;
     return EffectResult::kOk;
 }

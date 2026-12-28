@@ -91,7 +91,7 @@ EffectResult j14_1024_fallback_tick(BattleContext* ctx, const EffectArgs& args) 
     if (owner < 0 || owner > 1 || opp < 0 || opp > 1 || pct <= 0) {
         return EffectResult::kOk;
     }
-    const int taken = hp_at_roll - ctx->getPet(owner).hp;
+    const int taken = hp_at_roll - ctx->getPet(owner).hp();
     if (taken <= 0 || !g_core || !g_core->deal_pink_damage) {
         return EffectResult::kOk;
     }
@@ -114,7 +114,7 @@ void j14_1024_roll_round(BattleContext* ctx, int owner, int opp, int chance, int
         return;
     }
     register_round_effect(ctx, State::BATTLE_ROUND_END, owner, kJ14Node1024Fallback,
-                          /*rounds=*/1, {owner, opp, pct, ctx->getPet(owner).hp},
+                          /*rounds=*/1, {owner, opp, pct, ctx->getPet(owner).hp()},
                           &j14_1024_fallback_tick);
 }
 

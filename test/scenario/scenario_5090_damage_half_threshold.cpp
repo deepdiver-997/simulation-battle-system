@@ -97,14 +97,14 @@ struct Round {
 
 Round one_strike(ScenarioBattle& b) {
     BattleContext& ctx = b.ctx();
-    const int foe_hp0 = ctx.getPet(1).hp;
-    const int own_hp0 = ctx.getPet(0).hp;
+    const int foe_hp0 = ctx.getPet(1).hp();
+    const int own_hp0 = ctx.getPet(0).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
     Round r;
-    r.foe_loss = foe_hp0 - ctx.getPet(1).hp;
-    r.own_heal = ctx.getPet(0).hp - own_hp0;
+    r.foe_loss = foe_hp0 - ctx.getPet(1).hp();
+    r.own_heal = ctx.getPet(0).hp() - own_hp0;
     return r;
 }
 
@@ -122,7 +122,7 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({2, 250, 50})), make_party(foe_pet(kFoeHpBig)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp -= kPressHp;   // 压血：万一触发回血也能观测到
+        ctx.getPet(0).hp() -= kPressHp;   // 压血：万一触发回血也能观测到
         const Round r = one_strike(b);
         CHECK(r.foe_loss >= 250 + kRedLo && r.foe_loss <= 250 + kRedHi,
               "T5090 663 本体行小伤害：对手总掉血 = 追加 250 固伤 + 红伤（实测 " +
@@ -138,7 +138,7 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({2, 250, 50})), make_party(foe_pet(kFoeHpSmall)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp -= kPressHp;
+        ctx.getPet(0).hp() -= kPressHp;
         const Round r = one_strike(b);
         CHECK(r.foe_loss >= kRedLo && r.foe_loss <= kRedHi,
               "T5091 663 本体行大伤害：对手掉血 = 纯红伤（无追加固伤，实测 " +
@@ -157,7 +157,7 @@ int main() {
         ScenarioBattle b(make_party(bare_pet()), make_party(foe_pet(kFoeHpBig)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp -= kPressHp;
+        ctx.getPet(0).hp() -= kPressHp;
         const Round r = one_strike(b);
         CHECK(r.foe_loss >= kRedLo && r.foe_loss <= kRedHi,
               "T5092 无印对照：对手只掉红伤（实测 " + std::to_string(r.foe_loss) +
@@ -172,7 +172,7 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({2, 350, 60})), make_party(foe_pet(kFoeHpBig)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp -= kPressHp;
+        ctx.getPet(0).hp() -= kPressHp;
         const Round r = one_strike(b);
         CHECK(r.foe_loss >= 350 + kRedLo && r.foe_loss <= 350 + kRedHi,
               "T5093 663 伙伴效果行小伤害：对手总掉血 = 追加 350 固伤 + 红伤（实测 " +
@@ -187,7 +187,7 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({2, 350, 60})), make_party(foe_pet(kFoeHpSmall)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp -= kPressHp;
+        ctx.getPet(0).hp() -= kPressHp;
         const Round r = one_strike(b);
         CHECK(r.foe_loss >= kRedLo && r.foe_loss <= kRedHi,
               "T5094 663 伙伴效果行大伤害：对手掉血 = 纯红伤（实测 " +
@@ -205,7 +205,7 @@ int main() {
         b.ctx().is_boss_challenge = true;
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp -= kPressHp;
+        ctx.getPet(0).hp() -= kPressHp;
         const Round r = one_strike(b);
         CHECK(r.foe_loss >= 250 + kRedLo && r.foe_loss <= 250 + kRedHi,
               "T5095 663 boss 对局：效果照常（追加 250 固伤仍在，实测 " +
@@ -219,7 +219,7 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({2, 250, 0})), make_party(foe_pet(kFoeHpSmall)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp -= kPressHp;
+        ctx.getPet(0).hp() -= kPressHp;
         const Round r = one_strike(b);
         CHECK(r.foe_loss >= kRedLo && r.foe_loss <= kRedHi,
               "T5096 663 显式 0 档：大伤害分支仍不加固伤（实测 " +
@@ -236,19 +236,19 @@ int main() {
                          make_party(foe_striker(kFoeHpBig)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp -= kPressHp;
-        const int own_hp0 = ctx.getPet(0).hp;
-        const int foe_hp0 = ctx.getPet(1).hp;
+        ctx.getPet(0).hp() -= kPressHp;
+        const int own_hp0 = ctx.getPet(0).hp();
+        const int foe_hp0 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const long long own_loss = own_hp0 - ctx.getPet(0).hp;
+        const long long own_loss = own_hp0 - ctx.getPet(0).hp();
         CHECK(own_loss >= kRedLo && own_loss <= kRedHi,
               "T5097 663 归属门：对手反击 → 印主只掉红伤，不被追加 250 固伤（实测 " +
                   std::to_string(own_loss) + "，期望带 [85,104]）");
-        CHECK(ctx.getPet(1).hp == foe_hp0,
+        CHECK(ctx.getPet(1).hp() == foe_hp0,
               "T5097 663 归属门：对手零回血（实测差 " +
-                  std::to_string(foe_hp0 - ctx.getPet(1).hp) + "）");
+                  std::to_string(foe_hp0 - ctx.getPet(1).hp()) + "）");
         std::cout << "  [T5097] 663 归属门（只认印主自己的伤害）通过\n";
     }
 

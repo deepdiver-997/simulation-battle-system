@@ -115,16 +115,16 @@ int main() {
         CHECK_EQ(static_cast<int>(a.ctx().ws.skill_power_view[0]), 55, "A) 满血无倍率");
         ScenarioBattle b = make_battle(mine(k37), foe());
         b.start();
-        b.pet(0).hp = 1500;   // < 4000/2
+        b.pet(0).hp() = 1500;   // < 4000/2
         round_with_opp_none(b, 0);
         CHECK_EQ(static_cast<int>(b.ctx().ws.skill_power_view[0]), 110, "A) 37 HP<1/2 → ×2");
-        CHECK(b.pet(1).hp < a.pet(1).hp, "A) 伤害随之提高");
+        CHECK(b.pet(1).hp() < a.pet(1).hp(), "A) 伤害随之提高");
         std::cout << "A1 PASS 37 HP阈值威力×2\n";
 
         // 645：HP<1/3 → ×3（60→180）
         ScenarioBattle c = make_battle(mine(k645), foe());
         c.start();
-        c.pet(0).hp = 1000;   // < 4000/3
+        c.pet(0).hp() = 1000;   // < 4000/3
         round_with_opp_none(c, 0);
         CHECK_EQ(static_cast<int>(c.ctx().ws.skill_power_view[0]), 180, "A) 645 HP<1/3 → ×3");
         std::cout << "A2 PASS 645 HP阈值威力×3\n";
@@ -136,7 +136,7 @@ int main() {
         CHECK_EQ(static_cast<int>(d.ctx().ws.skill_power_view[0]), 127, "A) 925 满血 +50%");
         ScenarioBattle e = make_battle(mine(k925), foe());
         e.start();
-        e.pet(0).hp = 3999;
+        e.pet(0).hp() = 3999;
         round_with_opp_none(e, 0);
         CHECK_EQ(static_cast<int>(e.ctx().ws.skill_power_view[0]), 85, "A) 925 非满血不加成");
         std::cout << "A3 PASS 925 满体力威力提升\n";
@@ -148,9 +148,9 @@ int main() {
         // 466：恢复50点体力（heal_amount 精确值）
         ScenarioBattle a = make_battle(mine(k466), foe());
         a.start();
-        a.pet(0).hp = 1000;
+        a.pet(0).hp() = 1000;
         round_with_opp_none(a, 0);
-        CHECK_EQ(a.pet(0).hp, 1050, "B) 466 恰好回 50");
+        CHECK_EQ(a.pet(0).hp(), 1050, "B) 466 恰好回 50");
         std::cout << "B1 PASS 466 定点回血\n";
 
         // 467：对手处于烧伤 → 附加 200 固伤。三场差分：
@@ -160,25 +160,25 @@ int main() {
         {
             ScenarioBattle x = make_battle(mine(k467), foe());
             x.start();
-            const int hp0 = x.pet(1).hp;
+            const int hp0 = x.pet(1).hp();
             round_with_opp_none(x, 0);
-            drop_a = hp0 - x.pet(1).hp;
+            drop_a = hp0 - x.pet(1).hp();
         }
         {
             ScenarioBattle x = make_battle(mine(k467), foe());
             x.start();
             (void)apply_anomaly(&x.ctx(), 1, /*burn=*/2, 3, 0);
-            const int hp0 = x.pet(1).hp;
+            const int hp0 = x.pet(1).hp();
             round_with_opp_none(x, 0);
-            drop_b = hp0 - x.pet(1).hp;
+            drop_b = hp0 - x.pet(1).hp();
         }
         {
             ScenarioBattle x = make_battle(mine(kGaoSu), foe());
             x.start();
             (void)apply_anomaly(&x.ctx(), 1, /*burn=*/2, 3, 0);
-            const int hp0 = x.pet(1).hp;
+            const int hp0 = x.pet(1).hp();
             round_with_opp_none(x, 0);
-            drop_c = hp0 - x.pet(1).hp;   // 烧伤回合扣血（无 467 固伤）
+            drop_c = hp0 - x.pet(1).hp();   // 烧伤回合扣血（无 467 固伤）
         }
         CHECK_EQ(drop_b - drop_a - drop_c, 200, "B) 467 烧伤条件下附加 200 固伤");
         std::cout << "B2 PASS 467 条件固伤（差分=" << (drop_b - drop_a - drop_c) << "）\n";
@@ -188,17 +188,17 @@ int main() {
         {
             ScenarioBattle x = make_battle(mine(k1084), foe());
             x.start();
-            const int hp0 = x.pet(1).hp;
+            const int hp0 = x.pet(1).hp();
             round_with_opp_none(x, 0);
-            d4_a = hp0 - x.pet(1).hp;
+            d4_a = hp0 - x.pet(1).hp();
         }
         {
             ScenarioBattle x = make_battle(mine(k1084), foe());
             x.start();
             (void)apply_anomaly(&x.ctx(), 1, /*burn=*/2, 3, 0);
-            const int hp0 = x.pet(1).hp;
+            const int hp0 = x.pet(1).hp();
             round_with_opp_none(x, 0);
-            d4_b = hp0 - x.pet(1).hp;
+            d4_b = hp0 - x.pet(1).hp();
         }
         // 翻倍增量 = 基础粉伤（250→500 差 250），一条断言同时证明"有附加"与"异常翻倍"。
         // A/B 同种子同序列 → 红伤相同；B 场掉血里还有烧伤 tick（drop_c），一并减去。
@@ -214,11 +214,11 @@ int main() {
         ScenarioBattle a = make_battle(me, hitter);
         a.start();
         round_of(a, 0, 1);            // 我开窗（对手同回合拍打）
-        const int d1 = 4000 - a.pet(0).hp;
+        const int d1 = 4000 - a.pet(0).hp();
         ScenarioBattle c = make_battle(mine(kGaoSu, kFast), hitter);
         c.start();
         round_of(c, 0, 1);            // 无窗口对照
-        const int d3 = 4000 - c.pet(0).hp;
+        const int d3 = 4000 - c.pet(0).hp();
         CHECK(d1 + 100 < d3, "C) 463 开窗受击少 150（d1=" + std::to_string(d1)
               + " d3=" + std::to_string(d3) + "）");
         std::cout << "C1 PASS 463 点数减伤窗口\n";
@@ -228,11 +228,11 @@ int main() {
         x.start();
         round_of(x, 0, 1);
         CHECK_EQ(x.ctx().ws.damage_reduce_mul[0][0], 50, "C) 54 乘算减伤槽=50");
-        const int d_half = 4000 - x.pet(0).hp;
+        const int d_half = 4000 - x.pet(0).hp();
         ScenarioBattle y = make_battle(mine(kPaiDa, kFast), hitter);
         y.start();
         round_of(y, 0, 1);            // 无 54：全伤
-        const int d_full = 4000 - y.pet(0).hp;
+        const int d_full = 4000 - y.pet(0).hp();
         // 同种子同序列 → 红伤完全一致，减半是精确等式
         CHECK_EQ(d_half * 2, d_full, "C) 54 受击精确减半");
         std::cout << "C2 PASS 54 乘算减伤\n";
@@ -243,16 +243,16 @@ int main() {
         // 电闪天地是属性技（无攻击伤害）→ opp 掉血 = 粉伤，精确。
         ScenarioBattle a = make_battle(mine(k927, kFast), foe());
         a.start();
-        a.pet(0).hp = 1000;           // < max/2 → 低血
+        a.pet(0).hp() = 1000;           // < max/2 → 低血
         round_with_opp_none(a, 0);
-        CHECK_EQ(a.pet(0).hp, 3000, "D) 927 低血回 1/2（1000+2000）");
-        CHECK_EQ(4000 - a.pet(1).hp, 2000, "D) 927 低血附加等量百分比伤害 2000");
+        CHECK_EQ(a.pet(0).hp(), 3000, "D) 927 低血回 1/2（1000+2000）");
+        CHECK_EQ(4000 - a.pet(1).hp(), 2000, "D) 927 低血附加等量百分比伤害 2000");
         ScenarioBattle b = make_battle(mine(k927, kFast), foe());
         b.start();
-        b.pet(0).hp = 2100;           // ≥ max/2 → 不附加
+        b.pet(0).hp() = 2100;           // ≥ max/2 → 不附加
         round_with_opp_none(b, 0);
-        CHECK_EQ(b.pet(0).hp, 4000, "D) 927 非低血照常回 1/2（2100+2000 钳满）");
-        CHECK_EQ(4000 - b.pet(1).hp, 0, "D) 927 非低血不附加粉伤");
+        CHECK_EQ(b.pet(0).hp(), 4000, "D) 927 非低血照常回 1/2（2100+2000 钳满）");
+        CHECK_EQ(4000 - b.pet(1).hp(), 0, "D) 927 非低血不附加粉伤");
         std::cout << "D1 PASS 927 低血条件回血+等量粉伤\n";
     }
 
@@ -323,9 +323,9 @@ int main() {
         ScenarioBattle a = make_battle(mine(k570, kFast), foe(kPaiDa, kSlow, 700));
         a.start();
         round_of(a, 0, 1);
-        CHECK_EQ(a.pet(0).hp, 4000, "F) 570 开窗回合攻击被免");
+        CHECK_EQ(a.pet(0).hp(), 4000, "F) 570 开窗回合攻击被免");
         round_of(a, 1, 1);
-        CHECK(a.pet(0).hp < 4000, "F) 570 次数用完后照常受伤");
+        CHECK(a.pet(0).hp() < 4000, "F) 570 次数用完后照常受伤");
         std::cout << "F1 PASS 570 次数免攻击\n";
 
         // 980：先手 → 对手当回合属性技能无效；攻击技能不受影响
@@ -348,33 +348,33 @@ int main() {
         ElfPet me945 = mine(k945, kFast, /*atk=*/50);
         ScenarioBattle a = make_battle(me945, foe(k57Opp, kSlow, 10));
         a.start();
-        a.pet(0).hp = 500;
+        a.pet(0).hp() = 500;
         round_of(a, 0, 0);            // 对手开窗（金光绿叶伤害微弱）
         round_with_opp_none(a, 0);    // 我消回合
-        CHECK_EQ(a.pet(0).hp, 4000, "G) 945 消除成功回满");
+        CHECK_EQ(a.pet(0).hp(), 4000, "G) 945 消除成功回满");
         ScenarioBattle c = make_battle(mine(k945, kFast, 50), foe(kGaoSu, kSlow, 10));
         c.start();
-        c.pet(0).hp = 500;
+        c.pet(0).hp() = 500;
         // ⚠️ 对照的对手全程空操作：任何技能节点都会被引擎归一化成"1 回合的回合类效果"，
         //    残留未清理时会把 break 误判成 SUCCESS——对照必须给对手留一只"干净桶"。
         round_with_opp_none(c, 0);    // R1：我消（无可消），对手不出手
         round_with_opp_none(c, 0);    // R2：仍无可消 → 不回血
-        CHECK(c.pet(0).hp < 4000, "G) 945 无可消不回血");
+        CHECK(c.pet(0).hp() < 4000, "G) 945 无可消不回血");
         std::cout << "G1 PASS 945 消回合成功回满\n";
 
         // 485：消强成功 → 回满血（对手 R1 高速移动 +2 → R2 我消强）
         ScenarioBattle d = make_battle(mine(k485, kFast, 50), foe(kGaoSu, kSlow, 10));
         d.start();
-        d.pet(0).hp = 500;
+        d.pet(0).hp() = 500;
         round_of(d, 0, 0);
         round_with_opp_none(d, 0);
-        CHECK_EQ(d.pet(0).hp, 4000, "G) 485 消强成功回满");
+        CHECK_EQ(d.pet(0).hp(), 4000, "G) 485 消强成功回满");
         ScenarioBattle e = make_battle(mine(k485, kFast, 50), foe(kPaiDa, kSlow, 10));
         e.start();
-        e.pet(0).hp = 500;
+        e.pet(0).hp() = 500;
         round_of(e, 0, 1);            // 对手拍打：无提升可消
         round_with_opp_none(e, 0);
-        CHECK(e.pet(0).hp < 4000, "G) 485 消强失败不回血");
+        CHECK(e.pet(0).hp() < 4000, "G) 485 消强失败不回血");
         std::cout << "G2 PASS 485 消强成功回满\n";
 
         // 913：消回合成功 → 下回合"额外增伤50%"（AMP_EXTRA 槽，非通用乘法通道）
@@ -391,9 +391,9 @@ int main() {
         g.start();
         round_of(g, 0, 0);            // 对手 +2 速度
         round_with_opp_none(g, 0);    // 我消强 → 封回血
-        g.pet(1).hp = 1000;
+        g.pet(1).hp() = 1000;
         (void)heal_amount(&g.ctx(), 1, 500);
-        CHECK_EQ(g.pet(1).hp, 1000, "G) 905 消强成功封对手回血");
+        CHECK_EQ(g.pet(1).hp(), 1000, "G) 905 消强成功封对手回血");
         std::cout << "G4 PASS 905 消强成功封回血\n";
 
         // 1224：消回合成功 → 下2回合必暴（crit_rate=0 也暴）
@@ -423,9 +423,9 @@ int main() {
         round_with_opp_none(j, 0);    // R3：我吸取成功 → 转移 + 封回血
         CHECK_EQ(j.ctx().ability_levels[0][4], 2, "G) 1199 提升转到自身");
         CHECK_EQ(j.ctx().ability_levels[1][4], 0, "G) 1199 对手提升被转移走（归 0）");
-        j.pet(1).hp = 1000;
+        j.pet(1).hp() = 1000;
         (void)heal_amount(&j.ctx(), 1, 500);
-        CHECK_EQ(j.pet(1).hp, 1000, "G) 1199 吸取成功封对手回血");
+        CHECK_EQ(j.pet(1).hp(), 1000, "G) 1199 吸取成功封对手回血");
         std::cout << "G6 PASS 1199 吸取成功转移+封回血\n";
     }
 
@@ -472,13 +472,13 @@ int main() {
         f.start();
         round_with_opp_none(f, 0);
         CHECK_EQ(f.ctx().ws.damage_add_extra_mul[0][0], 0, "H) 1048 无异常不加成");
-        const int drop_plain = 4000 - f.pet(1).hp;
+        const int drop_plain = 4000 - f.pet(1).hp();
         ScenarioBattle g = make_battle(mine(k1048, kFast, 50), foe(kGaoSu, kSlow, 10));
         g.start();
         (void)apply_anomaly(&g.ctx(), 1, /*burn=*/2, 3, 0);
         round_with_opp_none(g, 0);
         CHECK_EQ(g.ctx().ws.damage_add_extra_mul[0][0], 50, "H) 1048 异常时额外增伤槽=50");
-        const int drop_amp = 4000 - g.pet(1).hp - drop_c;   // 去掉烧伤 tick
+        const int drop_amp = 4000 - g.pet(1).hp() - drop_c;   // 去掉烧伤 tick
         CHECK(drop_amp > drop_plain, "H) 1048 增伤落地");
         std::cout << "H3 PASS 1048 异常条件增伤\n";
 
@@ -489,13 +489,13 @@ int main() {
         h.start();
         round_with_opp_none(h, 0);
         CHECK_EQ(h.ctx().crit_happened[0], true, "H) 1356 前提：暴击成立");
-        const int drop_crit = 4000 - h.pet(1).hp;
+        const int drop_crit = 4000 - h.pet(1).hp();
         CHECK(1300 <= drop_crit && drop_crit <= 1400,
               "H) 1356 暴击附加 1333 百分比伤害（实际 " + std::to_string(drop_crit) + "）");
         ScenarioBattle i = make_battle(mine(k1356, kFast, 10), foe(kGaoSu, kSlow, 10));
         i.start();
         round_with_opp_none(i, 0);
-        const int drop_nocrit = 4000 - i.pet(1).hp;
+        const int drop_nocrit = 4000 - i.pet(1).hp();
         CHECK(drop_nocrit < 200, "H) 1356 不暴只掉红伤");
         std::cout << "H4 PASS 1356 暴击附加百分比伤害\n";
     }

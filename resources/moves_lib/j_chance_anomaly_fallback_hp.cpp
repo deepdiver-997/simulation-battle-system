@@ -54,7 +54,7 @@ EffectResult effect_974_chance_anomaly_fallback(BattleContext* ctx, const Effect
     if (r != ApplyAnomalyResult::ROLL_FAILED) {
         return EffectResult::kOk;   // 已触发/被免疫/被抗性 → 无兜底
     }
-    const int amount = ctx->getPet(self).hp / denom;
+    const int amount = ctx->getPet(self).hp() / denom;
     if (amount <= 0) {
         return EffectResult::kOk;
     }

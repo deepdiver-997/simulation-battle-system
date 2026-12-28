@@ -66,16 +66,16 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;   // 低体起测（远离 max 钳）
-        const int hp0 = ctx.getPet(0).hp;
-        const int foe0 = ctx.getPet(1).hp;
+        ctx.getPet(0).hp() = 1000;   // 低体起测（远离 max 钳）
+        const int hp0 = ctx.getPet(0).hp();
+        const int foe0 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // 拍打
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, hp0 + 120,
+        CHECK_EQ(ctx.getPet(0).hp(), hp0 + 120,
                  "T4320 606：攻击技 → 自回血恰 120（实测 +" +
-                     std::to_string(ctx.getPet(0).hp - hp0) + "）");
-        const int foe_drop = foe0 - ctx.getPet(1).hp;
+                     std::to_string(ctx.getPet(0).hp() - hp0) + "）");
+        const int foe_drop = foe0 - ctx.getPet(1).hp();
         CHECK(foe_drop >= 87 && foe_drop <= 102,
               "T4320 606：攻击技对手掉血 = 纯红伤带 [87,102]（实测 " +
                   std::to_string(foe_drop) + "，若混入固伤 rider 会 ≥287）");
@@ -88,17 +88,17 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp0 = ctx.getPet(0).hp;
-        const int foe0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(0).hp();
+        const int foe0 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 精准
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        CHECK_EQ(foe0 - ctx.getPet(1).hp, 120,
+        CHECK_EQ(foe0 - ctx.getPet(1).hp(), 120,
                  "T4321 606：属性技 → 对手固伤恰 120（实测 -" +
-                     std::to_string(foe0 - ctx.getPet(1).hp) + "）");
-        CHECK_EQ(ctx.getPet(0).hp, hp0,
+                     std::to_string(foe0 - ctx.getPet(1).hp()) + "）");
+        CHECK_EQ(ctx.getPet(0).hp(), hp0,
                  "T4321 606：属性技不触发回血 rider（实测变化 " +
-                     std::to_string(ctx.getPet(0).hp - hp0) + "）");
+                     std::to_string(ctx.getPet(0).hp() - hp0) + "）");
         std::cout << "  [T4321] 属性技固伤 rider 通过\n";
     }
 

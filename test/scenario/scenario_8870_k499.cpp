@@ -106,8 +106,8 @@ ElfPet carrier_pet(int id, const std::string& name, int carrier_move, int speed,
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = kMaxHp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/kMaxHp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/kMaxHp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -122,11 +122,11 @@ void run_round(ScenarioBattle& b, BattleFsm::ActionType a0, int i0,
     b.submit_operation(1, a1, i1);
     b.drive();
     if (b.state() == State::CHOOSE_AFTER_DEATH) {
-        const int dead_side = b.ctx().getPet(0).hp <= 0 ? 0 : 1;
+        const int dead_side = b.ctx().getPet(0).hp() <= 0 ? 0 : 1;
         int slot_idx = -1;
         for (int s = 0; s < 6; ++s) {
             if (s != b.ctx().on_stage[dead_side]
-                && b.ctx().seerRobot[dead_side].elfPets[s].hp > 0) {
+                && b.ctx().seerRobot[dead_side].elfPets[s].hp() > 0) {
                 slot_idx = s;
                 break;
             }

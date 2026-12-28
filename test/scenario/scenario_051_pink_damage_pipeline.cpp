@@ -88,10 +88,10 @@ void idle_round(scenario::ScenarioBattle& b) {
 int pink_hit(scenario::ScenarioBattle& b, int amount,
              DamageKind kind = DamageKind::FIXED, int actor = 0) {
     BattleContext& ctx = b.ctx();
-    const int before = ctx.getPet(1).hp;
+    const int before = ctx.getPet(1).hp();
     deal_pink_damage(&ctx, /*target=*/1, amount, kind, actor);
     ctx.event_center_.drain(&ctx, ctx.roundCount);
-    return before - ctx.getPet(1).hp;
+    return before - ctx.getPet(1).hp();
 }
 
 }  // namespace
@@ -207,17 +207,17 @@ int main() {
             total += pink_hit(b, 200);
         }
         CHECK_EQ(total, 600, "P6) 3 段各 200 全部落到本体（合计 600）");
-        CHECK_EQ(b.ctx().getPet(1).hp, kMaxHp - 600,
+        CHECK_EQ(b.ctx().getPet(1).hp(), kMaxHp - 600,
                  "P6) ★★ 合计 600 > 300 但**没有触发**悲龙之鸣 —— 判定是**逐段**的");
         CHECK(!b.ctx().is_immune(1, ImmunityType::DAMAGE, State::BATTLE_FIRST_ATTACK_DAMAGE),
               "P6) ★ 未触发 → 没有获得「免疫下1次攻击伤害」");
-        std::cout << "  [P6] 3 段各 200（合计 600）→ 体力 " << b.ctx().getPet(1).hp
+        std::cout << "  [P6] 3 段各 200（合计 600）→ 体力 " << b.ctx().getPet(1).hp()
                   << "，不触发（逐段判定）\n";
 
         // 单段 600 → 本段 ≥300 → 触发：免疫下1次攻击伤害 + 恢复最大体力 1/3
-        const int before = b.ctx().getPet(1).hp;
+        const int before = b.ctx().getPet(1).hp();
         pink_hit(b, 600);
-        const int after = b.ctx().getPet(1).hp;
+        const int after = b.ctx().getPet(1).hp();
         // ⚠️ 不能用 pink_hit 的返回值（它是"扣血差"）：触发悲龙之鸣会**回血**，
         //    差值会被回血抵消成负数。直接比最终体力。
         CHECK_EQ(after, before - 600 + kMaxHp / 3,
@@ -279,11 +279,11 @@ int main() {
         CHECK_EQ(pink_hit(b, 1000), 400, "P9) ★ 限粉只认登场盾：1000 点被截到 400（不是 700）");
 
         // ② 红伤叠加时**优先消耗登场盾**（priority = kSoulShieldPriority）
-        const int hp_before_red = b.ctx().getPet(1).hp;
+        const int hp_before_red = b.ctx().getPet(1).hp();
         deal_damage(&b.ctx(), /*target=*/1, /*amount=*/600, DamageKind::NORMAL, /*actor=*/0);
         CHECK_EQ(bank.quantity_of(kCanglanMark), 0, "P9) ★ 600 红伤先吃光登场盾（高优先级）");
         CHECK_EQ(bank.quantity_of(7), 100, "P9) 剩下 200 才轮到普通盾 → 普通盾余 100");
-        CHECK_EQ(b.ctx().getPet(1).hp, hp_before_red, "P9) 两笔盾合起来 700 > 600 → 体力未动");
+        CHECK_EQ(b.ctx().getPet(1).hp(), hp_before_red, "P9) 两笔盾合起来 700 > 600 → 体力未动");
 
         // ③ 登场盾没了 → 「此护盾存在时」不成立 → 限粉失效
         CHECK_EQ(pink_hit(b, 500), 500, "P9) ★ 登场盾打光后限粉失效（500 点照掉）");
@@ -339,7 +339,7 @@ int main() {
         CHECK(r.final <= 0 && r.absorbed == 0, "P11) 本段被免粉挡下（final<=0 且护罩未参与）");
         deal_damage(&b.ctx(), 1, r.raw, DamageKind::TRUE_DMG, 0);   // 效果自己补等量真伤
         CHECK_EQ(d, 0, "P11) 粉伤本身被免 → 掉 0");
-        CHECK_EQ(b.ctx().getPet(1).hp, kMaxHp - 100, "P11) 补的等量真伤落到本体（-100）");
+        CHECK_EQ(b.ctx().getPet(1).hp(), kMaxHp - 100, "P11) 补的等量真伤落到本体（-100）");
         CHECK_EQ(b.ctx().getPet(1).hood_bank_.total(), 500,
                  "P11) ★ 检测点在护罩**之前** → 护罩一点没被消耗（真伤直通）");
         std::cout << "  [P11] 粉转真·免疫粉伤：100 点 → 真伤掉 " << d

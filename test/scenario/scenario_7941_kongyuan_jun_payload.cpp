@@ -71,7 +71,7 @@ std::array<ElfPet, 6> kong_party(const std::array<int, 5>& sk, int hp, int max_h
     std::array<ElfPet, 6> party = make_party(foe_pet(9000));
     party[0] = kongyuan_pet(sk, hp, max_hp, speed);
     party[1] = make_pet(3, "之录粮", skills(kZhuangJi), /*speed=*/1, /*atk=*/1, /*hp=*/5);
-    party[1].hp = 0;
+    party[1].hp() = 0;
     return party;
 }
 
@@ -84,9 +84,9 @@ void play_round(ScenarioBattle& b, int kong_slot, int foe_slot = 0) {
 // 观测 [FIRST_AFTER_ACTION_END, FIRST_EXTRA_ACTION] 窗口内守方掉血
 int extra_action_damage(ScenarioBattle& b, BattleContext& ctx) {
     b.step_past(State::BATTLE_FIRST_AFTER_ACTION_END);
-    const int hp_before = ctx.getPet(1).hp;
+    const int hp_before = ctx.getPet(1).hp();
     b.step_past(State::BATTLE_FIRST_EXTRA_ACTION);
-    return hp_before - ctx.getPet(1).hp;
+    return hp_before - ctx.getPet(1).hp();
 }
 
 }  // namespace

@@ -46,7 +46,7 @@ echo "── 3/6 上传产物与数据（bundle/DB/jsonl/gateway/dist/units）�
 rsync -az --delete --exclude='/sbs-gateway.env' deploy/out/ "$SERVER:$ROOT/"
 ssh "$SERVER" "mkdir -p $ROOT/build $ROOT/scripts/data/processed $ROOT/reference/scrape_4399/out $ROOT/web/frontend"
 rsync -az scripts/data/processed/seer_unity.sqlite "$SERVER:$ROOT/scripts/data/processed/"
-rsync -az reference/scrape_4399/out/pets_full.jsonl reference/scrape_4399/out/hunyin.jsonl "$SERVER:$ROOT/reference/scrape_4399/out/"
+rsync -az private/reference/scrape_4399/out/pets_full.jsonl private/reference/scrape_4399/out/hunyin.jsonl "$SERVER:$ROOT/reference/scrape_4399/out/"
 rsync -az --delete --exclude __pycache__ web/gateway/ "$SERVER:$ROOT/web/gateway/"
 rsync -az --delete web/frontend/dist/ "$SERVER:$ROOT/web/frontend/dist/"
 scp -q deploy/systemd/sbs-sim.service deploy/systemd/sbs-gateway.service "$SERVER:/etc/systemd/system/"

@@ -215,7 +215,7 @@ void k2547_heal_window_beat(BattleContext* ctx, int owner) {
     if (gaia_side_int(ctx, owner, k2547HealWinBase) < ctx->roundCount) {
         return;   // 本轮 ROUND_END 不在窗内（窗戳 = 覆盖到的最后绝对 rc）
     }
-    if (ctx->getPet(owner).hp <= 0) {
+    if (ctx->getPet(owner).hp() <= 0) {
         return;
     }
     const int max_hp = std::max(
@@ -432,7 +432,7 @@ EffectResult k2547_arm(BattleContext* ctx, const SoulNodeArgs& a) {
     if (it == pet.on_stage_storage.end()) {
         it = pet.on_stage_storage.emplace(k2547BlockEpochKey, int{-1}).first;
     }
-    if (int* epoch = std::any_cast<int>(&it->second)) {
+    if (int* epoch = storage_cast<int>(&it->second)) {
         if (*epoch == ctx->pipeline_valid_id[owner]) {
             return EffectResult::kOk;   // 同上场期重复触发 → 不重挂
         }

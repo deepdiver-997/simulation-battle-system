@@ -38,9 +38,9 @@ EffectResult j167_probe_tick(BattleContext* ctx, const EffectArgs& args) {
         return EffectResult::kOk;
     }
     const auto key = static_cast<unsigned long long>(kProbeKey);
-    ctx->plugin_storage[key] = std::any_cast<int>(
+    ctx->plugin_storage[key] = storage_cast<int>(
                                    ctx->plugin_storage.find(key) == ctx->plugin_storage.end()
-                                       ? std::any(0)
+                                       ? StorageValue(0)
                                        : ctx->plugin_storage.at(key)) +
                                1;
     return EffectResult::kOk;
@@ -126,7 +126,7 @@ int main() {
         CHECK(!ctx.has_active_abnormal_status(1, kFear), "T2681 前置：次免票挡下申报");
         both_act(b, 1);   // R2 探针应已被断（不再计数）
         const auto it = ctx.plugin_storage.find(static_cast<unsigned long long>(kProbeKey));
-        const int probes = it == ctx.plugin_storage.end() ? 0 : std::any_cast<int>(it->second);
+        const int probes = it == ctx.plugin_storage.end() ? 0 : storage_cast<int>(it->second);
         CHECK_EQ(probes, 0,
                  "T2681 1353：未触发 → 断对手回合类（探针被清除，R2 起停跳计 0）");
         std::cout << "  [T2681] 1353 断回合兜底 通过\n";
@@ -149,7 +149,7 @@ int main() {
                 ctx.seed_rng(static_cast<unsigned>(s));
                 self_skill(b, 0);
                 both_act(b, 1);
-                if (ctx.getPet(0).hp == 99999) {
+                if (ctx.getPet(0).hp() == 99999) {
                     seed_dodge = s;
                 }
             }
@@ -164,7 +164,7 @@ int main() {
                 self_skill(b, 0);
                 both_act(b, 1);
                 const int raw = ctx.ws.raw_attack_damage[1];
-                if (raw > 0 && ctx.getPet(0).hp == 99999 - (raw - raw * 50 / 100)) {
+                if (raw > 0 && ctx.getPet(0).hp() == 99999 - (raw - raw * 50 / 100)) {
                     seed_reduce = s;
                 }
             }

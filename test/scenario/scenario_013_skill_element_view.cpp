@@ -56,7 +56,7 @@ void run_one_round(scenario::ScenarioBattle& battle) {
 }
 
 int damage_to_defender(scenario::ScenarioBattle& battle) {
-    return 5000 - battle.ctx().getPet(1).hp;
+    return 5000 - battle.ctx().getPet(1).hp();
 }
 
 //========== M2 效果：克制不会出现微弱（restraint_view 钳到 >=1）==========

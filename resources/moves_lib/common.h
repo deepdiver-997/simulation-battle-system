@@ -16,15 +16,15 @@
 #include <algorithm>
 #include <memory>
 #include <vector>
-#include <any>
+#include <utils/flat_storage.h>
 
 // ── storage 安全读取（2026-10-02 全库 any_cast 治理）─────────────────────────
 // 抛式 std::any_cast<int>(any) 在类型不符时直接炸进程（fuzz any_cast_fault 家族，
 // seed 446/2397 等）：plugin_storage / soulmark_storage 是共享键空间（守卫布尔、
 // 别家窗口可能落进同前缀键位），类型不符 = "不是你的" → 必须按缺失语义回退，
 // 绝不允许抛。取值形式全库禁用，读 int 一律走 any_int_or（指针形式 + fallback）。
-inline int any_int_or(const std::any& a, int fallback = 0) {
-    if (const int* p = std::any_cast<int>(&a)) {
+inline int any_int_or(const StorageValue& a, int fallback = 0) {
+    if (const int* p = storage_cast<int>(&a)) {
         return *p;
     }
     return fallback;
@@ -351,9 +351,9 @@ inline int heal_max_hp_fraction(BattleContext* ctx, int owner, int denom) {
     if (!ctx || owner < 0 || owner > 1 || denom <= 0 || !g_core || !g_core->heal_amount) {
         return 0;
     }
-    const int before = ctx->getPet(owner).hp;
+    const int before = ctx->getPet(owner).hp();
     g_core->heal_amount(ctx, owner, max_hp_of(ctx, owner) / denom);
-    return ctx->getPet(owner).hp - before;
+    return ctx->getPet(owner).hp() - before;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

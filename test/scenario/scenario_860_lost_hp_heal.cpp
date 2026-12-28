@@ -68,9 +68,9 @@ int main() {
                          make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 600;
+        ctx.getPet(0).hp() = 600;
         play(b, 0);
-        CHECK_EQ(ctx.getPet(0).hp, 600 + 99399 / 2, "T1 核心：恢复已损失 1/2（整除）");
+        CHECK_EQ(ctx.getPet(0).hp(), 600 + 99399 / 2, "T1 核心：恢复已损失 1/2（整除）");
         CHECK_EQ(ctx.ws.last_heal_amount[0], 99399 / 2, "T1 核心：last_heal 精确");
         std::cout << "  [T1] 509 [2] 精确恢复通过\n";
     }
@@ -81,9 +81,9 @@ int main() {
                          make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         play(b, 0);
-        CHECK_EQ(ctx.getPet(0).hp, 1000 + 98999 / 3, "T2 核心：第二载体 [3] 分母");
+        CHECK_EQ(ctx.getPet(0).hp(), 1000 + 98999 / 3, "T2 核心：第二载体 [3] 分母");
         std::cout << "  [T2] 509 [3] 分母通过\n";
     }
 
@@ -95,7 +95,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         play(b, 0);
         CHECK_EQ(ctx.ws.last_heal_amount[0], 0, "T3 核心：满血已损失 0 → 恢复 0");
-        CHECK_EQ(ctx.getPet(0).hp, kMaxHp, "T3 核心：hp 不变");
+        CHECK_EQ(ctx.getPet(0).hp(), kMaxHp, "T3 核心：hp 不变");
         std::cout << "  [T3] 509 满血对照通过\n";
     }
 
@@ -105,12 +105,12 @@ int main() {
                          make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 600;
+        ctx.getPet(0).hp() = 600;
         ctx.grant_immunity(0, ImmunityType::HEAL_BLOCK, coverage_all(), /*anomaly_mask=*/0,
                            /*duration_rounds=*/0, /*source_id=*/8001);
         play(b, 0);
         CHECK_EQ(ctx.ws.last_heal_amount[0], 0, "T4 核心：封回血 → 恢复 0（统一出口）");
-        CHECK_EQ(ctx.getPet(0).hp, 600, "T4 核心：hp 不变");
+        CHECK_EQ(ctx.getPet(0).hp(), 600, "T4 核心：hp 不变");
         std::cout << "  [T4] 509 封回血通过\n";
     }
 
@@ -120,9 +120,9 @@ int main() {
                          make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 9999;
+        ctx.getPet(0).hp() = 9999;
         play(b, 0);
-        CHECK_EQ(ctx.getPet(0).hp, 9999 + 90000 / 2, "T5 核心：第三载体同模板");
+        CHECK_EQ(ctx.getPet(0).hp(), 9999 + 90000 / 2, "T5 核心：第三载体同模板");
         std::cout << "  [T5] 509 第三载体通过\n";
     }
 

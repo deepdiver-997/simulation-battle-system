@@ -61,11 +61,11 @@ std::pair<int, int> probe(bool poison_self_first) {
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
-    const int hp1 = ctx.getPet(1).hp;
+    const int hp1 = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
-    return {kMaxHp - hp1, hp1 - ctx.getPet(1).hp};
+    return {kMaxHp - hp1, hp1 - ctx.getPet(1).hp()};
 }
 
 }  // namespace

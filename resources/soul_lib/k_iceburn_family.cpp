@@ -468,7 +468,7 @@ EffectResult k395_1218_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     const int owner = a.owner;
-    const int low = ctx->getPet(owner).hp < ctx->getPet(1 - owner).hp ? 1 : 0;
+    const int low = ctx->getPet(owner).hp() < ctx->getPet(1 - owner).hp() ? 1 : 0;
     write_int(ctx, k1218ModeBase + owner, low);   // 每回合重写（2492 形）
     return EffectResult::kOk;
 }
@@ -519,7 +519,7 @@ EffectResult k395_1258_arm(BattleContext* ctx, const SoulNodeArgs& a) {
                     return;
                 }
                 const int opp = 1 - owner;
-                const bool low = c->getPet(owner).hp < c->getPet(opp).hp;   // M5 现值
+                const bool low = c->getPet(owner).hp() < c->getPet(opp).hp();   // M5 现值
                 const int pct = low ? dodge * 2 : dodge;
                 write_int(c, k1258DodgePctBase + owner, pct);
                 const bool landed = roll_soul_percent(*c, 1258, 0, owner, owner, pct);
@@ -552,7 +552,7 @@ EffectResult k395_1258_arm(BattleContext* ctx, const SoulNodeArgs& a) {
                     return;
                 }
                 const int opp = 1 - owner;
-                const bool low = wctx->getPet(owner).hp < wctx->getPet(opp).hp;
+                const bool low = wctx->getPet(owner).hp() < wctx->getPet(opp).hp();
                 declare_anomaly(wctx, opp, code, owner, low ? ice * 2 : ice,
                                 k1258IceAuditBase + owner, k1258IceStatBase + owner);
             },
@@ -590,7 +590,7 @@ EffectResult k395_1394_arm(BattleContext* ctx, const SoulNodeArgs& a) {
                     return;
                 }
                 const int opp = 1 - owner;
-                const bool low = wctx->getPet(owner).hp < wctx->getPet(opp).hp;
+                const bool low = wctx->getPet(owner).hp() < wctx->getPet(opp).hp();
                 declare_anomaly(wctx, opp, kIncinerate, owner, low ? inc * 2 : inc,
                                 k1394IncAuditBase + owner, k1394IncStatBase + owner);
             },
@@ -615,7 +615,7 @@ EffectResult k395_1394_arm(BattleContext* ctx, const SoulNodeArgs& a) {
                     return;
                 }
                 const int opp = 1 - owner;
-                const bool low = wctx->getPet(owner).hp < wctx->getPet(opp).hp;
+                const bool low = wctx->getPet(owner).hp() < wctx->getPet(opp).hp();
                 declare_anomaly(wctx, opp, kBurn, owner, low ? burn * 2 : burn,
                                 k1394BurnAuditBase + owner, k1394BurnStatBase + owner);
             },
@@ -694,7 +694,7 @@ EffectResult k395_1676_fmr(BattleContext* ctx, const SoulNodeArgs& a) {
     }
     const int opp_pend = read_int(ctx, k1676OppPendBase + owner);
     if (opp_pend != 0) {
-        if (ctx->getPet(opp).hp > 0 && ctx->on_stage[opp] >= 0) {
+        if (ctx->getPet(opp).hp() > 0 && ctx->on_stage[opp] >= 0) {
             ctx->plugin_storage.erase(k1676OppPendBase + owner);
             ctx->ws.preemptive_level[opp] -= opp_pend;
         }

@@ -183,5 +183,5 @@ EffectResult effect_648_miss_punish(BattleContext* ctx, const EffectArgs& args) 
 }  // namespace
 
 SKILL_EFFECT(1549, effect_1549_second_preempt_next)
-SKILL_EFFECT(662, effect_662_immune_lethal_window)
+SKILL_EFFECT_AUDITED(662, effect_662_immune_lethal_window)
 SKILL_EFFECT(648, effect_648_miss_punish)

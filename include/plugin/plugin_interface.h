@@ -1,7 +1,7 @@
 #ifndef PLUGIN_INTERFACE_H
 #define PLUGIN_INTERFACE_H
 
-#include <any>
+#include <utils/flat_storage.h>
 #include <map>
 #include <string>
 #include <utility>
@@ -27,7 +27,7 @@ struct DecodedValue {
     int robot = -1;   // 归属方（-1 = 战斗级/未声明；键族 +side/+owner 的归属由登记名区分）
     int slot = -1;    // 归属槽（-1 = 未声明）
 };
-using StorageDecodeFn = bool (*)(const std::any& stored, DecodedValue& out);
+using StorageDecodeFn = bool (*)(const StorageValue& stored, DecodedValue& out);
 
 struct StorageDisplaySpec {
     int key = 0;                    // storage 的 int 键（具体值；"+side 键族"逐侧登记）
@@ -268,6 +268,15 @@ public:
                                             const std::string& source = {}) {
         registerSkillEffect(effect_id, effect_fn, source);
     }
+
+    // Audit one carrier and the exact registered program, not all users of the id.
+    virtual void registerAuditedSoulMarkProgram(int soulmark_id, int monster_id, int db_arg_count,
+                                                const std::vector<SoulMarkNodeRef>& nodes,
+                                                const std::string& source = {}) {
+        (void)monster_id;
+        (void)db_arg_count;
+        registerSoulMarkProgram(soulmark_id, nodes, source);
+    }
 };
 
 // ════════════════════════════════════════════════════════════════════
@@ -336,6 +345,8 @@ struct SoulProgramEntry {
     int id;
     std::vector<SoulMarkNodeRef> nodes;
     std::string source;
+    int audited_monster_id = 0;
+    int audited_db_arg_count = -1;
 };
 
 // 函数内静态：避开跨编译单元的静态初始化顺序问题。
@@ -362,8 +373,10 @@ inline bool add_soul_mark(int id, EffectFn fn, const std::string& source = {}) {
     return true;
 }
 inline bool add_soul_program(int id, std::vector<SoulMarkNodeRef> nodes,
-                             const std::string& source = {}) {
-    soul_programs().push_back(SoulProgramEntry{id, std::move(nodes), source});
+                             const std::string& source = {}, int audited_monster_id = 0,
+                             int audited_db_arg_count = -1) {
+    soul_programs().push_back(SoulProgramEntry{id, std::move(nodes), source,
+                                               audited_monster_id, audited_db_arg_count});
     return true;
 }
 
@@ -465,7 +478,12 @@ inline void flush(IEffectRegistry* registry) {
         registry->registerSoulMark(e.id, e.fn, e.source.c_str());
     }
     for (const SoulProgramEntry& e : soul_programs()) {
-        registry->registerSoulMarkProgram(e.id, e.nodes, e.source.c_str());
+        if (e.audited_monster_id > 0) {
+            registry->registerAuditedSoulMarkProgram(e.id, e.audited_monster_id, e.audited_db_arg_count,
+                                                     e.nodes, e.source);
+        } else {
+            registry->registerSoulMarkProgram(e.id, e.nodes, e.source);
+        }
     }
     for (UnitAdmissionFn fn : unit_admissions()) {
         registry->registerUnitAdmission(fn);
@@ -527,6 +545,15 @@ SBS_HIDDEN_VIS_END
     [[maybe_unused]] const bool kSoulProgramReg_##id =                              \
         ::plugin_reg::add_soul_program((id), {__VA_ARGS__},                         \
             ::id_collision::source_of(__FILE__, __LINE__, "SOUL_PROGRAM"));         \
+    }
+
+// Only the specified carrier and its unbound DB argument shape are audited.
+#define SOUL_PROGRAM_AUDITED(id, monster_id, db_arg_count, ...)                      \
+    namespace {                                                                     \
+    [[maybe_unused]] const bool kSoulProgramReg_##id =                               \
+        ::plugin_reg::add_soul_program((id), {__VA_ARGS__},                          \
+            ::id_collision::source_of(__FILE__, __LINE__, "SOUL_PROGRAM_AUDITED"),   \
+            (monster_id), (db_arg_count));                                          \
     }
 
 // 效果显示 G4（2026-11-23）：storage key 显示身份（通用解码版 + 自定义解码器版）。

@@ -188,7 +188,7 @@ EffectResult k996_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
     if (owner < 0 || owner > 1 || !onstage_has_soul_mark(ctx, owner, 996)) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(owner).hp <= 0) {
+    if (ctx->getPet(owner).hp() <= 0) {
         return EffectResult::kOk;   // 阵亡不结（K367 口径）
     }
     const HostRow row = host_row(ctx, a, 996);
@@ -199,7 +199,7 @@ EffectResult k996_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
     // ①回复（封回血钳 max；heal 与固伤解耦——非吸取，恢复不缩固伤，K293 口径）。
     (void)g_core->heal_amount(ctx, owner, amount);
     // ②等量固伤（FIXED 档粉伤：吃护罩/粉伤免减不吃护盾；actor=印主，K293/K10 693 同款）。
-    if (ctx->getPet(1 - owner).hp > 0) {
+    if (ctx->getPet(1 - owner).hp() > 0) {
         (void)g_core->deal_pink_damage(ctx, 1 - owner, amount, DamageKind::FIXED, owner);
     }
     return EffectResult::kOk;
@@ -253,7 +253,7 @@ EffectResult k996_arm(BattleContext* ctx, const SoulNodeArgs& a) {
             }
             const int opp = 1 - owner;
             const int dmg = resolve_pet_max_hp(c->getPet(opp)) / denom;
-            if (dmg > 0 && c->getPet(opp).hp > 0) {
+            if (dmg > 0 && c->getPet(opp).hp() > 0) {
                 (void)g_core->deal_pink_damage(c, opp, dmg, DamageKind::FIXED, owner);
             }
         },
@@ -337,7 +337,7 @@ EffectResult k1040_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     const ElfPet& self = ctx->getPet(owner);
-    const bool full = self.hp > 0 && self.hp == resolve_pet_max_hp(self);
+    const bool full = self.hp() > 0 && self.hp() == resolve_pet_max_hp(self);
     ctx->plugin_storage[kPending1040 + owner] = full ? 1 : 0;
     return EffectResult::kOk;
 }
@@ -402,10 +402,10 @@ EffectResult k1040_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
     }
     // ① 战阶回已损 db[0]%（K293 回复通道；lost≤0 满体不回）。
     const ElfPet& self = ctx->getPet(owner);
-    if (self.hp > 0) {
+    if (self.hp() > 0) {
         const HostRow row = host_row(ctx, a, 1040);
         const int pct = db_at(row, 0, 50);   // db[0]，兜底 tips 字面 50
-        const int lost = resolve_pet_max_hp(self) - self.hp;
+        const int lost = resolve_pet_max_hp(self) - self.hp();
         if (pct > 0 && lost > 0) {
             (void)g_core->heal_amount(ctx, owner, lost * pct / 100);
         }

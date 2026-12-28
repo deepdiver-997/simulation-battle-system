@@ -39,7 +39,7 @@ ElfPet mark_pet(const std::vector<int>& row_args, int hp) {
         s.accuracy = 100;
     }
     if (hp > 0) {
-        p.hp = hp;
+        p.hp() = hp;
     }
     return p;
 }
@@ -76,10 +76,10 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(row1, -1)), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 4000;   // 压当前血（构造 hp 会连 max 一起改）
+        ctx.seerRobot[0].elfPets[0].hp() = 4000;   // 压当前血（构造 hp 会连 max 一起改）
         one_round(b);
         CHECK(ctx.has_active_abnormal_status(1, kPara), "T3920.a R1 末麻痹落地");
-        ctx.seerRobot[0].elfPets[0].hp = 99500;   // 拉出门外（否则每回合重施永不过期）
+        ctx.seerRobot[0].elfPets[0].hp() = 99500;   // 拉出门外（否则每回合重施永不过期）
         one_round(b);
         CHECK(!ctx.has_active_abnormal_status(1, kPara), "T3920.a R2 过期");
         std::cout << "  [T3920.a] 低体麻痹直附 通过\n";
@@ -93,13 +93,13 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(row1, -1)), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int foe_hp0 = ctx.getPet(1).hp;
+        const int foe_hp0 = ctx.getPet(1).hp();
         one_round(b);
-        const int d1 = foe_hp0 - ctx.getPet(1).hp;
+        const int d1 = foe_hp0 - ctx.getPet(1).hp();
         CHECK(d1 > 85 && d1 < 104, "T3920.b R1 常规带（pending 尚未置）");
-        const int foe_hp1 = ctx.getPet(1).hp;
+        const int foe_hp1 = ctx.getPet(1).hp();
         one_round(b);
-        const int d2 = foe_hp1 - ctx.getPet(1).hp;
+        const int d2 = foe_hp1 - ctx.getPet(1).hp();
         CHECK(d2 > 102, "T3920.b R2 增伤 50%（下界 1.275B > 常规上界）");
         std::cout << "  [T3920.b] 高体增伤 50% 通过（d1=" << d1 << " d2=" << d2 << "）\n";
     }
@@ -109,15 +109,15 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(row1, -1)), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 99999 / 2;   // 恰在 int 门限
-        const int foe_hp0 = ctx.getPet(1).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 99999 / 2;   // 恰在 int 门限
+        const int foe_hp0 = ctx.getPet(1).hp();
         one_round(b);
-        const int d1 = foe_hp0 - ctx.getPet(1).hp;
+        const int d1 = foe_hp0 - ctx.getPet(1).hp();
         CHECK(!ctx.has_active_abnormal_status(1, kPara), "T3920.c 恰在门限不麻痹");
         CHECK(d1 > 85 && d1 < 104, "T3920.c R1 常规带（双门均未触发）");
-        const int foe_hp1 = ctx.getPet(1).hp;
+        const int foe_hp1 = ctx.getPet(1).hp();
         one_round(b);
-        const int d2 = foe_hp1 - ctx.getPet(1).hp;
+        const int d2 = foe_hp1 - ctx.getPet(1).hp();
         CHECK(d2 > 85 && d2 < 104, "T3920.c R2 仍常规带（无增伤）");
         std::cout << "  [T3920.c] 门界互斥负例 通过\n";
     }
@@ -127,11 +127,11 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(row2, -1)), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int foe_hp0 = ctx.getPet(1).hp;
+        const int foe_hp0 = ctx.getPet(1).hp();
         one_round(b);
-        const int foe_hp1 = ctx.getPet(1).hp;
+        const int foe_hp1 = ctx.getPet(1).hp();
         one_round(b);
-        const int d2 = foe_hp1 - ctx.getPet(1).hp;
+        const int d2 = foe_hp1 - ctx.getPet(1).hp();
         CHECK(d2 > 102, "T3920.d row2 增伤 75%");
         std::cout << "  [T3920.d] row2 增伤 75% 通过（d2=" << d2 << "）\n";
     }

@@ -7,7 +7,7 @@
 //   - 门：对手处于异常码 {6}=2（烧伤）→ 翻倍；其他异常/无异常 → 原值。
 //   - 审计 991562000+owner = 1/2；对手六槽不动。
 //   - 起始 +6 满 cap：翻倍仍钳 6（坑集 §1：起始即满 cap 时"生效后不变"合法通过）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <entities/pet_factory.h>
@@ -37,7 +37,7 @@ int audit_value(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -1;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 

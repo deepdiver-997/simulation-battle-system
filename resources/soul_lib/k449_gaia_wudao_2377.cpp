@@ -221,7 +221,7 @@ EffectResult k2377_enter(BattleContext* ctx, const SoulNodeArgs& a) {
     if (it == pet.on_stage_storage.end()) {
         it = pet.on_stage_storage.emplace(kGaiaBlockEpochKey, int{-1}).first;
     }
-    if (int* epoch = std::any_cast<int>(&it->second)) {
+    if (int* epoch = storage_cast<int>(&it->second)) {
         if (*epoch == ctx->pipeline_valid_id[owner]) {
             return EffectResult::kOk;   // 同上场期重复触发（如 retrigger_entrance）→ 不重挂
         }
@@ -373,7 +373,7 @@ EffectResult k2377_round_end_heal(BattleContext* ctx, const SoulNodeArgs& a) {
     if (owner < 0 || owner > 1 || !onstage_has_soul_mark(ctx, owner, kMarkId)) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(owner).hp <= 0) {
+    if (ctx->getPet(owner).hp() <= 0) {
         return EffectResult::kOk;
     }
     const HostRow row = host_row(ctx, a, kMarkId);

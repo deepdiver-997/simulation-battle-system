@@ -97,7 +97,7 @@ int main() {
         CHECK(ctx.getPet(0).skills[0].penetration_flags.ignore_attack_immunity,
               "T3 璨星断刃 [699]：攻击技能携带穿透凭证");
         use0(b, /*foe_slot=*/1);
-        CHECK(ctx.getPet(1).hp < 4000, "T3 璨星断刃主路径：攻击照常落地");
+        CHECK(ctx.getPet(1).hp() < 4000, "T3 璨星断刃主路径：攻击照常落地");
         std::cout << "  [T3] 英卡洛斯 3577 璨星断刃 699 通过\n";
     }
 
@@ -121,7 +121,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         REQUIRE(stat_change(&ctx, 1, /*攻击=*/0, 2) == StatChangeResult::SUCCESS);
-        ctx.getPet(0).hp = 2600;
+        ctx.getPet(0).hp() = 2600;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.ctx().debug_step_mode = true;
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
@@ -129,7 +129,7 @@ int main() {
         b.ctx().debug_step_mode = false;
         BattleContext& c2 = b.ctx();
         CHECK_EQ(c2.ability_level(1, 0), 0, "T5 蛮横重锤：对手能力提升被消除");
-        CHECK_EQ(c2.getPet(0).hp, 3000, "T5 消除成功：恢复 100% 体力");
+        CHECK_EQ(c2.getPet(0).hp(), 3000, "T5 消除成功：恢复 100% 体力");
         b.drive();
         std::cout << "  [T5] 科穆宁 3405 蛮横重锤 660 通过\n";
     }
@@ -143,7 +143,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         use0(b, /*foe_slot=*/1);
-        const int drop = 4000 - ctx.getPet(1).hp;
+        const int drop = 4000 - ctx.getPet(1).hp();
         CHECK(drop >= 200 && drop < 320,
               "T6 星空火雨：守方掉血 = 红伤(小) + 200 固伤，实际 " << drop);
         std::cout << "  [T6] 艾恩斯 3467 星空火雨 111 通过（drop=" << drop << "）\n";

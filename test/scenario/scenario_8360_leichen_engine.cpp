@@ -49,7 +49,7 @@
 //       汲取 T31/T32、③附加+先制+减伤上限+转化 T33a-d、④低体回满限次 T34）；
 //       T30d 2548① 生产→2289 消费 跨魂印闭环（两魂印共存不撞）
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <iostream>
 
@@ -154,7 +154,7 @@ int audit(BattleContext& ctx, int base, int owner, int slot, int def = -99) {
     if (it == ctx.plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -165,7 +165,7 @@ int audit2376(BattleContext& ctx, int owner, int slot, int def = -99) {
     if (it == ctx.plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -335,12 +335,12 @@ int main() {
         st = leichen_light_slot(st, 1);   // 南（序 [0,2,1,3 补北] = 1324 ∈ 镜像族非 ㄣ）
         st = leichen_light_slot(st, 3);   // 北
         leichen_set_state(ctx.getPet(0), st);
-        ctx.getPet(0).hp = 200000;        // 压半血（回满可观测，坑集 §4）
+        ctx.getPet(0).hp() = 200000;        // 压半血（回满可观测，坑集 §4）
         const int max_hp = ctx.getPet(0).numericalBase[NumericalPropertyIndex::HP];
         drive_idle(b, 20261112);   // R1（无出手）：ROUND_END 判非 ㄣ → 回满+重置
         CHECK_EQ(audit2376(ctx, 0, 6), 0, "T3b 核心：1324 序判非 ㄣ（镜像族）");
         CHECK_EQ(audit2376(ctx, 0, 9), 2, "T3b 核心：回合结算分支=2（回满+重置）");
-        CHECK_EQ(ctx.getPet(0).hp, max_hp, "T3b 核心：恢复自身全部体力值");
+        CHECK_EQ(ctx.getPet(0).hp(), max_hp, "T3b 核心：恢复自身全部体力值");
         CHECK_EQ(leichen_state_of(ctx.getPet(0)), 0, "T3b 核心：雷辰进度已重置");
         CHECK_EQ(leichen_awaken_end_of(ctx.getPet(0)), 0, "T3b 无觉醒窗");
         std::cout << "  [T3b] 非ㄣ回满+重置 通过\n";
@@ -370,16 +370,16 @@ int main() {
         CHECK_EQ(leichen_awaken_end_of(ctx.getPet(0)), rc1 + 3, "T4 状态槽窗已开");
 
         // T4 窗观测（R2）：37908 攻击（无自体回血 rider）→ 掉血==回血 精确等式。
-        ctx.getPet(0).hp = 200000;                       // 压半血（坑集 §4/§9）
-        const int opp_hp0 = ctx.getPet(1).hp;
+        ctx.getPet(0).hp() = 200000;                       // 压半血（坑集 §4/§9）
+        const int opp_hp0 = ctx.getPet(1).hp();
         drive_round(b, 4, 20261114);   // R2 雷神·天明闪（2289 威力支 view=640）
         CHECK_EQ(ctx.preemptive_right, PreemptiveRight::SEER_ROBOT_1,
                  "T4 核心：速度 100<300 仍抢到先手（先制+1+对手先制归零通道，结构断言）");
         CHECK_EQ(ctx.crit_happened[0] ? 1 : 0, 1, "T4 核心：必定打出致命一击");
         CHECK_EQ(ctx.ignore_pp[0] ? 1 : 0, 1, "T4 核心：使用技能不受 PP 值限制（槽旗）");
-        const int opp_loss = opp_hp0 - ctx.getPet(1).hp;
+        const int opp_loss = opp_hp0 - ctx.getPet(1).hp();
         CHECK(opp_loss > 0, "T4 前置：窗内攻击已造成红伤");
-        CHECK_EQ(ctx.getPet(0).hp - 200000, opp_loss,
+        CHECK_EQ(ctx.getPet(0).hp() - 200000, opp_loss,
                  "T4 核心：造成的技能伤害额外恢复至自身体力（掉血==回血 精确等式）");
         // 免疫异常票（干净房：觉醒票独占，无 rider 遮蔽）→ 精确 TARGET_IMMUNE。
         const ApplyAnomalyResult poison =
@@ -509,11 +509,11 @@ int main() {
         drive_idle(b, 20261199);   // R1：觉醒进入（窗 [R+1,R+3]）
         CHECK_EQ(leichen_awaken_end_of(ctx.getPet(0)), rcz + 3, "T4z 前置：觉醒窗已开");
         give_attack_armor(ctx, /*source=*/1, /*target=*/0);   // 攻击盔：我方攻击被无效
-        ctx.getPet(0).hp = 200000;                            // 压血（回血可观测，坑集 §4）
-        const int foe_hp_z = ctx.getPet(1).hp;
+        ctx.getPet(0).hp() = 200000;                            // 压血（回血可观测，坑集 §4）
+        const int foe_hp_z = ctx.getPet(1).hp();
         drive_round(b, 4, 20261200);   // R2：37908 被盔 → SKILL_INVALID（必中也无命中事实）
-        CHECK_EQ(ctx.getPet(1).hp, foe_hp_z, "T4z 核心1：攻击被盔无效 → 对手无伤（无命中）");
-        CHECK_EQ(ctx.getPet(0).hp, 200000,
+        CHECK_EQ(ctx.getPet(1).hp(), foe_hp_z, "T4z 核心1：攻击被盔无效 → 对手无伤（无命中）");
+        CHECK_EQ(ctx.getPet(0).hp(), 200000,
                  "T4z 核心2：命中才强制生效——无命中事实 → ⑤ 伤害回血不触发"
                  "（未命中不生效分支；旧版无此负测即『七子句已有落点』近似收单）");
         std::cout << "  [T4z] 觉醒⑦ 命中才强制生效（负半边）通过\n";
@@ -523,12 +523,12 @@ int main() {
     {
         std::array<ElfPet, 6> party = scenario::make_party(holder(
             {kLeiQianRen, kLeiShenQu, kLeiTingZhou, kLeiBaiHong, kLeiTianMing}));
-        party[1].hp = 0;   // 场下压死 2 只（坑集 §4：只压当前体力）
-        party[2].hp = 0;
+        party[1].hp() = 0;   // 场下压死 2 只（坑集 §4：只压当前体力）
+        party[2].hp() = 0;
         ScenarioBattle b(party, scenario::make_party(foe()));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int opp_hp0 = ctx.getPet(1).hp;
+        const int opp_hp0 = ctx.getPet(1).hp();
         drive_round(b, 4, 20261118);   // 雷神·天明闪（第五技，0 灯）
         CHECK_EQ(audit(ctx, k2289AuditBase, 0, 2), 0, "T6 核心：点亮颗数=0");
         CHECK_EQ(audit(ctx, k2289AuditBase, 0, 3), 4, "T6 核心：存活数=4（6-2 死）");
@@ -538,7 +538,7 @@ int main() {
               "T6 FLOOR 写前 final 低于保底线（威力0 最小伤害面，非本契约数值）");
         CHECK_EQ(audit(ctx, k2289AuditBase, 0, 10), 400, "T6 核心：FLOOR 写后=400");
         CHECK_EQ(audit(ctx, k2289AuditBase, 0, 9), 0, "T6 无跳过");
-        CHECK_EQ(opp_hp0 - ctx.getPet(1).hp, 400, "T6 核心：对手实扣=保底 400 精确");
+        CHECK_EQ(opp_hp0 - ctx.getPet(1).hp(), 400, "T6 核心：对手实扣=保底 400 精确");
         std::cout << "  [T6] 未点亮保底（4 存活/400 精确）通过\n";
     }
 
@@ -549,11 +549,11 @@ int main() {
                          scenario::make_party(foe()));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int opp_hp0 = ctx.getPet(1).hp;
+        const int opp_hp0 = ctx.getPet(1).hp();
         drive_round(b, 4, 20261119);
         CHECK_EQ(audit(ctx, k2289AuditBase, 0, 3), 6, "T7 核心：存活数=6");
         CHECK_EQ(audit(ctx, k2289AuditBase, 0, 6), 600, "T7 核心：保底武装=6×100");
-        CHECK_EQ(opp_hp0 - ctx.getPet(1).hp, 600, "T7 核心：对手实扣=600 精确");
+        CHECK_EQ(opp_hp0 - ctx.getPet(1).hp(), 600, "T7 核心：对手实扣=600 精确");
         std::cout << "  [T7] 保底缩放（6 存活/600 精确）通过\n";
     }
 
@@ -721,18 +721,18 @@ int main() {
         CHECK_EQ(audit(ctx, k2571AuditBase, 0, 0), 1, "T13 累计声明=1");
         CHECK_EQ(leichen_bitmap(leichen_state_of(ctx.getPet(0))), 0b0011,
                  "T13 位图回落=东|南（北被消耗）");
-        const int opp_hp_r4 = ctx.getPet(1).hp;
+        const int opp_hp_r4 = ctx.getPet(1).hp();
         CHECK(opp_hp_r4 > 0, "T13 前置：R3 未击败（38537 威力 0）");
         drive_round(b, 0, 20261138);   // R4 东（攻击技 + 声明在位）→ 秒杀
         CHECK_EQ(audit(ctx, k2571AuditBase, 0, 3), 1, "T13 核心：秒杀执行=1");
         CHECK_EQ(audit(ctx, k2571AuditBase, 0, 4), opp_hp_r4, "T13 秒杀前 hp 对账");
-        CHECK_EQ(ctx.getPet(1).hp, 0, "T13 核心：对手被秒杀（hp=0）");
+        CHECK_EQ(ctx.getPet(1).hp(), 0, "T13 核心：对手被秒杀（hp=0）");
         if (b.state() == State::CHOOSE_AFTER_DEATH) {   // 对手死亡换宠（056 同式）
             b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);
         }
         drive_round(b, 0, 20261139);   // R5 死亡换宠后：声明已消费 → 不重复秒
         CHECK_EQ(audit(ctx, k2571AuditBase, 0, 3), 1, "T13 核心：声明一次性（无第二杀）");
-        CHECK(ctx.getPet(1).hp > 0, "T13 核心：新登场对手存活（无声明不秒）");
+        CHECK(ctx.getPet(1).hp() > 0, "T13 核心：新登场对手存活（无声明不秒）");
         std::cout << "  [T13] 2571 秒杀声明（声明/秒杀/一次性）通过\n";
     }
 
@@ -767,7 +767,7 @@ int main() {
         CHECK(audit(ctx, k2571AuditBase, 0, 14) >= 1, "T13c 作废审计=1（生命周期钩）");
         drive_round(b, 0, 20261173);   // 队友（slot1 换入宠）攻击 → 无声明不秒
         CHECK_EQ(audit(ctx, k2571AuditBase, 0, 3, 0), 0, "T13c 核心：队友攻击不继承秒杀");
-        CHECK(ctx.getPet(1).hp > 0, "T13c 核心：对手存活");
+        CHECK(ctx.getPet(1).hp() > 0, "T13c 核心：对手存活");
         std::cout << "  [T13c] 2571 施放宠换下作废（队友不继承）通过\n";
     }
 
@@ -787,12 +787,12 @@ int main() {
         CHECK_EQ(audit(ctx, k2571AuditBase, 0, 2), 0, "T13d 核心：对象换宠 → 声明作废");
         drive_round(b, 0, 20261176);   // 攻击：目标不匹配 → 不秒
         CHECK_EQ(audit(ctx, k2571AuditBase, 0, 3, 0), 0, "T13d 核心：目标不匹配不误秒");
-        CHECK(ctx.getPet(1).hp > 0, "T13d 核心：新对手存活");
+        CHECK(ctx.getPet(1).hp() > 0, "T13d 核心：新对手存活");
         drive_round(b, 3, 20261177);   // 重声明（自点亮北 → pop 北 → 新对象=在场槽1）
         CHECK_EQ(audit(ctx, k2571AuditBase, 0, 2), 1, "T13d 核心：重声明在位（新对象槽）");
         drive_round(b, 0, 20261178);   // 攻击 → 秒杀新对象
         CHECK_EQ(audit(ctx, k2571AuditBase, 0, 3), 1, "T13d 核心：重声明后秒杀执行");
-        CHECK_EQ(ctx.getPet(1).hp, 0, "T13d 核心：新对象被秒");
+        CHECK_EQ(ctx.getPet(1).hp(), 0, "T13d 核心：新对象被秒");
         std::cout << "  [T13d] 2571 对象换宠作废 + 重声明 通过\n";
     }
 
@@ -808,7 +808,7 @@ int main() {
         CHECK_EQ(audit(ctx, k2571AuditBase, 1, 2), 1, "T13e 核心：owner=1 声明在位（镜像）");
         drive_round_p(b, 1, 3, 20261180);   // side1 再 cast 38537 → 声明消费秒杀 side0
         CHECK_EQ(audit(ctx, k2571AuditBase, 1, 3), 1, "T13e 核心：镜像秒杀执行");
-        CHECK_EQ(ctx.getPet(0).hp, 0, "T13e 核心：side0 被秒（镜像等价）");
+        CHECK_EQ(ctx.getPet(0).hp(), 0, "T13e 核心：side0 被秒（镜像等价）");
         if (b.state() == State::CHOOSE_AFTER_DEATH) {
             b.submit_operation(0, BattleFsm::ActionType::CHOOSE_PET, 1);
         }
@@ -848,7 +848,7 @@ int main() {
         CHECK_EQ(level(ctx, 1, 0), 2, "T14 前提：对手提升在位");
         drive_round(b, 3, 20261142);   // R2 38537：攻击技+声明 → 秒杀 → 同轮判击败
         CHECK_EQ(audit(ctx, k2571AuditBase, 0, 3), 1, "T14 核心：声明秒杀执行");
-        CHECK_EQ(ctx.getPet(1).hp, 0, "T14 核心：对手 hp=0（秒杀）");
+        CHECK_EQ(ctx.getPet(1).hp(), 0, "T14 核心：对手 hp=0（秒杀）");
         CHECK_EQ(audit(ctx, k2572AuditBase, 0, 2), 1, "T14 核心：击败支进入");
         CHECK_EQ(audit(ctx, k2572AuditBase, 0, 0), static_cast<int>(ApplyAnomalyResult::SUCCESS),
                  "T14 核心：自身雷解施加成功");
@@ -942,25 +942,25 @@ int main() {
         CHECK_EQ(audit(ctx, k2576AuditBase, 0, 0), 4, "T17 前提：行参 rounds=4");
         CHECK_EQ(audit(ctx, k2576AuditBase, 0, 1), 70, "T17 前提：行参 cap=70");
         CHECK_EQ(audit(ctx, k2576AuditBase, 0, 2), 3, "T17 窗末回合=3（0 基，覆盖 R0-R3）");
-        const int hp0 = ctx.getPet(0).hp;
+        const int hp0 = ctx.getPet(0).hp();
         deal_pink_damage(&ctx, 0, 300, DamageKind::FIXED, 1);
-        CHECK_EQ(hp0 - ctx.getPet(0).hp, 70, "T17 核心：固定粉 300 → 钳 70（授予回合活性）");
+        CHECK_EQ(hp0 - ctx.getPet(0).hp(), 70, "T17 核心：固定粉 300 → 钳 70（授予回合活性）");
         deal_pink_damage(&ctx, 0, 300, DamageKind::PERCENT_VALUE, 1);
-        CHECK_EQ(hp0 - ctx.getPet(0).hp, 140, "T17 核心：百分比粉 300 → 按段钳 70");
+        CHECK_EQ(hp0 - ctx.getPet(0).hp(), 140, "T17 核心：百分比粉 300 → 按段钳 70");
         CHECK_EQ(audit(ctx, k2576AuditBase, 0, 3), 2, "T17 钳制次数=2");
         // 重施参数刷新（台账路径）：cap 台账改 90（与 effect 体同一写点）→ 即刻按 90 钳，
         // 证明回调实时读台账、无"首次 cap 捕获"。
         ctx.plugin_storage[k2576CapLedger + 0] = 90;
-        const int hp_cap90 = ctx.getPet(0).hp;
+        const int hp_cap90 = ctx.getPet(0).hp();
         deal_pink_damage(&ctx, 0, 300, DamageKind::FIXED, 1);
-        CHECK_EQ(hp_cap90 - ctx.getPet(0).hp, 90,
+        CHECK_EQ(hp_cap90 - ctx.getPet(0).hp(), 90,
                  "T17 核心：cap 台账刷新 → 钳 90（重施参数不捕获首次值）");
         ctx.plugin_storage[k2576CapLedger + 0] = 70;
         // 消回合断窗：break_round_effects 强制过期窗锚（duration>0 回合类条目 ∈
         // has_round_effects 可清集合）→ 次回合 tick 停 → cap 关。
         drive_round(b, 0, 20261144);   // 推进到下一回合（R1 tick：alive=1）
         deal_pink_damage(&ctx, 0, 300, DamageKind::FIXED, 1);
-        const int hp_r1 = ctx.getPet(0).hp;
+        const int hp_r1 = ctx.getPet(0).hp();
         CHECK_EQ(hp_r1, hp0 - 300, "T17 核心：R1 tick 后 cap 仍活（累计 -230-70=-300）");
         break_round_effects(&ctx, 0);   // 消宿主回合类效果 → 锚强过期 + EVENT_BREAK 入队
         drive_round(b, 0, 20261145);   // R1：状态桶尾 drain → break watcher 杀台账
@@ -970,12 +970,12 @@ int main() {
         {
             const auto it = ctx.plugin_storage.find(k2576AliveLedger + 0);
             const int alive = it == ctx.plugin_storage.end() ? -999
-                                                             : *std::any_cast<int>(&it->second);
+                                                             : *storage_cast<int>(&it->second);
             CHECK_EQ(alive, -1, "T17 核心：活性台账已被 break watcher 写 -1（同回合同步）");
         }
-        const int hp_r2 = ctx.getPet(0).hp;
+        const int hp_r2 = ctx.getPet(0).hp();
         (void)deal_pink_damage(&ctx, 0, 300, DamageKind::FIXED, 1);
-        CHECK_EQ(hp_r2 - ctx.getPet(0).hp, 300,
+        CHECK_EQ(hp_r2 - ctx.getPet(0).hp(), 300,
                  "T17 核心：消回合 → 窗锚强过期 → cap 失效（300 全额）");
         std::cout << "  [T17a] 2576 粉伤 cap + 消回合断窗（同回合同步）+ 重施台账 通过\n";
     }
@@ -992,25 +992,25 @@ int main() {
                            /*source_id=*/99025761, false, EffectScope::ON_STAGE, 0,
                            /*source_effect_id=*/9902576);
         drive_round(b, 4, 20261149);   // R0：窗 [4,70]
-        const int hp0 = ctx.getPet(0).hp;
+        const int hp0 = ctx.getPet(0).hp();
         deal_pink_damage(&ctx, 0, 300, DamageKind::FIXED, 1);
-        CHECK_EQ(hp0 - ctx.getPet(0).hp, 70, "T17b 前提：cap 活（70）");
+        CHECK_EQ(hp0 - ctx.getPet(0).hp(), 70, "T17b 前提：cap 活（70）");
         const BreakResult br = break_round_effects(&ctx, 0);
         CHECK(br == BreakResult::IMMUNE, "T17b 核心：免断票命中（IMMUNE）");
         drive_round(b, 0, 20261150);   // R1：锚存活（免断）→ tick 继续
         deal_pink_damage(&ctx, 0, 300, DamageKind::FIXED, 1);
-        CHECK_EQ(hp0 - ctx.getPet(0).hp, 140,
+        CHECK_EQ(hp0 - ctx.getPet(0).hp(), 140,
                  "T17b 核心：免断 → 窗锚存活 → cap 保持（仍钳 70）");
         drive_idle(b, 20261151);
         drive_idle(b, 20261152);
         drive_idle(b, 20261153);   // 推到窗外（roundCount 4 > 窗末 3）
         deal_pink_damage(&ctx, 0, 300, DamageKind::FIXED, 1);
-        CHECK_EQ(hp0 - ctx.getPet(0).hp, 140 + 300, "T17b 核心：到期不钳（锚 duration 自然耗尽）");
+        CHECK_EQ(hp0 - ctx.getPet(0).hp(), 140 + 300, "T17b 核心：到期不钳（锚 duration 自然耗尽）");
         // 到期后重施：新锚 + 新台账 → cap 复活。
         drive_round(b, 4, 20261154);   // 再 cast 29455（重施）
-        const int hp_re = ctx.getPet(0).hp;
+        const int hp_re = ctx.getPet(0).hp();
         deal_pink_damage(&ctx, 0, 300, DamageKind::FIXED, 1);
-        CHECK_EQ(hp_re - ctx.getPet(0).hp, 70, "T17b 核心：到期重施 → cap 重装（70）");
+        CHECK_EQ(hp_re - ctx.getPet(0).hp(), 70, "T17b 核心：到期重施 → cap 重装（70）");
         std::cout << "  [T17b] 2576 免断保窗 + 到期重施 通过\n";
     }
 
@@ -1024,7 +1024,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         drive_round(b, 4, 20261149);   // R1：窗 + 标记
-        const int hp0 = ctx.getPet(0).hp;
+        const int hp0 = ctx.getPet(0).hp();
         sbs_srand(20261150);
         b.submit_operation(0, BattleFsm::ActionType::CHOOSE_PET, 1);   // 中切
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
@@ -1034,7 +1034,7 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
         deal_pink_damage(&ctx, 0, 300, DamageKind::FIXED, 1);
-        CHECK_EQ(hp0 - ctx.getPet(0).hp, 300,
+        CHECK_EQ(hp0 - ctx.getPet(0).hp(), 300,
                  "T18 核心：换宠 → CAP 条目随 epoch 失效（ON_STAGE scope 内建，"
                  "battleContext.h:1440-1442）→ 不钳（全额 300）");
         std::cout << "  [T18] 2576 换宠失效 通过\n";
@@ -1055,7 +1055,7 @@ int main() {
             pp_base[i] = ctx.getPet(0).skills[i].pp;
         }
         drive_round(b, 4, 20261153);   // R0：38538（slot4 非点亮位）→ 未击败 → 门开
-        CHECK(ctx.getPet(1).hp > 0, "T19 前提：未击败（对手存活）");
+        CHECK(ctx.getPet(1).hp() > 0, "T19 前提：未击败（对手存活）");
         CHECK_EQ(audit(ctx, k2591AuditBase, 0, 5), 1, "T19 核心：未击败门进入");
         CHECK_EQ(audit(ctx, k2591AuditBase, 0, 2), 5, "T19 核心：pp_restore 改变 5 槽");
         for (int i = 0; i < 4; ++i) {
@@ -1071,9 +1071,9 @@ int main() {
                  "T19 核心：窗起点=触发当回合（roundCount 0 基）");
         CHECK(ctx.ws.damage_add_pct[0] > 99.0f,
               "T19 核心：当回合剩余窗即活（ws 槽=100；同回合额外行动经 AMP 读它）");
-        const int foe_a = ctx.getPet(1).hp;
+        const int foe_a = ctx.getPet(1).hp();
         drive_round(b, 0, 20261154);   // R1：ws.reset 已清 → 无增伤
-        const int loss_r1 = foe_a - ctx.getPet(1).hp;
+        const int loss_r1 = foe_a - ctx.getPet(1).hp();
         CHECK(loss_r1 > 0, "T19 前提：无增伤攻击有伤害");
         CHECK(ctx.ws.damage_add_pct[0] == 0.0f, "T19 核心：下一回合窗过期（ws.reset 清）");
         CHECK_EQ(audit(ctx, k2591AuditBase, 0, 4), 1, "T19 核心：写手不再执行（恰 1 次）");
@@ -1133,15 +1133,15 @@ int main() {
         BattleContext& ctx = b.ctx();
         give_round_ticket(ctx, /*side=*/1);
         // 预伤（回满可观）：max 400000 → 399000
-        ctx.getPet(0).hp = ctx.getPet(0).hp - 1000;
-        const int hp_damaged = ctx.getPet(0).hp;
+        ctx.getPet(0).hp() = ctx.getPet(0).hp() - 1000;
+        const int hp_damaged = ctx.getPet(0).hp();
         BreakProbe probe;
         watch_breaks(ctx, probe);
         drive_round(b, 0, 20261171);   // R1：Blind miss（首用即无效）
         CHECK(!ctx.rule_center_.has_round_type(1),
               "T22 核心1：封回血不挡消回合 → 对手回合类效果被清");
         CHECK_EQ(probe.count, 1, "T22 核心2：消成功恰 1 个 EVENT_BREAK");
-        CHECK_EQ(ctx.getPet(0).hp, hp_damaged,
+        CHECK_EQ(ctx.getPet(0).hp(), hp_damaged,
                  "T22 核心3：封回血挡下回满（hp 不动）——回满独立尝试被自身免疫链挡");
         std::cout << "  [T22] 2570 MISS+封回血不挡消回合 通过\n";
     }
@@ -1155,13 +1155,13 @@ int main() {
         BattleContext& ctx = b.ctx();
         give_attack_armor(ctx, /*source=*/1, /*target=*/0);
         give_round_ticket(ctx, /*side=*/1);
-        ctx.getPet(0).hp = ctx.getPet(0).hp - 1000;
+        ctx.getPet(0).hp() = ctx.getPet(0).hp() - 1000;
         BreakProbe probe;
         watch_breaks(ctx, probe);
         drive_round(b, 0, 20261173);   // R1：打盔 → SKILL_INVALID → 2570
         CHECK(!ctx.rule_center_.has_round_type(1), "T23 核心1：消回合成功");
-        CHECK_EQ(ctx.getPet(0).hp, ctx.getPet(0).hp, "T23 占位");
-        CHECK(ctx.getPet(0).hp >= 399000, "T23 核心2：回满落地（缺口=max）");
+        CHECK_EQ(ctx.getPet(0).hp(), ctx.getPet(0).hp(), "T23 占位");
+        CHECK(ctx.getPet(0).hp() >= 399000, "T23 核心2：回满落地（缺口=max）");
         CHECK_EQ(probe.count, 1, "T23 核心3：恰 1 个 EVENT_BREAK");
         std::cout << "  [T23] 2570 SEALED+回满 通过\n";
     }
@@ -1177,15 +1177,15 @@ int main() {
         give_round_ticket(ctx, /*side=*/1);
         ctx.grant_immunity(/*owner=*/1, ImmunityType::BREAK, coverage_all(),
                            /*anomaly_mask=*/0, /*duration_rounds=*/2);
-        ctx.getPet(0).hp = ctx.getPet(0).hp - 1000;
-        const int hp_damaged = ctx.getPet(0).hp;
+        ctx.getPet(0).hp() = ctx.getPet(0).hp() - 1000;
+        const int hp_damaged = ctx.getPet(0).hp();
         BreakProbe probe;
         watch_breaks(ctx, probe);
         drive_round(b, 0, 20261175);   // R1：打盔 → 2570 → break IMMUNE + 回满独立
         CHECK(ctx.rule_center_.has_round_type(1),
               "T24 核心1：免断 → 对手回合类效果保留");
         CHECK_EQ(probe.count, 0, "T24 核心2：免断 → 无 EVENT_BREAK");
-        CHECK(ctx.getPet(0).hp >= 399000, "T24 核心3：免断不挡回血（回满照常）");
+        CHECK(ctx.getPet(0).hp() >= 399000, "T24 核心3：免断不挡回血（回满照常）");
         std::cout << "  [T24] 2570 免断不挡回血 通过\n";
     }
 
@@ -1196,14 +1196,14 @@ int main() {
                          scenario::make_party(foe(kFoeSkills, /*speed=*/300)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = ctx.getPet(0).hp - 1000;
-        const int hp_damaged = ctx.getPet(0).hp;
-        const int foe_hp0 = ctx.getPet(1).hp;
+        ctx.getPet(0).hp() = ctx.getPet(0).hp() - 1000;
+        const int hp_damaged = ctx.getPet(0).hp();
+        const int foe_hp0 = ctx.getPet(1).hp();
         drive_round(b, 0, 20261177);   // R1：正常命中（链上 781 消回合照常，2570 不在 HIT 趟）
-        CHECK(ctx.getPet(0).hp == hp_damaged,
+        CHECK(ctx.getPet(0).hp() == hp_damaged,
               "T25 核心：正常命中 → 2570 不注册（SKILL_INVALID 分支专属）→ 无回满"
               "（⚠️ 不给回合票：链上 781 消回合会清票，票面不可作本腿观察面）");
-        CHECK(foe_hp0 - ctx.getPet(1).hp > 0, "T25 佐证：攻击确实命中（非 miss/无效）");
+        CHECK(foe_hp0 - ctx.getPet(1).hp() > 0, "T25 佐证：攻击确实命中（非 miss/无效）");
         std::cout << "  [T25] 2570 正常 HIT 不触发 通过\n";
     }
 
@@ -1218,12 +1218,12 @@ int main() {
         hit_effect_invalid(&ctx, /*target=*/1, HitInvalidMode::kEffectsOnly,
                            /*count=*/1, /*is_attribute_skill=*/false, /*source_id=*/74412);
         give_round_ticket(ctx, /*side=*/1);
-        ctx.getPet(0).hp = ctx.getPet(0).hp - 1000;
-        const int hp_damaged = ctx.getPet(0).hp;
+        ctx.getPet(0).hp() = ctx.getPet(0).hp() - 1000;
+        const int hp_damaged = ctx.getPet(0).hp();
         BreakProbe probe;
         watch_breaks(ctx, probe);
         drive_round(b, 0, 20261179);   // R1：③层命中失效 → 效果过滤
-        CHECK(ctx.getPet(0).hp == hp_damaged, "T26 核心1：HIT_INVALID → 无回满");
+        CHECK(ctx.getPet(0).hp() == hp_damaged, "T26 核心1：HIT_INVALID → 无回满");
         CHECK(ctx.rule_center_.has_round_type(1), "T26 核心2：HIT_INVALID → 回合票保留");
         CHECK_EQ(probe.count, 0, "T26 核心3：无 EVENT_BREAK（官方：命中失效层不触发补偿）");
         std::cout << "  [T26] 2570 HIT_INVALID 不触发 通过\n";
@@ -1237,12 +1237,12 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         CHECK(!ctx.rule_center_.has_round_type(1), "T27 前提：对手无任何回合类效果");
-        ctx.getPet(0).hp = ctx.getPet(0).hp - 1000;
+        ctx.getPet(0).hp() = ctx.getPet(0).hp() - 1000;
         BreakProbe probe;
         watch_breaks(ctx, probe);
         drive_round(b, 0, 20261181);   // R1：Blind miss → 2570 → NO_EFFECTS
         CHECK_EQ(probe.count, 0, "T27 核心1：无可清 → 不伪发 EVENT_BREAK");
-        CHECK(ctx.getPet(0).hp >= 399000, "T27 核心2：回满照常（与消除并列）");
+        CHECK(ctx.getPet(0).hp() >= 399000, "T27 核心2：回满照常（与消除并列）");
         std::cout << "  [T27] 2570 无可清不假发 通过\n";
     }
 
@@ -1262,10 +1262,10 @@ int main() {
         CHECK(apply_anomaly(&ctx, 0, static_cast<int>(AbnormalStatusId::Blind),
                             /*duration_rounds=*/5, /*actor=*/1) == ApplyAnomalyResult::SUCCESS,
               "T28 前提：失明施加成功");
-        ctx.getPet(0).hp = ctx.getPet(0).hp - 1000;
-        CHECK(ctx.getPet(0).hp >= 399000 - 1000 || true, "T28 占位");
+        ctx.getPet(0).hp() = ctx.getPet(0).hp() - 1000;
+        CHECK(ctx.getPet(0).hp() >= 399000 - 1000 || true, "T28 占位");
         drive_round(b, 0, 20261183);   // 38624 miss → 2570（链尾）→ 回满
-        CHECK(ctx.getPet(0).hp >= 399000, "T28 核心1：38624（圣光灵神SP）经真实加载器触发回满");
+        CHECK(ctx.getPet(0).hp() >= 399000, "T28 核心1：38624（圣光灵神SP）经真实加载器触发回满");
         // 38630 孤儿技（无 monster 载体）：任意宠构造即可经 moves 表装载
         ElfPet orphan = scenario::make_pet(1, "承影构造宠",
                                            {38630, kPaiDa, kPaiDa, kPaiDa, kPaiDa},
@@ -1280,12 +1280,12 @@ int main() {
         CHECK(apply_anomaly(&ctx2, 0, static_cast<int>(AbnormalStatusId::Blind),
                             /*duration_rounds=*/5, /*actor=*/1) == ApplyAnomalyResult::SUCCESS,
               "T28 前提2：失明施加成功");
-        ctx2.getPet(0).hp = ctx2.getPet(0).hp - 1000;
+        ctx2.getPet(0).hp() = ctx2.getPet(0).hp() - 1000;
         sbs_srand(20261184);
         b2.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b2.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b2.drive();
-        CHECK(ctx2.getPet(0).hp >= 399000, "T28 核心2：38630（孤儿技）经真实加载器触发回满");
+        CHECK(ctx2.getPet(0).hp() >= 399000, "T28 核心2：38630（孤儿技）经真实加载器触发回满");
         std::cout << "  [T28] 2570 三载体加载器腿 通过\n";
     }
     // ══════════ T29：2376 行参非默认对照（db_at 宿主行 {5,2,2}）══════════
@@ -1401,7 +1401,7 @@ int main() {
     {
         std::array<ElfPet, 6> mine = scenario::make_party(foe(kFoeSkills));   // 占位（无印）
         mine[1] = holder4946({kLeiLieYang, kLeiWanMing, 29456, kHuanYuDiMo, kShenTianMing});
-        mine[1].hp = 12000;   // 体力% = 12000×100/400000 = 3（max 400000）
+        mine[1].hp() = 12000;   // 体力% = 12000×100/400000 = 3（max 400000）
         ScenarioBattle b(mine,
                          scenario::make_party(foe({kDianShanLeiMing, kPaiDa, kPaiDa, kPaiDa,
                                                    kPaiDa})));
@@ -1419,7 +1419,7 @@ int main() {
     {
         std::array<ElfPet, 6> mine = scenario::make_party(foe(kFoeSkills));   // 占位（无印）
         mine[1] = holder4946({kLeiLieYang, kLeiWanMing, 29456, kHuanYuDiMo, kShenTianMing});
-        mine[1].hp = 200000;   // 体力% = 50（> 5，严格小于成立）
+        mine[1].hp() = 200000;   // 体力% = 50（> 5，严格小于成立）
         ScenarioBattle b(mine,
                          scenario::make_party(foe({kDianShanLeiMing, kPaiDa, kPaiDa, kPaiDa,
                                                    kPaiDa})));
@@ -1480,8 +1480,8 @@ int main() {
                          scenario::make_party(foe()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1;   // hp% = 0 → roll_percent(0) 恒假 → 未触发确定性
-        const int opp0 = ctx.getPet(1).hp;
+        ctx.getPet(0).hp() = 1;   // hp% = 0 → roll_percent(0) 恒假 → 未触发确定性
+        const int opp0 = ctx.getPet(1).hp();
         drive_round(b, 3, 20261703);   // cast 38537
         CHECK_EQ(audit(ctx, k2548AuditBase, 0, 1),
                  static_cast<int>(ApplyAnomalyResult::ROLL_FAILED),
@@ -1489,9 +1489,9 @@ int main() {
         CHECK_EQ(audit(ctx, k2548AuditBase, 0, 2), 420000,
                  "T32 核心：吸取实落 420000 精确（对手当前体力 600000×70%；载体攻击自带"
                  "威力0 最小伤害面另计，同 T6 记档口径）");
-        CHECK(opp0 - ctx.getPet(1).hp >= 420000,
+        CHECK(opp0 - ctx.getPet(1).hp() >= 420000,
                  "T32 核心：对手实扣 ≥ 吸取量（+载体最小伤害面）");
-        CHECK_EQ(ctx.getPet(0).hp, 400000, "T32 核心：同量回己（钳 max）");
+        CHECK_EQ(ctx.getPet(0).hp(), 400000, "T32 核心：同量回己（钳 max）");
         std::cout << "  [T32a] 2548② 吸取 70% 通过\n";
     }
     {
@@ -1503,8 +1503,8 @@ int main() {
         ctx.grant_immunity(1, ImmunityType::PINK_DAMAGE, coverage_all(), 0, 6,
                            /*source_id=*/99025481, false, EffectScope::ON_STAGE, 0,
                            /*source_effect_id=*/9902548);
-        ctx.getPet(0).hp = 1;
-        const int opp0 = ctx.getPet(1).hp;
+        ctx.getPet(0).hp() = 1;
+        const int opp0 = ctx.getPet(1).hp();
         drive_round(b, 3, 20261704);   // cast 38537：吸取被免 → 改汲取（真伤）
         CHECK_EQ(audit(ctx, k2548AuditBase, 0, 1),
                  static_cast<int>(ApplyAnomalyResult::ROLL_FAILED), "T32b 前提：未触发");
@@ -1512,7 +1512,7 @@ int main() {
                  "T32b 核心：粉伤被免 → 吸取实落 0（免百分比伤害档）");
         CHECK_EQ(audit(ctx, k2548AuditBase, 0, 3), 420000,
                  "T32b 核心：汲取真伤 420000 精确（70% 全额落地）");
-        CHECK(opp0 - ctx.getPet(1).hp >= 420000,
+        CHECK(opp0 - ctx.getPet(1).hp() >= 420000,
                  "T32b 核心：对手实扣 ≥ 汲取量（+载体最小伤害面）");
         std::cout << "  [T32b] 2548② 免粉改汲取 通过\n";
     }
@@ -1525,9 +1525,9 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         stat_change(&ctx, 1, 0, 2);   // 对手攻击 +2（1 种提升）
-        const int opp0 = ctx.getPet(1).hp;
+        const int opp0 = ctx.getPet(1).hp();
         drive_round(b, 3, 20261705);   // cast 38537（威力 0 → 红伤最小伤害面；rider 70×1）
-        CHECK(opp0 - ctx.getPet(1).hp >= 70,
+        CHECK(opp0 - ctx.getPet(1).hp() >= 70,
               "T33a 核心：对手实扣 ≥ 附加量（70×1 + 载体威力0 最小伤害面，T6 同记档）");
         CHECK_EQ(audit(ctx, k2548AuditBase, 0, 4), 1, "T33a rider 执行=1");
         CHECK_EQ(audit(ctx, k2548AuditBase, 0, 5), 70, "T33a 附加量=70（rider 精确）");
@@ -1606,10 +1606,10 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         ctx.getPet(1).shield_bank_.add(0, 5000, 999001, 0);   // 对手护盾（消除对象）
-        ctx.getPet(0).hp = 100000;                            // < 1/3（400000/3）
+        ctx.getPet(0).hp() = 100000;                            // < 1/3（400000/3）
         drive_idle(b, 20261709);   // R0：ROUND_END 触发 ④
         CHECK_EQ(audit(ctx, k2548AuditBase, 0, 8), 1, "T34 核心：④触发");
-        CHECK_EQ(ctx.getPet(0).hp, 400000, "T34 核心：恢复自身所有体力");
+        CHECK_EQ(ctx.getPet(0).hp(), 400000, "T34 核心：恢复自身所有体力");
         CHECK_EQ(ctx.getPet(1).shield_bank_.total(), 0, "T34 核心：对手护盾被消除");
         const int my_st = leichen_state_of(ctx.getPet(0));
         CHECK_EQ(leichen_bitmap(my_st), 0b1111, "T34 核心：获得 4 颗点亮雷辰");
@@ -1618,9 +1618,9 @@ int main() {
         CHECK_EQ(leichen_seq_slot(my_st, 2), 1, "T34 ㄣ 序[2]=南");
         CHECK_EQ(leichen_seq_slot(my_st, 3), 2, "T34 ㄣ 序[3]=西");
         // 每场限 1：再压低体力 → 次回合末不再触发。
-        ctx.getPet(0).hp = 100000;
+        ctx.getPet(0).hp() = 100000;
         drive_idle(b, 20261710);
-        CHECK_EQ(ctx.getPet(0).hp, 100000, "T34 核心：每场限 1（不再回满）");
+        CHECK_EQ(ctx.getPet(0).hp(), 100000, "T34 核心：每场限 1（不再回满）");
         CHECK_EQ(audit(ctx, k2548AuditBase, 0, 8), 1, "T34 核心二：触发计数仍 1");
         std::cout << "  [T34] 2548④ 低体回满+4 颗 ㄣ+每场限 1 通过\n";
     }

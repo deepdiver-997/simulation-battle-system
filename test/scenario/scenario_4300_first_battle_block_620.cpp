@@ -64,11 +64,11 @@ ElfPet make_def_plain() {
 
 // 跑一回合（双方都出招），返回守方本回合掉血。
 int attack_round(ScenarioBattle& b) {
-    const int hp_before = b.ctx().getPet(1).hp;
+    const int hp_before = b.ctx().getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    return hp_before - b.ctx().getPet(1).hp;
+    return hp_before - b.ctx().getPet(1).hp();
 }
 
 }  // namespace

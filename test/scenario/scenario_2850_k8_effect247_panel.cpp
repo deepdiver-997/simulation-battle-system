@@ -52,7 +52,7 @@ Probe probe_panel(int monster_id, std::vector<int> db_args) {
             p.numericalProperties[NumericalPropertyIndex::SPECIAL_DEFENSE],
             p.numericalProperties[NumericalPropertyIndex::SPEED],
             p.numericalProperties[NumericalPropertyIndex::HP],
-            p.hp};
+            p.hp()};
 }
 
 }  // namespace

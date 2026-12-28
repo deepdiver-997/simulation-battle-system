@@ -154,11 +154,11 @@ int main() {
         BattleContext& ctx = b.ctx();
         play_round(b, 0, 0);   // R1：对手先手拍打 → 己方后手 38283 授票
         CHECK(seal_ticket_alive(ctx, 1, SealKind::SEAL_ATTRIBUTE), "880c 前提：票已挂");
-        const int hp_after_r1 = ctx.getPet(0).hp;
+        const int hp_after_r1 = ctx.getPet(0).hp();
         play_round_to_effect_done(b, 1, 0);   // R2 中段：票仍在窗口内（未刷新、未扣减）
         CHECK(seal_ticket_alive(ctx, 1, SealKind::SEAL_ATTRIBUTE), "880c 前提：R2 票在窗口内");
         b.drive();
-        CHECK(ctx.getPet(0).hp < hp_after_r1,
+        CHECK(ctx.getPet(0).hp() < hp_after_r1,
               "880c 核心：封属窗口内对手攻击技照常落地（919 只封属性技）");
         std::cout << "  [880c] 919 窗口内攻击技不封 通过\n";
     }

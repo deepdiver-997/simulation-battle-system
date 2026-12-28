@@ -110,13 +110,13 @@ int main() {
             ce->source_id_ = 9001;
             b.ctx().register_skill_effect(State::BATTLE_ROUND_START, 1, std::move(ce));
         }
-        b.pet(0).hp = 1000;   // 留出吸血空间观测
-        const int foe_before = b.ctx().getPet(1).hp;
+        b.pet(0).hp() = 1000;   // 留出吸血空间观测
+        const int foe_before = b.ctx().getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // 黯狱责罚（先制+3 先出手）
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK(b.pet(0).hp > 1000, "C：断回合成功 → 吸取对手最大体力 1/3（自身回血）");
-        CHECK(b.ctx().getPet(1).hp < foe_before, "C：对手掉血（吸血来源）");
+        CHECK(b.pet(0).hp() > 1000, "C：断回合成功 → 吸取对手最大体力 1/3（自身回血）");
+        CHECK(b.ctx().getPet(1).hp() < foe_before, "C：对手掉血（吸血来源）");
     }
 
     // ════════════════════════════════════════════════════════════════
@@ -145,9 +145,9 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 2);   // 尘沙结天咒
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK(b.pet(0).hp > 0, "E：对局正常跑完");
+        CHECK(b.pet(0).hp() > 0, "E：对局正常跑完");
         // 先手权：等速 + 莫塔里安先制+1 → 莫塔里安先出手（hp 掉血在对手身上）
-        CHECK(b.ctx().getPet(1).hp < 20000, "E：莫塔里安先出手（先制+1 生效）");
+        CHECK(b.ctx().getPet(1).hp() < 20000, "E：莫塔里安先出手（先制+1 生效）");
     }
 
     std::cout << "scenario_100_mortarion_skills: all groups passed" << std::endl;

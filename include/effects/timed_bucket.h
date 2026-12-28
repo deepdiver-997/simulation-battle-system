@@ -7,7 +7,7 @@
 // 对应 docs/02-效果系统/效果系统内核设计.md 的"时点桶"概念。
 //
 // 设计动机：技能桶与魂印桶原先各自是裸的
-//   unordered_map<State, array<map<uint64_t, unique_ptr<ContinuousEffect>>, 2>>
+//   unordered_map<State, array<map<uint64_t, ContinuousEffect>, 2>>
 // 且共用同一份注册/执行/清理代码（分别散在 BattleContext::registerEffect /
 // execute_bucket_actions / cleanup_expired_effects 里）。抽成一个类后：
 //   - 新增一类"按 State 触发的容器"（如回合首时点的更新器桶）只需多声明一个成员；
@@ -17,6 +17,13 @@
 // ⚠️ 插件边界（CLAUDE.md 3.9）：moves_lib / soul_lib 不链接 sim_core，只能调
 //    **inline 方法**。因此 register_effect 是头文件内联的——它是插件注册效果的唯一入口
 //    （插件此前是自己手抄一套 registerEffect 逻辑，见 resources/moves_lib/lib_1.cpp 历史）。
+//
+// ★ P2 克隆优化（2026-11-29）：TimedEffectMap 的映射值从 unique_ptr<ContinuousEffect>
+//   改为 **ContinuousEffect 值**（共享不可变核 + 逐实例元数据，见 continuousEffect.h）。
+//   桶拷贝/克隆从"逐节点 make_unique 深拷（Effect 字符串 + args 向量逐个分配）"退化为
+//   "逐节点 map 节点 + 核指针 + 几十字节元数据"；键（map<uint64_t>）、匿名键游标
+//   next_anonymous_key_、回合计数 active_round_count_ 语义逐位保留。蓝图
+//   materialize 直接插 buckets_ 的路径不变（battle_clone.cpp copy_bucket）。
 
 #include <array>
 #include <cstdint>
@@ -32,7 +39,8 @@
 class BattleContext;
 
 // 单个时点、单个 owner 的效果集合。key = 同源去重键（见 timed_effect_key）。
-using TimedEffectMap = std::map<uint64_t, std::unique_ptr<ContinuousEffect>>;
+// P2：映射值 = ContinuousEffect 值（共享核 + 元数据），无 unique_ptr 间接层。
+using TimedEffectMap = std::map<uint64_t, ContinuousEffect>;
 // 桶本体：[State][owner] → 效果集合。
 using TimedBucketMap = std::unordered_map<State, std::array<TimedEffectMap, 2>>;
 
@@ -57,13 +65,25 @@ public:
     inline void register_effect(State trigger, int owner,
                                 std::unique_ptr<ContinuousEffect> effect,
                                 int epoch_valid_id) {
-        if (!effect || owner < 0 || owner > 1) {
+        if (!effect) {
+            return;
+        }
+        register_effect(trigger, owner, std::move(*effect), epoch_valid_id);
+    }
+
+    // 右值版：调用方直接把节点交进来，省掉 unique_ptr 中间层的一次堆分配。
+    // P2 之后映射值本来就是 ContinuousEffect 值语义，这层指针只是历史接口形状——
+    // 三处热路径（魂印重注册 / 技能两处注册）每次注册都为它分配一次外壳。
+    // 语义与指针版逐行相同（含 owner 越界早退、匿名键分配、回合计数回滚）。
+    inline void register_effect(State trigger, int owner, ContinuousEffect&& effect,
+                                int epoch_valid_id) {
+        if (owner < 0 || owner > 1) {
             return;
         }
         TimedEffectMap& effects = buckets_[trigger][owner];
         uint64_t key;
-        if (effect->source_id_ > 0) {
-            key = timed_effect_key(*effect);
+        if (effect.source_id_ > 0) {
+            key = timed_effect_key(effect);
         } else {
             // Low 32 bits are reserved for anonymous entries. Check even keys
             // inserted directly through at(); never overwrite an existing entry.
@@ -75,19 +95,27 @@ public:
             }
             key = next_anonymous_key_++;
         }
-        if (effect->isRoundEffect() && !effect->isActionOneShot()) {
+        if (effect.isRoundEffect() && !effect.isActionOneShot()) {
             ++active_round_count_[owner];
         }
-        effect->valid_id_ = epoch_valid_id;
+        effect.valid_id_ = epoch_valid_id;
         auto it = effects.find(key);
-        if (it != effects.end() && it->second->isRoundEffect()
-            && !it->second->isActionOneShot()) {
+        if (it != effects.end() && it->second.isRoundEffect()
+            && !it->second.isActionOneShot()) {
             --active_round_count_[owner];
             if (active_round_count_[owner] < 0) {
                 active_round_count_[owner] = 0;
             }
         }
-        effects[key] = std::move(effect);
+        // P2：节点 = 值语义（共享核移交 + 元数据值移交）；旧节点（如有）随赋值
+        // 析构，其核引用计数随之释放（程序/参数生命周期语义不变）。
+        // ⚠️ 不走 operator[]：ContinuousEffect 无默认构造（同 Effect 的口径），
+        // 覆盖与新增分别走赋值 / emplace_hint。
+        if (it != effects.end()) {
+            it->second = std::move(effect);
+        } else {
+            effects.emplace_hint(effects.end(), key, std::move(effect));
+        }
     }
 
     // 执行 (state, owner) 时点上所有未过期、未被作废的效果。
@@ -116,9 +144,9 @@ public:
             (void)state;
             for (auto& [key, effect] : per_player[owner]) {
                 (void)key;
-                if (effect->isRoundEffect() && !effect->isActionOneShot()
-                    && !effect->isExpired(current_round)) {
-                    effect->force_expire(current_round);
+                if (effect.isRoundEffect() && !effect.isActionOneShot()
+                    && !effect.isExpired(current_round)) {
+                    effect.force_expire(current_round);
                 }
             }
         }
@@ -135,8 +163,8 @@ public:
             (void)state;
             for (auto& [key, effect] : per_player[owner]) {
                 (void)key;
-                if (!effect->isRoundEffect()) {
-                    effect->valid_id_ = epoch;
+                if (!effect.isRoundEffect()) {
+                    effect.valid_id_ = epoch;
                 }
             }
         }

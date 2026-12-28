@@ -9,7 +9,7 @@
 // **int 发布槽**（fundamental type 的 typeinfo 全局唯一）。soul 内部的票柄/在场标志
 // 用 struct（仅 soul 一个 dylib 访问，不跨界）。
 
-#include <any>
+#include <utils/flat_storage.h>
 #include <map>
 
 #include <fsm/battleContext.h>
@@ -42,12 +42,12 @@ constexpr int kOraclePubPrevAlly = 4680400;
 // 2396 天衍星霜使用次数（战斗级累计，威力+30%/次 至多 +120%）
 constexpr int kOraclePubStarUses = 4680500;
 
-inline int oracle_pub_get(const std::map<int, std::any>& storage, int key) {
+inline int oracle_pub_get(const FlatStorage& storage, int key) {
     auto it = storage.find(key);
-    return it == storage.end() ? 0 : std::any_cast<int>(it->second);
+    return it == storage.end() ? 0 : storage_cast<int>(it->second);
 }
 
-inline void oracle_pub_set(std::map<int, std::any>& storage, int key, int value) {
+inline void oracle_pub_set(FlatStorage& storage, int key, int value) {
     storage[key] = value;
 }
 

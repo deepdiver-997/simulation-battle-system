@@ -43,7 +43,7 @@ EffectResult effect_1593_hp_combo_cap(BattleContext* ctx, const EffectArgs& args
     EFFECT_ARG_GUARD(owner >= 0 && owner <= 1 && opp >= 0 && opp <= 1 && owner != opp,
                      1593, args, "需要 owner/target ∈ {0,1}");
     EFFECT_ARG_GUARD(lo > 0 && cap >= lo, 1593, args, "需要 lo ≥ 1 且 cap ≥ lo");
-    if (ctx->getPet(owner).hp >= ctx->getPet(opp).hp) {
+    if (ctx->getPet(owner).hp() >= ctx->getPet(opp).hp()) {
         return EffectResult::kOk;   // 体力不低于对手：内核掷的 {0}~{1} 照常
     }
     // 绝境档：上限改为 cap → 有效区间 [lo,cap] 均匀重掷（消耗一次 rand，118 同款）

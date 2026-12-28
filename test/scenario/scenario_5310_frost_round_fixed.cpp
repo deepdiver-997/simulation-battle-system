@@ -41,16 +41,16 @@ void run_case(const char* label, std::vector<int> args, int foe_status,
         foe.hood_bank_.clear();
         if (hood) foe.hood_bank_.add(0, hood, 997232, 0);
         if (immune) ctx.grant_immunity(enemy, ImmunityType::PINK_DAMAGE, coverage_all(), 0, 0, 997233);
-        const int before = foe.hp;
-        const int own_before = ctx.getPet(owner).hp;
+        const int before = foe.hp();
+        const int own_before = ctx.getPet(owner).hp();
         b.step_past(State::BATTLE_ROUND_END);
         const int landed = immune ? 0 : std::max(0, expected_damage - hood);
-        CHECK_EQ(before - foe.hp, landed, "回合末固定伤害的精确前后HP差");
+        CHECK_EQ(before - foe.hp(), landed, "回合末固定伤害的精确前后HP差");
         CHECK_EQ(foe.shield_bank_.total(), 500, "FIXED粉伤不消耗红伤护盾");
         CHECK_EQ(foe.hood_bank_.total(), immune ? hood : std::max(0, hood - expected_damage),
                  "粉伤吃护罩，免粉时不消耗护罩");
-        CHECK_EQ(ctx.getPet(owner).hp, own_before, "不扣印主体力");
-        std::cout << label << " R" << r+1 << " loss=" << before - foe.hp
+        CHECK_EQ(ctx.getPet(owner).hp(), own_before, "不扣印主体力");
+        std::cout << label << " R" << r+1 << " loss=" << before - foe.hp()
                   << " hood=" << foe.hood_bank_.total() << '\n';
         b.drive();
     }

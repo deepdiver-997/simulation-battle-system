@@ -70,9 +70,9 @@ int main() {
         ctx.seerRobot[0].elfPets[0].skills[0].pp -= 1;   // 37094 本身不满（不计：第五技）
         ctx.seerRobot[0].elfPets[0].skills[1].pp = 34;   // 槽 1 不满（拍打 maxPP=35）
         ctx.seerRobot[0].elfPets[0].skills[2].pp = 33;   // 槽 2 不满
-        const int before = ctx.getPet(1).hp;
+        const int before = ctx.getPet(1).hp();
         one_round(b);
-        const int delta = before - ctx.getPet(1).hp;
+        const int delta = before - ctx.getPet(1).hp();
         CHECK(delta >= 300, "T1 两项 PP 不满：固定伤 300 落地（含守方反击红伤）");
         std::cout << "  [T1] 1740 PP 不满固定伤 通过（血差 " << delta << "）\n";
     }
@@ -86,9 +86,9 @@ int main() {
         ctx.seerRobot[0].elfPets[0].skills[2].pp = 33;
         ctx.grant_immunity(1, ImmunityType::PINK_DAMAGE, coverage_all(),
                            /*anomaly_mask=*/0, /*duration_rounds=*/3, /*source_id=*/999);
-        const int before = ctx.getPet(1).hp;
+        const int before = ctx.getPet(1).hp();
         one_round(b);
-        const int delta = before - ctx.getPet(1).hp;
+        const int delta = before - ctx.getPet(1).hp();
         CHECK(delta >= 200 && delta < 300,
               "T2 固定伤被免 → 真伤 200（<300 区分非免路径的 300+）");
         std::cout << "  [T2] 1740 免粉追加真伤 通过（血差 " << delta << "）\n";

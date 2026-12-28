@@ -84,7 +84,7 @@ K179Runtime& k179_runtime(BattleContext* ctx, int owner) {
     if (!storage.count(kMarkId)) {
         storage[kMarkId] = K179Runtime{};
     }
-    return std::any_cast<K179Runtime&>(storage[kMarkId]);
+    return storage_cast<K179Runtime&>(storage[kMarkId]);
 }
 
 // ── enter 节点：接线①攻击害怕 + ②免死锁血（两子句 boss无效，节点统一置位）──
@@ -140,11 +140,11 @@ EffectResult k179_400_arm(BattleContext* ctx, const SoulNodeArgs& a) {
             }
             ElfPet& self = wctx->getPet(owner);
             K179Runtime& rt = k179_runtime(wctx, owner);
-            if (self.hp != 0 || rt.saves_left <= 0) {
+            if (self.hp() != 0 || rt.saves_left <= 0) {
                 return;
             }
             --rt.saves_left;   // 先耗次数（幂等，1067 同序）
-            self.hp = residual;
+            self.hp() = residual;
         },
         WatcherScope::TEAM);
 

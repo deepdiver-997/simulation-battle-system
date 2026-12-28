@@ -65,15 +65,15 @@ int main() {
                 make_party(mk_foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 4000;                  // 预置缺口（防回吸钳制）
+            ctx.getPet(0).hp() = 4000;                  // 预置缺口（防回吸钳制）
             ctx.getPet(1).skills[1].pp = 1;           // 任一槽 PP<2 → 门开
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 4300,
+            CHECK_EQ(ctx.getPet(0).hp(), 4300,
                      "T1550.a 1450：PP 门开 → 双吸回 300（实测 " +
-                         std::to_string(ctx.getPet(0).hp) + "）");
-            const int foe_loss = 99999 - ctx.getPet(1).hp;
+                         std::to_string(ctx.getPet(0).hp()) + "）");
+            const int foe_loss = 99999 - ctx.getPet(1).hp();
             CHECK(foe_loss >= 301 && foe_loss <= 304,
                   "T1550.a 前置：对手掉血=双吸300+攻击~2（实测 " +
                       std::to_string(foe_loss) + "）");
@@ -85,13 +85,13 @@ int main() {
                 make_party(mk_foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 4000;
+            ctx.getPet(0).hp() = 4000;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 4150,
+            CHECK_EQ(ctx.getPet(0).hp(), 4150,
                      "T1550.b 1450 对照：PP 门关 → 单吸 150（实测 " +
-                         std::to_string(ctx.getPet(0).hp) + "）");
+                         std::to_string(ctx.getPet(0).hp()) + "）");
         }
         std::cout << "  [T1550] 1450 PP门吸取 通过\n";
     }
@@ -105,14 +105,14 @@ int main() {
                 make_party(mk_foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 4000;                  // 预置缺口（防回吸钳制）
+            ctx.getPet(0).hp() = 4000;                  // 预置缺口（防回吸钳制）
             ctx.getPet(1).skills[1].pp = 1;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 4350,
+            CHECK_EQ(ctx.getPet(0).hp(), 4350,
                      "T1551.a 1632：PP 门开 → 吸 250+额外 100（实测 " +
-                         std::to_string(ctx.getPet(0).hp) + "）");
+                         std::to_string(ctx.getPet(0).hp()) + "）");
         }
         // b) 门关：单吸 250
         {
@@ -121,13 +121,13 @@ int main() {
                 make_party(mk_foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 4000;
+            ctx.getPet(0).hp() = 4000;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 4250,
+            CHECK_EQ(ctx.getPet(0).hp(), 4250,
                      "T1551.b 1632 对照：PP 门关 → 单吸 250（实测 " +
-                         std::to_string(ctx.getPet(0).hp) + "）");
+                         std::to_string(ctx.getPet(0).hp()) + "）");
         }
         std::cout << "  [T1551] 1632 PP门额外吸取 通过\n";
     }

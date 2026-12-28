@@ -73,14 +73,14 @@ struct Probe {
 
 Probe one_round(ScenarioBattle& b, int seed) {
     BattleContext& ctx = b.ctx();
-    ctx.seerRobot[0].elfPets[0].hp = kMaxHp - 1000;   // 留 1000 缺口
-    const int hp_before = ctx.getPet(0).hp;
+    ctx.seerRobot[0].elfPets[0].hp() = kMaxHp - 1000;   // 留 1000 缺口
+    const int hp_before = ctx.getPet(0).hp();
     sbs_srand(seed);
     b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.drive();
     Probe pr;
-    pr.healed = ctx.getPet(0).hp - hp_before;
+    pr.healed = ctx.getPet(0).hp() - hp_before;
     for (int i = 0; i < kSlots; ++i) {
         const int lv = ctx.ability_levels[0][i];
         if (lv > 0) {

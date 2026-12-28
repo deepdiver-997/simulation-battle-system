@@ -77,13 +77,13 @@ int main() {
                          make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 6000;
+        ctx.seerRobot[0].elfPets[0].hp() = 6000;
         self_skill(b, 0);   // R1 我先手施放（无人打我 → 门开）
         const int final = ctx.ws.raw_attack_damage[0];
         CHECK(final > 0, "T2550 前置：红伤落地");
-        CHECK_EQ(ctx.getPet(1).hp, 99999 - final - 500,
+        CHECK_EQ(ctx.getPet(1).hp(), 99999 - final - 500,
                  "T2550 819：门开 → 附加攻击值 50% = 500 FIXED");
-        CHECK_EQ(ctx.getPet(0).hp, 6000 + 500, "T2550 819：恢复等量（按落地 dealt=500）");
+        CHECK_EQ(ctx.getPet(0).hp(), 6000 + 500, "T2550 819：恢复等量（按落地 dealt=500）");
         std::cout << "  [T2550] 819 门开 rider 通过\n";
     }
 
@@ -97,7 +97,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         self_skill(b, 0);
         const int final = ctx.ws.raw_attack_damage[0];
-        CHECK_EQ(ctx.getPet(1).hp, 99999 - final - 500,
+        CHECK_EQ(ctx.getPet(1).hp(), 99999 - final - 500,
                  "T2551 819：code 2=特攻值（1000×50%=500；若误读攻击值仅 5）");
         std::cout << "  [T2551] 819 值类型码 通过\n";
     }
@@ -112,11 +112,11 @@ int main() {
         BattleContext& ctx = b.ctx();
         both_act(b, 0);   // R1 我施放（武装旗 watcher）+ 对手打我（旗 R1 置位）
         // 注：R1 施放前盲区（文件头记档）→ R1 门误开有 rider，基线取 R1 末即可。
-        const int foe_hp_r1 = ctx.getPet(1).hp;
+        const int foe_hp_r1 = ctx.getPet(1).hp();
         both_act(b, 0);   // R2 对手先手打我（旗 R2 置位）→ 我再施放 → 门闭
         const int final2 = ctx.ws.raw_attack_damage[0];
         CHECK(final2 > 0, "T2552 前置：R2 红伤落地");
-        CHECK_EQ(ctx.getPet(1).hp, foe_hp_r1 - final2,
+        CHECK_EQ(ctx.getPet(1).hp(), foe_hp_r1 - final2,
                  "T2552 819：受击旗在 → R2 门闭无 rider");
         std::cout << "  [T2552] 819 门闭 通过\n";
     }
@@ -154,8 +154,8 @@ int main() {
         both_act(b, 1);   // R4 无尾巴 → 对手速度 300 先手
         fprintf(stderr, "[DBG] R4 pr=%d pl0=%d pl1=%d rc=%d me_hp=%d foe_hp=%d\n",
                 static_cast<int>(ctx.preemptive_right), ctx.ws.preemptive_level[0],
-                ctx.ws.preemptive_level[1], ctx.roundCount, ctx.getPet(0).hp,
-                ctx.getPet(1).hp);
+                ctx.ws.preemptive_level[1], ctx.roundCount, ctx.getPet(0).hp(),
+                ctx.getPet(1).hp());
         CHECK(ctx.preemptive_right == PreemptiveRight::SEER_ROBOT_2,
               "T2554 1708：受击旗在（旗 R3）→ 门闭无先制降");
         std::cout << "  [T2554] 1708 门闭 通过\n";

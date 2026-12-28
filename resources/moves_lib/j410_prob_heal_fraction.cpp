@@ -43,7 +43,7 @@ int storage_int_local(BattleContext* ctx, int key, int def = 0) {
     if (it == ctx->plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -95,7 +95,7 @@ EffectResult effect_410_prob_heal_fraction(BattleContext* ctx, const EffectArgs&
     set_storage_int_local(ctx, key410(owner, 5),
                           storage_int_local(ctx, key410(owner, 5), 0) + 1);
     // 生存门（一致性口径；死亡登记封闭由 heal_amount 原语兜底）
-    if (ctx->getPet(owner).hp <= 0) {
+    if (ctx->getPet(owner).hp() <= 0) {
         set_storage_int_local(ctx, key410(owner, 4), 0);
         return EffectResult::kOk;
     }

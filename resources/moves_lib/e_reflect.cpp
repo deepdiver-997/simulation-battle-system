@@ -35,7 +35,7 @@ namespace {
 // ⚠️ WatcherScope 必须 TEAM——ON_STAGE 的 valid_id 判定活不过回合交界
 //（E2 的 1219 踩过同款坑）；窗口 duration 覆盖当回合起 {0} 回合。
 EffectResult arm_reflect_watcher(BattleContext* ctx, int self, int rounds, int value,
-                                 bool by_percent) {
+                                 bool by_percent, BattleCallbackCopy copy) {
     ctx->event_center_.register_watcher(
         EventType::EVENT_TAKE_DAMAGE, self, ctx->roundCount, rounds, /*once=*/false,
         [self, value, by_percent](BattleContext* c, const BattleEvent& ev) {
@@ -56,7 +56,7 @@ EffectResult arm_reflect_watcher(BattleContext* ctx, int self, int rounds, int v
                 (void)g_core->deal_pink_damage(c, actor, back, DamageKind::FIXED, self);
             }
         },
-        WatcherScope::TEAM);
+        WatcherScope::TEAM, 0, 0, copy);
     return EffectResult::kOk;
 }
 
@@ -70,7 +70,7 @@ EffectResult effect_462_reflect_fixed(BattleContext* ctx, const EffectArgs& args
     if (self < 0 || self > 1 || rounds <= 0 || fixed <= 0) {
         return EffectResult::kOk;
     }
-    return arm_reflect_watcher(ctx, self, rounds, fixed, /*by_percent=*/false);
+    return arm_reflect_watcher(ctx, self, rounds, fixed, /*by_percent=*/false, BattleCallbackCopy::Audited);
 }
 
 EffectResult effect_580_reflect_pct(BattleContext* ctx, const EffectArgs& args) {
@@ -83,10 +83,10 @@ EffectResult effect_580_reflect_pct(BattleContext* ctx, const EffectArgs& args) 
     if (self < 0 || self > 1 || rounds <= 0 || pct <= 0) {
         return EffectResult::kOk;
     }
-    return arm_reflect_watcher(ctx, self, rounds, pct, /*by_percent=*/true);
+    return arm_reflect_watcher(ctx, self, rounds, pct, /*by_percent=*/true, BattleCallbackCopy::Unverified);
 }
 
 }  // namespace
 
-SKILL_EFFECT(462, effect_462_reflect_fixed)
+SKILL_EFFECT_AUDITED(462, effect_462_reflect_fixed)
 SKILL_EFFECT(580, effect_580_reflect_pct)

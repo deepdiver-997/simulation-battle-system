@@ -9,7 +9,7 @@
 //   - T5770.b：每回合授予护盾 → 有效概率 == 100，10 刀**全部**翻倍（概率翻倍封顶）。
 //   - T5770.c：有护盾的单刀停泊读快照：addPct == 100。
 //   - PP=5 档：每回合恢复槽 0 的 PP（统计测试非实现缺陷）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <entities/pet_factory.h>
@@ -56,7 +56,7 @@ int audit_int(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -1;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : -1;
 }
 

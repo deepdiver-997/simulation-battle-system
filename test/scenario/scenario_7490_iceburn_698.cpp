@@ -9,7 +9,7 @@
 //   - args 变体块（step=25 非 DB 行）证明行≠宏 args 驱动、非硬编码。
 // 实现对照：resources/soul_lib/k_iceburn_family.cpp（M3/M8/M9）。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 #include <vector>
@@ -70,7 +70,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -203,7 +203,7 @@ int main() {
         b.start();
         b.ctx().seed_rng(7492);
         for (int r = 0; r < 40; ++r) {   // bounded 循环（禁 while(!FINISHED)）
-            b.ctx().getPet(1).hp = kMaxHp;   // 冰封衍化冻伤 DOT 防打死（假死换宠污染计数）
+            b.ctx().getPet(1).hp() = kMaxHp;   // 冰封衍化冻伤 DOT 防打死（假死换宠污染计数）
             own_hit_round(b);
         }
         const int lands = read_key(b, kStat);

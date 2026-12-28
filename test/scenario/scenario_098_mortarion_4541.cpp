@@ -141,7 +141,7 @@ int main() {
         b.drive();
         CHECK(b.ctx().has_active_abnormal_status(1, static_cast<int>(AbnormalStatusId::Fear)),
               "E：未击败 + 对手有降级 → 害怕");
-        CHECK(b.pet(0).hp > 0 && b.ctx().getPet(1).hp > 0, "E 前置：双方都活着（未击败语义）");
+        CHECK(b.pet(0).hp() > 0 && b.ctx().getPet(1).hp() > 0, "E 前置：双方都活着（未击败语义）");
     }
 
     std::cout << "scenario_098_mortarion_4541: all groups passed" << std::endl;

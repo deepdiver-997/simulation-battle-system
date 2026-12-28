@@ -19,7 +19,7 @@
 //     heal 通道、同样被封回血约束）——两次触发都是同一个拦截器。
 //   ★ 每回合恢复 1/3 最大 HP：需要**本次在场出手过**（SELECT_SKILL 才算，切换/嗑药/
 //     被控不算）才激发；走 heal_amount 原语 → 天然吃封回血/恢复修正。
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/elf-pet.h>
 
@@ -46,7 +46,7 @@ constexpr int kGaiaMarkId = 736;
 
 inline int gaia_interceptor_guard(const ElfPet& pet) {
     auto it = pet.soulmark_storage.find(kGaiaInterceptorGuardKey);
-    return it == pet.soulmark_storage.end() ? 0 : std::any_cast<int>(it->second);
+    return it == pet.soulmark_storage.end() ? 0 : storage_cast<int>(it->second);
 }
 
 inline void gaia_set_interceptor_guard(ElfPet& pet, int id) {
@@ -55,7 +55,7 @@ inline void gaia_set_interceptor_guard(ElfPet& pet, int id) {
 
 inline bool gaia_has_acted_on_stage(const ElfPet& pet) {
     auto it = pet.on_stage_storage.find(kGaiaOnStageActedKey);
-    return it != pet.on_stage_storage.end() && std::any_cast<int>(it->second) != 0;
+    return it != pet.on_stage_storage.end() && storage_cast<int>(it->second) != 0;
 }
 
 inline void gaia_set_acted_on_stage(ElfPet& pet) {

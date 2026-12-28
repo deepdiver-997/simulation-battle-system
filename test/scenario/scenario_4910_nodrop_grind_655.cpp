@@ -57,11 +57,11 @@ int one_round(ScenarioBattle& b, int drop_level) {
     if (drop_level < 0) {
         ctx.ability_levels[1][2] = drop_level;   // 槽 2 = 防御
     }
-    const int hp0 = ctx.getPet(1).hp;
+    const int hp0 = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
-    return hp0 - ctx.getPet(1).hp;
+    return hp0 - ctx.getPet(1).hp();
 }
 
 }  // namespace
@@ -108,7 +108,7 @@ int main() {
         ScenarioBattle b(party, make_party(plain_pet()));
         b.ctx().on_stage[0] = 1;
         b.start();
-        b.ctx().getPet(1).hp = 50000;   // 分母作用于最大HP，不是当前HP
+        b.ctx().getPet(1).hp() = 50000;   // 分母作用于最大HP，不是当前HP
         CHECK_EQ(one_round(b, 0), c.loss, "655：host_slot 原序分母、零关闸、缺失回退");
     }
 
@@ -141,7 +141,7 @@ int main() {
         b.start();
         for (int round = 0; round < 3; ++round) {
             CHECK_EQ(one_round(b, 0), kGrind, "655：连续三轮每轮只扣一份 24999");
-            CHECK_EQ(b.ctx().getPet(1).hp, kMaxHp - (round + 1) * kGrind,
+            CHECK_EQ(b.ctx().getPet(1).hp(), kMaxHp - (round + 1) * kGrind,
                      "655：多轮累计恰等于轮数乘单次磨血");
         }
     }

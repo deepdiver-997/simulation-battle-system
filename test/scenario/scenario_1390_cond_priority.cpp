@@ -62,7 +62,7 @@ ElfPet foe_pet(std::array<int, 5> skills, int speed = 300) {
 void drive_one_round(ScenarioBattle& b, int hp_permille) {
     b.start();
     BattleContext& ctx = b.ctx();
-    ctx.getPet(0).hp = kMaxHp * hp_permille / 1000;
+    ctx.getPet(0).hp() = kMaxHp * hp_permille / 1000;
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();

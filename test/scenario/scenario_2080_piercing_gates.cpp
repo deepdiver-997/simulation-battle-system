@@ -86,7 +86,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 99999 - ctx.getPet(1).hp;
+            const int loss = 99999 - ctx.getPet(1).hp();
             CHECK_EQ(loss, 200, "T2080.a 750 对照：CAP 钳制恰 200（实测 " +
                                     std::to_string(loss) + "）");
         }
@@ -99,7 +99,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 99999 - ctx.getPet(1).hp;
+            const int loss = 99999 - ctx.getPet(1).hp();
             const int red = ctx.resolvedDamage.final;
             CHECK(red > 200, "T2080.b 前置：激光刀红伤过帽（red=" + std::to_string(red) + "）");
             CHECK_EQ(loss, red, "T2080.b 750 先手穿帽：loss==red（loss=" +
@@ -116,7 +116,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 99999 - ctx.getPet(1).hp;
+            const int loss = 99999 - ctx.getPet(1).hp();
             CHECK_EQ(loss, 200, "T2080.c 750 后手不穿：CAP 恰 200（实测 " +
                                     std::to_string(loss) + "）");
         }
@@ -136,7 +136,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 拍打
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 99999 - ctx.getPet(1).hp;
+            const int loss = 99999 - ctx.getPet(1).hp();
             CHECK_EQ(loss, 0, "T2081.a 1508 对照：攻击被盔无效（实测 " +
                                   std::to_string(loss) + "）");
         }
@@ -151,7 +151,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 超电弧
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 99999 - ctx.getPet(1).hp;
+            const int loss = 99999 - ctx.getPet(1).hp();
             const int red = ctx.resolvedDamage.final;
             CHECK(red > 0, "T2081.b 前置：超电弧有红伤（red=" + std::to_string(red) + "）");
             CHECK_EQ(loss, red, "T2081.b 1508 先手穿盔：loss==red（loss=" +
@@ -170,7 +170,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 99999 - ctx.getPet(1).hp;
+            const int loss = 99999 - ctx.getPet(1).hp();
             CHECK_EQ(loss, 0, "T2081.c 1508 后手不穿：被盔无效（实测 " +
                                   std::to_string(loss) + "）");
         }

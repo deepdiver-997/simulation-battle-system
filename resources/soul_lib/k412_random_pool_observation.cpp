@@ -311,7 +311,7 @@ EffectResult k412_2514_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     const int heal = live_db_at(live_row_db(ctx, owner, kMark2514), 3, 300);
-    if (heal > 0 && ctx->getPet(owner).hp > 0) {
+    if (heal > 0 && ctx->getPet(owner).hp() > 0) {
         (void)g_core->heal_amount(ctx, owner, heal);
     }
     return EffectResult::kOk;
@@ -511,7 +511,7 @@ EffectResult k412_2520_on_skill_hit(BattleContext* ctx, const SoulNodeArgs& a) {
     if (!onstage_has_soul_mark(ctx, owner, kMark2520)) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(owner).hp <= 0) {
+    if (ctx->getPet(owner).hp() <= 0) {
         return EffectResult::kOk;
     }
     const int base = k2520Base + owner * kOwnerStride;
@@ -555,7 +555,7 @@ EffectResult k412_2520_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
     const int base = k2520Base + owner * kOwnerStride;
     const int rec_plus = read_int(ctx, base + k2520RecAnom);
     const int rec_round = read_int(ctx, base + k2520RecRound);
-    if (rec_plus > 0 && rec_round == ctx->roundCount && ctx->getPet(owner).hp > 0) {
+    if (rec_plus > 0 && rec_round == ctx->roundCount && ctx->getPet(owner).hp() > 0) {
         (void)g_core->dispel_active_anomalies(ctx, owner);
     }
     erase_int(ctx, base + k2520RecAnom);    // 记录账本回合界复位

@@ -16,7 +16,7 @@
 //   - boss 门 = kill/death 两支全哑（全节点 boss_invalid，K400 ⑨ 口径）；
 //   - 全部 submit_operation + drive() 有限回合，绝不 while(!FINISHED)。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <vector>
 
@@ -89,7 +89,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -113,19 +113,19 @@ KillProbe kill_probe(const std::vector<int>& args, int seed, int own_hp0 = -1) {
                                            plain_pet(100, 300, kMaxHp, 3, "接班")});
     b.start();
     if (own_hp0 >= 0) {
-        b.ctx().getPet(0).hp = own_hp0;
+        b.ctx().getPet(0).hp() = own_hp0;
     }
     b.ctx().seed_rng(seed);
     own_hit_round(b);   // R1：拍死 50 血脆皮
-    REQUIRE(b.ctx().getPet(1).hp <= 0);
-    const int succ0 = b.ctx().seerRobot[1].elfPets[1].hp;
-    const int own0 = b.ctx().getPet(0).hp;
+    REQUIRE(b.ctx().getPet(1).hp() <= 0);
+    const int succ0 = b.ctx().seerRobot[1].elfPets[1].hp();
+    const int own0 = b.ctx().getPet(0).hp();
     b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);
     b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
     b.drive();          // 接班宠登场 → 吸取 + 掷睡
     KillProbe r;
-    r.foe_loss = succ0 - b.ctx().seerRobot[1].elfPets[1].hp;
-    r.own_gain = b.ctx().getPet(0).hp - own0;
+    r.foe_loss = succ0 - b.ctx().seerRobot[1].elfPets[1].hp();
+    r.own_gain = b.ctx().getPet(0).hp() - own0;
     r.sleep = b.ctx().has_active_abnormal_status(1, kSleep);
     r.audit = read_key(b, kBase + 0 * 16 + kSleepAudit);
     r.land = read_key(b, kBase + 0 * 16 + kSleepLand);
@@ -156,9 +156,9 @@ int main() {
         b.ctx().seed_rng(7581);
         std::cerr << "[DBG7580] preR1 stamp=" << read_key(b, kBase + kRoundAStamp)
                   << " roundCount=" << b.ctx().roundCount << std::endl;
-        const int hp0 = b.ctx().getPet(1).hp;
+        const int hp0 = b.ctx().getPet(1).hp();
         own_hit_round(b);   // R1：未击败（对手 99999 血）
-        const int d1 = hp0 - b.ctx().getPet(1).hp;
+        const int d1 = hp0 - b.ctx().getPet(1).hp();
         std::cerr << "[DBG7580] d1=" << d1 << " stamp=" << read_key(b, kBase + kRoundAStamp)
                   << " amp=" << b.ctx().ws.damage_add_pct[0]
                   << " pl=" << b.ctx().ws.preemptive_level[0]
@@ -169,9 +169,9 @@ int main() {
         CHECK_EQ(b.ctx().ws.preemptive_level[0], 1, "T7580a R2 FMR 先制+1（字段精确）");
         CHECK_EQ(b.ctx().ws.damage_add_pct[0], 50.0f, "T7580a R2 FMR 增伤+50（字段精确）");
         CHECK_EQ(read_key(b, kBase + kRoundAStamp), -1, "T7580a R2 戳消费清账（erase）");
-        const int hp2 = b.ctx().getPet(1).hp;
+        const int hp2 = b.ctx().getPet(1).hp();
         own_hit_round(b);   // R2 攻击：戳已消费 → 无增幅（一次性）
-        const int d2 = hp2 - b.ctx().getPet(1).hp;
+        const int d2 = hp2 - b.ctx().getPet(1).hp();
         CHECK(d2 >= 87 && d2 <= 102, "T7580a R3 攻击落未增幅带（ws 轮界重置+无新戳）");
         CHECK_EQ(read_key(b, kBase + kRoundAStamp), 3, "T7580a R3 攻击再武装戳（rc2+1）");
         idle_round(b);      // R4：消费 R3 戳
@@ -212,10 +212,10 @@ int main() {
         b.start();
         b.ctx().seed_rng(7582);
         own_hit_round(b);   // R1：未击败（raw 带）
-        const int hp0 = b.ctx().getPet(1).hp;
+        const int hp0 = b.ctx().getPet(1).hp();
         own_hit_round(b);   // R2：FMR 消费戳 → 本回合攻击 ×2
         CHECK_EQ(b.ctx().ws.damage_add_pct[0], 100.0f, "T7580c 伙伴行增伤+100（字段精确）");
-        const int d = hp0 - b.ctx().getPet(1).hp;
+        const int d = hp0 - b.ctx().getPet(1).hp();
         CHECK(d >= 174 && d <= 204, "T7580c R2 攻击落 ×2 派生带 [174,204]");
         // 睡眠档位差：100% 短路落地（K226 口径，任意种子必睡）。
         KillProbe r = kill_probe(kRowPartner, 11, /*own_hp0=*/40000);
@@ -232,15 +232,15 @@ int main() {
         std::array<ElfPet, 6> own{holder, ally, ally, ally, ally, ally};
         ScenarioBattle b(own, make_party(plain_pet(300, 1200, kMaxHp, 3, "凶手")));
         b.start();
-        b.ctx().seerRobot[0].elfPets[1].hp = 50000;   // 压场下队友血（观测回复）
+        b.ctx().seerRobot[0].elfPets[1].hp() = 50000;   // 压场下队友血（观测回复）
         b.ctx().seed_rng(7583);
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();   // R1：对手先手拍死 hp=1 持印者 → 死亡节点（场下回复+待继承账）
-        CHECK(b.ctx().getPet(0).hp <= 0, "T7580d 前置：持印者被击倒");
-        CHECK_EQ(b.ctx().seerRobot[0].elfPets[1].hp, 83333,
+        CHECK(b.ctx().getPet(0).hp() <= 0, "T7580d 前置：持印者被击倒");
+        CHECK_EQ(b.ctx().seerRobot[0].elfPets[1].hp(), 83333,
                  "T7580d 场下队友回复 50000+99999/3=83333（精确）");
-        CHECK_EQ(b.ctx().seerRobot[0].elfPets[2].hp, kMaxHp,
+        CHECK_EQ(b.ctx().seerRobot[0].elfPets[2].hp(), kMaxHp,
                  "T7580d 满血队友回复钳上限（直写不溢出）");
         b.submit_operation(0, BattleFsm::ActionType::CHOOSE_PET, 1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
@@ -264,11 +264,11 @@ int main() {
         b.start();
         b.ctx().seed_rng(7584);
         own_hit_round(b);
-        REQUIRE(b.ctx().getPet(1).hp <= 0);
+        REQUIRE(b.ctx().getPet(1).hp() <= 0);
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        CHECK_EQ(b.ctx().seerRobot[1].elfPets[1].hp, kMaxHp, "T7580e boss：接班宠无吸取");
+        CHECK_EQ(b.ctx().seerRobot[1].elfPets[1].hp(), kMaxHp, "T7580e boss：接班宠无吸取");
         CHECK(!b.ctx().has_active_abnormal_status(1, kSleep), "T7580e boss：无睡眠");
         CHECK_EQ(read_key(b, kBase + kSleepAudit), -1, "T7580e boss：无申报审计");
     }
@@ -280,13 +280,13 @@ int main() {
         ScenarioBattle b(own, make_party(plain_pet(300, 1200, kMaxHp, 3, "凶手")));
         b.ctx().is_boss_challenge = true;
         b.start();
-        b.ctx().seerRobot[0].elfPets[1].hp = 50000;
+        b.ctx().seerRobot[0].elfPets[1].hp() = 50000;
         b.ctx().seed_rng(7585);
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK(b.ctx().getPet(0).hp <= 0, "T7580e 前置：持印者被击倒");
-        CHECK_EQ(b.ctx().seerRobot[0].elfPets[1].hp, 50000, "T7580e boss：场下无回复");
+        CHECK(b.ctx().getPet(0).hp() <= 0, "T7580e 前置：持印者被击倒");
+        CHECK_EQ(b.ctx().seerRobot[0].elfPets[1].hp(), 50000, "T7580e boss：场下无回复");
         b.submit_operation(0, BattleFsm::ActionType::CHOOSE_PET, 1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();

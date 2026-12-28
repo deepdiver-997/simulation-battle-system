@@ -67,9 +67,9 @@ int main() {
                          scenario::make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         use0(b, /*foe_slot=*/0);   // 守方锋利不回打，隔离回血观测
-        const int gained = ctx.getPet(0).hp - 1000;
+        const int gained = ctx.getPet(0).hp() - 1000;
         CHECK(gained == 0 || gained == 300,
               "T1 圣念：10% 分支——未触发(0) 或 触发(+300)，实际 " << gained);
         std::cout << "  [T1] 圣念 438 通过（gained=" << gained << "）\n";
@@ -82,7 +82,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         use0(b, /*foe_slot=*/2);
-        const int drop = 4000 - ctx.getPet(1).hp;
+        const int drop = 4000 - ctx.getPet(1).hp();
         CHECK(drop > 50, "T2 掉血 = 红伤 + 50 真伤（drop=" << drop << "）");
         std::cout << "  [T2] 星辉幻尘 1528 通过（drop=" << drop << "）\n";
     }
@@ -97,7 +97,7 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             use0(b, /*foe_slot=*/2);
-            drop_plain = 4000 - ctx.getPet(1).hp;
+            drop_plain = 4000 - ctx.getPet(1).hp();
         }
         // 对手有提升 → 消除成功 + 200 真伤
         ScenarioBattle b(scenario::make_party(qiling(33889)),
@@ -107,7 +107,7 @@ int main() {
         REQUIRE(stat_change(&ctx, 1, /*攻击=*/0, 2) == StatChangeResult::SUCCESS);
         use0(b, /*foe_slot=*/2);
         CHECK_EQ(ctx.ability_level(1, 0), 0, "T3 对手能力提升被消除（1529 前半）");
-        const int drop = 4000 - ctx.getPet(1).hp;
+        const int drop = 4000 - ctx.getPet(1).hp();
         CHECK(drop > drop_plain + 150,
               "T3 消强成功多打 200 真伤（对照 " << drop_plain << " → " << drop << "）");
         // 连击区间：涤罪 3-5 次（内核 combo_arg_indices 装入），combo 视图在区间内
@@ -130,7 +130,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         use0(b, /*foe_slot=*/2);
-        const int drop = 4000 - ctx.getPet(1).hp;
+        const int drop = 4000 - ctx.getPet(1).hp();
         CHECK(drop > 200, "T4 天敌：掉血 = 红伤 + 200 真伤（drop=" << drop << "）");
         std::cout << "  [T4] 虚灵一闪 1530 通过（drop=" << drop << "）\n";
     }

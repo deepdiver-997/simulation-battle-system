@@ -15,11 +15,14 @@ cmake -B build && cmake --build build -j8      # 目标：sim_server / sim_smoke
 ./build/sim_server --dump-registry-exit build/registry.json   # 注册表导出（覆盖率对账数据源）
 ```
 
-数据库**不入库**，从社区公开镜像构建（镜像每 30 分钟同步官方配置）：
+数据库**不入库**，从社区公开镜像构建（镜像每 30 分钟同步官方配置）。主库正在使用时不要覆盖。
 
 ```bash
-python3 scripts/fetch_seer_unity_bytes.py      # 拉 .bytes 到 scripts/data/raw/
-python3 scripts/decode_seer_bytes.py           # 解码入库 → scripts/data/processed/seer_unity.sqlite
+# 本机开发从仓库根执行；公开 CI 不设这个变量，保留默认生成路径。
+export SBS_RAW_DATA_DIR="$PWD/private/scripts/data/raw"
+python3 scripts/fetch_seer_unity_bytes.py
+python3 scripts/decode_seer_bytes.py
+python3 scripts/import_seer_unity_sqlite.py    # 导入 scripts/data/processed/seer_unity.sqlite
 tools/db_patches/apply_all.sh                  # 重放本地修正补丁
 ```
 
@@ -42,7 +45,7 @@ tools/db_patches/apply_all.sh                  # 重放本地修正补丁
    你自己的实现理由 + 证据链接（**允许引一句模板**，禁整段原文照搬与文本语料化）；
 3. 场景：`test/scenario/scenario_<id>_<名>.cpp`，真实 FSM + assert，头注写口径依据；
 4. 变异：摘除你的实现，场景必须转红（MUT），还原复绿；
-5. 全量门：`tools/agents/gate.sh`（或直接全量构建+场景回归）；
+5. 全量门：本机 `private/tools/agents/gate.sh`（公开 checkout 直接全量构建+场景回归）；
 6. PR：按模板填场景号 / MUT 证据 / gate 结论 / 引注链接。
 
 ## 4. 硬红线（违反 = 直接关 PR）
@@ -52,3 +55,14 @@ tools/db_patches/apply_all.sh                  # 重放本地修正补丁
 - 不发明效果 id——id 必须来自 `moves.side_effect` / `effect_info`；
 - 不在效果层裸写内核存储——走效果原语与注册表；
 - 一效果一注册点（撞号会让 `SBS_ID_COLLISION_STRICT` 构建直接失败）。
+
+## 5. 私有资料与公开发布
+
+- `sbs-local` 是本机开发入口。团队共用的引擎、效果与测试从已核准的公开 `main`（本机 `public/base`）起线；
+  `Simulation-battle-system-clean` 只接线性公开候选，不在其中另写功能。旧 `main-local`
+  留给尚未迁完的工作，不能向公开主线合并或推送；按功能移植允许公开的提交。
+- 私有工具、原始资料、参考数据、看板和训练从 `private/` 直接读取，外层 Git 和 Docker
+  忽略，不保留旧路径转发。文档与训练的独立 Git 不设远端。入口及本地数据布局见
+  `private/README.md`；活跃 `scripts/data/processed/seer_unity.sqlite` 是本仓实体，保持原位。
+- 提交公开候选前用 `private/tools/night/oss-sync.sh --candidate <ref>` 逐提交审核，
+  并通过干净 checkout 的严格护栏与公开测试；不绕过 `kernel-approved` 和私有边界。

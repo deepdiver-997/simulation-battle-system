@@ -140,7 +140,7 @@ int deal_and_measure(int defender_elem0, int defender_elem1, int& pipeline_seen,
         },
         WatcherScope::TEAM);
 
-    const int before = ctx.getPet(1).hp;
+    const int before = ctx.getPet(1).hp();
     if (o.use_true_damage) {
         deal_true_damage(&ctx, /*target=*/1, kPoints, /*actor=*/0);
     } else {
@@ -151,7 +151,7 @@ int deal_and_measure(int defender_elem0, int defender_elem1, int& pipeline_seen,
     //    （直接调原语）→ 不手动 drain 的话 watcher 永远收不到投递。nullptr = 跳过作废判定。
     ctx.event_center_.drain(&ctx, ctx.roundCount, nullptr);
     pipeline_seen = pipeline_hits();
-    return before - ctx.getPet(1).hp;
+    return before - ctx.getPet(1).hp();
 }
 
 }  // namespace
@@ -316,15 +316,15 @@ int main() {
                                       /*counts=*/0, /*rounds=*/1,
                                       static_cast<RuleCategory>(gate));
             }
-            const int before1 = ctx.getPet(1).hp;
+            const int before1 = ctx.getPet(1).hp();
             deal_attribute_damage(&ctx, /*target=*/1, kPoints, kDimDragon, /*actor=*/0);
-            const int first = before1 - ctx.getPet(1).hp;
+            const int first = before1 - ctx.getPet(1).hp();
             if (!again_only) {
                 return first;
             }
-            const int before2 = ctx.getPet(1).hp;
+            const int before2 = ctx.getPet(1).hp();
             deal_attribute_damage(&ctx, /*target=*/1, kPoints, kDimDragon, /*actor=*/0);
-            return before2 - ctx.getPet(1).hp;   // 第二笔
+            return before2 - ctx.getPet(1).hp();   // 第二笔
         };
         constexpr int kNoGrant = -1;
         const int kAttrGate = static_cast<int>(RuleCategory::PENETRATE_ATTRIBUTE);

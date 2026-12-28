@@ -74,14 +74,14 @@ ElfPet plain_pet() {
 std::pair<int, int> one_round(ScenarioBattle& b, bool press_hp = true) {
     BattleContext& ctx = b.ctx();
     if (press_hp) {
-        ctx.seerRobot[0].elfPets[0].hp = kMaxHp - 1000;   // 留 1000 缺口
+        ctx.seerRobot[0].elfPets[0].hp() = kMaxHp - 1000;   // 留 1000 缺口
     }
-    const int self_before = ctx.getPet(0).hp;
-    const int foe_before = ctx.getPet(1).hp;
+    const int self_before = ctx.getPet(0).hp();
+    const int foe_before = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.drive();
-    return {ctx.getPet(0).hp - self_before, foe_before - ctx.getPet(1).hp};
+    return {ctx.getPet(0).hp() - self_before, foe_before - ctx.getPet(1).hp()};
 }
 
 }  // namespace

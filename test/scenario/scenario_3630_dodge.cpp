@@ -66,7 +66,7 @@ int main() {
         b.start();
         b.ctx().seed_rng(12);
         foe_hits(b);
-        CHECK_EQ(b.ctx().getPet(0).hp, 99999, "T3630 307：miss seed → 我方无伤");
+        CHECK_EQ(b.ctx().getPet(0).hp(), 99999, "T3630 307：miss seed → 我方无伤");
         std::cout << "  [T3630] 闪避miss 通过\n";
     }
 
@@ -77,7 +77,7 @@ int main() {
         b.start();
         b.ctx().seed_rng(2);
         foe_hits(b);
-        CHECK(b.ctx().getPet(0).hp < 99999, "T3631 307：命中 seed → 掉血");
+        CHECK(b.ctx().getPet(0).hp() < 99999, "T3631 307：命中 seed → 掉血");
         std::cout << "  [T3631] 命中对照 通过\n";
     }
 

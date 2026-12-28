@@ -80,11 +80,11 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int foe_hp0 = ctx.getPet(1).hp;
+        const int foe_hp0 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int foe_delta = foe_hp0 - ctx.getPet(1).hp;
+        const int foe_delta = foe_hp0 - ctx.getPet(1).hp();
         // 红伤带（印主 atk=10、拍打威力 40、对手防 100 → 红伤极小）+ 附加 60。
         // 判据：掉血量落在 [40, 100]（含红伤浮动 + 附加 60 的合理窗）。
         CHECK(foe_delta >= 40 && foe_delta <= 100,
@@ -98,11 +98,11 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int foe_hp0 = ctx.getPet(1).hp;
+        const int foe_hp0 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);  // 对手打印主
         b.drive();
-        const int foe_delta = foe_hp0 - ctx.getPet(1).hp;
+        const int foe_delta = foe_hp0 - ctx.getPet(1).hp();
         CHECK_EQ(foe_delta, 0,
                  "T4761 694：不是自己攻击造成的伤害 → 不附加固伤（对手掉血实测 "
                      + std::to_string(foe_delta) + "）");
@@ -114,11 +114,11 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(/*skill0=*/kSuoTou)), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int foe_hp0 = ctx.getPet(1).hp;
+        const int foe_hp0 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int foe_delta = foe_hp0 - ctx.getPet(1).hp;
+        const int foe_delta = foe_hp0 - ctx.getPet(1).hp();
         // ⚠️ 属性技（瞪眼）**不造成伤害** → 对手不掉血；本块证明"攻击"字面：
         //   若实现误把属性技也算攻击，固伤会附加 → 对手会掉 60。
         CHECK(foe_delta == 0,

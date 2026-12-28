@@ -99,12 +99,12 @@ int main() {
         BattleContext& ctx = b.ctx();
         self_skill(b, 0);   // R1 武装（窗 [R1..R3]，先手）
         foe_attacks(b);     // R2 裸伤 1~3 < 300 → 反打 300 固伤
-        CHECK(ctx.getPet(0).hp < 99999, "T2210 1085 前置：对手攻击落地");
-        CHECK_EQ(ctx.getPet(1).hp, 99999 - 300, "T2210 1085：低于阈值 → 附加 300 固伤反打");
+        CHECK(ctx.getPet(0).hp() < 99999, "T2210 1085 前置：对手攻击落地");
+        CHECK_EQ(ctx.getPet(1).hp(), 99999 - 300, "T2210 1085：低于阈值 → 附加 300 固伤反打");
         foe_attacks(b);     // R3 窗内 → 再反打
-        CHECK_EQ(ctx.getPet(1).hp, 99999 - 600, "T2210 1085：窗内第2次受击再反打");
+        CHECK_EQ(ctx.getPet(1).hp(), 99999 - 600, "T2210 1085：窗内第2次受击再反打");
         foe_attacks(b);     // R4 窗过期 → 不反打
-        CHECK_EQ(ctx.getPet(1).hp, 99999 - 600, "T2210 1085：窗过期后低伤不再反打（窗长=3）");
+        CHECK_EQ(ctx.getPet(1).hp(), 99999 - 600, "T2210 1085：窗过期后低伤不再反打（窗长=3）");
         std::cout << "  [T2210] 1085 低伤反打/窗长 通过\n";
     }
 
@@ -117,8 +117,8 @@ int main() {
         BattleContext& ctx = b.ctx();
         self_skill(b, 0);   // R1 武装
         foe_attacks(b);     // R2 高伤 → 不反打
-        CHECK(ctx.getPet(0).hp < 99999, "T2211 1085 前置：对手攻击落地");
-        CHECK_EQ(ctx.getPet(1).hp, 99999, "T2211 1085：不低于阈值 → 无附加固伤");
+        CHECK(ctx.getPet(0).hp() < 99999, "T2211 1085 前置：对手攻击落地");
+        CHECK_EQ(ctx.getPet(1).hp(), 99999, "T2211 1085：不低于阈值 → 无附加固伤");
         std::cout << "  [T2211] 1085 高伤不反打 通过\n";
     }
 

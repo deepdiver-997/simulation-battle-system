@@ -172,9 +172,9 @@ int main() {
         park_at_fmr(b);
         CHECK(b.ctx().ws.dodge_rate[0] > 0.99f, "T7363 100% 闪避窗置位");
         b.drive();
-        const int foe_hp0 = b.ctx().getPet(1).hp;
+        const int foe_hp0 = b.ctx().getPet(1).hp();
         foe_hit_round(b);   // 100% 闪避 → 对手攻击必 Miss（hp 不动；①走无伤分支）
-        CHECK_EQ(b.ctx().getPet(1).hp, foe_hp0, "T7363 100% 行为档：对手必 Miss");
+        CHECK_EQ(b.ctx().getPet(1).hp(), foe_hp0, "T7363 100% 行为档：对手必 Miss");
         std::cout << "  [T7363] 100% 必闪行为档 通过\n";
     }
 

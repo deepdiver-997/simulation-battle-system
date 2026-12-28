@@ -152,7 +152,7 @@ EffectResult k374_752_enter(BattleContext* ctx, const SoulNodeArgs& a) {
                 // tick_duration 无消费点——effect 内自带过期，见 ROUND_END 节点）
                 c->plugin_storage.insert_or_assign(
                     static_cast<unsigned long long>(kShieldLifeBase + owner),
-                    std::any{2});
+                    StorageValue{2});
             } else {
                 compensate_burn();
             }
@@ -188,7 +188,7 @@ EffectResult k374_752_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
         }
         ctx->plugin_storage.erase(key);
     } else {
-        it->second = std::any{life};
+        it->second = StorageValue{life};
     }
     return EffectResult::kOk;
 }

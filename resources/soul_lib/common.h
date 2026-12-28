@@ -22,15 +22,15 @@
 #include <algorithm>
 #include <cstdlib>
 #include <vector>
-#include <any>
+#include <utils/flat_storage.h>
 
 // ── storage 安全读取（2026-10-02 全库 any_cast 治理）─────────────────────────
 // 抛式 std::any_cast<int>(any) 在类型不符时直接炸进程（fuzz any_cast_fault 家族，
 // seed 446/2397 等）：plugin_storage / soulmark_storage 是共享键空间（守卫布尔、
 // 别家窗口可能落进同前缀键位），类型不符 = "不是你的" → 必须按缺失语义回退，
 // 绝不允许抛。取值形式全库禁用，读 int 一律走 any_int_or（指针形式 + fallback）。
-inline int any_int_or(const std::any& a, int fallback = 0) {
-    if (const int* p = std::any_cast<int>(&a)) {
+inline int any_int_or(const StorageValue& a, int fallback = 0) {
+    if (const int* p = storage_cast<int>(&a)) {
         return *p;
     }
     return fallback;
@@ -110,7 +110,7 @@ inline int resolve_pet_max_hp(const ElfPet& pet) {
         max_hp = pet.numericalProperties[NumericalPropertyIndex::HP];
     }
     if (max_hp <= 0) {
-        max_hp = pet.hp;
+        max_hp = pet.hp();
     }
     return max_hp;
 }
@@ -223,9 +223,9 @@ inline void reflect_damage_to_attacker(BattleContext* ctx, int attacker_id, int 
     }
 
     ElfPet& attacker = ctx->seerRobot[attacker_id].elfPets[ctx->on_stage[attacker_id]];
-    attacker.hp -= amount;
-    if (attacker.hp < 0) {
-        attacker.hp = 0;
+    attacker.hp() -= amount;
+    if (attacker.hp() < 0) {
+        attacker.hp() = 0;
     }
 }
 
@@ -293,7 +293,7 @@ inline int find_defeated_foe_slot(BattleContext* ctx, int owner) {
     }
     const int foe = 1 - owner;
     const int foe_slot = ctx->on_stage[foe];
-    if (ctx->seerRobot[foe].elfPets[foe_slot].hp > 0) {
+    if (ctx->seerRobot[foe].elfPets[foe_slot].hp() > 0) {
         return -1;  // 对手在场宠没倒地：本回合无击败
     }
     if (ctx->last_damage_actor[foe][foe_slot] != owner) {

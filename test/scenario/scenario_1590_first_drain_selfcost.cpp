@@ -64,12 +64,12 @@ int main() {
                 make_party(mk_foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa}, 100)));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 4000;                  // 预置缺口（防回血钳制）
+            ctx.getPet(0).hp() = 4000;                  // 预置缺口（防回血钳制）
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int gain = ctx.getPet(0).hp - 4000;
-            const int foe_loss = 99999 - ctx.getPet(1).hp;
+            const int gain = ctx.getPet(0).hp() - 4000;
+            const int foe_loss = 99999 - ctx.getPet(1).hp();
             CHECK(foe_loss > 0, "T1590.a 前置：攻击已造成伤害（实测 " +
                                     std::to_string(foe_loss) + "）");
             CHECK(gain * 100 >= foe_loss * 45 && gain * 100 <= foe_loss * 55,
@@ -83,13 +83,13 @@ int main() {
                 make_party(mk_foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa}, 300)));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 4000;
+            ctx.getPet(0).hp() = 4000;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 4000,
+            CHECK_EQ(ctx.getPet(0).hp(), 4000,
                      "T1590.b 458 对照：后手门关不回（实测 " +
-                         std::to_string(ctx.getPet(0).hp) + "）");
+                         std::to_string(ctx.getPet(0).hp()) + "）");
         }
         std::cout << "  [T1590] 458 先手吸血 通过\n";
     }
@@ -101,14 +101,14 @@ int main() {
             make_party(mk_foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa}, 100)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 4000;                      // cost=4000/2=2000
+        ctx.getPet(0).hp() = 4000;                      // cost=4000/2=2000
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 2000,
+        CHECK_EQ(ctx.getPet(0).hp(), 2000,
                  "T1591.a 1185：自耗当前体力一半（实测 " +
-                     std::to_string(ctx.getPet(0).hp) + "）");
-        const int foe_loss = 99999 - ctx.getPet(1).hp;
+                     std::to_string(ctx.getPet(0).hp()) + "）");
+        const int foe_loss = 99999 - ctx.getPet(1).hp();
         CHECK(foe_loss >= 2040 && foe_loss <= 2060,
               "T1591.a 1185：对手吃等量粉 2000+红伤~2（实测 " +
                   std::to_string(foe_loss) + "）");

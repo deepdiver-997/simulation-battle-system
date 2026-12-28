@@ -221,17 +221,15 @@ int k495_round_effect_entry_count(const BattleContext* ctx, int side) {
             (void)state;
             for (const auto& [key, effect] : per_player[side]) {
                 (void)key;
-                if (!effect) {
-                    continue;
-                }
-                if (!effect->isRoundEffect() || effect->isActionOneShot()) {
+                // P2：桶节点改值语义（共享核 + 元数据），原 unique_ptr 判空随之消失。
+                if (!effect.isRoundEffect() || effect.isActionOneShot()) {
                     continue;   // 常驻(duration<=0)与 SKILL_EXEC 在途节点不是回合类
                 }
-                if (effect->isExpired(ctx->roundCount)) {
+                if (effect.isExpired(ctx->roundCount)) {
                     continue;   // 已过期未清理的死条目不算（计数器面的 staleness 修正）
                 }
-                if (effect->scope_ == EffectScope::ON_STAGE
-                    && effect->valid_id_ != epoch) {
+                if (effect.scope_ == EffectScope::ON_STAGE
+                    && effect.valid_id_ != epoch) {
                     continue;   // 换宠/断回合已作废的惰性残骸不算
                 }
                 ++hits;

@@ -61,13 +61,13 @@ std::vector<int> run_battle(int carrier, int rounds, int self_def_panel) {
         ctx.getPet(0).numericalProperties[NumericalPropertyIndex::DEFENSE] = self_def_panel;
     }
     std::vector<int> losses;
-    int prev = ctx.getPet(0).hp;
+    int prev = ctx.getPet(0).hp();
     for (int r = 0; r < rounds; ++r) {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL,
                            (carrier > 0 && r == 0) ? 0 : 1);   // R1 载体，其余拍打
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int now = ctx.getPet(0).hp;
+        const int now = ctx.getPet(0).hp();
         losses.push_back(prev - now);
         prev = now;
     }

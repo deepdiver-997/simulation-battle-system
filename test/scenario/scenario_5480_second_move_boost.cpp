@@ -13,7 +13,7 @@
 //   - 载体选择：36671 炫色星辰 priority=3 天然先手，不能测后手门；取 priority=0 的
 //     37484（链兄弟 1589 无异常空跑 / 1304 只挂下回合，不污染本刀伤害）。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/pet_factory.h>
 #include <entities/numerical-properties.h>
@@ -59,7 +59,7 @@ int audit(BattleContext& ctx) {
     if (it == ctx.plugin_storage.end()) {
         return -1;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -1;
@@ -80,13 +80,13 @@ int main() {
                              make_party(mk_foe(/*speed=*/300, /*hp=*/99999)));
             b.start();
             BattleContext& ctx = b.ctx();
-            const int owner_before = ctx.getPet(0).hp;
-            const int foe_before = ctx.getPet(1).hp;
+            const int owner_before = ctx.getPet(0).hp();
+            const int foe_before = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int foe_loss = foe_before - ctx.getPet(1).hp;
-            const int owner_loss = owner_before - ctx.getPet(0).hp;
+            const int foe_loss = foe_before - ctx.getPet(1).hp();
+            const int owner_loss = owner_before - ctx.getPet(0).hp();
             CHECK(owner_loss >= 85 && owner_loss <= 104,
                   "T5480.a 前置：对手先手拍打命中 → 自身掉血 [85,104]（实测 " +
                       std::to_string(owner_loss) + "）");
@@ -102,13 +102,13 @@ int main() {
                              make_party(mk_foe(/*speed=*/300, /*hp=*/8000)));
             b.start();
             BattleContext& ctx = b.ctx();
-            const int owner_before = ctx.getPet(0).hp;
-            const int foe_before = ctx.getPet(1).hp;
+            const int owner_before = ctx.getPet(0).hp();
+            const int foe_before = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int foe_loss = foe_before - ctx.getPet(1).hp;
-            const int owner_loss = owner_before - ctx.getPet(0).hp;
+            const int foe_loss = foe_before - ctx.getPet(1).hp();
+            const int owner_loss = owner_before - ctx.getPet(0).hp();
             CHECK(owner_loss >= 85 && owner_loss <= 104,
                   "T5480.b 前置：对手先手拍打命中 → 自身掉血 [85,104]（实测 " +
                       std::to_string(owner_loss) + "）");
@@ -124,11 +124,11 @@ int main() {
                              make_party(mk_foe(/*speed=*/100, /*hp=*/99999)));
             b.start();
             BattleContext& ctx = b.ctx();
-            const int foe_before = ctx.getPet(1).hp;
+            const int foe_before = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int foe_loss = foe_before - ctx.getPet(1).hp;
+            const int foe_loss = foe_before - ctx.getPet(1).hp();
             CHECK_EQ(audit(ctx), -1,
                      "T5480.c 1718 对照：先手 → 审计缺席（实测 " +
                          std::to_string(audit(ctx)) + "）");

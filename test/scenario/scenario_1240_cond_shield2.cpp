@@ -106,7 +106,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);       // foe 刀 ~30
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 5000, "T1241.a 1013：盾 160 全吸收（hp 不动）");
+            CHECK_EQ(ctx.getPet(0).hp(), 5000, "T1241.a 1013：盾 160 全吸收（hp 不动）");
         }
         {   // (b) 门对照：无提升 → 无盾，foe 刀掉血
             ScenarioBattle b(make_party(self_pet({kZhongZhuang, kPaiDa, kPaiDa, kPaiDa, kPaiDa},
@@ -121,7 +121,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK(ctx.getPet(0).hp < 5000, "T1241.b 1013 门：无提升无盾（掉血）");
+            CHECK(ctx.getPet(0).hp() < 5000, "T1241.b 1013 门：无提升无盾（掉血）");
         }
         std::cout << "  [T1241] 1013 提升计盾+门 通过\n";
     }
@@ -141,7 +141,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 5000, "T1242.a 1451：高体 → 盾 300 吸收（hp 不动）");
+            CHECK_EQ(ctx.getPet(0).hp(), 5000, "T1242.a 1451：高体 → 盾 300 吸收（hp 不动）");
         }
         {   // (b) 我 hp 低 → 回 1/3（先削我 2000，再施放：回 5000/3=1666）
             ScenarioBattle b(make_party(self_pet({kYuanKuang, kPaiDa, kPaiDa, kPaiDa, kPaiDa},
@@ -153,13 +153,13 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 先挨大刀留缺口
             b.drive();
-            const int hp_low = ctx.getPet(0).hp;
+            const int hp_low = ctx.getPet(0).hp();
             CHECK(hp_low < 4300 && hp_low > 2000, "T1242.b 前置：我方低体留缺口");
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 源矿吸收（低体→回）
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
             // 回 1/3 ≥ 缺口 → 恰好回满（heal 钳满即"低体回 1/3"的整观测）。
-            CHECK_EQ(ctx.getPet(0).hp, 5000, "T1242.b 1451：低体 → 回满（heal 钳满）");
+            CHECK_EQ(ctx.getPet(0).hp(), 5000, "T1242.b 1451：低体 → 回满（heal 钳满）");
         }
         std::cout << "  [T1242] 1451 双分支 通过\n";
     }

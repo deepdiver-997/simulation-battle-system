@@ -155,7 +155,7 @@ bool selected_skill_has_effect(const BattleContext* ctx, int owner, int effect_i
         return false;
     }
     for (const official_data::SkillEffectRecord& rec :
-         skills[static_cast<std::size_t>(slot)].rawEffectRecords) {
+         skills[static_cast<std::size_t>(slot)].rawEffectRecords()) {
         if (rec.effect_id == effect_id) {
             return true;
         }
@@ -181,13 +181,13 @@ EffectResult effect_2344_consume_vanish_self(BattleContext* ctx,
     }
     const int slot = ctx->on_stage[owner];
     ElfPet& self = ctx->seerRobot[owner].elfPets[slot];
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         ctx->plugin_storage[k2344Audit + owner] = 0;   // 已死（反弹/反伤）→ 自爆无从谈起
         return EffectResult::kOk;
     }
     // ① 消耗自身全部体力：hp=0 → HP_CONSUME 死亡漏斗（穿残留免死、复活类可见；
     //    actor=对手——59/753/1276 自爆族同口径）。
-    self.hp = 0;
+    self.hp() = 0;
     if (g_core->defeat_pet) {
         (void)g_core->defeat_pet(ctx, owner, slot, 1 - owner, DefeatCause::HP_CONSUME);
     }
@@ -215,7 +215,7 @@ EffectResult effect_2348_hp_high_weiqie_grant(BattleContext* ctx,
                      2348, args, "需要 owner/target ∈ {0,1} 且互异");
     ElfPet& self = ctx->seerRobot[owner].elfPets[ctx->on_stage[owner]];
     ElfPet& foe = ctx->seerRobot[opp].elfPets[ctx->on_stage[opp]];
-    if (self.hp <= 0 || foe.hp <= 0 || self.hp <= foe.hp) {
+    if (self.hp() <= 0 || foe.hp() <= 0 || self.hp() <= foe.hp()) {
         ctx->plugin_storage[k2348Audit + owner] = 0;   // 门闭：体力不高于对手（== 不算）
         return EffectResult::kOk;
     }
@@ -281,7 +281,7 @@ EffectResult effect_1193_priority_tick(BattleContext* ctx, const EffectArgs& arg
     ElfPet& self = ctx->seerRobot[owner].elfPets[ctx->on_stage[owner]];
     // 「血量少于 1/{denom}」：hp×denom < max_hp（整数安全等价，无截断）。
     const int max_hp = self.numericalBase[NumericalPropertyIndex::HP];
-    if (max_hp <= 0 || self.hp * denom >= max_hp) {
+    if (max_hp <= 0 || self.hp() * denom >= max_hp) {
         ctx->plugin_storage[k1193Audit + owner] = 0;   // tick 已跑、门闭
         return EffectResult::kOk;
     }
@@ -358,7 +358,7 @@ EffectResult effect_2237_alive_diff_power(BattleContext* ctx, const EffectArgs& 
     int alive[2] = {0, 0};
     for (int side = 0; side < 2; ++side) {
         for (const ElfPet& pet : ctx->seerRobot[side].elfPets) {
-            if (pet.hp > 0) {
+            if (pet.hp() > 0) {
                 ++alive[side];
             }
         }

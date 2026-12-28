@@ -11,7 +11,7 @@
 //   - 审计槽 990120201+self = 本刀实际伤害（证明检测相位真的走到）；990120200+self =
 //     剩余次数（-1 = 键不存在）。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/pet_factory.h>
 #include <entities/numerical-properties.h>
@@ -58,7 +58,7 @@ int storage_int(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -1;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -1;
@@ -79,11 +79,11 @@ int main() {
                              make_party(mk_foe()));
             b.start();
             BattleContext& ctx = b.ctx();
-            const int before = ctx.getPet(0).hp;
+            const int before = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int loss = before - ctx.getPet(0).hp;
+            const int loss = before - ctx.getPet(0).hp();
             const int dealt = storage_int(ctx, kDamageAudit);
             CHECK(dealt >= 0 && dealt < 300,
                   "T5200.a 1202：本刀伤害 <300 触发门（审计 " +
@@ -99,11 +99,11 @@ int main() {
                              make_party(mk_foe()));
             b.start();
             BattleContext& ctx = b.ctx();
-            const int before = ctx.getPet(0).hp;
+            const int before = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int loss = before - ctx.getPet(0).hp;
+            const int loss = before - ctx.getPet(0).hp();
             const int dealt = storage_int(ctx, kDamageAudit);
             CHECK(dealt >= 300, "T5200.b 1202：本刀伤害 ≥300（审计 " +
                                     std::to_string(dealt) + "）");
@@ -118,11 +118,11 @@ int main() {
                              make_party(mk_foe()));
             b.start();
             BattleContext& ctx = b.ctx();
-            const int before = ctx.getPet(0).hp;
+            const int before = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int loss = before - ctx.getPet(0).hp;
+            const int loss = before - ctx.getPet(0).hp();
             CHECK_EQ(storage_int(ctx, kChargeAudit), -1,
                      "T5200.c 对照：无减伤次数");
             CHECK(loss >= 87 && loss <= 102,

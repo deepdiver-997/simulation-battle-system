@@ -61,22 +61,22 @@ bool gaia_reflect_on_death(BattleContext* c, int side, int slot, int actor, Defe
     // 而不是机盖误判同归、双锁血）。defeat_pet 幂等，随后的漏斗时点不会再重判。
     // 判定期间置求解中守卫（路径 B 见 gaia_anti_mutual_pull 的守卫分支）。
     c->plugin_storage[kGaiaResolvingKey + side] = 1;
-    if (g_core && g_core->defeat_pet && c->getPet(actor).hp <= 0) {
+    if (g_core && g_core->defeat_pet && c->getPet(actor).hp() <= 0) {
         g_core->defeat_pet(c, actor, c->on_stage[actor], side, DefeatCause::DAMAGE);
     }
     c->plugin_storage.erase(kGaiaResolvingKey + side);
-    if (c->getPet(actor).hp > 0) {
+    if (c->getPet(actor).hp() > 0) {
         // 没弹死（对面的免死已同步应答并修正血量）：不是同归，旗撤掉，盖亚死亡照常成立。
         c->plugin_storage.erase(kGaiaPubReflectBase + actor);
         return false;
     }
     // 弹死了 → 双同归判定：自己保留 1 点体力（恢复原语：封回血覆盖当前时点则拉不起来）。
     if (g_core && g_core->heal_amount) {
-        std::cerr << "[gaia-probe] heal before, hp=" << c->getPet(side).hp << "\n";
+        std::cerr << "[gaia-probe] heal before, hp=" << c->getPet(side).hp() << "\n";
         g_core->heal_amount(c, side, 1);
-        std::cerr << "[gaia-probe] heal after, hp=" << c->getPet(side).hp << "\n";
+        std::cerr << "[gaia-probe] heal after, hp=" << c->getPet(side).hp() << "\n";
     }
-    if (c->getPet(side).hp > 0) {
+    if (c->getPet(side).hp() > 0) {
         // 拉起来了：盖亚活（hp=1），旗撤（对面死亡判定里不需要反同归）。
         c->plugin_storage.erase(kGaiaPubReflectBase + actor);
         return true;
@@ -110,7 +110,7 @@ bool gaia_anti_mutual_pull(BattleContext* c, int side, int slot) {
         return false;
     }
     ElfPet& gaia = c->seerRobot[gaia_side].elfPets[c->on_stage[gaia_side]];
-    if (gaia.hp > 0) {
+    if (gaia.hp() > 0) {
         // 盖亚其实留住了 1 血（旗本该已被清——防御性清理），不需要反同归。
         c->plugin_storage.erase(it);
         return false;
@@ -120,7 +120,7 @@ bool gaia_anti_mutual_pull(BattleContext* c, int side, int slot) {
     if (g_core && g_core->heal_amount) {
         g_core->heal_amount(c, side, 1);
     }
-    return c->getPet(side).hp > 0;
+    return c->getPet(side).hp() > 0;
 }
 
 // 死亡拦截器：一次注册，双路径。EVENT_DEATH 只在死亡成立后发 → 不误触发任何

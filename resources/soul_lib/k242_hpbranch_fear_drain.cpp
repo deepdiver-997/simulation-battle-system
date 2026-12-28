@@ -79,13 +79,13 @@ EffectResult k242_1414_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
     }
     ElfPet& self = ctx->getPet(owner);
     ElfPet& foe = ctx->getPet(ctx->opponent(owner));
-    if (self.hp <= 0 || foe.hp <= 0) {
+    if (self.hp() <= 0 || foe.hp() <= 0) {
         return EffectResult::kOk;
     }
     const K242Row row = k242_read_row(ctx, owner);
     const int opp = ctx->opponent(owner);
 
-    if (self.hp > foe.hp) {
+    if (self.hp() > foe.hp()) {
         // 高体：75% 害怕；未触发 → 全属性-1
         const ApplyAnomalyResult r = g_core->apply_anomaly_checked(
             ctx, opp, static_cast<int>(AbnormalStatusId::Fear),
@@ -95,7 +95,7 @@ EffectResult k242_1414_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
         }
         return EffectResult::kOk;
     }
-    if (self.hp < foe.hp) {
+    if (self.hp() < foe.hp()) {
         // 低体：75% 吸取对手 1/db[2] maxHP；未掷中 → 全属性-1
         if (roll_soul_percent(*ctx, kMarkId, 0, owner, opp, row.chance)) {
             const int drain = resolve_pet_max_hp(foe) / row.drain_denom;

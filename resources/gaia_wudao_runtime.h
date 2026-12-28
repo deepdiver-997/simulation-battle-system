@@ -112,14 +112,14 @@ constexpr int kGaiaBuWuKey = 990112981;         // 不武计数 int（plugin_sto
                                                // 上限 4、额外视为武道；soul 2547 ①
                                                // 写（率通道阻塞未实现）②消费）
 
-#include <any>
+#include <utils/flat_storage.h>
 #include <map>
 
 // 本地版安全读 int（语义同 soul_lib/moves_lib 各自 common.h 的 any_int_or：
 // 类型不符按缺失回退，绝不抛——fuzz any_cast_fault 家族纪律）。不 include 两边
 // common.h：两插件头是两份文件，本头必须自包含。
-inline int gaia_int_or(const std::any& a, int fallback = 0) {
-    if (const int* p = std::any_cast<int>(&a)) {
+inline int gaia_int_or(const StorageValue& a, int fallback = 0) {
+    if (const int* p = storage_cast<int>(&a)) {
         return *p;
     }
     return fallback;

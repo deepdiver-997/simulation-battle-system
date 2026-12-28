@@ -14,7 +14,7 @@
 //
 // 断言纪律：速度差钉死先手；submit_operation + drive() 有限推进（禁
 // while(!FINISHED)）；heal 不含随机 → 恢复量精确断言。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <entities/pet_factory.h>
@@ -81,7 +81,7 @@ int read_int_key(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return 0;   // any_cast 指针形式：类型不符按缺失回退（全库 any_cast 治理口径）
@@ -108,15 +108,15 @@ int main() {
         ScenarioBattle b(std::move(party), std::move(foes));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 400;   // 残血 40%（恢复 350 → 750 精确）
-        CHECK(ctx.getPet(0).hp == 400, "A 前置：受援者残血 400/1000");
+        ctx.getPet(0).hp() = 400;   // 残血 40%（恢复 350 → 750 精确）
+        CHECK(ctx.getPet(0).hp() == 400, "A 前置：受援者残血 400/1000");
 
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
 
-        CHECK(ctx.getPet(1).hp <= 0, "A 前置：对手 fodder 被击倒");
-        CHECK_EQ(ctx.getPet(0).hp, 400 + kHeal35,
+        CHECK(ctx.getPet(1).hp() <= 0, "A 前置：对手 fodder 被击倒");
+        CHECK_EQ(ctx.getPet(0).hp(), 400 + kHeal35,
                  "A ★ 受援者击败 → 恢复其最大体力 35%（+350 精确）");
         CHECK_EQ(read_int_key(ctx, j324keys::k349AuditBase), ctx.roundCount,
                  "A ★ 349 审计槽 = 触发回合");
@@ -126,7 +126,7 @@ int main() {
     // ══ B 归因过滤对照：对手击败我方 → 零恢复 ══
     {
         ElfPet striker = striker_pet(/*speed=*/1, /*atk=*/1);
-        striker.hp = 1;   // 被对手先手拍死
+        striker.hp() = 1;   // 被对手先手拍死
         ElfPet holder = holder_pet(1);
         std::array<ElfPet, 6> party{striker, holder, holder, holder, holder, holder};
         std::array<ElfPet, 6> foes{killer_pet(), striker_pet(1, 1), striker_pet(1, 1),
@@ -139,7 +139,7 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // killer 出手（NONE=跳过出手）
         b.drive();
 
-        CHECK(ctx.getPet(0).hp <= 0, "B 前置：我方首发被对手击倒");
+        CHECK(ctx.getPet(0).hp() <= 0, "B 前置：我方首发被对手击倒");
         CHECK_EQ(read_int_key(ctx, j324keys::k349AuditBase), 0,
                  "B ★ 对手击败（actor=1≠0）→ 零恢复（归因过滤）");
         std::cout << "  [B] 归因过滤对照 → 零触发\n";
@@ -155,14 +155,14 @@ int main() {
         ScenarioBattle b(std::move(party), std::move(foes));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 400;   // 持有者自己残血（她在场=无支援者→无恢复）
+        ctx.getPet(0).hp() = 400;   // 持有者自己残血（她在场=无支援者→无恢复）
 
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
 
-        CHECK(ctx.getPet(1).hp <= 0, "C 前置：持有者击败 fodder");
-        CHECK_EQ(ctx.getPet(0).hp, 400,
+        CHECK(ctx.getPet(1).hp() <= 0, "C 前置：持有者击败 fodder");
+        CHECK_EQ(ctx.getPet(0).hp(), 400,
                  "C ★ 持有者在场（无场下支援者）→ 不复读、零恢复");
         CHECK_EQ(read_int_key(ctx, j324keys::k349AuditBase), 0, "C ★ 审计槽不动");
         std::cout << "  [C] 在场门 → 不复读\n";

@@ -133,7 +133,7 @@ EffectResult k388_1636_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     ElfPet& self = ctx->getPet(owner);
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return EffectResult::kOk;
     }
     const HostRow row = host_row(ctx, a, kMarkId);
@@ -143,9 +143,9 @@ EffectResult k388_1636_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
     const ElfPet& foe =
         ctx->seerRobot[1 - owner].elfPets[ctx->on_stage[1 - owner]];
     // 自身体力**低于**对手 → 升档率（处方：分叉取 max(db0,db1)）
-    const int rate = (self.hp < foe.hp) ? std::max(rate_base, rate_up) : rate_base;
+    const int rate = (self.hp() < foe.hp()) ? std::max(rate_base, rate_up) : rate_base;
     const int max_hp = resolve_pet_max_hp(self);
-    const int lost = max_hp - self.hp;
+    const int lost = max_hp - self.hp();
     if (lost <= 0) {
         return EffectResult::kOk;   // 满体无"已损失"，不附加
     }

@@ -35,7 +35,7 @@ EffectResult k344_352_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
     }
     const int owner = a.owner;
     const int opp = 1 - owner;
-    if (ctx->getPet(opp).hp <= 0 || ctx->getPet(owner).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0 || ctx->getPet(owner).hp() <= 0) {
         return EffectResult::kOk;
     }
     int permille = 500;

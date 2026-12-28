@@ -70,7 +70,7 @@ EffectResult k215_276_arm(BattleContext* ctx, const SoulNodeArgs& a) {
             if (it == wctx->plugin_storage.end()) {
                 return;
             }
-            if (wctx->roundCount - std::any_cast<int>(it->second) >= 3) {
+            if (wctx->roundCount - storage_cast<int>(it->second) >= 3) {
                 return;   // 「登场3回合内」窗外
             }
             (void)g_core->clear_stat_boosts(wctx, ev.actor);

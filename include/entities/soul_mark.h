@@ -25,9 +25,8 @@ public:
         , description(std::move(description))
         , args(std::move(args)) {
         SoulMarkManager& mgr = SoulMarkManager::getInstance();
-        const std::vector<SoulMarkNodeRef>* program = mgr.getSoulMarkProgram(id);
-        if (program && !program->empty()) {
-            program_ = *program;
+        mgr.loadSoulMarkProgram(id, program_, clone_audit_generation_);
+        if (!program_.empty()) {
             has_program_ = true;
             effect = nullptr;
         } else {
@@ -97,6 +96,12 @@ public:
     // 注意：效果桶的作废由调用方的 invalidate_on_stage_effects（epoch 递增）完成，
     //       本方法只管"不在桶里"的额外状态（如薇尔诗 2513 的全局抑制标记）。
     void deactivate_soul_mark(BattleContext* context, int owner);
+
+    bool is_clone_audited(int holder_monster_id) const;
+    static bool is_standard_updater(EffectFn fn);
+
+private:
+    std::uint64_t clone_audit_generation_ = 0;
 };
 
 #endif // SOUL_MARK_H

@@ -87,9 +87,9 @@ class Gateway:
         self.catalog = Catalog(
             db_path=env_path("SBS_DB", default_parts=("scripts/data/processed/seer_unity.sqlite",)),
             pets_jsonl=env_path("SBS_PETS_JSONL",
-                                default_parts=("reference/scrape_4399/out/pets_full.jsonl",)),
+                                default_parts=("private/reference/scrape_4399/out/pets_full.jsonl",)),
             hunyin_jsonl=env_path("SBS_HUNYIN_JSONL",
-                                  default_parts=("reference/scrape_4399/out/hunyin.jsonl",)),
+                                  default_parts=("private/reference/scrape_4399/out/hunyin.jsonl",)),
             registry_path=env_path("SBS_REGISTRY_JSON",
                                    default_parts=("build/registry.json",)),
         )

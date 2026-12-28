@@ -62,12 +62,12 @@ int main() {
             b.ctx().seed_rng(trial_seeds.next());
             b.start();
             BattleContext& ctx = b.ctx();
-            const int foe_hp0 = ctx.getPet(1).hp;
+            const int foe_hp0 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
             const bool landed = ctx.has_active_abnormal_status(1, /*冻伤=*/15);
-            const int loss = foe_hp0 - ctx.getPet(1).hp;
+            const int loss = foe_hp0 - ctx.getPet(1).hp();
             if (landed) {
                 CHECK(loss > 0 && loss < 200,
                       "T2640 异常局：红伤带内（实测 " + std::to_string(loss) + "）");

@@ -141,13 +141,13 @@ int main() {
         BattleContext& ctx = b.ctx();
         grant_foe_boosts(ctx, 2);
         // 自身压到 260000（017 直写同款）：缺口 40000 > 回复量，断言不被 max_hp 钳制污染
-        ctx.getPet(0).hp = 260000;
+        ctx.getPet(0).hp() = 260000;
         // 测试轮：己方海海之心（属性技能，无红伤）——吸取成功 → 吸对手最大体力 1/4 = 25000
         play_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,
                    BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(ctx.getPet(1).hp, 100000 - 25000,
+        CHECK_EQ(ctx.getPet(1).hp(), 100000 - 25000,
                  "T2a 核心：吸取对手最大体力的1/4（100000/4=25000，FIXED 精确值）");
-        CHECK_EQ(ctx.getPet(0).hp, 260000 + 25000,
+        CHECK_EQ(ctx.getPet(0).hp(), 260000 + 25000,
                  "T2a 核心：自身回复等量体力（+25000）");
         CHECK(all_levels_zero(ctx, 1), "T2a：提升同时被吸走（transfer 门槛同族）");
         std::cout << "  [T2a] 1062 吸取成功→吸最大体力1/4 通过\n";
@@ -161,11 +161,11 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         // 自身压到 260000（直写同 T2a）：不吸时 hp 应原样不动
-        ctx.getPet(0).hp = 260000;
+        ctx.getPet(0).hp() = 260000;
         play_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,
                    BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(ctx.getPet(1).hp, 100000, "T2b 核心：吸取失败 → 对手不掉血");
-        CHECK_EQ(ctx.getPet(0).hp, 260000, "T2b 核心：吸取失败 → 自身不回复");
+        CHECK_EQ(ctx.getPet(1).hp(), 100000, "T2b 核心：吸取失败 → 对手不掉血");
+        CHECK_EQ(ctx.getPet(0).hp(), 260000, "T2b 核心：吸取失败 → 自身不回复");
         std::cout << "  [T2b] 1062 门槛对照 通过\n";
     }
 
@@ -178,7 +178,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         // 自身压到 299000（直写同 T2a）：缺口 1000 > 回复量 300，断言不被钳制污染
-        ctx.getPet(0).hp = 299000;
+        ctx.getPet(0).hp() = 299000;
         // 注入麻痹（0，无伤害档案）——"对手处于异常状态"门槛料（081 同款直调）
         apply_anomaly(&ctx, 1, static_cast<int>(AbnormalStatusId::Paralysis),
                       /*duration_rounds=*/3, /*actor=*/0);
@@ -186,10 +186,10 @@ int main() {
         // 测试轮：己方蜃影幽茫剑（atk=1 红伤只剩量）→ 吸 300 + 回 300
         play_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,
                    BattleFsm::ActionType::NONE, 0);
-        const int foe_loss = 100000 - ctx.getPet(1).hp;
+        const int foe_loss = 100000 - ctx.getPet(1).hp();
         CHECK(foe_loss >= 300 + 1, "T3a 核心：吸取 300 点落地（对手掉血 ≥ 301）");
         CHECK(foe_loss <= 400, "T3a：红伤只剩量（atk=1，浮动有界）");
-        CHECK_EQ(ctx.getPet(0).hp, 299000 + kDrain300,
+        CHECK_EQ(ctx.getPet(0).hp(), 299000 + kDrain300,
                  "T3a 核心：自身回复吸取量（+300 精确）");
         std::cout << "  [T3a] 1214 对手异常→吸取300点 通过\n";
     }
@@ -202,12 +202,12 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         // 自身压到 299000（直写同 T2a）：不吸时 hp 应原样不动
-        ctx.getPet(0).hp = 299000;
+        ctx.getPet(0).hp() = 299000;
         play_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,
                    BattleFsm::ActionType::NONE, 0);
-        const int foe_loss = 100000 - ctx.getPet(1).hp;
+        const int foe_loss = 100000 - ctx.getPet(1).hp();
         CHECK(foe_loss <= 100, "T3b 核心：对手无异常 → 不吸 300（红伤只剩余量）");
-        CHECK_EQ(ctx.getPet(0).hp, 299000, "T3b 核心：无异常 → 自身不回复");
+        CHECK_EQ(ctx.getPet(0).hp(), 299000, "T3b 核心：无异常 → 自身不回复");
         std::cout << "  [T3b] 1214 门槛对照 通过\n";
     }
 

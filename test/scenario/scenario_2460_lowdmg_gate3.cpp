@@ -67,12 +67,12 @@ int main() {
                 make_party(mk_pet(2, "对手", {kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa}, 100, 1)));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 2000;
+            ctx.getPet(0).hp() = 2000;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 5000,
-                     "T2460.a 949：低伤回满（实测 " + std::to_string(ctx.getPet(0).hp) + "）");
+            CHECK_EQ(ctx.getPet(0).hp(), 5000,
+                     "T2460.a 949：低伤回满（实测 " + std::to_string(ctx.getPet(0).hp()) + "）");
         }
         // b) 高伤 → 不回
         {
@@ -81,12 +81,12 @@ int main() {
                 make_party(mk_pet(2, "对手", {kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa}, 100, 1)));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 2000;
+            ctx.getPet(0).hp() = 2000;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 2000,
-                     "T2460.b 949：高伤不回（实测 " + std::to_string(ctx.getPet(0).hp) + "）");
+            CHECK_EQ(ctx.getPet(0).hp(), 2000,
+                     "T2460.b 949：高伤不回（实测 " + std::to_string(ctx.getPet(0).hp()) + "）");
         }
         // c) seq 门：R2 拍打低伤不再回
         {
@@ -98,13 +98,13 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 载体（回满）
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            ctx.getPet(0).hp = 2500;   // R2 前压低血线
+            ctx.getPet(0).hp() = 2500;   // R2 前压低血线
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 拍打（低伤）
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 2500,
+            CHECK_EQ(ctx.getPet(0).hp(), 2500,
                      "T2460.c 949：seq 门——后续低伤不触发（实测 " +
-                         std::to_string(ctx.getPet(0).hp) + "）");
+                         std::to_string(ctx.getPet(0).hp()) + "）");
         }
         std::cout << "  [T2460] 949 低伤回满 通过\n";
     }
@@ -118,21 +118,21 @@ int main() {
                 make_party(mk_pet(2, "对手", {kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa}, 100, 1)));
             b.start();
             BattleContext& ctx = b.ctx();
-            const int hp0 = ctx.getPet(0).hp;
+            const int hp0 = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 载体（低伤封技）
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 己方拍打
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 对手拍打（被封）
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, hp0,
+            CHECK_EQ(ctx.getPet(0).hp(), hp0,
                      "T2461.a 1041：封技当回合对手攻击无效（实测掉血 " +
-                         std::to_string(hp0 - ctx.getPet(0).hp) + "）");
+                         std::to_string(hp0 - ctx.getPet(0).hp()) + "）");
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R3
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK(ctx.getPet(0).hp < hp0,
-                  "T2461.a 1041：封耗后攻击落伤（实测 " + std::to_string(ctx.getPet(0).hp) +
+            CHECK(ctx.getPet(0).hp() < hp0,
+                  "T2461.a 1041：封耗后攻击落伤（实测 " + std::to_string(ctx.getPet(0).hp()) +
                       " < " + std::to_string(hp0) + "）");
         }
         // b) 对照：高伤不封 → R2 拍打落伤
@@ -142,15 +142,15 @@ int main() {
                 make_party(mk_pet(2, "对手", {kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa}, 100, 1)));
             b.start();
             BattleContext& ctx = b.ctx();
-            const int hp0 = ctx.getPet(0).hp;
+            const int hp0 = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK(ctx.getPet(0).hp < hp0,
-                  "T2461.b 1041 对照：高伤不封（实测 " + std::to_string(ctx.getPet(0).hp) +
+            CHECK(ctx.getPet(0).hp() < hp0,
+                  "T2461.b 1041 对照：高伤不封（实测 " + std::to_string(ctx.getPet(0).hp()) +
                       " < " + std::to_string(hp0) + "）");
         }
         std::cout << "  [T2461] 1041 低伤封技 通过\n";

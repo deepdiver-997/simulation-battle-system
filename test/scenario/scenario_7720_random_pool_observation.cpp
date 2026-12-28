@@ -23,7 +23,7 @@
 //     同型附加/异型或未触发凝滞（凝滞经场景侧 APPLIED watcher 探针——凝滞会被记录→
 //     回合末解除，见实现头记档9）；段③未产码（板行未引，记档1）。
 //   - 全部 submit_operation + drive() 有限推进，绝不 while(!FINISHED)。
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 #include <vector>
@@ -158,7 +158,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -266,14 +266,14 @@ int main() {
                              make_party(foe_healer_pet()));
             b.start();
             b.ctx().seed_rng(seed);
-            b.ctx().getPet(1).hp = kMaxHp - 400;   // 1067 低体门：回已损 1/2=200
+            b.ctx().getPet(1).hp() = kMaxHp - 400;   // 1067 低体门：回已损 1/2=200
             own_use_attr(b);   // R1 属性技触发（mask 含 bit1，无伤害污染）→
                                // HEAL_BLOCK 票挂对手；R1 末 1067 回血被票封锁
             both_pass(b);      // R2：RS 重授 duration=1 → R2 末仍封锁
-            CHECK_EQ(b.pet(1).hp, kMaxHp - 400,
+            CHECK_EQ(b.pet(1).hp(), kMaxHp - 400,
                      "T7720c R1/R2 末对手回血被封（hp 不动）");
             both_pass(b);      // R3：无触发（双 pass）→ 窗过期 → 回血恢复
-            CHECK_EQ(b.pet(1).hp, kMaxHp - 200,
+            CHECK_EQ(b.pet(1).hp(), kMaxHp - 200,
                      "T7720c R3 窗过期对手回血恢复（+200）");
             std::cout << "  [T7720c] 2514 封回血窗 R1/R2 封 R3 开 通过 (seed=" << seed
                       << ")\n";
@@ -291,9 +291,9 @@ int main() {
                 b.start();
                 b.ctx().seed_rng(77204);
                 (void)stat_change(&b.ctx(), 1, /*stat=防御*/ 2, 6);
-                const int hp0 = b.pet(1).hp;
+                const int hp0 = b.pet(1).hp();
                 own_use(b);
-                const int d_ctl = hp0 - b.pet(1).hp;
+                const int d_ctl = hp0 - b.pet(1).hp();
                 CHECK(d_ctl < 85,
                       "T7720d 对照：防+6 无印伤带 <85（实测 " + std::to_string(d_ctl)
                           + "）");
@@ -305,9 +305,9 @@ int main() {
             b.ctx().seed_rng(seed);
             (void)stat_change(&b.ctx(), 1, 2, 6);
             own_use(b);   // R1 触发
-            const int hp0 = b.pet(1).hp;
+            const int hp0 = b.pet(1).hp();
             own_use(b);   // R2 攻击（RS 重写 boost_pierced）
-            const int d = hp0 - b.pet(1).hp;
+            const int d = hp0 - b.pet(1).hp();
             CHECK(in_band(d, 85, 104),
                   "T7720d 窗内无视防+6：原带 [85,104]（实测 " + std::to_string(d)
                       + "）");
@@ -347,9 +347,9 @@ int main() {
                 ScenarioBattle b(make_party(plain_pet()), make_party(foe_pet()));
                 b.start();
                 b.ctx().seed_rng(77206);
-                const int hp0 = b.pet(0).hp;
+                const int hp0 = b.pet(0).hp();
                 foe_attack(b);
-                const int d_ctl = hp0 - b.pet(0).hp;
+                const int d_ctl = hp0 - b.pet(0).hp();
                 CHECK(in_band(d_ctl, 85, 104),
                       "T7720f 对照：无窗原带 [85,104]（实测 " + std::to_string(d_ctl)
                           + "）");
@@ -360,9 +360,9 @@ int main() {
             b.start();
             b.ctx().seed_rng(seed);
             own_use(b);   // R1 触发
-            const int hp0 = b.pet(0).hp;
+            const int hp0 = b.pet(0).hp();
             foe_attack(b);   // R2 foe 攻击（RS 重写 damage_reduce_add）
-            const int d = hp0 - b.pet(0).hp;
+            const int d = hp0 - b.pet(0).hp();
             CHECK(in_band(d, 59, 73),
                   "T7720f 本体减伤 30%：带 [59,73]（实测 " + std::to_string(d) + "）");
             std::cout << "  [T7720f] 2514 减伤 30% 通过 (seed=" << seed << ")\n";
@@ -378,9 +378,9 @@ int main() {
             b.start();
             b.ctx().seed_rng(seed);
             own_use(b);
-            const int hp0 = b.pet(0).hp;
+            const int hp0 = b.pet(0).hp();
             foe_attack(b);
-            const int d = hp0 - b.pet(0).hp;
+            const int d = hp0 - b.pet(0).hp();
             CHECK(in_band(d, 42, 53),
                   "T7720f 伙伴行减伤 50%：带 [42,53]（实测 " + std::to_string(d)
                       + "）");
@@ -397,13 +397,13 @@ int main() {
                              make_party(foe_pet()));
             b.start();
             b.ctx().seed_rng(seed);
-            b.ctx().getPet(0).hp = 50000;
+            b.ctx().getPet(0).hp() = 50000;
             own_use(b);   // R1 触发 → ROUND_END 回 300
-            CHECK_EQ(b.pet(0).hp, 50300, "T7720g R1 末回血 300（精确）");
+            CHECK_EQ(b.pet(0).hp(), 50300, "T7720g R1 末回血 300（精确）");
             both_pass(b);  // R2 窗内（ROUND_END 窗界判定有效）→ 再回 300
-            CHECK_EQ(b.pet(0).hp, 50600, "T7720g R2 末回血 300（精确）");
+            CHECK_EQ(b.pet(0).hp(), 50600, "T7720g R2 末回血 300（精确）");
             both_pass(b);  // R3 窗过期
-            CHECK_EQ(b.pet(0).hp, 50600, "T7720g R3 无回血");
+            CHECK_EQ(b.pet(0).hp(), 50600, "T7720g R3 无回血");
             std::cout << "  [T7720g] 2514 回合末回血 通过 (seed=" << seed << ")\n";
         }
     }
@@ -444,9 +444,9 @@ int main() {
         b.ctx().seed_rng(77251);
         CHECK_EQ(read_key(b, k2520Obs), 1, "T7725a 战斗开始进入事象观测");
         (void)stat_change(&b.ctx(), 1, /*stat=攻击*/ 0, 3);   // 对手提升待消
-        b.ctx().getPet(0).hp = 50;   // 必死构造：foe 原带 [87,102] > 50
+        b.ctx().getPet(0).hp() = 50;   // 必死构造：foe 原带 [87,102] > 50
         foe_attack(b);
-        CHECK_EQ(b.pet(0).hp, kMaxHp, "T7725a 致死拦截复活回满（重生=满状态通例）");
+        CHECK_EQ(b.pet(0).hp(), kMaxHp, "T7725a 致死拦截复活回满（重生=满状态通例）");
         CHECK_EQ(b.ctx().ability_level(1, 0), 0, "T7725a 退出观测消对手能力提升");
         CHECK_EQ(read_key(b, k2520Obs), 0, "T7725a 观测已退出");
         CHECK_EQ(read_key(b, k2520ObsUsed), 1, "T7725a 观测退出一次性标记");
@@ -459,12 +459,12 @@ int main() {
                          make_party(foe_pet()));
         b.start();
         b.ctx().seed_rng(77252);
-        b.ctx().getPet(0).hp = 50;
+        b.ctx().getPet(0).hp() = 50;
         foe_attack(b);   // R1：拦截复活
-        CHECK_EQ(b.pet(0).hp, kMaxHp, "T7725b R1 拦截复活");
-        b.ctx().getPet(0).hp = 50;
+        CHECK_EQ(b.pet(0).hp(), kMaxHp, "T7725b R1 拦截复活");
+        b.ctx().getPet(0).hp() = 50;
         foe_attack(b);   // R2：观测已退 → 不再拦
-        CHECK_EQ(b.pet(0).hp, 0, "T7725b 二次致死不拦（hp=0）");
+        CHECK_EQ(b.pet(0).hp(), 0, "T7725b 二次致死不拦（hp=0）");
         std::cout << "  [T7725b] 2520 二次致死不拦 通过\n";
     }
 
@@ -536,9 +536,9 @@ int main() {
         b.start();
         b.ctx().seed_rng(77256);
         CHECK_EQ(read_key(b, k2520Obs), -1, "T7725f boss：不进入事象观测");
-        b.ctx().getPet(0).hp = 50;
+        b.ctx().getPet(0).hp() = 50;
         foe_attack(b);
-        CHECK_EQ(b.pet(0).hp, 0, "T7725f boss：致死不拦");
+        CHECK_EQ(b.pet(0).hp(), 0, "T7725f boss：致死不拦");
         std::cout << "  [T7725f] 2520 boss 门 通过\n";
     }
 

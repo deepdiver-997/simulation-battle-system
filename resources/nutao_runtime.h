@@ -15,28 +15,28 @@
 //              ≥4 滴：对手不可免疫/转化沧岚方的攻击、攻击伤害
 //                     （soul 侧授予 PENETRATE_ATTACK 窗口票，ignore_attack_immunity）。
 
-#include <any>
+#include <utils/flat_storage.h>
 #include <fsm/battleContext.h>
 
 constexpr int kNutaoPubWater = 4690000;   // + side：永恒之水有效道数（0..8，含下场保留部分）
 constexpr int kNutaoPubWaterLock = 4690100;  // + side：达 8 道后锁定的下场保留道数（0/8）
 constexpr int kNutaoPubTears = 4690200;   // + side：蚀砚之泪滴数（0..4）
 
-inline int nutao_pub_get(const std::map<int, std::any>& store, int key) {
+inline int nutao_pub_get(const FlatStorage& store, int key) {
     auto it = store.find(key);
     if (it == store.end()) {
         return 0;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : 0;
 }
 
-inline void nutao_pub_set(std::map<int, std::any>& store, int key, int value) {
+inline void nutao_pub_set(FlatStorage& store, int key, int value) {
     store[key] = value;
 }
 
 // 有效永恒之水 = max(本次在场, 8 道锁定)（魂印/技能两侧共用）。
-inline int nutao_effective_water(const std::map<int, std::any>& store, int side) {
+inline int nutao_effective_water(const FlatStorage& store, int side) {
     const int cur = nutao_pub_get(store, kNutaoPubWater + side);
     const int lock = nutao_pub_get(store, kNutaoPubWaterLock + side);
     return cur > lock ? cur : lock;

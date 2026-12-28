@@ -127,10 +127,10 @@ EffectResult k358_1421_arm(BattleContext* ctx, const SoulNodeArgs& a) {
             }
             const ElfPet& self = c->getPet(owner);
             const int max_hp = resolve_pet_max_hp(self);
-            if (max_hp <= 0 || self.hp <= 0) {
+            if (max_hp <= 0 || self.hp() <= 0) {
                 return;
             }
-            const long long scaled = static_cast<long long>(self.hp) * denom;
+            const long long scaled = static_cast<long long>(self.hp()) * denom;
             int amount = 0;
             if (scaled > static_cast<long long>(max_hp)) {
                 amount = flat;             // 高体力档：原值

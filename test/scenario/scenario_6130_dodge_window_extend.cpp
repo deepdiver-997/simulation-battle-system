@@ -10,7 +10,7 @@
 //     审计 damage=掉血、extend=1；回合 1/2 闪避延续（hp 不变）；**回合 3 恢复掉血**
 //     ——负向控制锁"恰好延长 2 回合"。
 //   - T6130.b 低伤（atk50）：技能伤害 < 阈值 → extend=0；回合 0 闪避、回合 1 即掉血。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <entities/pet_factory.h>
@@ -36,7 +36,7 @@ int audit_value(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -2;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : -2;
 }
 
@@ -83,31 +83,31 @@ int main() {
                          make_party(make_foe()));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int self_hp0 = ctx.getPet(0).hp;
-        const int foe_hp0 = ctx.getPet(1).hp;
+        const int self_hp0 = ctx.getPet(0).hp();
+        const int foe_hp0 = ctx.getPet(1).hp();
         one_round(b, 0);
-        const int dealt = foe_hp0 - ctx.getPet(1).hp;
+        const int dealt = foe_hp0 - ctx.getPet(1).hp();
         CHECK(dealt >= 600 && dealt <= 800,
               "T6130.a 1832：本技能红伤 ∈[600,800]（实测 " + std::to_string(dealt) + "）");
         CHECK_EQ(audit_value(ctx, kDamageAuditBase + 0), dealt,
                  "T6130.a 1832：EVENT_TAKE_DAMAGE 观测值 = 实际掉血");
         CHECK_EQ(audit_value(ctx, kExtendAuditBase + 0), 1,
                  "T6130.a 1832：伤害 > 400 → 延长触发");
-        CHECK_EQ(ctx.getPet(0).hp, self_hp0, "T6130.a 回合0 闪避 → 自身 hp 不变");
+        CHECK_EQ(ctx.getPet(0).hp(), self_hp0, "T6130.a 回合0 闪避 → 自身 hp 不变");
 
         one_round(b, -1);
-        CHECK_EQ(ctx.getPet(0).hp, self_hp0, "T6130.a 回合1 延长闪避 → hp 不变");
+        CHECK_EQ(ctx.getPet(0).hp(), self_hp0, "T6130.a 回合1 延长闪避 → hp 不变");
         one_round(b, -1);
-        CHECK_EQ(ctx.getPet(0).hp, self_hp0, "T6130.a 回合2 延长闪避 → hp 不变");
+        CHECK_EQ(ctx.getPet(0).hp(), self_hp0, "T6130.a 回合2 延长闪避 → hp 不变");
         one_round(b, -1);
-        CHECK(ctx.getPet(0).hp < self_hp0, "T6130.a 回合3 窗过期 → 恢复掉血");
+        CHECK(ctx.getPet(0).hp() < self_hp0, "T6130.a 回合3 窗过期 → 恢复掉血");
         // 延长观察者只认"本次技能"：后续对手攻击（actor=对手）不得再次延长/覆盖观测。
         CHECK_EQ(audit_value(ctx, kExtendAuditBase + 0), 1,
                  "T6130.a 1832：延长整场只触发一次");
         CHECK_EQ(audit_value(ctx, kDamageAuditBase + 0), dealt,
                  "T6130.a 1832：后续受击不覆盖本技能红伤观测值");
         std::cout << "  [T6130.a] 高伤延长 通过 (dealt=" << dealt
-                  << ", 回合3 hp=" << ctx.getPet(0).hp << ")\n";
+                  << ", 回合3 hp=" << ctx.getPet(0).hp() << ")\n";
     }
 
     // ══ T6130.b 低伤不延长：回合 0 闪避、回合 1 即掉血 ══
@@ -116,17 +116,17 @@ int main() {
                          make_party(make_foe()));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int self_hp0 = ctx.getPet(0).hp;
-        const int foe_hp0 = ctx.getPet(1).hp;
+        const int self_hp0 = ctx.getPet(0).hp();
+        const int foe_hp0 = ctx.getPet(1).hp();
         one_round(b, 0);
-        const int dealt = foe_hp0 - ctx.getPet(1).hp;
+        const int dealt = foe_hp0 - ctx.getPet(1).hp();
         CHECK(dealt > 0 && dealt < 200,
               "T6130.b 1832：本技能红伤 < 400（实测 " + std::to_string(dealt) + "）");
         CHECK_EQ(audit_value(ctx, kExtendAuditBase + 0), 0,
                  "T6130.b 1832：伤害未过阈 → 不延长");
-        CHECK_EQ(ctx.getPet(0).hp, self_hp0, "T6130.b 回合0 闪避 → hp 不变");
+        CHECK_EQ(ctx.getPet(0).hp(), self_hp0, "T6130.b 回合0 闪避 → hp 不变");
         one_round(b, -1);
-        CHECK(ctx.getPet(0).hp < self_hp0, "T6130.b 回合1 无延长 → 恢复掉血");
+        CHECK(ctx.getPet(0).hp() < self_hp0, "T6130.b 回合1 无延长 → 恢复掉血");
         std::cout << "  [T6130.b] 低伤不延长 通过 (dealt=" << dealt << ")\n";
     }
 

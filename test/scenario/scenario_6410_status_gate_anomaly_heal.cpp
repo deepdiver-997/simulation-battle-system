@@ -14,7 +14,7 @@
 //     审计槽：991554100（门 0/1）/991554200（实际恢复量）。
 #include <iostream>
 #include <string>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/numerical-properties.h>
 #include <entities/pet_factory.h>
@@ -66,7 +66,7 @@ int stor(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : 0;
 }
 
@@ -124,13 +124,13 @@ int main() {
         ScenarioBattle b(make_party(mk_self(kCarrier554)), make_party(mk_foe()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 2500;          // 压当前体力（最大体力仍 5000）
+        ctx.getPet(0).hp() = 2500;          // 压当前体力（最大体力仍 5000）
         set_level(ctx, 0, 2, -1);         // 自身防御 -1（能力下降状态）
         run_skill(b, 0);
         CHECK_EQ(stor(ctx, k554GateKey + 0), 1, "T6410.c 门开（自身处于能力下降）");
         CHECK_EQ(stor(ctx, k554HealedKey + 0), 2500, "T6410.c 实际恢复 2500");
-        CHECK_EQ(ctx.getPet(0).hp, 5000,
-                 "T6410.c 恢复全部体力（实测 " + std::to_string(ctx.getPet(0).hp) + "）");
+        CHECK_EQ(ctx.getPet(0).hp(), 5000,
+                 "T6410.c 恢复全部体力（实测 " + std::to_string(ctx.getPet(0).hp()) + "）");
     }
 
     // ══ T6410.d 554 门闭：自身无负槽 + 半血 → 不回满 ══
@@ -138,12 +138,12 @@ int main() {
         ScenarioBattle b(make_party(mk_self(kCarrier554)), make_party(mk_foe()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 2500;
+        ctx.getPet(0).hp() = 2500;
         run_skill(b, 0);
         CHECK_EQ(stor(ctx, k554GateKey + 0), 0, "T6410.d 门闭（自身无能力下降）");
         CHECK_EQ(stor(ctx, k554HealedKey + 0), 0, "T6410.d 无恢复");
-        CHECK_EQ(ctx.getPet(0).hp, 2500,
-                 "T6410.d 体力不变（实测 " + std::to_string(ctx.getPet(0).hp) + "）");
+        CHECK_EQ(ctx.getPet(0).hp(), 2500,
+                 "T6410.d 体力不变（实测 " + std::to_string(ctx.getPet(0).hp()) + "）");
     }
 
     std::cout << "scenario 6410 OK" << std::endl;

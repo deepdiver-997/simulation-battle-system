@@ -77,11 +77,11 @@ int main() {
             BattleContext& ctx = b.ctx();
             sbs_srand(20261004);
             b.start();
-            const int hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+            const int hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
             b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            return hp0 - ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+            return hp0 - ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
         }();
         ScenarioBattle b(scenario::make_party(
                              scenario::make_pet(1, "持有方", {10005, 10005, 10005, 10005, 10005},
@@ -90,14 +90,14 @@ int main() {
         BattleContext& ctx = b.ctx();
         sbs_srand(20261004);
         b.start();
-        const int holder_hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
-        const int atk_hp0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+        const int holder_hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
+        const int atk_hp0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp, holder_hp0,
+        CHECK_EQ(ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp(), holder_hp0,
                  "B1 必暴 → 免疫（零掉血）");
-        CHECK_EQ(atk_hp0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp, raw_crit,
+        CHECK_EQ(atk_hp0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp(), raw_crit,
                  "B2 攻方被反弹等量必暴伤");
     }
     // C 非暴门
@@ -115,11 +115,11 @@ int main() {
         BattleContext& ctx = b.ctx();
         sbs_srand(20261004);
         b.start();
-        const int hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+        const int hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK(hp0 - ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp > 0, "C 非暴 → 照常受伤");
+        CHECK(hp0 - ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp() > 0, "C 非暴 → 照常受伤");
     }
 
     std::cout << "scenario_2981 PASS (K15 effect110/133)" << std::endl;

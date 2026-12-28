@@ -71,20 +71,20 @@ struct RoundDelta {
 RoundDelta one_round(ScenarioBattle& b, bool burn_foe, int self_hp = 0) {
     BattleContext& ctx = b.ctx();
     if (self_hp > 0) {
-        ctx.getPet(0).hp = self_hp;   // 压体力防满血封顶
+        ctx.getPet(0).hp() = self_hp;   // 压体力防满血封顶
     }
     if (burn_foe) {
         apply_anomaly(&ctx, 1, kBurn, 3, /*actor=*/0);
         REQUIRE(ctx.has_active_abnormal_status(1, kBurn));
     }
-    const int self0 = ctx.getPet(0).hp;
-    const int foe0 = ctx.getPet(1).hp;
+    const int self0 = ctx.getPet(0).hp();
+    const int foe0 = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
     RoundDelta d;
-    d.self_heal = ctx.getPet(0).hp - self0;
-    d.foe_loss = foe0 - ctx.getPet(1).hp;
+    d.self_heal = ctx.getPet(0).hp() - self0;
+    d.foe_loss = foe0 - ctx.getPet(1).hp();
     return d;
 }
 

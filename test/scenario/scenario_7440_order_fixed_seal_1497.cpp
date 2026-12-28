@@ -99,15 +99,15 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({300, 400, 50, 60, 300, 1},
                                              /*speed=*/300, /*atk=*/300)),
                          make_party(foe_pet(100, 300)));
-        b.ctx().getPet(0).hp = 500000;   // start 前：own < foe → 低体档
+        b.ctx().getPet(0).hp() = 500000;   // start 前：own < foe → 低体档
         b.start();
-        const int own_hp0 = b.ctx().getPet(0).hp;
-        const int foe_hp0 = b.ctx().getPet(1).hp;
+        const int own_hp0 = b.ctx().getPet(0).hp();
+        const int foe_hp0 = b.ctx().getPet(1).hp();
         attr_probe_round(b);
-        const int foe_loss = foe_hp0 - b.ctx().getPet(1).hp;
+        const int foe_loss = foe_hp0 - b.ctx().getPet(1).hp();
         CHECK_EQ(foe_loss, 300, "T7440 先手固伤恰 300（属性技无红伤相）：loss="
                       << foe_loss);
-        const int own_loss = own_hp0 - b.ctx().getPet(0).hp;
+        const int own_loss = own_hp0 - b.ctx().getPet(0).hp();
         CHECK(in_band(own_loss, 87, 102), "T7440 own 受红伤带 [87,102]：loss="
               << own_loss);
         std::cout << "  [T7440] 先手固伤300 通过 (loss=" << foe_loss << ")\n";
@@ -118,11 +118,11 @@ int main() {
         sbs_srand(7441);
         ScenarioBattle b(make_party(mark_pet({300, 400, 50, 60, 300, 1}, 300, 300)),
                          make_party(foe_pet(100, 300)));
-        b.ctx().getPet(1).hp = 500000;   // start 前：own > foe → 高体档
+        b.ctx().getPet(1).hp() = 500000;   // start 前：own > foe → 高体档
         b.start();
-        const int foe_hp0 = b.ctx().getPet(1).hp;
+        const int foe_hp0 = b.ctx().getPet(1).hp();
         attr_probe_round(b);
-        const int foe_loss = foe_hp0 - b.ctx().getPet(1).hp;
+        const int foe_loss = foe_hp0 - b.ctx().getPet(1).hp();
         CHECK_EQ(foe_loss, 400, "T7441 高体变档恰 400：loss=" << foe_loss);
         std::cout << "  [T7441] 高体变档400 通过 (loss=" << foe_loss << ")\n";
     }
@@ -133,26 +133,26 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({300, 400, 50, 60, 300, 1},
                                              /*speed=*/100, 300)),
                          make_party(foe_pet(300, 300)));
-        b.ctx().getPet(0).hp = 500000;   // start 前：own 远低于 foe → 稳定 50 档
+        b.ctx().getPet(0).hp() = 500000;   // start 前：own 远低于 foe → 稳定 50 档
         b.start();
-        const int own_hp0 = b.ctx().getPet(0).hp;
+        const int own_hp0 = b.ctx().getPet(0).hp();
         strike_round(b);   // R1：foe 先手 → own SECOND 写戳 50（own 吃全额）
-        const int hp1 = b.ctx().getPet(0).hp;
+        const int hp1 = b.ctx().getPet(0).hp();
         const int own_loss1 = own_hp0 - hp1;
         CHECK(in_band(own_loss1, 87, 102), "T7442 R1 全额带 [87,102]：loss="
               << own_loss1);
         strike_round(b);   // R2：减半窗（roundCount==until）
-        const int hp2 = b.ctx().getPet(0).hp;
+        const int hp2 = b.ctx().getPet(0).hp();
         const int own_loss2 = hp1 - hp2;
         CHECK(in_band(own_loss2, 43, 51), "T7442 R2 减半带 [43,51]：loss="
               << own_loss2);
         foe_only_round(b);   // R3：own NONE → 戳仍覆盖（R2 SECOND 已重写 until=R3）
-        const int hp3 = b.ctx().getPet(0).hp;
+        const int hp3 = b.ctx().getPet(0).hp();
         const int own_loss3 = hp2 - hp3;
         CHECK(in_band(own_loss3, 43, 51), "T7442 R3 仍减半 [43,51]：loss="
               << own_loss3);
         foe_only_round(b);   // R4：R3 无 SECOND → 戳过期 → 全额
-        const int own_loss4 = hp3 - b.ctx().getPet(0).hp;
+        const int own_loss4 = hp3 - b.ctx().getPet(0).hp();
         CHECK(in_band(own_loss4, 87, 102), "T7442 R4 过期全额 [87,102]：loss="
               << own_loss4);
         std::cout << "  [T7442] 后手减伤50% 通过 (R1=" << own_loss1 << " R2="
@@ -165,15 +165,15 @@ int main() {
         sbs_srand(7443);
         ScenarioBattle b(make_party(mark_pet({300, 400, 50, 60, 300, 1}, 100, 300)),
                          make_party(foe_pet(300, 500)));
-        b.ctx().getPet(1).hp = 500000;   // start 前：own 远高于 foe → 稳定 60 档
+        b.ctx().getPet(1).hp() = 500000;   // start 前：own 远高于 foe → 稳定 60 档
         b.start();
         strike_round(b);   // R1：own 吃全额 [145,170]，SECOND 写戳 60
-        const int hp1 = b.ctx().getPet(0).hp;
+        const int hp1 = b.ctx().getPet(0).hp();
         const int own_loss1 = kMaxHp - hp1;
         CHECK(in_band(own_loss1, 145, 170), "T7443 R1 全额带 [145,170]：loss="
               << own_loss1);
         strike_round(b);   // R2：×(100-60)%=保留40% → [58,68]
-        const int own_loss2 = hp1 - b.ctx().getPet(0).hp;
+        const int own_loss2 = hp1 - b.ctx().getPet(0).hp();
         CHECK(in_band(own_loss2, 58, 68), "T7443 R2 高体减伤带 [58,68]：loss="
               << own_loss2);
         std::cout << "  [T7443] 高体减伤60% 通过 (R2=" << own_loss2 << ")\n";
@@ -184,23 +184,23 @@ int main() {
         sbs_srand(7444);
         ScenarioBattle b(make_party(mark_pet({300, 450, 50, 65, 300, 1}, 300, 300)),
                          make_party(foe_pet(100, 300)));
-        b.ctx().getPet(1).hp = 500000;   // start 前：高体 → 450 档
+        b.ctx().getPet(1).hp() = 500000;   // start 前：高体 → 450 档
         b.start();
-        const int foe_hp0 = b.ctx().getPet(1).hp;
+        const int foe_hp0 = b.ctx().getPet(1).hp();
         attr_probe_round(b);
-        const int foe_loss = foe_hp0 - b.ctx().getPet(1).hp;
+        const int foe_loss = foe_hp0 - b.ctx().getPet(1).hp();
         CHECK_EQ(foe_loss, 450, "T7444 伙伴行先手固伤恰 450：loss=" << foe_loss);
     }
     {
         sbs_srand(7445);
         ScenarioBattle b(make_party(mark_pet({300, 450, 50, 65, 300, 1}, 100, 300)),
                          make_party(foe_pet(300, 500)));
-        b.ctx().getPet(1).hp = 500000;   // start 前：高体 → 65 档
+        b.ctx().getPet(1).hp() = 500000;   // start 前：高体 → 65 档
         b.start();
         strike_round(b);
-        const int hp1 = b.ctx().getPet(0).hp;
+        const int hp1 = b.ctx().getPet(0).hp();
         strike_round(b);
-        const int own_loss2 = hp1 - b.ctx().getPet(0).hp;
+        const int own_loss2 = hp1 - b.ctx().getPet(0).hp();
         CHECK(in_band(own_loss2, 50, 59), "T7444 伙伴行 65% 带 [50,59]：loss="
               << own_loss2);
         std::cout << "  [T7444] 伙伴行 450/65% 通过 (R2=" << own_loss2 << ")\n";
@@ -213,16 +213,16 @@ int main() {
                          make_party(foe_pet(300, 5000)));
         b.start();
         strike_round(b);   // R1：foe 大刀 ∈ [1450,1700] > 300 → 封技插票
-        const int hp1 = b.ctx().getPet(0).hp;
+        const int hp1 = b.ctx().getPet(0).hp();
         const int own_loss1 = kMaxHp - hp1;
         CHECK(in_band(own_loss1, 1450, 1700), "T7445 R1 大刀带 [1450,1700]：loss="
               << own_loss1);
         strike_round(b);   // R2：foe 攻击技被封（SKILL_INVALID）→ 0 伤
-        const int hp2 = b.ctx().getPet(0).hp;
+        const int hp2 = b.ctx().getPet(0).hp();
         CHECK_EQ(hp2, hp1, "T7445 R2 封技零伤");
         strike_round(b);   // R3：count=1 已耗 → 攻击恢复落地（own 仍每回合后手，
                            // ①' 戳持续 → 大刀×0.5 ∈ [725,850]；非零即"已解封"）
-        const int own_loss3 = hp2 - b.ctx().getPet(0).hp;
+        const int own_loss3 = hp2 - b.ctx().getPet(0).hp();
         CHECK(in_band(own_loss3, 725, 850),
               "T7445 R3 解封恢复（叠①'减半）[725,850]：loss=" << own_loss3);
         std::cout << "  [T7445] 阈值封技 通过 (R1=" << own_loss1 << " R3="
@@ -236,9 +236,9 @@ int main() {
                          make_party(foe_pet(100, 300)));
         b.ctx().is_boss_challenge = true;
         b.start();
-        const int foe_hp0 = b.ctx().getPet(1).hp;
+        const int foe_hp0 = b.ctx().getPet(1).hp();
         strike_round(b);   // own 先手拍打：无 300 固伤附加
-        const int foe_loss = foe_hp0 - b.ctx().getPet(1).hp;
+        const int foe_loss = foe_hp0 - b.ctx().getPet(1).hp();
         CHECK(in_band(foe_loss, 87, 102), "T7446 boss 纯红伤 [87,102]：loss="
               << foe_loss);
         std::cout << "  [T7446] boss 全门 通过\n";

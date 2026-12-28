@@ -61,15 +61,15 @@ int main() {
                          make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 5000;
+        ctx.seerRobot[0].elfPets[0].hp() = 5000;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
         CHECK(!ctx.crit_happened[0], "T2720.a 前置：暴击率 0 → 未暴");
         const int final = ctx.ws.raw_attack_damage[0];
-        CHECK_EQ(ctx.getPet(1).hp, 99999 - final - 33333,
+        CHECK_EQ(ctx.getPet(1).hp(), 99999 - final - 33333,
                  "T2720.a 844：吸对手最大体力 1/3=33333（+红伤 final）");
-        CHECK_EQ(ctx.getPet(0).hp, 5000 + 33333, "T2720.a 844：按实际落地回血");
+        CHECK_EQ(ctx.getPet(0).hp(), 5000 + 33333, "T2720.a 844：按实际落地回血");
         std::cout << "  [T2720.a] 844 未暴吸取 通过\n";
     }
 
@@ -80,14 +80,14 @@ int main() {
                          make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 5000;
+        ctx.seerRobot[0].elfPets[0].hp() = 5000;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
         CHECK(ctx.crit_happened[0], "T2720.b 前置：必暴生效");
         const int final = ctx.ws.raw_attack_damage[0];
-        CHECK_EQ(ctx.getPet(1).hp, 99999 - final, "T2720.b 844：暴击 → 无吸取（只掉红伤）");
-        CHECK_EQ(ctx.getPet(0).hp, 5000, "T2720.b 844：暴击 → 不回血");
+        CHECK_EQ(ctx.getPet(1).hp(), 99999 - final, "T2720.b 844：暴击 → 无吸取（只掉红伤）");
+        CHECK_EQ(ctx.getPet(0).hp(), 5000, "T2720.b 844：暴击 → 不回血");
         std::cout << "  [T2720.b] 844 必暴无吸取 通过\n";
     }
 

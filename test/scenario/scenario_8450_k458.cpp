@@ -29,7 +29,7 @@
 //     （唯一 {0}=70——掷歪/掷中双腿；**后手**施放使兄弟 1395"若先出手必暴"门闭，
 //     链上零 rand 干净）。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <cstdint>
 #include <iostream>
@@ -95,7 +95,7 @@ int audit_int(BattleContext& ctx, int key, int def) {
     if (it == ctx.plugin_storage.end()) {
         return def;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : def;
 }
 
@@ -120,8 +120,8 @@ ElfPet carrier_pet(int id, const char* name, int carrier, int speed, int atk, in
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -152,8 +152,8 @@ ElfPet override_pet(int id, const char* name, int carrier, int monster_id, int a
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -174,8 +174,8 @@ ElfPet foe_pet(int id, const char* name, int speed, int atk, int hp) {
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -187,7 +187,7 @@ void set_foe_pp(ScenarioBattle& b, int side, const std::array<int, 5>& v) {
 }
 
 void set_onstage_hp(ScenarioBattle& b, int side, int v) {
-    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp = v;
+    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp() = v;
 }
 
 int next_replacement_slot(ScenarioBattle& b, int side) {
@@ -195,7 +195,7 @@ int next_replacement_slot(ScenarioBattle& b, int side) {
         if (slot == b.ctx().on_stage[side]) {
             continue;
         }
-        if (b.ctx().seerRobot[side].elfPets[slot].hp > 0) {
+        if (b.ctx().seerRobot[side].elfPets[slot].hp() > 0) {
             return slot;
         }
     }
@@ -209,7 +209,7 @@ void run_round(ScenarioBattle& b, BattleFsm::ActionType a0, int i0,
     b.submit_operation(1, a1, i1);
     b.drive();
     while (b.state() == State::CHOOSE_AFTER_DEATH) {
-        const int dead = b.ctx().getPet(0).hp <= 0 ? 0 : 1;
+        const int dead = b.ctx().getPet(0).hp() <= 0 ? 0 : 1;
         b.submit_operation(dead, BattleFsm::ActionType::CHOOSE_PET,
                            next_replacement_slot(b, dead));
         b.drive();
@@ -363,9 +363,9 @@ int main() {
         m.seed(3);
         BattleContext& ctx = b.ctx();
         set_foe_pp(b, 1, {10, 11, 12, 13, 14});
-        const int foe_hp0 = ctx.getPet(1).hp;
+        const int foe_hp0 = ctx.getPet(1).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
-        CHECK(ctx.getPet(1).hp < foe_hp0, "T8450.c 前置：36113 伤害照常落地（cat1 载体）");
+        CHECK(ctx.getPet(1).hp() < foe_hp0, "T8450.c 前置：36113 伤害照常落地（cat1 载体）");
         (void)m.next();   // R1 伤害浮动一抽（SKILL_EFFECT 先于伤害，镜像同步）
         CHECK_EQ(m.pick1(), 2, "T8450.c 镜像 R1 抽=槽2（cat1 载体 R1 两抽：浮动+tick）");
         CHECK_EQ(audit_int(ctx, k1565Base + 0 * 16 + 1, -1), 1, "T8450.c R1 tick 计数=1");
@@ -595,7 +595,7 @@ int main() {
         m.seed(13);
         BattleContext& ctx = b.ctx();
         set_foe_pp(b, 1, {10, 11, 12, 13, 14});
-        CHECK_EQ(ctx.getPet(0).hp, max_hp_of_pet(ctx.getPet(0)), "T8450.i 前置：满体力");
+        CHECK_EQ(ctx.getPet(0).hp(), max_hp_of_pet(ctx.getPet(0)), "T8450.i 前置：满体力");
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
         CHECK_EQ(audit_int(ctx, k1494Base + 0 * 16 + 1, -1), 1, "T8450.i 满体力门开");
         CHECK_EQ(audit_int(ctx, k1494Base + 0 * 16 + 2, -1), 1,
@@ -621,7 +621,7 @@ int main() {
         b.ctx().seed_rng(13);
         BattleContext& ctx = b.ctx();
         set_foe_pp(b, 1, {10, 11, 12, 13, 14});
-        ctx.getPet(0).hp = max_hp_of_pet(ctx.getPet(0)) / 2;   // 压半血（坑4：只压当前）
+        ctx.getPet(0).hp() = max_hp_of_pet(ctx.getPet(0)) / 2;   // 压半血（坑4：只压当前）
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
         CHECK_EQ(audit_int(ctx, k1494Base + 0 * 16 + 1, -1), 0, "T8450.j 门闭（非满体力）");
         CHECK_EQ(audit_int(ctx, k1494Base + 0 * 16 + 2, -1), 0,
@@ -631,7 +631,7 @@ int main() {
         CHECK_EQ(ctx.getPet(1).skills[0].pp, 10, "T8450.j 门闭：对手 PP 全不动");
         CHECK_EQ(ctx.getPet(1).skills[4].pp, 14, "T8450.j 门闭：对手 PP 全不动（4）");
         // 回满 → 门重开（在位实时判读、无闩锁）
-        ctx.getPet(0).hp = max_hp_of_pet(ctx.getPet(0));
+        ctx.getPet(0).hp() = max_hp_of_pet(ctx.getPet(0));
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
         CHECK_EQ(audit_int(ctx, k1494Base + 0 * 16 + 1, -1), 1, "T8450.j 回满后门重开");
         CHECK_EQ(audit_int(ctx, k1494Base + 0 * 16 + 6, -1), 1, "T8450.j 掷中计数=1");
@@ -744,14 +744,14 @@ int main() {
         }
         CHECK_EQ(zeroed_on1, 1, "T8450.n side0 归零对手恰 1 槽");
         // side1（后手）：cast 时已被 side0 打伤 → 门闭（在位判读）、掷歪面写 0、不选槽
-        CHECK(ctx.getPet(1).hp < max_hp_of_pet(ctx.getPet(1)),
+        CHECK(ctx.getPet(1).hp() < max_hp_of_pet(ctx.getPet(1)),
               "T8450.n 前置：side1 在其 cast 前已被 side0 伤害（时序实证）");
         CHECK_EQ(audit_int(ctx, k1494Base + 1 * 16 + 1, -1), 0,
                  "T8450.n side1 门闭（满体力门=cast 时点在位判读）");
         CHECK_EQ(audit_int(ctx, k1494Base + 1 * 16 + 2, -1), 0, "T8450.n side1 门闭掷点未发生");
         CHECK_EQ(audit_int(ctx, k1494Base + 1 * 16 + 6, 0), 0, "T8450.n side1 未触发");
         // R2：side1 白盒回满后再施放 → 门重开、触发、归零 side0 的宠 1 槽
-        ctx.getPet(1).hp = max_hp_of_pet(ctx.getPet(1));
+        ctx.getPet(1).hp() = max_hp_of_pet(ctx.getPet(1));
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(audit_int(ctx, k1494Base + 1 * 16 + 1, -1), 1, "T8450.n R2 side1 回满门开");
         CHECK_EQ(audit_int(ctx, k1494Base + 1 * 16 + 6, -1), 1, "T8450.n R2 side1 掷中计数=1");

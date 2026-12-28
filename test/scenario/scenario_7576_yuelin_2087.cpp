@@ -15,7 +15,7 @@
 //     → 不回）+ 伙伴行 db[2]=1 → 回满；boss 门 = ②不注册（无回体）①照常；
 //   - 全部 submit_operation + drive() 有限回合，绝不 while(!FINISHED)。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 #include <vector>
@@ -92,7 +92,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -126,23 +126,23 @@ int main() {
         b.start();
         auto& ctx = b.ctx();
         // 粉伤·固定档（窗内）：1000 → 700。
-        int hp0 = ctx.getPet(0).hp;
+        int hp0 = ctx.getPet(0).hp();
         (void)deal_pink_damage(&ctx, 0, 1000, DamageKind::FIXED, /*actor=*/1);
-        CHECK_EQ(hp0 - ctx.getPet(0).hp, 700, "T7576b 粉 FIXED 1000→700（-30%）");
+        CHECK_EQ(hp0 - ctx.getPet(0).hp(), 700, "T7576b 粉 FIXED 1000→700（-30%）");
         // 粉伤·百分比档（窗内）：1000 → 700。
-        hp0 = ctx.getPet(0).hp;
+        hp0 = ctx.getPet(0).hp();
         (void)deal_pink_damage(&ctx, 0, 1000, DamageKind::PERCENT_VALUE, 1);
-        CHECK_EQ(hp0 - ctx.getPet(0).hp, 700, "T7576b 粉 PERCENT_VALUE 1000→700（-30%）");
+        CHECK_EQ(hp0 - ctx.getPet(0).hp(), 700, "T7576b 粉 PERCENT_VALUE 1000→700（-30%）");
         // 真伤对照：行文未列 → 不减。
-        hp0 = ctx.getPet(0).hp;
+        hp0 = ctx.getPet(0).hp();
         (void)deal_true_damage(&ctx, 0, 1000, 1);
-        CHECK_EQ(hp0 - ctx.getPet(0).hp, 1000, "T7576b 真伤 1000→1000（不减）");
+        CHECK_EQ(hp0 - ctx.getPet(0).hp(), 1000, "T7576b 真伤 1000→1000（不减）");
         // R1（窗过）对照：粉 1000 → 1000。
         sbs_srand(7577);
         foe_attack_round(b);   // R0 收尾（红伤带单列 T7576c）
-        hp0 = ctx.getPet(0).hp;
+        hp0 = ctx.getPet(0).hp();
         (void)deal_pink_damage(&ctx, 0, 1000, DamageKind::FIXED, 1);
-        CHECK_EQ(hp0 - ctx.getPet(0).hp, 1000, "T7576b R1 窗过粉伤不减");
+        CHECK_EQ(hp0 - ctx.getPet(0).hp(), 1000, "T7576b R1 窗过粉伤不减");
         std::cout << "  [T7576b] 三通道减伤+真伤对照 通过\n";
     }
 
@@ -151,9 +151,9 @@ int main() {
         ScenarioBattle b(make_party(marked_pet(kRowBase)), make_party(foe_pet()));
         b.start();
         sbs_srand(7578);
-        const int hp0 = b.ctx().getPet(0).hp;
+        const int hp0 = b.ctx().getPet(0).hp();
         foe_attack_round(b);   // R0：红伤 ×0.7
-        const int drop = hp0 - b.ctx().getPet(0).hp;
+        const int drop = hp0 - b.ctx().getPet(0).hp();
         CHECK(drop >= 60 && drop <= 72, "T7576c 红伤 raw×0.7 ∈ [60,72]");
         std::cout << "  [T7576c] 红伤窗内减伤 通过 (drop=" << drop << ")\n";
     }
@@ -163,10 +163,10 @@ int main() {
         ScenarioBattle b(make_party(marked_pet(kRowBase)), make_party(foe_pet()));
         b.start();
         idle_round(b);   // R0 → roundCount=1
-        b.ctx().getPet(0).hp = 30000;   // 预压血（heal 不空洞）
-        b.ctx().getPet(1).hp = 50;      // 对手可被一刀击杀
+        b.ctx().getPet(0).hp() = 30000;   // 预压血（heal 不空洞）
+        b.ctx().getPet(1).hp() = 50;      // 对手可被一刀击杀
         own_hit_round(b);               // R1：击杀 → AFTER_DEFEATED 桶回体
-        CHECK_EQ(b.ctx().getPet(0).hp, 30000 + kMaxHp / 3, "T7576d 回体=maxHP/3（63333）");
+        CHECK_EQ(b.ctx().getPet(0).hp(), 30000 + kMaxHp / 3, "T7576d 回体=maxHP/3（63333）");
         CHECK_EQ(read_key(b, kHealCnt), 1, "T7576d 回体计数=1");
         CHECK_EQ(read_key(b, kPurifyCnt), 2, "T7576d 涤荡再触发计数=2");
         // 击杀回合窗内免异常（drive 停在对手换宠输入，roundCount 仍=击杀回合）。
@@ -183,13 +183,13 @@ int main() {
     {
         ScenarioBattle b(make_party(marked_pet(kRowBase)), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 30000;
+        b.ctx().getPet(0).hp() = 30000;
         // force_hp_to_zero 带 actor 归因（battle_primitives "秒杀也记来源方"）：
         // actor=1 = 对手自归因 → find_defeated_foe_slot 归因门挡下。
         REQUIRE(force_hp_to_zero(&b.ctx(), 1, /*actor=*/1) == HpZeroResult::EXECUTED);
         idle_round(b);   // 推进回合 → AFTER_DEFEATED 桶跑（归因=对手）
         // 桶活性正证在 T7576d（同桶同门、归因=本方时回体）；此处只断言门挡下不回体。
-        CHECK_EQ(b.ctx().getPet(0).hp, 30000, "T7576e 非本方击杀 → 不回体");
+        CHECK_EQ(b.ctx().getPet(0).hp(), 30000, "T7576e 非本方击杀 → 不回体");
         CHECK_EQ(read_key(b, kHealCnt), -1, "T7576e 回体计数未写");
         CHECK_EQ(read_key(b, kPurifyCnt), 1, "T7576e 涤荡仅登场一跳");
         std::cout << "  [T7576e] 击杀归因对照 通过\n";
@@ -200,10 +200,10 @@ int main() {
         ScenarioBattle b(make_party(marked_pet(kRowPartner)), make_party(foe_pet()));
         b.start();
         idle_round(b);
-        b.ctx().getPet(0).hp = 30000;
-        b.ctx().getPet(1).hp = 50;
+        b.ctx().getPet(0).hp() = 30000;
+        b.ctx().getPet(1).hp() = 50;
         own_hit_round(b);
-        CHECK_EQ(b.ctx().getPet(0).hp, kMaxHp, "T7576f 伙伴行回体=全部体力（回满）");
+        CHECK_EQ(b.ctx().getPet(0).hp(), kMaxHp, "T7576f 伙伴行回体=全部体力（回满）");
         CHECK_EQ(read_key(b, kHealCnt), 1, "T7576f 回体计数=1");
         std::cout << "  [T7576f] 伙伴行回满差位 通过\n";
     }
@@ -216,10 +216,10 @@ int main() {
         CHECK_EQ(apply_anomaly(&b.ctx(), 0, kBurn, 2, 1, 100),
                  ApplyAnomalyResult::TARGET_IMMUNE, "T7576g boss：①登场免异常照常");
         idle_round(b);
-        b.ctx().getPet(0).hp = 30000;
-        b.ctx().getPet(1).hp = 50;
+        b.ctx().getPet(0).hp() = 30000;
+        b.ctx().getPet(1).hp() = 50;
         own_hit_round(b);
-        CHECK_EQ(b.ctx().getPet(0).hp, 30000, "T7576g boss：②击败回体不执行");
+        CHECK_EQ(b.ctx().getPet(0).hp(), 30000, "T7576g boss：②击败回体不执行");
         CHECK_EQ(read_key(b, kHealCnt), -1, "T7576g boss：无回体计数");
         CHECK_EQ(read_key(b, kPurifyCnt), 1, "T7576g boss：涤荡仅登场一跳");
         std::cout << "  [T7576g] boss 门（②静默①照常） 通过\n";
@@ -240,9 +240,9 @@ int main() {
         CHECK_EQ(read_key(b, kPurifyCnt), 2, "T7576h 重登场涤荡=2（每次登场）");
         CHECK_EQ(apply_anomaly(&b.ctx(), 0, kBurn, 2, 1, 100),
                  ApplyAnomalyResult::TARGET_IMMUNE, "T7576h 重触发免异常");
-        int hp0 = b.ctx().getPet(0).hp;
+        int hp0 = b.ctx().getPet(0).hp();
         (void)deal_pink_damage(&b.ctx(), 0, 1000, DamageKind::FIXED, 1);
-        CHECK_EQ(hp0 - b.ctx().getPet(0).hp, 700, "T7576h 重触发减伤 30%");
+        CHECK_EQ(hp0 - b.ctx().getPet(0).hp(), 700, "T7576h 重触发减伤 30%");
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
         std::cout << "  [T7576h] 重登场重触发 通过\n";

@@ -56,11 +56,11 @@ ElfPet mk_foe(std::array<int, 5> skills, int speed) {
 // 对手全程 NONE（隔离对手伤害/异常面），返回对手掉血量。
 // ⚠️ before 必须在提交前读——submit_operation 内部就跑 FSM，第二笔提交即整回合结算。
 int foe_none_round(ScenarioBattle& b, int self_skill_idx) {
-    const int before = b.ctx().getPet(1).hp;
+    const int before = b.ctx().getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, self_skill_idx);
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.drive();
-    return before - b.ctx().getPet(1).hp;
+    return before - b.ctx().getPet(1).hp();
 }
 
 }  // namespace

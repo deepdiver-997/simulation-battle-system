@@ -74,7 +74,7 @@ bool armed_this_epoch(BattleContext* ctx, int owner, int storage_key) {
     if (it == pet.soulmark_storage.end()) {
         it = pet.soulmark_storage.emplace(storage_key, int{-1}).first;
     }
-    int* armed_epoch = std::any_cast<int>(&it->second);
+    int* armed_epoch = storage_cast<int>(&it->second);
     if (!armed_epoch) {
         return true;
     }

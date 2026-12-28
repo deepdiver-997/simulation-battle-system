@@ -19,7 +19,7 @@
 //     （ROUND_START + 之诗声明前各消费一次，故同回合内就能生效）。
 //
 // 放独立头（不进 common.h）：场景测试也要按同一键读，镜像定义会各算一个类型。
-#include <any>
+#include <utils/flat_storage.h>
 #include <map>
 
 namespace kongyuan {
@@ -35,30 +35,30 @@ constexpr int kPoemsAddBase = 21751200;       // + side → "额外书写 N 篇"
 // 空妄诗章上限（effect_des 240："最多累计 12 篇"）——魂印侧钳，这里也留一份给读者用。
 constexpr int kMaxPoems = 12;
 
-inline int& kongyuan_slot(std::map<int, std::any>& storage, int key) {
+inline int& kongyuan_slot(FlatStorage& storage, int key) {
     auto it = storage.find(key);
     if (it == storage.end()) {
         it = storage.emplace(key, 0).first;
     }
-    return std::any_cast<int&>(it->second);
+    return storage_cast<int&>(it->second);
 }
 
-inline void kongyuan_publish_poems(std::map<int, std::any>& storage, int side, int n) {
+inline void kongyuan_publish_poems(FlatStorage& storage, int side, int n) {
     kongyuan_slot(storage, kPoemsPublishBase + side) = n;
 }
 
-inline int kongyuan_pub_poems(const std::map<int, std::any>& storage, int side) {
+inline int kongyuan_pub_poems(const FlatStorage& storage, int side) {
     auto it = storage.find(kPoemsPublishBase + side);
-    return it == storage.end() ? 0 : std::any_cast<int>(it->second);
+    return it == storage.end() ? 0 : storage_cast<int>(it->second);
 }
 
 // 技能侧发命令 → 魂印侧消费（消费后清 0）
-inline void kongyuan_cmd_poems_target(std::map<int, std::any>& storage, int side, int n) {
+inline void kongyuan_cmd_poems_target(FlatStorage& storage, int side, int n) {
     int& v = kongyuan_slot(storage, kPoemsTargetBase + side);
     v = v > n ? v : n;   // 同回合多条 → 取最高目标
 }
 
-inline void kongyuan_cmd_poems_add(std::map<int, std::any>& storage, int side, int n) {
+inline void kongyuan_cmd_poems_add(FlatStorage& storage, int side, int n) {
     kongyuan_slot(storage, kPoemsAddBase + side) += n;
 }
 

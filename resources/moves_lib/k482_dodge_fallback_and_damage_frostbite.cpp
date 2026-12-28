@@ -277,7 +277,7 @@ EffectResult k482_1442_fallback_tick(BattleContext* ctx, const EffectArgs& args)
         set_storage_int_local(ctx, audit_key_of(k1442AuditBase, owner, 15), 4);
         return EffectResult::kOk;
     }
-    if (ctx->getPet(owner).hp <= 0) {
+    if (ctx->getPet(owner).hp() <= 0) {
         set_storage_int_local(ctx, audit_key_of(k1442AuditBase, owner, 15), 3);
         return EffectResult::kOk;   // 存活门：自身已倒不回退
     }

@@ -86,19 +86,19 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(crit_foe()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 1000;   // 压低留回血空间
-        const int h0 = ctx.getPet(0).hp;
-        const int f0 = ctx.getPet(1).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 1000;   // 压低留回血空间
+        const int h0 = ctx.getPet(0).hp();
+        const int f0 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         CHECK(ctx.crit_happened[1], "T7070.a 前置：对手本次确实暴击");
-        CHECK_EQ(ctx.getPet(0).hp, h0 + 500,
+        CHECK_EQ(ctx.getPet(0).hp(), h0 + 500,
                  "T7070.a 免疫（不掉血）+ 触发回 500 体力（实测 "
-                     + std::to_string(ctx.getPet(0).hp - h0) + "）");
-        CHECK(ctx.getPet(1).hp < f0, "T7070.a 攻击者挨等额反弹（FIXED 粉伤）");
+                     + std::to_string(ctx.getPet(0).hp() - h0) + "）");
+        CHECK(ctx.getPet(1).hp() < f0, "T7070.a 攻击者挨等额反弹（FIXED 粉伤）");
         std::cout << "  [T7070.a] 免疫+回血+反弹 通过（对手损 "
-                  << f0 - ctx.getPet(1).hp << "）" << std::endl;
+                  << f0 - ctx.getPet(1).hp() << "）" << std::endl;
     }
 
     // ══ T7070.b 非暴击门闭 ══
@@ -108,16 +108,16 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 1000;
-        const int h0 = ctx.getPet(0).hp;
-        const int f0 = ctx.getPet(1).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 1000;
+        const int h0 = ctx.getPet(0).hp();
+        const int f0 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         CHECK(!ctx.crit_happened[1], "T7070.b 前置：本次非暴击");
-        CHECK(ctx.getPet(0).hp < h0, "T7070.b 非暴击正常受伤（免疫门闭）");
-        CHECK(ctx.getPet(0).hp != h0 + 500, "T7070.b 不回血（触发面未发生）");
-        CHECK_EQ(ctx.getPet(1).hp, f0, "T7070.b 不反弹");
+        CHECK(ctx.getPet(0).hp() < h0, "T7070.b 非暴击正常受伤（免疫门闭）");
+        CHECK(ctx.getPet(0).hp() != h0 + 500, "T7070.b 不回血（触发面未发生）");
+        CHECK_EQ(ctx.getPet(1).hp(), f0, "T7070.b 不反弹");
         std::cout << "  [T7070.b] 非暴击门闭 通过" << std::endl;
     }
 
@@ -127,13 +127,13 @@ int main() {
                          make_party(crit_foe()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 1000;
-        const int h0 = ctx.getPet(0).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 1000;
+        const int h0 = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         CHECK(ctx.crit_happened[1], "T7070.c 前置：对手暴击");
-        CHECK(ctx.getPet(0).hp < h0, "T7070.c 无魂印：暴击全额落地（免疫确来自本魂印）");
+        CHECK(ctx.getPet(0).hp() < h0, "T7070.c 无魂印：暴击全额落地（免疫确来自本魂印）");
         std::cout << "  [T7070.c] 无魂印对照 通过" << std::endl;
     }
 
@@ -162,15 +162,15 @@ int main() {
                          make_party(crit_foe()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 1000;
-        const int h0 = ctx.getPet(0).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 1000;
+        const int h0 = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         CHECK(ctx.crit_happened[1], "T7070.e 前置：对手暴击");
-        CHECK_EQ(ctx.getPet(0).hp, h0 + 600,
+        CHECK_EQ(ctx.getPet(0).hp(), h0 + 600,
                  "T7070.e 进化行 db[0]=600：回血量随行参（实测 "
-                     + std::to_string(ctx.getPet(0).hp - h0) + "）");
+                     + std::to_string(ctx.getPet(0).hp() - h0) + "）");
         std::cout << "  [T7070.e] row582 回血 600 通过" << std::endl;
     }
 

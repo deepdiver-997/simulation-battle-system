@@ -43,7 +43,7 @@
 //   ⚠️ 驱动纪律：单回合 submit+drive（禁 while(!FINISHED)）；对手 NONE 空转（8070
 //      run_cast 同式）→ 我方零受击；每块独立对局 + 独立钉种子；伤害断言只锁
 //      命中趟比值/符号，不锁绝对值（浮动 217~255 与取整不进断言）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <iostream>
 #include <vector>
@@ -76,7 +76,7 @@ constexpr int kAuditInvalidRewriteRuns = 8180020;   // SKILL_INVALID 分支改�
 void audit_bump(BattleContext* ctx, int key) {
     int n = 0;
     if (const auto it = ctx->plugin_storage.find(key); it != ctx->plugin_storage.end()) {
-        if (const int* v = std::any_cast<int>(&it->second)) {
+        if (const int* v = storage_cast<int>(&it->second)) {
             n = *v;
         }
     }
@@ -88,7 +88,7 @@ int audit_count(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : 0;
 }
 
@@ -125,7 +125,8 @@ EffectResult rewrite_power_invalid_effect(BattleContext* ctx, const EffectArgs& 
 void inject_branch_rewrite(ElfPet& pet, SkillExecResult branch, int fake_id) {
     const EffectFn fn = (branch == SkillExecResult::HIT) ? &rewrite_power_hit_effect
                                                          : &rewrite_power_invalid_effect;
-    pet.skills[0].effectBranches[branch].push_back(SkillEffectNode{
+    // 白盒注入改走 add_effect_node（P1 后体为共享不可变体；写时复制 = 旧逐实例语义）。
+    pet.skills[0].add_effect_node(branch, SkillEffectNode{
         Effect(fake_id, /*priority=*/0, /*owner=*/0, /*left_round=*/0,
                EffectArgs(std::vector<int>{0, 1}), fn),
         State::BATTLE_FIRST_SKILL_EFFECT});
@@ -155,7 +156,7 @@ void run_cast(ScenarioBattle& b, int seed) {
     b.drive();
 }
 
-int foe_hp(BattleContext& ctx) { return ctx.getPet(1).hp; }
+int foe_hp(BattleContext& ctx) { return ctx.getPet(1).hp(); }
 
 }  // namespace
 

@@ -46,6 +46,7 @@ const char* first_empty_slot(const CoreApi& api) {
     if (!api.choose_legacy_slot) return "choose_legacy_slot";
     if (!api.choose_legacy_rejection_slot) return "choose_legacy_rejection_slot";
     if (!api.sample_legacy_range) return "sample_legacy_range";
+    if (!api.swap_hp_ratios) return "swap_hp_ratios";
     if (!api.apply_anomaly) return "apply_anomaly";
     if (!api.apply_anomaly_checked) return "apply_anomaly_checked";
     if (!api.apply_anomaly_ancient_checked) return "apply_anomaly_ancient_checked";
@@ -101,6 +102,7 @@ const char* first_empty_slot(const CoreApi& api) {
     if (!api.clear_stat_boosts_as) return "clear_stat_boosts_as";
     if (!api.transfer_stat_boosts_as) return "transfer_stat_boosts_as";
     if (!api.is_spirit_king) return "is_spirit_king";
+    if (!api.has_hp_consume_kit) return "has_hp_consume_kit";
     if (!api.hit_effect_invalid) return "hit_effect_invalid";
     if (!api.reset_hp) return "reset_hp";
     if (!api.set_anomaly_view_layers) return "set_anomaly_view_layers";
@@ -180,7 +182,9 @@ const CoreApi& core_api() {
         a.count_dead = &count_dead;
         a.reduce_max_hp_pct = &reduce_max_hp_pct;
         a.raise_max_hp_pct = &raise_max_hp_pct;
-        a.defeat_pet = &defeat_pet;
+        a.defeat_pet = [](BattleContext* ctx, int side, int slot, int actor, DefeatCause cause) {
+            return defeat_pet(ctx, side, slot, actor, cause);
+        };
         a.revive_pet = &revive_pet;
         a.vanish_spirit = &vanish_spirit;
         a.vanish_dead_spirits = &vanish_dead_spirits;
@@ -268,8 +272,19 @@ const CoreApi& core_api() {
             if (!c || side < 0 || side > 1 || slot < 0 || slot > 5) {
                 return false;
             }
-            return c->seerRobot[side].elfPets[slot].is_spirit_king;
+            return pet_storage::has_flag(c->seerRobot[side].elfPets[slot].soulmark_storage,
+                                         pet_storage::kSpiritKingFlag);
         };
+
+        a.has_hp_consume_kit = [](const BattleContext* c, int side, int slot) -> bool {
+            if (!c || side < 0 || side > 1 || slot < 0 || slot > 5) {
+                return false;
+            }
+            return pet_storage::has_flag(c->seerRobot[side].elfPets[slot].soulmark_storage,
+                                         pet_storage::kHpConsumeKit);
+        };
+
+        a.swap_hp_ratios = &swap_hp_ratios;
 
         if (const char* missing = first_empty_slot(a)) {
             std::fprintf(stderr,

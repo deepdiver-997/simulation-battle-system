@@ -38,7 +38,7 @@ EffectResult j164_74_flush(BattleContext* ctx, const EffectArgs& args) {
     if (ctx->ws.skill_exec_result[self] != SkillExecResult::HIT) {
         return EffectResult::kOk;   // "命中时"门（miss/被盔不触发）
     }
-    if (ctx->seerRobot[opp].elfPets[ctx->on_stage[opp]].hp <= 0) {
+    if (ctx->seerRobot[opp].elfPets[ctx->on_stage[opp]].hp() <= 0) {
         return EffectResult::kOk;   // 已被本次攻击打死：无需再附（2295 存活门）
     }
     const std::vector<int> pool{static_cast<int>(AbnormalStatusId::Poison),

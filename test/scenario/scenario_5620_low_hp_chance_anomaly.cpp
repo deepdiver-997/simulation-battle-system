@@ -13,7 +13,7 @@
 //   - e) 12788 边界：自身恰 2500（等于 1/4）→ 门闭、无害怕。
 //   - 睡眠的"命中即醒"（K2）不影响本盘：a/b/d 用害怕/疲惫等非睡眠异常，
 //     c 只断言审计落地、不断言回合末睡眠残留。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <entities/pet_factory.h>
@@ -75,13 +75,13 @@ Outcome run_one(int skill0, int self_hp, unsigned seed = 1) {
     b.ctx().seed_rng(seed);
     b.start();
     BattleContext& ctx = b.ctx();
-    ctx.getPet(0).hp = self_hp;   // 只压当前体力，最大体力不变
+    ctx.getPet(0).hp() = self_hp;   // 只压当前体力，最大体力不变
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.drive();
     Outcome o;
-    o.pct = std::any_cast<int>(ctx.plugin_storage.at(kPctBase + 0));
-    o.result = std::any_cast<int>(ctx.plugin_storage.at(kResultBase + 0));
+    o.pct = storage_cast<int>(ctx.plugin_storage.at(kPctBase + 0));
+    o.result = storage_cast<int>(ctx.plugin_storage.at(kResultBase + 0));
     o.fear = ctx.has_active_abnormal_status(1, kFear);
     return o;
 }

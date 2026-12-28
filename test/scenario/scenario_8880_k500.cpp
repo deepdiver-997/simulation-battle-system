@@ -105,10 +105,10 @@ std::vector<const ContinuousEffect*> windows(Fight& f, int owner) {
         (void)st;
         for (const auto& [key,e]:sides[owner]) {
             (void)key;
-            if (e->getEffectId()==1074 && e->isRoundEffect() && !e->isActionOneShot()
-                && !e->isExpired(f.ctx().roundCount)
-                && (e->scope_==EffectScope::TEAM || e->valid_id_==f.ctx().round_effect_valid_id[owner]))
-                out.push_back(e.get());
+            if (e.getEffectId()==1074 && e.isRoundEffect() && !e.isActionOneShot()
+                && !e.isExpired(f.ctx().roundCount)
+                && (e.scope_==EffectScope::TEAM || e.valid_id_==f.ctx().round_effect_valid_id[owner]))
+                out.push_back(&e);   // P2：节点=map 值；节点句柄在 map 节点上，条目存活期内稳定
         }
     }
     return out;
@@ -229,10 +229,10 @@ int main() {
     // D：超杀actual=目标HP，不能拿更大的管线final开门；死目标不落地时仅过门保留回退。
     for (int threshold:{280,300}) for (int offset:{-1,0,1}) {
         Fight f(0,true,kMove,600,{threshold,100,6,2,100,8});
-        f.pet(1).hp=threshold+offset;
+        f.pet(1).hp()=threshold+offset;
         stepped(f,0); reach(f,State::BATTLE_FIRST_ATTACK_DAMAGE); f.b->step();
         CHECK_EQ(red(f,0),threshold+offset,"D 超杀钳制实扣");
-        CHECK_EQ(f.pet(1).hp,0,"D 真实归零");
+        CHECK_EQ(f.pet(1).hp(),0,"D 真实归零");
         window(f,0,offset>0?2:0,"D 实扣门，非raw/final");
         CHECK_EQ(applied(f,1,6),0,"D 不给亡者写异常");
         f.b->drive();

@@ -95,7 +95,7 @@ bool has_scale(BattleContext& ctx, int side, int key) {
     if (it == st.end()) {
         return false;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v && *v > 0;
 }
 
@@ -162,8 +162,8 @@ int main() {
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 499 - 300, "T2a 核心：损失自身 300 点体力");
-            CHECK_EQ(ctx.getPet(1).hp, 100000 - 300,
+            CHECK_EQ(ctx.getPet(0).hp(), 499 - 300, "T2a 核心：损失自身 300 点体力");
+            CHECK_EQ(ctx.getPet(1).hp(), 100000 - 300,
                      "T2a 核心：给对手造成 300 点固定伤害");
             std::cout << "  [T2a] 479 足量分支 通过\n";
         }
@@ -175,12 +175,12 @@ int main() {
                              scenario::make_party(harmless_foe()));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 100;   // 压到不足 300
+            ctx.getPet(0).hp() = 100;   // 压到不足 300
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 1, "T2b 核心：体力不足 300 → 剩下 1 点体力");
-            CHECK_EQ(ctx.getPet(1).hp, 100000 - 300, "T2b 固定伤害照常");
+            CHECK_EQ(ctx.getPet(0).hp(), 1, "T2b 核心：体力不足 300 → 剩下 1 点体力");
+            CHECK_EQ(ctx.getPet(1).hp(), 100000 - 300, "T2b 固定伤害照常");
             std::cout << "  [T2b] 479 不足量分支 通过\n";
         }
     }
@@ -236,7 +236,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // 瓏灵·绯
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            return 100000 - ctx.getPet(1).hp;
+            return 100000 - ctx.getPet(1).hp();
         };
         const int no_scale_total = run(false);   // 1(无害技) + 1(主伤×1.5 截断) + 150 + 75 = 227
         const int red_total = run(true);         // 0 + 2(主伤基准 1 先于 AMP → ×2) + 300 + 150 = 452
@@ -260,13 +260,13 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK(ctx.getPet(0).hp > 0, "T6 前置：第 1 回合存活（对手 10000 攻但武心婵先手秒不掉自己…"
+        CHECK(ctx.getPet(0).hp() > 0, "T6 前置：第 1 回合存活（对手 10000 攻但武心婵先手秒不掉自己…"
                                      "被 1984 当回合窗口保护）");
         // 第 2 回合：对手攻击 → 窗口内 → 红伤减 100% = 0
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // 热身
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 500,
+        CHECK_EQ(ctx.getPet(0).hp(), 500,
                  "T6 核心：1984 窗口内受到攻击伤害额外减少 100%（红伤归零）");
         std::cout << "  [T6] 1984 窗口减伤 通过\n";
     }

@@ -54,11 +54,11 @@ ElfPet foe_pet() {
 
 int slap_round(ScenarioBattle& b) {
     BattleContext& ctx = b.ctx();
-    const int foe0 = ctx.getPet(1).hp;
+    const int foe0 = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
-    return foe0 - ctx.getPet(1).hp;
+    return foe0 - ctx.getPet(1).hp();
 }
 
 }  // namespace
@@ -76,14 +76,14 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         apply_anomaly(&ctx, 1, kFear, /*duration_rounds=*/9, /*actor=*/0);
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         const int drop = slap_round(b);
         CHECK(drop >= 174 && drop <= 204,
               "T4460 652：对手害怕 → 掉血 ×2 带 [174,204]（实测 " +
                   std::to_string(drop) + "）");
-        CHECK_EQ(ctx.getPet(0).hp, 1150,
+        CHECK_EQ(ctx.getPet(0).hp(), 1150,
                  "T4460 652：同回合回血恰 150（实测 hp=" +
-                     std::to_string(ctx.getPet(0).hp) + "）");
+                     std::to_string(ctx.getPet(0).hp()) + "）");
         std::cout << "  [T4460] 门开双 rider 通过\n";
     }
 
@@ -93,14 +93,14 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         const int drop = slap_round(b);
         CHECK(drop >= 87 && drop <= 102,
               "T4461 652：对手无害怕 → 纯红伤带 [87,102]（实测 " +
                   std::to_string(drop) + "）");
-        CHECK_EQ(ctx.getPet(0).hp, 1150,
+        CHECK_EQ(ctx.getPet(0).hp(), 1150,
                  "T4461 652：回血无条件仍 +150（实测 hp=" +
-                     std::to_string(ctx.getPet(0).hp) + "）");
+                     std::to_string(ctx.getPet(0).hp()) + "）");
         std::cout << "  [T4461] 门闭对照 通过\n";
     }
 
@@ -111,7 +111,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         apply_anomaly(&ctx, 1, kFear, /*duration_rounds=*/1, /*actor=*/0);
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         const int drop1 = slap_round(b);   // R1：害怕在 → ×2
         CHECK(drop1 >= 174 && drop1 <= 204, "T4462 652：R1 害怕门开（实测 " +
                                                  std::to_string(drop1) + "）");
@@ -119,9 +119,9 @@ int main() {
         CHECK(drop2 >= 87 && drop2 <= 102,
               "T4462 652：R2 害怕到期 → 纯红伤带（实测 " + std::to_string(drop2) +
                   "）");
-        CHECK_EQ(ctx.getPet(0).hp, 1300,
+        CHECK_EQ(ctx.getPet(0).hp(), 1300,
                  "T4462 652：两回合各回血 150（实测 hp=" +
-                     std::to_string(ctx.getPet(0).hp) + "）");
+                     std::to_string(ctx.getPet(0).hp()) + "）");
         std::cout << "  [T4462] 门翻回归 通过\n";
     }
 

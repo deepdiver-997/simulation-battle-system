@@ -65,7 +65,7 @@ EffectResult effect_1387_shield_break_fixed(BattleContext* ctx, const EffectArgs
             }
             c->plugin_storage.erase(key);
             const int opp = 1 - self;
-            if (c->getPet(opp).hp > 0) {
+            if (c->getPet(opp).hp() > 0) {
                 (void)g_core->fixed_damage(c, opp, fixed);
             }
         },
@@ -99,9 +99,9 @@ EffectResult effect_1659_rand_fixed_or_drain(BattleContext* ctx, const EffectArg
         // 点数：吸低-吸高再掷一段（模板独立区间）。
         const int drain = choose_skill_range(*ctx, 1659, 1, owner, opp, drain_lo, drain_hi,
                                              ChanceSingleton::SkipDraw);
-        const int before = ctx->getPet(opp).hp;
+        const int before = ctx->getPet(opp).hp();
         (void)g_core->fixed_damage(ctx, opp, drain);
-        const int dealt = before - ctx->getPet(opp).hp;
+        const int dealt = before - ctx->getPet(opp).hp();
         if (dealt > 0) {
             (void)g_core->heal_amount(ctx, owner, dealt);
         }

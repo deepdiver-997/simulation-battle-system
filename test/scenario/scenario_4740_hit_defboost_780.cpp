@@ -83,7 +83,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        REQUIRE(ctx.getPet(0).hp < kMaxHp);   // 前置：印主确实被打掉了血
+        REQUIRE(ctx.getPet(0).hp() < kMaxHp);   // 前置：印主确实被打掉了血
         CHECK_EQ(ctx.ability_levels[0][kDefSlot], 2,
                  "T4740 780：受到攻击 → 自身防御 +2（实测 "
                      + std::to_string(ctx.ability_levels[0][kDefSlot]) + "）");
@@ -119,7 +119,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        REQUIRE(ctx.getPet(0).hp < kMaxHp);   // 前置：确实被打中
+        REQUIRE(ctx.getPet(0).hp() < kMaxHp);   // 前置：确实被打中
         CHECK_EQ(ctx.ability_levels[0][kDefSlot], 0,
                  "T4742 780：对照——不带魂印时被打中也不加防御（增益确来自本魂印）");
         CHECK_EQ(ctx.ability_levels[0][kSpDefSlot], 0,
@@ -139,7 +139,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);  // 印主打对手
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        REQUIRE(ctx.getPet(1).hp < kMaxHp);   // 前置：对手确实掉了血（事件触发了）
+        REQUIRE(ctx.getPet(1).hp() < kMaxHp);   // 前置：对手确实掉了血（事件触发了）
         CHECK_EQ(ctx.ability_levels[0][kDefSlot], 0,
                  "T4743 780：**对手**受击 → 印主不获得双防增益（'自己受击'门），实测防御 "
                      + std::to_string(ctx.ability_levels[0][kDefSlot]));

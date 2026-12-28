@@ -19,7 +19,7 @@
 //   - 钳底：pp=1 的槽扣到 0（pp_reduce 钳底语义），非归零。
 //   - 主句回归（本文件内基线）：命中趟审计 ∈ [200,400] + 掉血-固伤 == 046 直系红伤带
 //     + 对手 PP 不变（900001 不越趟：SKILL_INVALID 桶在命中趟根本不注册）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <entities/pet_factory.h>
@@ -79,7 +79,7 @@ int audit_or(BattleContext& ctx, int key, int fallback) {
     if (it == ctx.plugin_storage.end()) {
         return fallback;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return fallback;   // 类型不符按缺失语义回退（7560 同款，不抛）
@@ -124,8 +124,8 @@ int main() {
             foe_pp[i] = ctx.getPet(1).skills[i].pp;
             self_pp[i] = ctx.getPet(0).skills[i].pp;
         }
-        const int foe_before = ctx.getPet(1).hp;
-        const int self_before = ctx.getPet(0).hp;
+        const int foe_before = ctx.getPet(1).hp();
+        const int self_before = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 智眼解析（将被封）
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
@@ -144,10 +144,10 @@ int main() {
             CHECK_EQ(ctx.getPet(0).skills[i].pp, self_pp[i],
                      "T7800.a 900001 目标=对手，己方未用技 PP 不动（槽 " + std::to_string(i) + "）");
         }
-        CHECK_EQ(ctx.getPet(1).hp, foe_before,
+        CHECK_EQ(ctx.getPet(1).hp(), foe_before,
                  "T7800.a 无效趟无固伤（1526 只挂 HIT 桶未注册）：对手 hp 精确不变（实测 " +
-                     std::to_string(ctx.getPet(1).hp) + "，前 " + std::to_string(foe_before) + "）");
-        CHECK_EQ(ctx.getPet(0).hp, self_before, "T7800.a 对手 NONE + 拦截 → 己方 hp 不变");
+                     std::to_string(ctx.getPet(1).hp()) + "，前 " + std::to_string(foe_before) + "）");
+        CHECK_EQ(ctx.getPet(0).hp(), self_before, "T7800.a 对手 NONE + 拦截 → 己方 hp 不变");
         CHECK(ctx.plugin_storage.find(kAuditBase + 0) == ctx.plugin_storage.end(),
               "T7800.a 无效趟 1526 不注册不 roll：审计键 990152600 缺失");
         std::cout << "  [T7800.a] 攻击技载体打盔：900001 扣对手全技 PP-1、零固伤、零 roll ✓\n";
@@ -165,7 +165,7 @@ int main() {
         for (int i = 0; i < 5; ++i) {
             foe_pp[i] = ctx.getPet(1).skills[i].pp;
         }
-        const int foe_before = ctx.getPet(1).hp;
+        const int foe_before = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 智眼解析（命中）
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
@@ -176,11 +176,11 @@ int main() {
               "T7800.b 主句审计抽取 ∈ [200,400]（实测 " + std::to_string(amount) + "）");
         int lo = 0, hi = 0;
         expect_range(300, 130, &lo, &hi);
-        const int red_part = (foe_before - ctx.getPet(1).hp) - amount;
+        const int red_part = (foe_before - ctx.getPet(1).hp()) - amount;
         CHECK(red_part >= lo && red_part <= hi,
               "T7800.b 掉血-固伤 == 红伤带 [" + std::to_string(lo) + "," + std::to_string(hi) +
                   "]（实测红份 " + std::to_string(red_part) + "，总掉 " +
-                  std::to_string(foe_before - ctx.getPet(1).hp) + "，审计 " +
+                  std::to_string(foe_before - ctx.getPet(1).hp()) + "，审计 " +
                   std::to_string(amount) + "）");
         for (int i = 0; i < 5; ++i) {
             CHECK_EQ(ctx.getPet(1).skills[i].pp, foe_pp[i],
@@ -203,7 +203,7 @@ int main() {
         for (int i = 0; i < 5; ++i) {
             foe_pp[i] = ctx.getPet(1).skills[i].pp;
         }
-        const int foe_before = ctx.getPet(1).hp;
+        const int foe_before = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 菌丝体期（将被封）
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
@@ -213,7 +213,7 @@ int main() {
             CHECK_EQ(ctx.getPet(1).skills[i].pp, foe_pp[i] - 1,
                      "T7800.c 属性技载体 900001：对手全技 PP-1（槽 " + std::to_string(i) + "）");
         }
-        CHECK_EQ(ctx.getPet(1).hp, foe_before,
+        CHECK_EQ(ctx.getPet(1).hp(), foe_before,
                  "T7800.c 无效趟无固伤：对手 hp 精确不变");
         CHECK(ctx.plugin_storage.find(kAuditBase + 0) == ctx.plugin_storage.end(),
               "T7800.c 无效趟不 roll：审计键缺失");
@@ -267,7 +267,7 @@ int main() {
             self_pp0[i] = ctx.getPet(0).skills[i].pp;
         }
         // R1：命中趟（主句固伤）
-        const int foe_before_r1 = ctx.getPet(1).hp;
+        const int foe_before_r1 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 智眼解析（命中）
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
@@ -276,9 +276,9 @@ int main() {
         const int amount_r1 = audit_or(ctx, kAuditBase + 0, -1);
         CHECK(amount_r1 >= 200 && amount_r1 <= 400,
               "T7800.e R1 主句 roll ∈ [200,400]（实测 " + std::to_string(amount_r1) + "）");
-        CHECK(ctx.getPet(1).hp < foe_before_r1,
+        CHECK(ctx.getPet(1).hp() < foe_before_r1,
               "T7800.e R1 主句固伤落地：对手掉血（前 " + std::to_string(foe_before_r1) +
-                  "，后 " + std::to_string(ctx.getPet(1).hp) + "）");
+                  "，后 " + std::to_string(ctx.getPet(1).hp()) + "）");
         int foe_pp_r1[5];
         for (int i = 0; i < 5; ++i) {
             foe_pp_r1[i] = ctx.getPet(1).skills[i].pp;
@@ -289,13 +289,13 @@ int main() {
         seal_skill(&ctx, /*source=*/1, /*target=*/0, /*effect_id=*/70002,
                    /*attribute=*/true, /*attack=*/true, /*count=*/1,
                    /*duration_rounds=*/0, /*penetrable=*/false);
-        const int foe_after_r1 = ctx.getPet(1).hp;
+        const int foe_after_r1 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 智眼解析（将被封）
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
         CHECK_EQ(ctx.ws.skill_exec_result[0], SkillExecResult::SKILL_INVALID,
                  "T7800.e R2 前置：龙威下同技能走 SKILL_INVALID 趟");
-        CHECK_EQ(ctx.getPet(1).hp, foe_after_r1,
+        CHECK_EQ(ctx.getPet(1).hp(), foe_after_r1,
                  "T7800.e R2 无效趟零固伤：1526 未执行（对手 hp 与 R1 结束值精确相等）");
         for (int i = 0; i < 5; ++i) {
             CHECK_EQ(ctx.getPet(1).skills[i].pp, foe_pp_r1[i] - 1,

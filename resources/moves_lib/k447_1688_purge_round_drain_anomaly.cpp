@@ -202,7 +202,7 @@ int storage_int_local(BattleContext* ctx, int key, int def = 0) {
     if (it == ctx->plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -248,7 +248,7 @@ EffectResult effect_1688_purge_round_drain_anomaly(BattleContext* ctx, const Eff
         return EffectResult::kOk;
     }
     // 生存门（K442 口径）：对手已倒 → 整条跳过（吸取/异常两段全打对手）。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key(owner, 9), 1);
         return EffectResult::kOk;
     }
@@ -275,17 +275,17 @@ EffectResult effect_1688_purge_round_drain_anomaly(BattleContext* ctx, const Eff
     }
     // ③ 吸取对手最大体力 1/{0}（1477 同槽：kernel drain_hp 分数版真原语，
     //    实扣/回血走 hp 差审计；heal_impl 封回血生效——坑集 §9 解耦口径）。
-    const int foe_before = ctx->getPet(opp).hp;
-    const int self_before = ctx->getPet(owner).hp;
+    const int foe_before = ctx->getPet(opp).hp();
+    const int self_before = ctx->getPet(owner).hp();
     const DrainHpResult dr = g_core->drain_hp(ctx, /*actor=*/owner, /*target=*/opp, denom);
-    set_storage_int_local(ctx, audit_key(owner, 10), foe_before - ctx->getPet(opp).hp);
-    set_storage_int_local(ctx, audit_key(owner, 11), ctx->getPet(owner).hp - self_before);
+    set_storage_int_local(ctx, audit_key(owner, 10), foe_before - ctx->getPet(opp).hp());
+    set_storage_int_local(ctx, audit_key(owner, 11), ctx->getPet(owner).hp() - self_before);
     set_storage_int_local(ctx, audit_key(owner, 12), static_cast<int>(dr));
     // ④ {1}% 令对手{2}（同一"则"管辖：门开才申报——1468 K445 同句法判读；掷前
     //    申报进审计槽 13，落地档进槽 14；对手被吸取打死则不施加，k414 1195 同门）。
     set_storage_int_local(ctx, audit_key(owner, 13), pct);
     set_storage_int_local(ctx, audit_key(owner, 14), -1);
-    if (pct > 0 && ctx->getPet(opp).hp > 0) {
+    if (pct > 0 && ctx->getPet(opp).hp() > 0) {
         const ApplyAnomalyResult r = g_core->apply_anomaly_checked(
             ctx, opp, anomaly, /*duration=*/-1, owner, pct, ChanceSource::Skill);
         set_storage_int_local(ctx, audit_key(owner, 14), static_cast<int>(r));

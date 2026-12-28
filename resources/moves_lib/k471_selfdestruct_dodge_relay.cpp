@@ -221,7 +221,7 @@ EffectResult effect_1416_selfdestruct_dodge_relay(BattleContext* ctx, const Effe
     if (!g_core) {
         return EffectResult::kOk;
     }
-    if (me.hp <= 0) {
+    if (me.hp() <= 0) {
         // 已死（反弹/反伤等）——自爆无从谈起（1276 同款守卫）
         set_storage_int_local(ctx, audit_key_of(k1416AuditBase, self, 9), 3);
         return EffectResult::kOk;
@@ -249,7 +249,7 @@ EffectResult effect_1416_selfdestruct_dodge_relay(BattleContext* ctx, const Effe
     // ② 自爆链（1276 直系序）：hp 清 0 → 百分比伤 → HP_CONSUME 死亡漏斗收尾。
     //    伤害量在清零前取（防御性取序；max 基准本不受 hp 影响）。
     const int damage = max_hp_of(ctx, self) / denom;
-    me.hp = 0;   // 消耗自身全部体力（自爆契约体力修正——拦截器见 defeat_pet 内生门）
+    me.hp() = 0;   // 消耗自身全部体力（自爆契约体力修正——拦截器见 defeat_pet 内生门）
     if (g_core->deal_pink_damage) {
         (void)g_core->deal_pink_damage(ctx, opp, damage, DamageKind::PERCENT_VALUE, self);
     } else {

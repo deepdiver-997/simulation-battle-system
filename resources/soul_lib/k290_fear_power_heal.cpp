@@ -65,7 +65,7 @@ EffectResult k290_652_skill_effect(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;   // 只翻攻击技
     }
     const int opp = 1 - owner;
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;
     }
     int gate_code = static_cast<int>(AbnormalStatusId::Fear);
@@ -91,7 +91,7 @@ EffectResult k290_652_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
     if (owner < 0 || owner > 1 || !onstage_has_soul_mark(ctx, owner, kMarkId)) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(owner).hp <= 0) {
+    if (ctx->getPet(owner).hp() <= 0) {
         return EffectResult::kOk;
     }
     int gate_code = static_cast<int>(AbnormalStatusId::Fear);

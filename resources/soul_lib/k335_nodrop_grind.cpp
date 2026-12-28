@@ -97,7 +97,7 @@ EffectResult k335_655_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     ElfPet& foe = ctx->getPet(opp);
-    if (foe.hp <= 0) {
+    if (foe.hp() <= 0) {
         return EffectResult::kOk;   // 对手已倒：磨血空转（K258 359 同款守卫）
     }
     const HostRow row = host_row(ctx, a, kMarkId);

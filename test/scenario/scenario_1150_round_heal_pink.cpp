@@ -86,21 +86,21 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 稻香之息
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 对手留缺口
         b.drive();
-        int hp_r1 = ctx.getPet(0).hp;
+        int hp_r1 = ctx.getPet(0).hp();
         CHECK(hp_r1 < 5000, "T1150 前置：R1 对手刀留缺口（且首回合恢复被 5000 钳）");
         for (int r = 2; r <= 3; ++r) {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int healed = ctx.getPet(0).hp - hp_r1;
+            const int healed = ctx.getPet(0).hp() - hp_r1;
             CHECK_EQ(healed, 200, "T1150 651：R" + std::to_string(r) +
                                       " 校准掷点恰回 200（rand#2%201==0）");
-            hp_r1 = ctx.getPet(0).hp;
+            hp_r1 = ctx.getPet(0).hp();
         }
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, hp_r1, "T1150 651：R4 窗口过期不再恢复");
+        CHECK_EQ(ctx.getPet(0).hp(), hp_r1, "T1150 651：R4 窗口过期不再恢复");
         std::cout << "  [T1150] 651 每回合随机恢复 通过 (seed=" << seed << ")\n";
     }
 
@@ -114,7 +114,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R1 地裂山塌（属性技）
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(1).hp, 99999,
+        CHECK_EQ(ctx.getPet(1).hp(), 99999,
                  "T1151 676：R1 施放为属性技不触发（attack 过滤）");
         // 视图双防和（676 的粉伤基数）：make_pet 防/特防 base 各 100，视图值以运行时为准。
         const int def_sum = ctx.ws.getTempAbilityValue(0, NumericalPropertyIndex::DEFENSE)
@@ -122,22 +122,22 @@ int main() {
         const int pink = def_sum * 30 / 100;
         CHECK(pink > 0, "T1151 前置：视图双防和>0（实测和 " + std::to_string(def_sum) + "）");
         for (int r = 2; r <= 4; ++r) {   // 窗 [R2,R4]
-            const int foe_hp = ctx.getPet(1).hp;
+            const int foe_hp = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 拍打
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = foe_hp - ctx.getPet(1).hp;
+            const int loss = foe_hp - ctx.getPet(1).hp();
             CHECK(loss >= pink + 1 && loss <= pink + 4,
                   "T1151 676：R" + std::to_string(r) + " 附粉 " + std::to_string(pink) +
                       "（红伤 1~3，实测掉 " + std::to_string(loss) + "）");
         }
-        const int foe_hp = ctx.getPet(1).hp;
+        const int foe_hp = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R5 过期
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK(ctx.getPet(1).hp - foe_hp <= 4,
+        CHECK(ctx.getPet(1).hp() - foe_hp <= 4,
               "T1151 676：R5 窗口过期只余红伤（实测掉 " +
-                  std::to_string(foe_hp - ctx.getPet(1).hp) + "）");
+                  std::to_string(foe_hp - ctx.getPet(1).hp()) + "）");
         std::cout << "  [T1151] 676 攻击附双防粉伤 通过\n";
     }
 

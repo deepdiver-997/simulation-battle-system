@@ -70,18 +70,18 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, kMaxHp, "T3425 1923：窗内对手攻击被无效（0 失血）");
+        CHECK_EQ(ctx.getPet(0).hp(), kMaxHp, "T3425 1923：窗内对手攻击被无效（0 失血）");
         // 链上 1396 吸取窗每回合磨对手 1/3 最大体力 → 回满对手防其 R2 阵亡
         //（跳过 second mover 流程会使窗外断言空洞）。
-        ctx.getPet(1).hp = kMaxHp;
-        const int hp_after_r1 = ctx.getPet(0).hp;
-        std::cout << "  [probe] R2-start hp0=" << ctx.getPet(0).hp
-                  << " hp1=" << ctx.getPet(1).hp << "\n";
+        ctx.getPet(1).hp() = kMaxHp;
+        const int hp_after_r1 = ctx.getPet(0).hp();
+        std::cout << "  [probe] R2-start hp0=" << ctx.getPet(0).hp()
+                  << " hp1=" << ctx.getPet(1).hp() << "\n";
         // R2 换拍打（不再续封）→ 窗过期、对手攻击落地
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK(ctx.getPet(0).hp < hp_after_r1, "T3425 1923：不续封 → 窗过期对手攻击落地");
+        CHECK(ctx.getPet(0).hp() < hp_after_r1, "T3425 1923：不续封 → 窗过期对手攻击落地");
         std::cout << "  [T3425] 封攻击技窗 1 回合 通过\n";
     }
 
@@ -94,7 +94,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK(b.ctx().getPet(0).hp < kMaxHp, "T3426 对照：无印 → 对手攻击落地");
+        CHECK(b.ctx().getPet(0).hp() < kMaxHp, "T3426 对照：无印 → 对手攻击落地");
         std::cout << "  [T3426] 对照 通过\n";
     }
 

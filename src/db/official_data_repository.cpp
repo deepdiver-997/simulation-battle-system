@@ -1,4 +1,6 @@
 #include <db/official_data_repository.h>
+#include <db/definition_read_status.h>
+#include <entities/definition_cache.h>
 
 #include <db/type_audit.h>
 
@@ -7,6 +9,7 @@
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
+#include <mutex>
 #include <sstream>
 #include <utility>
 #include <iostream>
@@ -15,11 +18,23 @@ namespace official_data {
 
 namespace {
 
+thread_local bool* definition_read_complete = nullptr;
+
+void mark_read_failed() noexcept {
+    if (definition_read_complete) *definition_read_complete = false;
+}
+
+// 连接级查询互斥。一个 SQLite 连接同一时刻只能被一个线程使用：此前各查询方法直接在
+// 共享连接上 prepare/step/finalize，多线程并发开局（带装备 / 药剂的对局）会在 sqlite 内部损坏堆
+// 并段错误。所有查询都经过 Statement，故在这一个 RAII 口统一持锁。用递归锁：同线程内允许
+// 一个语句存活期间再开另一个语句的查询。
+std::recursive_mutex g_query_mutex;
+
 class Statement {
 public:
-    Statement(sqlite3* db, const char* sql) {
-        if (db) {
-            sqlite3_prepare_v2(db, sql, -1, &stmt_, nullptr);
+    Statement(sqlite3* db, const char* sql) : lock_(g_query_mutex) {
+        if (!db || sqlite3_prepare_v2(db, sql, -1, &stmt_, nullptr) != SQLITE_OK) {
+            mark_read_failed();
         }
     }
 
@@ -33,9 +48,16 @@ public:
     Statement& operator=(const Statement&) = delete;
 
     sqlite3_stmt* get() const { return stmt_; }
+    int step() const {
+        const int rc = sqlite3_step(stmt_);
+        if (rc != SQLITE_ROW && rc != SQLITE_DONE) mark_read_failed();
+        return rc;
+    }
     explicit operator bool() const { return stmt_ != nullptr; }
 
 private:
+    // 声明在 stmt_ 之前：先构造、后析构——prepare / step / 列读取 / finalize 全部在锁内。
+    std::unique_lock<std::recursive_mutex> lock_;
     sqlite3_stmt* stmt_ = nullptr;
 };
 
@@ -116,11 +138,15 @@ std::string column_text(sqlite3_stmt* stmt, int column) {
 }
 
 bool bind_int(sqlite3_stmt* stmt, int index, int value) {
-    return sqlite3_bind_int(stmt, index, value) == SQLITE_OK;
+    const bool ok = sqlite3_bind_int(stmt, index, value) == SQLITE_OK;
+    if (!ok) mark_read_failed();
+    return ok;
 }
 
 bool bind_text(sqlite3_stmt* stmt, int index, const std::string& value) {
-    return sqlite3_bind_text(stmt, index, value.c_str(), -1, SQLITE_TRANSIENT) == SQLITE_OK;
+    const bool ok = sqlite3_bind_text(stmt, index, value.c_str(), -1, SQLITE_TRANSIENT) == SQLITE_OK;
+    if (!ok) mark_read_failed();
+    return ok;
 }
 
 std::optional<int> query_side_effect_arg_count(sqlite3* db, int effect_id) {
@@ -128,7 +154,7 @@ std::optional<int> query_side_effect_arg_count(sqlite3* db, int effect_id) {
     if (!stmt || !bind_int(stmt.get(), 1, effect_id)) {
         return std::nullopt;
     }
-    if (sqlite3_step(stmt.get()) != SQLITE_ROW) {
+    if (stmt.step() != SQLITE_ROW) {
         return std::nullopt;
     }
     return sqlite3_column_int(stmt.get(), 0);
@@ -144,7 +170,7 @@ void fill_effect_metadata(sqlite3* db, SkillEffectRecord& effect) {
     if (!stmt || !bind_int(stmt.get(), 1, effect.effect_id)) {
         return;
     }
-    if (sqlite3_step(stmt.get()) != SQLITE_ROW) {
+    if (stmt.step() != SQLITE_ROW) {
         return;
     }
     effect.effect_args_num = sqlite3_column_int(stmt.get(), 0);
@@ -188,6 +214,14 @@ std::vector<SkillEffectRecord> build_skill_effects(
 
 } // namespace
 
+DefinitionReadStatus::DefinitionReadStatus() noexcept
+    : previous_(std::exchange(definition_read_complete, &complete_)) {}
+
+DefinitionReadStatus::~DefinitionReadStatus() {
+    definition_read_complete = previous_;
+    if (!complete_) mark_read_failed();
+}
+
 OfficialDataRepository::~OfficialDataRepository() {
     close();
 }
@@ -217,6 +251,7 @@ bool OfficialDataRepository::open_read_only(const std::string& db_path) {
 
     db_ = connection;
     db_path_ = db_path;
+    definition_cache::invalidate();
     return true;
 }
 
@@ -224,6 +259,7 @@ void OfficialDataRepository::close() {
     if (db_) {
         sqlite3_close(db_);
         db_ = nullptr;
+        definition_cache::invalidate();
     }
     db_path_.clear();
     type_components_cache_loaded_ = false;
@@ -257,7 +293,7 @@ std::optional<SkillRecord> OfficialDataRepository::load_skill(int move_id) const
         return std::nullopt;
     }
 
-    if (sqlite3_step(stmt.get()) != SQLITE_ROW) {
+    if (stmt.step() != SQLITE_ROW) {
         return std::nullopt;
     }
 
@@ -300,7 +336,7 @@ std::optional<CustomProgramRecord> OfficialDataRepository::load_custom_program(i
         last_error_ = sqlite3_errmsg(db_);
         return std::nullopt;
     }
-    if (sqlite3_step(stmt.get()) != SQLITE_ROW) {
+    if (stmt.step() != SQLITE_ROW) {
         return std::nullopt;
     }
     CustomProgramRecord r;
@@ -328,7 +364,7 @@ std::optional<CustomOverrideRecord> OfficialDataRepository::load_custom_override
         last_error_ = sqlite3_errmsg(db_);
         return std::nullopt;
     }
-    if (sqlite3_step(stmt.get()) != SQLITE_ROW) {
+    if (stmt.step() != SQLITE_ROW) {
         return std::nullopt;
     }
     CustomOverrideRecord r;
@@ -354,7 +390,7 @@ std::vector<std::pair<int, std::string>> OfficialDataRepository::load_effect_win
         last_error_ = sqlite3_errmsg(db_);
         return out;
     }
-    while (sqlite3_step(stmt.get()) == SQLITE_ROW) {
+    while (stmt.step() == SQLITE_ROW) {
         out.emplace_back(sqlite3_column_int(stmt.get(), 0), column_text(stmt.get(), 1));
     }
     return out;
@@ -367,6 +403,9 @@ std::vector<std::pair<int, std::string>> OfficialDataRepository::load_effect_win
 // combo_fixed_range（1608/1609/1610 常量旁路）数据化迁移；种子与配套载体行参
 // 见 tools/db_patches/j4/1608_combo_rules.sql。
 bool OfficialDataRepository::load_combo_rules() const {
+    // "查标记 → 装载 → 写结果" 整段持连接锁：Skills(int id) 不经定义缓存、不在全局加载锁里，
+    // 多线程同时首次装载时，后来者会读到"已装载但结果未写完"的中间态而误判失败。
+    const std::lock_guard load_lock(g_query_mutex);
     if (combo_rules_loaded_) {
         return combo_rules_ok_;
     }
@@ -388,7 +427,7 @@ bool OfficialDataRepository::load_combo_rules() const {
     }
     std::unordered_map<int, ComboRuleRecord> rules;
     int rc = SQLITE_OK;
-    while ((rc = sqlite3_step(stmt.get())) == SQLITE_ROW) {
+    while ((rc = stmt.step()) == SQLITE_ROW) {
         ComboRuleRecord rec;
         rec.effect_id = sqlite3_column_int(stmt.get(), 0);
         rec.min_arg_index = sqlite3_column_int(stmt.get(), 1);
@@ -438,6 +477,7 @@ const ComboRuleRecord* OfficialDataRepository::find_combo_rule(int effect_id) co
 // 唯一内核+DB 写者 a01-j327）。自 skills.cpp loadSkills 两段选择期 id 开关表
 //（27 plain + 微弱族 3）数据化迁移；种子见 tools/db_patches/j4/selection_routes_29.sql。
 bool OfficialDataRepository::load_selection_routes() const {
+    const std::lock_guard load_lock(g_query_mutex);   // 同 load_combo_rules
     if (selection_routes_loaded_) {
         return selection_routes_ok_;
     }
@@ -459,7 +499,7 @@ bool OfficialDataRepository::load_selection_routes() const {
     }
     std::unordered_map<int, SelectionRouteRecord> routes;
     int rc = SQLITE_OK;
-    while ((rc = sqlite3_step(stmt.get())) == SQLITE_ROW) {
+    while ((rc = stmt.step()) == SQLITE_ROW) {
         SelectionRouteRecord rec;
         rec.effect_id = sqlite3_column_int(stmt.get(), 0);
         rec.phase = column_text(stmt.get(), 1);
@@ -543,7 +583,7 @@ std::optional<int> OfficialDataRepository::find_monster_id_by_exact_name(const s
         return std::nullopt;
     }
 
-    if (sqlite3_step(stmt.get()) != SQLITE_ROW) {
+    if (stmt.step() != SQLITE_ROW) {
         return std::nullopt;
     }
     return sqlite3_column_int(stmt.get(), 0);
@@ -568,7 +608,7 @@ std::vector<LearnableMoveRecord> OfficialDataRepository::load_monster_learnable_
         return moves;
     }
 
-    while (sqlite3_step(stmt.get()) == SQLITE_ROW) {
+    while (stmt.step() == SQLITE_ROW) {
         LearnableMoveRecord item;
         item.move_id = sqlite3_column_int(stmt.get(), 0);
         item.learning_level = sqlite3_column_int(stmt.get(), 1);
@@ -596,7 +636,7 @@ std::vector<int> OfficialDataRepository::load_monster_hidden_moves(int monster_i
         return moves;
     }
 
-    while (sqlite3_step(stmt.get()) == SQLITE_ROW) {
+    while (stmt.step() == SQLITE_ROW) {
         moves.push_back(sqlite3_column_int(stmt.get(), 0));
     }
 
@@ -624,7 +664,7 @@ OracleMoves OfficialDataRepository::load_monster_oracle_moves(int monster_id) co
         return oracle;
     }
 
-    while (sqlite3_step(stmt.get()) == SQLITE_ROW) {
+    while (stmt.step() == SQLITE_ROW) {
         const int move_id = sqlite3_column_int(stmt.get(), 0);
         const int power = sqlite3_column_int(stmt.get(), 1);
         if (move_id <= 0) {
@@ -640,6 +680,11 @@ OracleMoves OfficialDataRepository::load_monster_oracle_moves(int monster_id) co
 }
 
 bool OfficialDataRepository::pet_has_move_effect(int monster_id, int effect_id) const {
+    return pet_has_move_effect(monster_id, effect_id, nullptr);
+}
+
+bool OfficialDataRepository::pet_has_move_effect(int monster_id, int effect_id, bool* complete) const {
+    if (complete) *complete = false;
     if (!db_) {
         last_error_ = "database is not open";
         return false;
@@ -658,13 +703,16 @@ bool OfficialDataRepository::pet_has_move_effect(int monster_id, int effect_id) 
         return false;
     }
 
-    while (sqlite3_step(stmt.get()) == SQLITE_ROW) {
+    int rc;
+    while ((rc = stmt.step()) == SQLITE_ROW) {
         const std::vector<int> effects =
             parse_json_int_array(column_text(stmt.get(), 0));
         if (std::find(effects.begin(), effects.end(), effect_id) != effects.end()) {
+            if (complete) *complete = true;
             return true;
         }
     }
+    if (complete) *complete = rc == SQLITE_DONE;
     return false;
 }
 
@@ -695,7 +743,7 @@ std::optional<MonsterRecord> OfficialDataRepository::load_monster(int monster_id
         return std::nullopt;
     }
 
-    if (sqlite3_step(stmt.get()) != SQLITE_ROW) {
+    if (stmt.step() != SQLITE_ROW) {
         return std::nullopt;
     }
 
@@ -745,7 +793,7 @@ std::optional<SoulMarkRecord> OfficialDataRepository::load_soul_mark(int soul_ma
         last_error_ = sqlite3_errmsg(db_);
         return std::nullopt;
     }
-    if (sqlite3_step(stmt.get()) != SQLITE_ROW) {
+    if (stmt.step() != SQLITE_ROW) {
         return std::nullopt;
     }
 
@@ -780,7 +828,7 @@ std::optional<CommonTraitRecord> OfficialDataRepository::load_common_trait(int i
         last_error_ = sqlite3_errmsg(db_);
         return std::nullopt;
     }
-    if (sqlite3_step(stmt.get()) != SQLITE_ROW) {
+    if (stmt.step() != SQLITE_ROW) {
         return std::nullopt;
     }
 
@@ -814,7 +862,7 @@ std::optional<EquipRecord> OfficialDataRepository::load_equip(int item_id) const
         last_error_ = sqlite3_errmsg(db_);
         return std::nullopt;
     }
-    if (sqlite3_step(stmt.get()) != SQLITE_ROW) {
+    if (stmt.step() != SQLITE_ROW) {
         return std::nullopt;
     }
 
@@ -845,7 +893,7 @@ std::optional<SuitRecord> OfficialDataRepository::load_suit(int suit_id) const {
         last_error_ = sqlite3_errmsg(db_);
         return std::nullopt;
     }
-    if (sqlite3_step(stmt.get()) != SQLITE_ROW) {
+    if (stmt.step() != SQLITE_ROW) {
         return std::nullopt;
     }
 
@@ -872,7 +920,7 @@ std::vector<EquipStatRecord> OfficialDataRepository::load_equip_stats(int item_i
     if (!stmt || !bind_int(stmt.get(), 1, item_id)) {
         return rows;   // custom 表可能尚未建（旧库）——视为无数值，不报错
     }
-    while (sqlite3_step(stmt.get()) == SQLITE_ROW) {
+    while (stmt.step() == SQLITE_ROW) {
         EquipStatRecord row;
         row.item_id = sqlite3_column_int(stmt.get(), 0);
         row.stat_index = sqlite3_column_int(stmt.get(), 1);
@@ -901,7 +949,7 @@ std::optional<NatureRecord> OfficialDataRepository::load_nature(int nature_id) c
     if (!stmt || !bind_int(stmt.get(), 1, nature_id)) {
         return std::nullopt;   // nature 表可能尚未建（旧库）——视为无性格
     }
-    if (sqlite3_step(stmt.get()) != SQLITE_ROW) {
+    if (stmt.step() != SQLITE_ROW) {
         return std::nullopt;
     }
 
@@ -930,7 +978,7 @@ std::optional<TitleRecord> OfficialDataRepository::load_title(int title_id) cons
     if (!stmt || !bind_int(stmt.get(), 1, title_id)) {
         return std::nullopt;   // title_stats 表可能尚未建（旧库）——视为无称号
     }
-    if (sqlite3_step(stmt.get()) != SQLITE_ROW) {
+    if (stmt.step() != SQLITE_ROW) {
         return std::nullopt;
     }
     TitleRecord record;
@@ -959,7 +1007,7 @@ std::optional<int> OfficialDataRepository::find_title_id_by_name(
     if (!stmt || !bind_text(stmt.get(), 1, name_prefix)) {
         return std::nullopt;   // title_stats 表可能尚未建（旧库）
     }
-    if (sqlite3_step(stmt.get()) != SQLITE_ROW) {
+    if (stmt.step() != SQLITE_ROW) {
         return std::nullopt;
     }
     return sqlite3_column_int(stmt.get(), 0);
@@ -981,7 +1029,7 @@ std::optional<MintmarkRecord> OfficialDataRepository::load_mintmark(int item_id)
     if (!stmt || !bind_int(stmt.get(), 1, item_id)) {
         return std::nullopt;   // mintmark 表可能尚未建（旧库）
     }
-    if (sqlite3_step(stmt.get()) != SQLITE_ROW) {
+    if (stmt.step() != SQLITE_ROW) {
         return std::nullopt;
     }
 
@@ -1044,7 +1092,7 @@ std::optional<BattleItemRecord> OfficialDataRepository::load_battle_item(int ite
     if (!stmt || !bind_int(stmt.get(), 1, item_id)) {
         return std::nullopt;   // battle_items 表可能尚未建（旧库）——视为无此物品
     }
-    if (sqlite3_step(stmt.get()) != SQLITE_ROW) {
+    if (stmt.step() != SQLITE_ROW) {
         return std::nullopt;
     }
 
@@ -1110,9 +1158,14 @@ std::optional<SoulMarkDisplayRecord> OfficialDataRepository::load_soul_mark_disp
     return all.back();   // 多版本取 icon_id 最大（= 当前版本，含神谕版）
 }
 
+std::vector<SoulMarkDisplayRecord> OfficialDataRepository::load_soul_mark_displays_by_monster(int monster_id) const {
+    return load_soul_mark_displays_by_monster(monster_id, nullptr);
+}
+
 std::vector<SoulMarkDisplayRecord> OfficialDataRepository::load_soul_mark_displays_by_monster(
-    int monster_id
+    int monster_id, bool* complete
 ) const {
+    if (complete) *complete = false;
     std::vector<SoulMarkDisplayRecord> rows;
     if (!db_) {
         last_error_ = "database is not open";
@@ -1131,7 +1184,8 @@ std::vector<SoulMarkDisplayRecord> OfficialDataRepository::load_soul_mark_displa
 
     // pet_id 是 JSON 数组字符串（如 "[4911]"），必须解析后精确比对，
     // LIKE 匹配会把 14911 误认成 4911。多行（基础/强化/神谕版本）按 icon_id 升序返回。
-    while (sqlite3_step(stmt.get()) == SQLITE_ROW) {
+    int rc;
+    while ((rc = stmt.step()) == SQLITE_ROW) {
         const std::vector<int> pet_ids = parse_json_int_array(column_text(stmt.get(), 1));
         if (std::find(pet_ids.begin(), pet_ids.end(), monster_id) == pet_ids.end()) {
             continue;
@@ -1151,6 +1205,7 @@ std::vector<SoulMarkDisplayRecord> OfficialDataRepository::load_soul_mark_displa
         }
         rows.insert(it, std::move(record));
     }
+    if (complete) *complete = rc == SQLITE_DONE;
     return rows;
 }
 
@@ -1166,7 +1221,7 @@ std::optional<TermRecord> OfficialDataRepository::load_term(const std::string& t
             last_error_ = sqlite3_errmsg(db_);
             return std::nullopt;
         }
-        if (sqlite3_step(stmt.get()) != SQLITE_ROW) {
+        if (stmt.step() != SQLITE_ROW) {
             return std::nullopt;
         }
         TermRecord record;
@@ -1200,7 +1255,7 @@ std::vector<TermRecord> OfficialDataRepository::load_terms_by_kind(int kind) con
         last_error_ = sqlite3_errmsg(db_);
         return records;
     }
-    while (sqlite3_step(stmt.get()) == SQLITE_ROW) {
+    while (stmt.step() == SQLITE_ROW) {
         TermRecord record;
         record.id = sqlite3_column_int(stmt.get(), 0);
         record.kind = sqlite3_column_int(stmt.get(), 1);
@@ -1227,7 +1282,7 @@ std::vector<EffectTemplateRecord> OfficialDataRepository::load_all_effect_templa
         last_error_ = sqlite3_errmsg(db_);
         return records;
     }
-    while (sqlite3_step(stmt.get()) == SQLITE_ROW) {
+    while (stmt.step() == SQLITE_ROW) {
         EffectTemplateRecord record;
         record.id = sqlite3_column_int(stmt.get(), 0);
         record.args_num = sqlite3_column_int(stmt.get(), 1);
@@ -1242,8 +1297,6 @@ void OfficialDataRepository::ensure_type_components_cache() const {
     if (type_components_cache_loaded_ || !db_) {
         return;
     }
-    type_components_cache_loaded_ = true;
-
     // en 名 -> 单属性 id（如 "grass" -> 1）。仅单元素数组为单属性。
     std::unordered_map<std::string, int> name_to_id;
     std::vector<std::pair<int, std::pair<std::string, std::string>>> pending_combined;
@@ -1252,7 +1305,8 @@ void OfficialDataRepository::ensure_type_components_cache() const {
     if (!stmt) {
         return;
     }
-    while (sqlite3_step(stmt.get()) == SQLITE_ROW) {
+    int rc;
+    while ((rc = stmt.step()) == SQLITE_ROW) {
         const int id = sqlite3_column_int(stmt.get(), 0);
         const std::string raw_en = column_text(stmt.get(), 1);
         const std::vector<std::string> names = parse_json_string_array(raw_en);
@@ -1271,6 +1325,11 @@ void OfficialDataRepository::ensure_type_components_cache() const {
                     raw_en,
                 type_audit::source_of(__FILE__, __LINE__));
         }
+    }
+
+    if (rc != SQLITE_DONE) {
+        type_components_cache_.clear();
+        return;
     }
 
     for (const auto& [id, names] : pending_combined) {
@@ -1298,6 +1357,7 @@ void OfficialDataRepository::ensure_type_components_cache() const {
         type_components_cache_[id] = {ait != name_to_id.end() ? ait->second : 0,
                                       bit != name_to_id.end() ? bit->second : 0};
     }
+    type_components_cache_loaded_ = true;
 }
 
 std::pair<int, int> OfficialDataRepository::decompose_type(int type_id) const {
@@ -1328,7 +1388,7 @@ bool OfficialDataRepository::load_elemental_restraints(
             last_error_ = sqlite3_errmsg(db_);
             return false;
         }
-        while (sqlite3_step(stmt.get()) == SQLITE_ROW) {
+        while (stmt.step() == SQLITE_ROW) {
             const int id = sqlite3_column_int(stmt.get(), 0);
             const std::vector<std::string> names =
                 parse_json_string_array(column_text(stmt.get(), 1));
@@ -1349,7 +1409,7 @@ bool OfficialDataRepository::load_elemental_restraints(
         last_error_ = sqlite3_errmsg(db_);
         return false;
     }
-    while (sqlite3_step(stmt.get()) == SQLITE_ROW) {
+    while (stmt.step() == SQLITE_ROW) {
         const std::string attacker = column_text(stmt.get(), 0);
         const std::string defender = column_text(stmt.get(), 1);
         const double multiple = sqlite3_column_double(stmt.get(), 2);
@@ -1417,7 +1477,7 @@ std::string OfficialDataRepository::audit_type_references() const {
             last_error_ = sqlite3_errmsg(db_);
             return {};
         }
-        while (sqlite3_step(stmt.get()) == SQLITE_ROW) {
+        while (stmt.step() == SQLITE_ROW) {
             const int type_id = sqlite3_column_int(stmt.get(), 0);
             const int cnt = sqlite3_column_int(stmt.get(), 1);
             const int sample = sqlite3_column_int(stmt.get(), 2);
@@ -1443,7 +1503,7 @@ std::string OfficialDataRepository::audit_type_references() const {
             // 旧库 raw_json 结构缺失等：审计不可用不阻断启动（报告为空）。
             return {};
         }
-        while (sqlite3_step(stmt.get()) == SQLITE_ROW) {
+        while (stmt.step() == SQLITE_ROW) {
             const int type_id = sqlite3_column_int(stmt.get(), 0);
             const int cnt = sqlite3_column_int(stmt.get(), 1);
             const int sample = sqlite3_column_int(stmt.get(), 2);

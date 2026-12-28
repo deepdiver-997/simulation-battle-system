@@ -72,11 +72,11 @@ ElfPet plain_pet(bool faster = true) {
 
 // 对手打印主一次 → 印主掉血量。
 int foe_hits_self(ScenarioBattle& b) {
-    const int before = b.ctx().getPet(0).hp;
+    const int before = b.ctx().getPet(0).hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    return before - b.ctx().getPet(0).hp;
+    return before - b.ctx().getPet(0).hp();
 }
 
 // 印主出手 → 返回威力视图值（对手带指定异常）。

@@ -102,15 +102,15 @@ int main() {
         ScenarioBattle b(party_of(lingchao_pet(28583, /*hp=*/3000)), party_of(fodder(30000)));
         b.start();
         CHECK_EQ(layers(b.ctx(), 0, 0, kMingqiKey), 2, "B 前置：2/2");
-        b.pet(0).hp = 1000;   // 留出回血空间
-        const int foe_before = b.ctx().getPet(1).hp;
+        b.pet(0).hp() = 1000;   // 留出回血空间
+        const int foe_before = b.ctx().getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 命诞如虚
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         CHECK_EQ(layers(b.ctx(), 0, 0, kMingqiKey), 3, "B：命起 +1 → 3 层");
         CHECK_EQ(layers(b.ctx(), 0, 0, kHunluoKey), 1, "B：魂落镜像 -1 → 1 层（和恒 4）");
-        CHECK(b.pet(0).hp > 1000, "B：命起高于魂落 → 恢复最大体力 1/{0}");
-        CHECK(b.ctx().getPet(1).hp < foe_before, "B：附加等量百分比伤害");
+        CHECK(b.pet(0).hp() > 1000, "B：命起高于魂落 → 恢复最大体力 1/{0}");
+        CHECK(b.ctx().getPet(1).hp() < foe_before, "B：附加等量百分比伤害");
     }
 
     // ════════════════════════════════════════════════════════════════
@@ -200,11 +200,11 @@ int main() {
         // 标记时已给对手挂了"等于其体力值"的护盾/护罩 → 先清掉，否则伤害全被盾吃掉。
         b.ctx().getPet(1).shield_bank_.clear();
         b.ctx().getPet(1).hood_bank_.clear();
-        const int foe_before = b.ctx().getPet(1).hp;
+        const int foe_before = b.ctx().getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK(b.ctx().getPet(1).hp < foe_before, "G1：对手为狩杀之的 → 正常增伤打出伤害");
+        CHECK(b.ctx().getPet(1).hp() < foe_before, "G1：对手为狩杀之的 → 正常增伤打出伤害");
     }
 
     std::cout << "scenario_101_lingchao_artemis_skills: all groups passed" << std::endl;

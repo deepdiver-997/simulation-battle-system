@@ -94,15 +94,15 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 拍打
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 对手武装吸血窗
             b.drive();
-            const int foe_hp = ctx.getPet(1).hp;
+            const int foe_hp = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R3 自身 NONE
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R3 对手拍打（掷必败→断窗）
             b.drive();
             CHECK(ctx.has_active_abnormal_status(1, kFrost) == false,
                   "T1870.b 1372：免疫期冻伤未落地");
-            CHECK_EQ(ctx.getPet(1).hp, foe_hp,
+            CHECK_EQ(ctx.getPet(1).hp(), foe_hp,
                   "T1870.b 1372：吸血窗被断（R3 对手 hp 持平，实测差 " +
-                      std::to_string(foe_hp - ctx.getPet(1).hp) + "）");
+                      std::to_string(foe_hp - ctx.getPet(1).hp()) + "）");
         }
         std::cout << "  [T1870] 1372 对手攻后窗·断回合兜底 通过\n";
     }

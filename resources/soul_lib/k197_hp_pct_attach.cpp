@@ -29,7 +29,7 @@ bool already_armed_this_epoch(BattleContext* ctx, int owner) {
     if (!pet.soulmark_storage.count(kMarkId)) {
         pet.soulmark_storage[kMarkId] = EpochGuard{};
     }
-    EpochGuard& guard = std::any_cast<EpochGuard&>(pet.soulmark_storage[kMarkId]);
+    EpochGuard& guard = storage_cast<EpochGuard&>(pet.soulmark_storage[kMarkId]);
     if (guard.armed_epoch == ctx->pipeline_valid_id[owner]) {
         return true;
     }
@@ -59,10 +59,10 @@ EffectResult k197_259_arm(BattleContext* ctx, const SoulNodeArgs& a) {
                 return;
             }
             ElfPet& foe = c->getPet(c->opponent(owner));
-            if (foe.hp <= 0) {
+            if (foe.hp() <= 0) {
                 return;
             }
-            (void)g_core->deal_pink_damage(c, c->opponent(owner), foe.hp / 10,
+            (void)g_core->deal_pink_damage(c, c->opponent(owner), foe.hp() / 10,
                                            DamageKind::FIXED, owner);
         });
     return EffectResult::kOk;

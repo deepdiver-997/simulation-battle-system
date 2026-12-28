@@ -65,7 +65,7 @@ EffectResult effect_1185_selfcost_recoil(BattleContext* ctx, const EffectArgs& a
     EFFECT_ARG_GUARD(owner >= 0 && owner <= 1 && opp >= 0 && opp <= 1 && owner != opp,
                      1185, args, "需要 owner/target ∈ {0,1}");
     EFFECT_ARG_GUARD(denom > 0, 1185, args, "需要 分母 > 0");
-    const int cost = ctx->getPet(owner).hp / denom;
+    const int cost = ctx->getPet(owner).hp() / denom;
     if (cost <= 0 || !g_core || !g_core->deal_pink_damage) {
         return EffectResult::kOk;
     }

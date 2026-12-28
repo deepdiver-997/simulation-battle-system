@@ -80,7 +80,7 @@ int main() {
         CHECK_EQ(x.ws.instant_kill_permille_bonus[1], 0, "A1' 另一方无加成");
         // 803（命中后{0}%令对手{1}，{0}=100 走施加分支）：对手挂上 23 号异常
         CHECK(x.has_active_abnormal_status(1, 23), "A1'' 803：100% 令对手获得 23 号异常");
-        CHECK_EQ(x.getPet(1).hp, 40000, "A1''' 施加分支不吃 693 回复/伤害（sanity）");
+        CHECK_EQ(x.getPet(1).hp(), 40000, "A1''' 施加分支不吃 693 回复/伤害（sanity）");
 
         // R2：咤用撞击；在 ROUND_START 重置之后把加成抬到 1000‰（必发档，不消耗 rand）
         submit_ops_step_mode(b, 4, 0);
@@ -89,11 +89,11 @@ int main() {
                  "A2 MOVE_RIGHT 桶按窗口重写（R2 仍在 3 回合窗口内）");
         x.ws.instant_kill_permille_bonus[0] = 1000;
         b.drive();
-        CHECK_EQ(x.getPet(1).hp, 0, "A3 584 必发档 → 红伤落地后归零秒杀");
+        CHECK_EQ(x.getPet(1).hp(), 0, "A3 584 必发档 → 红伤落地后归零秒杀");
         // 连锁只打"体力与原秒杀目标相等"的：场上那只被诅咒扣到 26000、场下仍是 40000
         // → 场下不连锁（不等体力），场上那只归零
         for (int slot = 1; slot < 6; ++slot) {
-            CHECK_EQ(x.seerRobot[1].elfPets[slot].hp, 40000,
+            CHECK_EQ(x.seerRobot[1].elfPets[slot].hp(), 40000,
                      "A4 体力不相等的场下宠不被连锁");
         }
         CHECK_EQ(get_curse_stacks_slot(&x, 0, 0), 2, "A5 击败对手 +2 层咒怨");
@@ -139,14 +139,14 @@ int main() {
         // R1：双方撞击——咤掉血（不满体力）
         submit_ops_step_mode(b, 4, 0);
         b.step_until(State::BATTLE_ROUND_END);
-        const int hp0 = b.pet(0).hp;
+        const int hp0 = b.pet(0).hp();
         CHECK(hp0 < 9998, "B2 前置：咤确实掉了血");
         b.step();   // 执行 ROUND_END（捕获 + 发盾罩 + 回血）
         const int grant = (10000 - hp0) / 2;
         CHECK_EQ(b.pet(0).shield_bank_.total(), grant,
                  "B2a 护盾 = 已损失体力值 50%");
         CHECK_EQ(b.pet(0).hood_bank_.total(), grant, "B2b 护罩 = 已损失体力值 50%");
-        CHECK_EQ(b.pet(0).hp, hp0 + 2 * grant, "B2c 阶段末回血 = 护盾护罩之和");
+        CHECK_EQ(b.pet(0).hp(), hp0 + 2 * grant, "B2c 阶段末回血 = 护盾护罩之和");
     }
 
     // ═══ B3. 满体双消时序锁定：异常扣血在判定**之前**——嗑药回满也会被扣回不满 ═══
@@ -174,7 +174,7 @@ int main() {
         CHECK_EQ(x.ability_levels[1][2], 3, "B3a 判定看到的是扣血后的血 → 不双消（提升未被清）");
         CHECK_EQ(b.pet(0).shield_bank_.total(), 10000 / 8 / 2,
                  "B3b 不为满体力 → 护盾 = 已损失（1/8 扣血 = 1250）的 50% = 625");
-        CHECK_EQ(b.pet(0).hp, 10000, "B3c 阶段末回血 = 盾罩之和，把烧伤扣的又补满");
+        CHECK_EQ(b.pet(0).hp(), 10000, "B3c 阶段末回血 = 盾罩之和，把烧伤扣的又补满");
     }
 
     // ═══ C. 自身被击败 → 对手体力上限 -35% ═══
@@ -187,7 +187,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 4);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(b.ctx().seerRobot[0].elfPets[0].hp, 0,
+        CHECK_EQ(b.ctx().seerRobot[0].elfPets[0].hp(), 0,
                  "C0 前置：咤（0 号槽）被击败（getPet 可能已指向换上场的下一只）");
         const int foe_max = b.ctx().getPet(1).numericalBase[NumericalPropertyIndex::HP];
         CHECK_EQ(foe_max, 26000, "C1 被击败 → 击败者体力上限 -35%（40000→26000）");
@@ -206,7 +206,7 @@ int main() {
         ElfPet& foe = b.ctx().getPet(1);
         CHECK_EQ(foe.numericalBase[NumericalPropertyIndex::HP], 50000,
                  "D1a 对方最低上限精灵上限提升至与咤相等（40000→50000）");
-        CHECK(foe.hp > 40000, "D1b 并恢复等量体力（+10000，再扣去本技红伤后仍 >40000）");
+        CHECK(foe.hp() > 40000, "D1b 并恢复等量体力（+10000，再扣去本技红伤后仍 >40000）");
         CHECK_EQ(foe.numericalBase[NumericalPropertyIndex::DEFENSE], 50,
                  "D1c 面板削减：防御 100 − min(提升值,50) = 50");
         CHECK_EQ(foe.numericalBase[NumericalPropertyIndex::SPEED], 1,
@@ -223,7 +223,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 2);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(b.ctx().getPet(1).hp, 40000 - 40000 / 3,
+        CHECK_EQ(b.ctx().getPet(1).hp(), 40000 - 40000 / 3,
                  "D2 使用技能当回合即吸取对手最大体力 1/3（13333）");
         CHECK_EQ(b.ctx().getPet(1).numericalBase[NumericalPropertyIndex::HP], 40000,
                  "D2' 吸取不削上限（与 2296 区分）");

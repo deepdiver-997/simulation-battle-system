@@ -56,12 +56,12 @@ int round_damage(int hp_set) {
     b.start();
     BattleContext& ctx = b.ctx();
     if (hp_set > 0) {
-        ctx.getPet(0).hp = hp_set;
+        ctx.getPet(0).hp() = hp_set;
     }
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.drive();
-    return kMaxHp - ctx.getPet(1).hp;
+    return kMaxHp - ctx.getPet(1).hp();
 }
 
 }  // namespace

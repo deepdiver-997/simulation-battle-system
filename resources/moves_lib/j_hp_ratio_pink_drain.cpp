@@ -45,7 +45,7 @@ EffectResult effect_1136_hp_ratio_pink(BattleContext* ctx, const EffectArgs& arg
     EFFECT_ARG_GUARD(owner >= 0 && owner <= 1 && target >= 0 && target <= 1 && owner != target,
                      1136, args, "需要 owner/target ∈ {0,1}");
     EFFECT_ARG_GUARD(gate_denom > 0 && pink_denom > 0, 1136, args, "需要 分母 > 0");
-    const int cur = ctx->getPet(owner).hp;
+    const int cur = ctx->getPet(owner).hp();
     if (cur <= max_hp_of(ctx, owner) / gate_denom) {
         return EffectResult::kOk;   // 门：自身体力高于 1/{0}
     }
@@ -73,7 +73,7 @@ EffectResult effect_1137_low_hp_drain(BattleContext* ctx, const EffectArgs& args
     EFFECT_ARG_GUARD(owner >= 0 && owner <= 1 && target >= 0 && target <= 1 && owner != target,
                      1137, args, "需要 owner/target ∈ {0,1}");
     EFFECT_ARG_GUARD(gate_denom > 0 && drain_denom > 0, 1137, args, "需要 分母 > 0");
-    if (ctx->getPet(owner).hp >= max_hp_of(ctx, owner) / gate_denom) {
+    if (ctx->getPet(owner).hp() >= max_hp_of(ctx, owner) / gate_denom) {
         return EffectResult::kOk;   // 门：自身体力低于 1/{0}
     }
     ctx->plugin_storage[k1137AuditBase + owner] = max_hp_of(ctx, target) / drain_denom;

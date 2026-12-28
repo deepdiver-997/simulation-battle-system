@@ -155,7 +155,7 @@ EffectResult effect_1219_break_then_damage_to_heal(BattleContext* ctx, const Eff
 
 }  // namespace
 
-SKILL_EFFECT(453, effect_453_break_boosts_then_anomaly)
+SKILL_EFFECT_AUDITED(453, effect_453_break_boosts_then_anomaly)
 SKILL_EFFECT(915, effect_915_break_then_hit_anomaly_window)
 SKILL_EFFECT(979, effect_979_break_then_priority_up)
 SKILL_EFFECT(1219, effect_1219_break_then_damage_to_heal)

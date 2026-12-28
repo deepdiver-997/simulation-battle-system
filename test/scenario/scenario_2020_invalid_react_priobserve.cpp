@@ -69,7 +69,7 @@ int main() {
                 make_party(mk_foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa}, /*atk=*/1500)));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 3000;                  // 预置缺口（回 2500 → 满）
+            ctx.getPet(0).hp() = 3000;                  // 预置缺口（回 2500 → 满）
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 挂窗
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
@@ -83,19 +83,19 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, kMaxHp,
+            CHECK_EQ(ctx.getPet(0).hp(), kMaxHp,
                      "T2020.a 1794：技能无效 → 回 max×1/2（实测 " +
-                         std::to_string(ctx.getPet(0).hp) + "）");
+                         std::to_string(ctx.getPet(0).hp()) + "）");
             // R3：对手大攻击 → REDUCE 票 -50%
             for (Skills& s : ctx.getPet(0).skills) {
                 s.accuracy = 100;                     // 恢复命中（后续 miss 不再触发）
                 s.must_hit = 1;
             }
-            const int hp_before = ctx.getPet(0).hp;
+            const int hp_before = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int taken = hp_before - ctx.getPet(0).hp;
+            const int taken = hp_before - ctx.getPet(0).hp();
             CHECK(taken >= 200 && taken <= 280,
                   "T2020.a 1794：REDUCE 票半伤（实测掉 " + std::to_string(taken) + "）");
         }
@@ -106,7 +106,7 @@ int main() {
                 make_party(mk_foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 3000;
+            ctx.getPet(0).hp() = 3000;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 挂窗
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
@@ -124,9 +124,9 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 3000,
+            CHECK_EQ(ctx.getPet(0).hp(), 3000,
                      "T2020.b 1794：窗过期 miss 不回血（实测 " +
-                         std::to_string(ctx.getPet(0).hp) + "）");
+                         std::to_string(ctx.getPet(0).hp()) + "）");
         }
         std::cout << "  [T2020] 1794 技能无效反制 通过\n";
     }

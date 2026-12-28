@@ -103,6 +103,11 @@ EffectResult effect_817_vulnerable_mark_tick(BattleContext* ctx, const EffectArg
 
 // ── 817 —— {0}回合内受到攻击则对手下回合受到的伤害翻倍 ──
 EffectResult effect_817_onhit_vulnerable_window(BattleContext* ctx, const EffectArgs& args) {
+    // The owned next-round group belongs to the actual marked attacker.
+    if (args.int_count == 2 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 2) {
+        return effect_817_vulnerable_mark_tick(ctx, args);
+    }
     EFFECT_ARG_GUARD(ctx != nullptr, 817, args, "需要 ctx");
     EFFECT_ARG_GUARD(args.int_args != nullptr && args.int_count >= 3, 817, args,
                      "需要 [owner,target,rounds]");
@@ -126,11 +131,16 @@ EffectResult effect_817_onhit_vulnerable_window(BattleContext* ctx, const Effect
             }
             // 对攻击者授 NextRounds 1 回合窗口（"下回合"= NextRounds 起点）；
             // 标记 owner=攻击者——换宠/死亡窗口随破甲标记失效。
-            register_next_rounds_effect(c, State::BATTLE_ROUND_START, actor, 817,
-                                        /*rounds=*/1, {actor, 1 - actor},
-                                        &effect_817_vulnerable_mark_tick);
+            constexpr State trigger = State::BATTLE_ROUND_START;
+            constexpr int duration = 1;
+            const int start = c->round_effect_start_round(actor, duration, EffectWindowKind::NextRounds);
+            Effect e(817, 0, actor, duration, EffectArgs({actor, 1 - actor}, {0}, {2}),
+                     &effect_817_onhit_vulnerable_window);
+            ContinuousEffect node(std::move(e), trigger, actor, duration, start);
+            node.source_id_ = 817;
+            c->register_skill_effect(trigger, actor, std::move(node));
         },
-        WatcherScope::TEAM);
+        WatcherScope::TEAM, 0, 0, BattleCallbackCopy::Audited);
     return EffectResult::kOk;
 }
 
@@ -180,7 +190,7 @@ EffectResult effect_897_no_kill_counted_reduce(BattleContext* ctx, const EffectA
                              return EffectResult::kOk;   // 只在"自己出手流程结束"判
                          }
                          // "未击败"= 伤害落地后对手在场宠还活着（1218/1307 判据）。
-                         if (c->getPet(1 - me).hp <= 0) {
+                         if (c->getPet(1 - me).hp() <= 0) {
                              return EffectResult::kOk;
                          }
                          return effect_897_arm_counted_reduce(c, me, a.int_args[2],
@@ -224,6 +234,11 @@ EffectResult effect_850_immune_roll_tick(BattleContext* ctx, const EffectArgs& a
 
 // ── 850 —— {0}回合内每回合有{1}%的概率免疫当回合受到的攻击伤害 ──
 EffectResult effect_850_chance_immune_window(BattleContext* ctx, const EffectArgs& args) {
+    // The NextRounds node owns [owner,target,pct]. Route it through the same
+    // audited identity as the cast without changing the original tick or dice.
+    if (ctx && ctx->currentState == State::BATTLE_ROUND_START && args.int_count == 3) {
+        return effect_850_immune_roll_tick(ctx, args);
+    }
     EFFECT_ARG_GUARD(ctx != nullptr, 850, args, "需要 ctx");
     EFFECT_ARG_GUARD(args.int_args != nullptr && args.int_count >= 4, 850, args,
                      "需要 [owner,target,rounds,pct]");
@@ -237,7 +252,7 @@ EffectResult effect_850_chance_immune_window(BattleContext* ctx, const EffectArg
     effect_850_roll_and_grant(ctx, self, pct, k850OnUse);
     if (rounds > 1) {
         register_next_rounds_effect(ctx, State::BATTLE_ROUND_START, self, 850, rounds - 1,
-                                    {self, 1 - self, pct}, &effect_850_immune_roll_tick);
+                                    {self, 1 - self, pct}, &effect_850_chance_immune_window);
     }
     return EffectResult::kOk;
 }
@@ -273,7 +288,7 @@ EffectResult effect_68_lethal_residue_window(BattleContext* ctx, const EffectArg
         if (c->roundCount < start || c->roundCount >= expire) {
             return false;   // {0} 回合窗口外（过期拦截器自然哑火，561 同款）
         }
-        c->seerRobot[side].elfPets[slot].hp = 1;   // "余下1点体力"（契约：写回 >0）
+        c->seerRobot[side].elfPets[slot].hp() = 1;   // "余下1点体力"（契约：写回 >0）
         return true;
     };
     g_core->register_death_interceptor(ctx, ic);
@@ -282,7 +297,7 @@ EffectResult effect_68_lethal_residue_window(BattleContext* ctx, const EffectArg
 
 }  // namespace
 
-SKILL_EFFECT(817, effect_817_onhit_vulnerable_window)
+SKILL_EFFECT_AUDITED(817, effect_817_onhit_vulnerable_window)
 SKILL_EFFECT(897, effect_897_no_kill_counted_reduce)
-SKILL_EFFECT(850, effect_850_chance_immune_window)
+SKILL_EFFECT_AUDITED(850, effect_850_chance_immune_window)
 SKILL_EFFECT(68, effect_68_lethal_residue_window)

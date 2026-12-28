@@ -116,7 +116,7 @@ void diwang_on_hp_exhausted(BattleContext* c, int side, const BattleEvent& ev) {
     if (g_core && g_core->heal_amount) {
         g_core->heal_amount(c, side, 1);
     }
-    if (c->seerRobot[side].elfPets[slot].hp <= 0) {
+    if (c->seerRobot[side].elfPets[slot].hp() <= 0) {
         return;   // 拉不起来：免死失败，不反弹
     }
     // 反弹（boss 无效子句 → 手动门）：last_landed_hit 等量 → **固定伤害**弹回攻击方。
@@ -132,7 +132,7 @@ void diwang_on_hp_exhausted(BattleContext* c, int side, const BattleEvent& ev) {
             g_core->deal_pink_damage(c, actor, hit.amount, DamageKind::FIXED, side);
             // 粉伤不自动过死亡漏斗 → 显式判死（盖亚 2026-09-24 批 9 同款；defeat_pet 幂等）。
             if (g_core->defeat_pet
-                && c->seerRobot[actor].elfPets[c->on_stage[actor]].hp <= 0) {
+                && c->seerRobot[actor].elfPets[c->on_stage[actor]].hp() <= 0) {
                 g_core->defeat_pet(c, actor, c->on_stage[actor], side, DefeatCause::DAMAGE);
             }
             c->plugin_storage.erase(kReflectGuardKey + side);
@@ -319,10 +319,10 @@ EffectResult diwang_self_destruct_mark_tick(BattleContext* ctx, const EffectArgs
     }
     ctx->plugin_storage.erase(mark);
     ElfPet& self = ctx->getPet(owner);
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return EffectResult::kOk;   // 已倒地（未获救情形早死于第一检查点，不会到这）
     }
-    self.hp = 0;   // 体力修正通道：无预死亡信号 → 免死不触发 → 随后死亡漏斗看到 0
+    self.hp() = 0;   // 体力修正通道：无预死亡信号 → 免死不触发 → 随后死亡漏斗看到 0
     return EffectResult::kOk;
 }
 

@@ -9,7 +9,7 @@
 //   - 反馈未落地两档：①对手免弱（STAT_DROP 免疫票）②自身无负槽 → 不授封技票。
 #include <iostream>
 #include <string>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/numerical-properties.h>
 #include <entities/pet_factory.h>
@@ -54,7 +54,7 @@ int stor(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : 0;
 }
 
@@ -98,12 +98,12 @@ int main() {
         CHECK_EQ(ctx.ability_levels[0][1], -1, "T6310.a 自身下降不清除（特攻仍 -1）");
         CHECK_EQ(stor(ctx, kSealKey + 0), 1, "T6310.a 授予封技 1 次");
 
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         foe_round(b, BattleFsm::ActionType::SELECT_SKILL, 0);    // R2 第一次攻击被封
-        CHECK_EQ(ctx.getPet(0).hp, hp_before, "T6310.a R2 攻击被封（hp 不变）");
+        CHECK_EQ(ctx.getPet(0).hp(), hp_before, "T6310.a R2 攻击被封（hp 不变）");
 
         foe_round(b, BattleFsm::ActionType::SELECT_SKILL, 0);    // R3 第二次攻击恢复
-        const int lost = hp_before - ctx.getPet(0).hp;
+        const int lost = hp_before - ctx.getPet(0).hp();
         CHECK(lost > 0, "T6310.a R3 次数型用尽 → 正常命中（实测掉血 " +
                             std::to_string(lost) + "）");
     }
@@ -122,9 +122,9 @@ int main() {
         CHECK_EQ(stor(ctx, kSealKey + 0), 0, "T6310.b 不授封技");
         CHECK_EQ(ctx.ability_levels[1][0], 0, "T6310.b 对手物攻仍 0");
 
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         foe_round(b, BattleFsm::ActionType::SELECT_SKILL, 0);    // R2 攻击照常
-        CHECK(hp_before - ctx.getPet(0).hp > 0,
+        CHECK(hp_before - ctx.getPet(0).hp() > 0,
               "T6310.b 无封技 → R2 攻击正常命中");
     }
 
@@ -136,9 +136,9 @@ int main() {
         self_round(b, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(stor(ctx, kLandedKey + 0), 0, "T6310.c 无负槽 → 落地 0");
         CHECK_EQ(stor(ctx, kSealKey + 0), 0, "T6310.c 不授封技");
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         foe_round(b, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK(hp_before - ctx.getPet(0).hp > 0,
+        CHECK(hp_before - ctx.getPet(0).hp() > 0,
               "T6310.c 无封技 → R2 攻击正常命中");
     }
 

@@ -33,7 +33,7 @@ int nutao_max_hp(const ElfPet& pet) {
         max_hp = pet.numericalProperties[NumericalPropertyIndex::HP];
     }
     if (max_hp <= 0) {
-        max_hp = pet.hp;
+        max_hp = pet.hp();
     }
     return max_hp;
 }
@@ -288,7 +288,7 @@ EffectResult effect_1751_shield_with_deathrattle(BattleContext* ctx, const Effec
                     g_core->apply_anomaly(wctx, 1 - owner, anomaly, 1, owner);
                 }
             },
-            WatcherScope::TEAM);
+            WatcherScope::TEAM, 0, 0, BattleCallbackCopy::Audited);
     }
     return EffectResult::kOk;
 }
@@ -419,9 +419,9 @@ EffectResult effect_2264_haolou_qingtian(BattleContext* ctx, const EffectArgs& a
     if (drain_part > 0 && g_core->fixed_damage) {
         // "吸取"（drain_hp_amount 未暴露）：固伤落地后按实际扣血回（封回血生效）。
         ElfPet& tgt = ctx->getPet(target);
-        const int before = tgt.hp;
+        const int before = tgt.hp();
         g_core->fixed_damage(ctx, target, drain_part);
-        const int dealt = before - tgt.hp;
+        const int dealt = before - tgt.hp();
         if (dealt > 0 && g_core->heal_amount) {
             g_core->heal_amount(ctx, owner, dealt);
         }
@@ -432,15 +432,15 @@ EffectResult effect_2264_haolou_qingtian(BattleContext* ctx, const EffectArgs& a
 }  // namespace
 
 SKILL_EFFECT(581, effect_581_same_element);
-SKILL_EFFECT(901, effect_901_break_then);
+SKILL_EFFECT_AUDITED(901, effect_901_break_then);
 SKILL_EFFECT(1019, effect_1019_high_damage_seal);
-SKILL_EFFECT(1082, effect_1082_low_damage_pink);
+SKILL_EFFECT_AUDITED(1082, effect_1082_low_damage_pink);
 SKILL_EFFECT(1155, effect_1155_scaling_pink);
 SKILL_EFFECT(1194, effect_1194_reverse_then_immune);
-SKILL_EFFECT(1232, effect_1232_reverse_mirror);
-SKILL_EFFECT(1326, effect_1326_buff_shield_double);
+SKILL_EFFECT_AUDITED(1232, effect_1232_reverse_mirror);
+SKILL_EFFECT_AUDITED(1326, effect_1326_buff_shield_double);
 SKILL_EFFECT(1399, effect_1399_break_or_immune);
-SKILL_EFFECT(1751, effect_1751_shield_with_deathrattle);
+SKILL_EFFECT_AUDITED(1751, effect_1751_shield_with_deathrattle);
 SKILL_EFFECT(2117, effect_2117_convert_anomaly);
 SKILL_EFFECT(2262, effect_2262_sync_water);
 SKILL_EFFECT(2263, effect_2263_consume_shield);

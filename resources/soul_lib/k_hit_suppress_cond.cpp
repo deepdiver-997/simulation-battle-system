@@ -96,7 +96,7 @@ HostRow host_row(BattleContext* ctx, const EffectArgs& args, int mark_id) {
 bool flag_set(const BattleContext* ctx, int base, int key) {
     const auto it = ctx->plugin_storage.find(
         static_cast<unsigned long long>(base + key));
-    return it != ctx->plugin_storage.end() && std::any_cast<int>(it->second) != 0;
+    return it != ctx->plugin_storage.end() && storage_cast<int>(it->second) != 0;
 }
 
 bool watcher_wired(BattleContext* ctx, int macro, int owner) {
@@ -251,7 +251,7 @@ EffectResult k6_1576_fmr_consume(BattleContext* ctx, const EffectArgs& args) {
     if (pend == ctx->plugin_storage.end()) {
         return EffectResult::kOk;
     }
-    const int down = std::any_cast<int>(pend->second);
+    const int down = storage_cast<int>(pend->second);
     ctx->plugin_storage.erase(pend);
     if (down > 0) {
         ctx->ws.preemptive_level[opp] -= down;
@@ -275,7 +275,7 @@ EffectResult k6_1576_round_end(BattleContext* ctx, const EffectArgs& args) {
     for (int i = 0; i < BattleContext::kAbilityLevelSlotCount; ++i) {
         const auto it = ctx->plugin_storage.find(static_cast<unsigned long long>(
             k1576Snap + ctx->roundCount * 6 + i));
-        const int snap = it == ctx->plugin_storage.end() ? 0 : std::any_cast<int>(it->second);
+        const int snap = it == ctx->plugin_storage.end() ? 0 : storage_cast<int>(it->second);
         if (snap != ctx->ability_levels[opp][i]) {
             changed = true;
         }
@@ -317,10 +317,10 @@ EffectResult k6_1843_round_start(BattleContext* ctx, const EffectArgs& args) {
     const int cap = db_at(row.db, 3, 60);
     const auto it = ctx->plugin_storage.find(static_cast<unsigned long long>(k1843Hits +
                                                                                     owner));
-    const int hits = it == ctx->plugin_storage.end() ? 0 : std::any_cast<int>(it->second);
+    const int hits = it == ctx->plugin_storage.end() ? 0 : storage_cast<int>(it->second);
     const int pct = std::min(base_pct + step * hits, cap);
     ctx->ws.hit_rate_mod_attack[opp] = 1.0f - pct / 100.0f;
-    if (ctx->getPet(owner).hp > ctx->getPet(opp).hp) {
+    if (ctx->getPet(owner).hp() > ctx->getPet(opp).hp()) {
         ctx->plugin_storage[static_cast<unsigned long long>(k1843Gate +
                                                             ctx->roundCount)] = 1;
     }
@@ -335,7 +335,7 @@ EffectResult k6_1843_fmr_gate(BattleContext* ctx, const EffectArgs& args) {
         return EffectResult::kOk;
     }
     const int opp = 1 - owner;
-    if (ctx->getPet(owner).hp > ctx->getPet(opp).hp) {
+    if (ctx->getPet(owner).hp() > ctx->getPet(opp).hp()) {
         ctx->ws.preemptive_level[opp] -= 1;
     }
     return EffectResult::kOk;
@@ -405,7 +405,7 @@ EffectResult k6_1843_arm(BattleContext* ctx, const EffectArgs& args) {
             const auto key = static_cast<unsigned long long>(k1843Hits + owner);
             const auto it = wctx->plugin_storage.find(key);
             const int cur =
-                it == wctx->plugin_storage.end() ? 0 : std::any_cast<int>(it->second);
+                it == wctx->plugin_storage.end() ? 0 : storage_cast<int>(it->second);
             wctx->plugin_storage[key] = cur + 1;
         },
         WatcherScope::TEAM);

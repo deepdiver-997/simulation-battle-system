@@ -78,7 +78,7 @@ EffectResult j225_1058_probe(BattleContext* c, const EffectArgs& a) {
     if (c->ws.skill_exec_result[self] != SkillExecResult::HIT) {
         return EffectResult::kOk;   // "命中则"门（miss/被盔/被封属不触发）
     }
-    if (c->getPet(opp).hp <= 0) {
+    if (c->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;   // 已被本次攻击打死：整条跳过
     }
     // pct 在位即消费：apply_anomaly_checked 的概率门内处理 0/100 档。

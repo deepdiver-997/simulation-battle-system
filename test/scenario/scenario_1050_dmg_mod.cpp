@@ -77,12 +77,12 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 载体（属）
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   //    后手拍打
         b.drive();
-        const int taken_r1 = kMaxHp - ctx.getPet(0).hp;
+        const int taken_r1 = kMaxHp - ctx.getPet(0).hp();
         CHECK(taken_r1 > 100, "T1050.a 前置：R1 吃到正伤");
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 全价拍打
         b.drive();
-        const int taken_r2 = (kMaxHp - taken_r1) - ctx.getPet(0).hp;
+        const int taken_r2 = (kMaxHp - taken_r1) - ctx.getPet(0).hp();
         const int ratio_x100 = taken_r2 * 100 / taken_r1;
         CHECK(ratio_x100 >= 170 && ratio_x100 <= 235,
               "T1050.a 1265：R1 减半 R2 全价（比值 " + std::to_string(ratio_x100) +
@@ -101,12 +101,12 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 基线（无 566）
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        const int base = kMaxHp - ctx.getPet(1).hp;
+        const int base = kMaxHp - ctx.getPet(1).hp();
         CHECK(base > 100, "T1051 前置：基线正伤");
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 混元黑光斩
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        const int boosted = (kMaxHp - base) - ctx.getPet(1).hp;
+        const int boosted = (kMaxHp - base) - ctx.getPet(1).hp();
         const int ratio_x100 = boosted * 100 / base;
         CHECK(ratio_x100 >= 106 && ratio_x100 <= 147,
               "T1051 566：忽略 20% 防御 ≈ +25% 伤（比值 " + std::to_string(ratio_x100) +
@@ -127,7 +127,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            d_norm = kMaxHp - ctx.getPet(1).hp;
+            d_norm = kMaxHp - ctx.getPet(1).hp();
         }
         CHECK(d_norm > 100, "T1052 前置：同属性局正伤");
         {
@@ -142,7 +142,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            d_pred = kMaxHp - ctx.getPet(1).hp;
+            d_pred = kMaxHp - ctx.getPet(1).hp();
         }
         const int ratio_x100 = d_pred * 100 / d_norm;
         CHECK(ratio_x100 >= 170 && ratio_x100 <= 235,

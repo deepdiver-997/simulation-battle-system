@@ -54,7 +54,7 @@ EffectResult j159_819_snap_tick(BattleContext* c, const EffectArgs& a) {
     if (owner < 0 || owner > 1) {
         return EffectResult::kOk;
     }
-    c->plugin_storage[k819SnapBase + owner] = c->getPet(owner).hp;
+    c->plugin_storage[k819SnapBase + owner] = c->getPet(owner).hp();
     return EffectResult::kOk;
 }
 
@@ -92,7 +92,7 @@ EffectResult effect_819_untouched_pink_drain(BattleContext* ctx, const EffectArg
     const auto it = ctx->plugin_storage.find(k819SnapBase + owner);
     if (it != ctx->plugin_storage.end()) {
         const int snap = any_int_or(it->second);
-        if (snap >= 0 && snap != ctx->getPet(owner).hp) {
+        if (snap >= 0 && snap != ctx->getPet(owner).hp()) {
             return EffectResult::kOk;   // 本回合已受伤（快照比对）
         }
     }
@@ -101,9 +101,9 @@ EffectResult effect_819_untouched_pink_drain(BattleContext* ctx, const EffectArg
     if (pink <= 0) {
         return EffectResult::kOk;
     }
-    const int before = ctx->getPet(opp).hp;
+    const int before = ctx->getPet(opp).hp();
     (void)g_core->deal_pink_damage(ctx, opp, pink, DamageKind::PERCENT_VALUE, owner);
-    const int dealt = before - ctx->getPet(opp).hp;
+    const int dealt = before - ctx->getPet(opp).hp();
     if (dealt > 0) {
         (void)g_core->heal_amount(ctx, owner, dealt);   // 恢复等量体力（1659 口径）
     }

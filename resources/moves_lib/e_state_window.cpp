@@ -67,7 +67,7 @@ EffectResult effect_469_attr_use_window(BattleContext* ctx, const EffectArgs& ar
                 (void)g_core->apply_anomaly(c, user, anomaly, random_anomaly_duration(), self);
             }
         },
-        WatcherScope::TEAM);
+        WatcherScope::TEAM, 0, 0, BattleCallbackCopy::Audited);
     return EffectResult::kOk;
 }
 
@@ -99,7 +99,7 @@ EffectResult effect_573_boost_lost_window(BattleContext* ctx, const EffectArgs& 
                 (void)g_core->apply_anomaly(c, 1 - self, anomaly, dur, self);
             }
         },
-        WatcherScope::TEAM);
+        WatcherScope::TEAM, 0, 0, BattleCallbackCopy::Audited);
     return EffectResult::kOk;
 }
 
@@ -140,12 +140,12 @@ EffectResult effect_477_hit_drop(BattleContext* ctx, const EffectArgs& args) {
                 }
             }
         },
-        WatcherScope::TEAM);
+        WatcherScope::TEAM, 0, 0, BattleCallbackCopy::Audited);
     return EffectResult::kOk;
 }
 
 }  // namespace
 
-SKILL_EFFECT(469, effect_469_attr_use_window)
-SKILL_EFFECT(573, effect_573_boost_lost_window)
-SKILL_EFFECT(477, effect_477_hit_drop)
+SKILL_EFFECT_AUDITED(469, effect_469_attr_use_window)
+SKILL_EFFECT_AUDITED(573, effect_573_boost_lost_window)
+SKILL_EFFECT_AUDITED(477, effect_477_hit_drop)

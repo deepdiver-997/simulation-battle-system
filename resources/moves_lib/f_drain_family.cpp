@@ -71,6 +71,10 @@ EffectResult effect_985_seal_grant_tick(BattleContext* ctx, const EffectArgs& ar
 
 // ── 985 —— 吸取成功则下{0}回合对手属性技能无效 ──
 EffectResult effect_985_drain_boosts_seal_attribute(BattleContext* ctx, const EffectArgs& args) {
+    if (args.int_count == 3 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 3) {
+        return effect_985_seal_grant_tick(ctx, args);
+    }
     EFFECT_ARG_GUARD(ctx != nullptr, 985, args, "需要 ctx");
     EFFECT_ARG_GUARD(args.int_args != nullptr && args.int_count >= 3, 985, args,
                      "需要 [owner, target, rounds]");
@@ -87,9 +91,14 @@ EffectResult effect_985_drain_boosts_seal_attribute(BattleContext* ctx, const Ef
     }
     // "下{0}回合"：NextRounds 起点恒 R+1（§五.0 不叠顺延）→ 窗口 1 回合、R+1 ROUND_START
     // 授 duration={0} 票（避免当回合直授被回合末 tick 提前吃掉一格）。
-    register_next_rounds_effect(ctx, State::BATTLE_ROUND_START, owner, 985,
-                                /*window_rounds=*/1, {owner, opp, rounds},
-                                &effect_985_seal_grant_tick);
+    constexpr State timing = State::BATTLE_ROUND_START;
+    constexpr int window = 1;
+    Effect tick(985, 0, owner, window, EffectArgs({owner, opp, rounds}, {0}, {3}),
+                &effect_985_drain_boosts_seal_attribute);
+    const int start = ctx->round_effect_start_round(owner, window, EffectWindowKind::NextRounds);
+    ContinuousEffect node(std::move(tick), timing, owner, window, start);
+    node.source_id_ = 985;
+    ctx->register_skill_effect(timing, owner, std::move(node));
     return EffectResult::kOk;
 }
 
@@ -146,6 +155,6 @@ EffectResult effect_1214_anomaly_gate_drain(BattleContext* ctx, const EffectArgs
 
 }  // namespace
 
-SKILL_EFFECT(985, effect_985_drain_boosts_seal_attribute)
+SKILL_EFFECT_AUDITED(985, effect_985_drain_boosts_seal_attribute)
 SKILL_EFFECT(1062, effect_1062_drain_boosts_drain_hp)
 SKILL_EFFECT(1214, effect_1214_anomaly_gate_drain)

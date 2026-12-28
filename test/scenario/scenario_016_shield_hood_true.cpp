@@ -59,7 +59,7 @@ int red_damage(scenario::ScenarioBattle& battle, bool give_shield, bool give_hoo
     battle.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     battle.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     battle.drive();
-    return 5000 - battle.ctx().getPet(1).hp;
+    return 5000 - battle.ctx().getPet(1).hp();
 }
 
 }  // namespace
@@ -81,11 +81,11 @@ int main() {
 
         scenario::ScenarioBattle b2(scenario::make_party(def), scenario::make_party(def));
         b2.ctx().getPet(1).shield_bank_.add(0, 100, 9001, 0);
-        const int hp0 = b2.ctx().getPet(1).hp;
+        const int hp0 = b2.ctx().getPet(1).hp();
         deal_damage(&b2.ctx(), 1, 100, DamageKind::FIXED, 0);
-        REQUIRE(hp0 - b2.ctx().getPet(1).hp == 100);  // 护盾不挡粉伤
+        REQUIRE(hp0 - b2.ctx().getPet(1).hp() == 100);  // 护盾不挡粉伤
         std::cout << "  [P1b] 护盾不响应粉伤: FIXED 100 -> "
-                  << (hp0 - b2.ctx().getPet(1).hp) << std::endl;
+                  << (hp0 - b2.ctx().getPet(1).hp()) << std::endl;
     }
 
     //========== P2 护罩：吸收粉伤、不响应红伤 ==========
@@ -93,9 +93,9 @@ int main() {
         auto def = make_pet(1, 100, 5000);
         scenario::ScenarioBattle b1(scenario::make_party(def), scenario::make_party(def));
         b1.ctx().getPet(1).hood_bank_.add(0, 100, 9002, 0);
-        const int hp0 = b1.ctx().getPet(1).hp;
+        const int hp0 = b1.ctx().getPet(1).hp();
         deal_damage(&b1.ctx(), 1, 100, DamageKind::FIXED, 0);
-        REQUIRE(hp0 - b1.ctx().getPet(1).hp == 0);  // 护罩吸收粉伤
+        REQUIRE(hp0 - b1.ctx().getPet(1).hp() == 0);  // 护罩吸收粉伤
         std::cout << "  [P2] 护罩吸收粉伤: FIXED 100 -> HP不变" << std::endl;
 
         auto atk = make_pet(0, 100, 800);
@@ -123,10 +123,10 @@ int main() {
         scenario::ScenarioBattle b(scenario::make_party(def), scenario::make_party(def));
         b.ctx().getPet(1).shield_bank_.add(0, 100, 9001, 0);
         b.ctx().getPet(1).hood_bank_.add(0, 100, 9002, 0);
-        const int hp0 = b.ctx().getPet(1).hp;
+        const int hp0 = b.ctx().getPet(1).hp();
         deal_damage(&b.ctx(), 1, 100, DamageKind::TRUE_DMG, 0);
-        REQUIRE(hp0 - b.ctx().getPet(1).hp == 100);  // TRUE 绕过护盾+护罩
-        std::cout << "  [P4] 真实伤害直通: TRUE 100 -> " << (hp0 - b.ctx().getPet(1).hp)
+        REQUIRE(hp0 - b.ctx().getPet(1).hp() == 100);  // TRUE 绕过护盾+护罩
+        std::cout << "  [P4] 真实伤害直通: TRUE 100 -> " << (hp0 - b.ctx().getPet(1).hp())
                   << " (护盾+护罩都不响应)" << std::endl;
     }
 

@@ -53,11 +53,11 @@ ElfPet foe_pet() {
 
 int mark_attack_round(ScenarioBattle& b) {
     BattleContext& ctx = b.ctx();
-    const int foe0 = ctx.getPet(1).hp;
+    const int foe0 = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
-    return foe0 - ctx.getPet(1).hp;
+    return foe0 - ctx.getPet(1).hp();
 }
 
 void idle_round(ScenarioBattle& b) {
@@ -94,14 +94,14 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 100000;
+        ctx.getPet(0).hp() = 100000;
         idle_round(b);
-        CHECK_EQ(ctx.getPet(1).hp, kMaxHp - 200,
+        CHECK_EQ(ctx.getPet(1).hp(), kMaxHp - 200,
                  "T4941 701：未触发 → 吸取对手 200（实测 hp=" +
-                     std::to_string(ctx.getPet(1).hp) + "）");
-        CHECK_EQ(ctx.getPet(0).hp, 100200,
+                     std::to_string(ctx.getPet(1).hp()) + "）");
+        CHECK_EQ(ctx.getPet(0).hp(), 100200,
                  "T4941 701：自身等量恢复 +200（实测 hp=" +
-                     std::to_string(ctx.getPet(0).hp) + "）");
+                     std::to_string(ctx.getPet(0).hp()) + "）");
         std::cout << "  [T4941] 未触发吸取 通过\n";
     }
 

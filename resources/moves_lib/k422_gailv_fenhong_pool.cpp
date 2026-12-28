@@ -107,7 +107,7 @@ int storage_int_local(BattleContext* ctx, int key, int def = 0) {
     if (it == ctx->plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -148,7 +148,7 @@ EffectResult effect_917_prob_anomaly_pink(BattleContext* ctx, const EffectArgs& 
     }
 
     // 生存门（2295 口径）：目标已倒 → 整条跳过（不施异常、不补粉伤）。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, key917(owner, 4), -1);
         set_storage_int_local(ctx, key917(owner, 5), 0);
         set_storage_int_local(ctx, key917(owner, 6), 0);

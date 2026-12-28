@@ -91,4 +91,4 @@ EffectResult effect_2158_dispel_cond_anomaly(BattleContext* ctx, const EffectArg
 }  // namespace
 
 SKILL_EFFECT(434, effect_434_boost_cond_anomaly)
-SKILL_EFFECT(2158, effect_2158_dispel_cond_anomaly)
+SKILL_EFFECT_AUDITED(2158, effect_2158_dispel_cond_anomaly)

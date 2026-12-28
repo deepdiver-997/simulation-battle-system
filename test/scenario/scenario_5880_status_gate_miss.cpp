@@ -11,7 +11,7 @@
 //   - 审计槽 996860100+owner：1=门过 / 0=门闭。
 //   - 载体参数驱动：16790 [中毒,2]；17268 [烧伤,2]。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/pet_factory.h>
 #include <entities/numerical-properties.h>
@@ -63,7 +63,7 @@ int audit(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -999;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -999;
@@ -90,25 +90,25 @@ int main() {
         BattleContext& ctx = b.ctx();
         (void)apply_anomaly(&ctx, 1, kPoison, /*duration_rounds=*/10, /*actor=*/0);
 
-        const int hp0 = ctx.getPet(0).hp;                    // 效果生效前快照
+        const int hp0 = ctx.getPet(0).hp();                    // 效果生效前快照
         both_act(b, 0, 0);                                   // R1 施放（对手拍打）
-        const int hp1 = ctx.getPet(0).hp;
+        const int hp1 = ctx.getPet(0).hp();
         CHECK(hp1 < hp0, "a1 施放当回合不武装：R1 对手照常命中（hp 下降）");
         CHECK_EQ(audit(ctx, kAudit686 + 0), 1, "a2 门过审计=1");
 
-        const int hp2_before = ctx.getPet(0).hp;
+        const int hp2_before = ctx.getPet(0).hp();
         both_act(b, 1, 0);                                   // R2 窗内
-        const int hp2 = ctx.getPet(0).hp;
+        const int hp2 = ctx.getPet(0).hp();
         CHECK_EQ(hp2, hp2_before, "a3 窗内 R2 攻击必 MISS（hp 精确不变）");
 
-        const int hp3_before = ctx.getPet(0).hp;
+        const int hp3_before = ctx.getPet(0).hp();
         both_act(b, 1, 0);                                   // R3 窗内（第 2 回合）
-        const int hp3 = ctx.getPet(0).hp;
+        const int hp3 = ctx.getPet(0).hp();
         CHECK_EQ(hp3, hp3_before, "a4 窗内 R3 攻击必 MISS（hp 精确不变）");
 
-        const int hp4_before = ctx.getPet(0).hp;
+        const int hp4_before = ctx.getPet(0).hp();
         both_act(b, 1, 0);                                   // R4 窗过期
-        const int hp4 = ctx.getPet(0).hp;
+        const int hp4 = ctx.getPet(0).hp();
         CHECK(hp4 < hp4_before, "a5 窗过期 R4 恢复命中（hp 下降）");
         std::cout << "  [a] 16790 中毒门：R1 中 / R2-R3 miss / R4 中，审计=1\n";
     }
@@ -122,13 +122,13 @@ int main() {
         both_act(b, 0, 0);                                   // R1 施放（无异常）
         CHECK_EQ(audit(ctx, kAudit686 + 0), 0, "b1 门闭审计=0");
 
-        const int hp2_before = ctx.getPet(0).hp;
+        const int hp2_before = ctx.getPet(0).hp();
         both_act(b, 1, 0);                                   // R2
-        CHECK(ctx.getPet(0).hp < hp2_before, "b2 门闭 R2 照常命中");
+        CHECK(ctx.getPet(0).hp() < hp2_before, "b2 门闭 R2 照常命中");
 
-        const int hp3_before = ctx.getPet(0).hp;
+        const int hp3_before = ctx.getPet(0).hp();
         both_act(b, 1, 0);                                   // R3
-        CHECK(ctx.getPet(0).hp < hp3_before, "b3 门闭 R3 照常命中");
+        CHECK(ctx.getPet(0).hp() < hp3_before, "b3 门闭 R3 照常命中");
         std::cout << "  [b] 无异常门闭：R2/R3 照常命中，审计=0\n";
     }
 
@@ -140,9 +140,9 @@ int main() {
         (void)apply_anomaly(&ctx, 1, kBurn, /*duration_rounds=*/10, /*actor=*/0);
         both_act(b, 0, 0);                                   // R1 施放（对手烧伤）
         CHECK_EQ(audit(ctx, kAudit686 + 0), 1, "c1 烧伤门过审计=1");
-        const int hp2_before = ctx.getPet(0).hp;
+        const int hp2_before = ctx.getPet(0).hp();
         both_act(b, 1, 0);                                   // R2 窗内
-        CHECK_EQ(ctx.getPet(0).hp, hp2_before, "c2 烧伤门 R2 必 MISS");
+        CHECK_EQ(ctx.getPet(0).hp(), hp2_before, "c2 烧伤门 R2 必 MISS");
         std::cout << "  [c] 17268 烧伤门：R2 miss，审计=1\n";
     }
 
@@ -154,9 +154,9 @@ int main() {
         (void)apply_anomaly(&ctx, 1, kPoison, /*duration_rounds=*/10, /*actor=*/0);
         both_act(b, 0, 0);                                   // R1 施放（对手中毒≠烧伤）
         CHECK_EQ(audit(ctx, kAudit686 + 0), 0, "d1 错异常门闭审计=0");
-        const int hp2_before = ctx.getPet(0).hp;
+        const int hp2_before = ctx.getPet(0).hp();
         both_act(b, 1, 0);                                   // R2
-        CHECK(ctx.getPet(0).hp < hp2_before, "d2 错异常门闭 R2 照常命中");
+        CHECK(ctx.getPet(0).hp() < hp2_before, "d2 错异常门闭 R2 照常命中");
         std::cout << "  [d] 错异常码：门闭，R2 照常命中\n";
     }
 

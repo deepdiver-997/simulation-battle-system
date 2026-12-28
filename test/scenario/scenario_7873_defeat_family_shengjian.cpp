@@ -14,7 +14,7 @@
 //
 // 断言纪律：速度差钉死先手；submit_operation + drive() 有限推进（禁
 // while(!FINISHED)）；复活不涉随机 → hp 精确断言。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <entities/pet_factory.h>
@@ -82,7 +82,7 @@ int read_int_key(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return 0;   // any_cast 指针形式：类型不符按缺失回退（全库 any_cast 治理口径）
@@ -110,7 +110,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // killer 出手（NONE=跳过出手）
         b.drive();
-        CHECK(ctx.getPet(0).hp <= 0, "A 前置：R1 至序圣华被对手先手击倒");
+        CHECK(ctx.getPet(0).hp() <= 0, "A 前置：R1 至序圣华被对手先手击倒");
         CHECK(read_int_key(ctx, j324keys::k380AuditBase) == 0,
               "A 前置：对手击败（actor=1）→ 不复活");
 
@@ -120,11 +120,11 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0); // R2 拍杀 killer(hp=1)
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK(ctx.getPet(1).hp <= 0, "A 前置：R2 队友击倒 killer");
+        CHECK(ctx.getPet(1).hp() <= 0, "A 前置：R2 队友击倒 killer");
         // 圣华在 slot 0（死切后 on_stage 已切打击者 slot 1，getPet(0) 读的是打击者）。
-        CHECK(ctx.seerRobot[0].elfPets[0].hp > 0,
+        CHECK(ctx.seerRobot[0].elfPets[0].hp() > 0,
               "A ★ 己方击败对手 → 至序圣华复活（hp>0）");
-        CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp, 1,
+        CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp(), 1,
                  "A ★ 复活满血（文本无 hp 锚 → 复活先例满血口径，max=1 精确）");
         CHECK_EQ(read_int_key(ctx, j324keys::k380AuditBase), ctx.roundCount,
                  "A ★ 380 审计槽 = 复活回合");
@@ -135,7 +135,7 @@ int main() {
     {
         ElfPet sh = shenghua(/*hp=*/1);
         ElfPet striker = striker_pet(/*speed=*/1, /*atk=*/1);
-        striker.hp = 1;   // 死切替补也是脆皮（killer R2 再杀）
+        striker.hp() = 1;   // 死切替补也是脆皮（killer R2 再杀）
         std::array<ElfPet, 6> party{sh, striker, striker, striker, striker, striker};
         std::array<ElfPet, 6> foes{killer_pet(/*hp=*/99999), striker_pet(1, 1), striker_pet(1, 1),
                                    striker_pet(1, 1), striker_pet(1, 1), striker_pet(1, 1)};
@@ -146,14 +146,14 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // killer 出手（NONE=跳过出手）
         b.drive();
-        CHECK(ctx.getPet(0).hp <= 0, "B 前置：R1 圣华被杀");
+        CHECK(ctx.getPet(0).hp() <= 0, "B 前置：R1 圣华被杀");
 
         b.submit_operation(0, BattleFsm::ActionType::CHOOSE_PET, 1);   // 我方死切选替补
         b.drive();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // killer 出手（NONE=跳过出手）
         b.drive();
-        CHECK(ctx.getPet(0).hp <= 0, "B 前置：R2 替补也被 killer 杀（对手两连击败）");
+        CHECK(ctx.getPet(0).hp() <= 0, "B 前置：R2 替补也被 killer 杀（对手两连击败）");
         CHECK_EQ(read_int_key(ctx, j324keys::k380AuditBase), 0,
                  "B ★ 对手击败（actor=1≠0）→ 圣华保持死亡（归因过滤）");
         std::cout << "  [B] 归因对照 → 零复活\n";
@@ -174,8 +174,8 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK(ctx.getPet(1).hp <= 0, "C 前置：己方（打击者首发）击败 fodder");
-        CHECK(ctx.getPet(0).hp > 0 && ctx.seerRobot[0].elfPets[1].hp > 0,
+        CHECK(ctx.getPet(1).hp() <= 0, "C 前置：己方（打击者首发）击败 fodder");
+        CHECK(ctx.getPet(0).hp() > 0 && ctx.seerRobot[0].elfPets[1].hp() > 0,
               "C 前置：圣华活着（背包 slot1）");
         CHECK_EQ(read_int_key(ctx, j324keys::k380AuditBase), 0,
                  "C ★ 圣华活着（hp>0 门）→ 扫槽跳过零动作");

@@ -31,9 +31,9 @@
 // ── 效果显示 G4（2026-11-23）：空妄诗章发布槽（kongyuan_runtime.h 键族，+side 逐侧）
 // ⚠️ 插件侧解码器（同 mistike_skills.cpp 注：std::any 跨 dylib type_info 不统一）。
 namespace {
-bool kongyuan_decode_int(const std::any& stored, DecodedValue& out) {
+bool kongyuan_decode_int(const StorageValue& stored, DecodedValue& out) {
     try {
-        std::snprintf(out.text, sizeof(out.text), "%d", std::any_cast<int>(stored));
+        std::snprintf(out.text, sizeof(out.text), "%d", storage_cast<int>(stored));
         return true;
     } catch (...) {
         return false;
@@ -94,7 +94,7 @@ KongYuanState& kongyuan_state_at(BattleContext* ctx, int owner, int slot) {
     if (it == storage.end()) {
         it = storage.emplace(kKongYuanMarkId, KongYuanState{}).first;
     }
-    return std::any_cast<KongYuanState&>(it->second);
+    return storage_cast<KongYuanState&>(it->second);
 }
 
 // 取**存活宿主**的状态：定位 = `find_pet_with_soulmark`（带 hp>0 过滤）。
@@ -115,7 +115,7 @@ bool* armed_flag(BattleContext* ctx, int owner, int salt) {
     if (it == storage.end()) {
         it = storage.emplace(key, false).first;
     }
-    return &std::any_cast<bool&>(it->second);
+    return &storage_cast<bool&>(it->second);
 }
 
 // 卪 的绑定槽：之铭"1~5号位的技能额外获得以下效果"，卪 是**第 5 条** → 绑 5 号位技能
@@ -146,8 +146,10 @@ void kongyuan_publish_poems(BattleContext* ctx, int owner, const KongYuanState& 
 // ⚠️ 消费点有**两处**（ROUND_START 与本函数被 之诗声明 调用时）——后者保证"本回合刚写的诗章
 //    在本回合的 之诗声明 里就算数"（否则要等下一回合，见 declare 节点里的调用）。
 void kongyuan_apply_poem_commands(BattleContext* ctx, int owner, KongYuanState& st) {
-    int& target = kongyuan::kongyuan_slot(ctx->plugin_storage, kongyuan::kPoemsTargetBase + owner);
+    (void)kongyuan::kongyuan_slot(ctx->plugin_storage, kongyuan::kPoemsTargetBase + owner);
     int& add = kongyuan::kongyuan_slot(ctx->plugin_storage, kongyuan::kPoemsAddBase + owner);
+    // Both keys now exist: requery target after the last possible insertion.
+    int& target = kongyuan::kongyuan_slot(ctx->plugin_storage, kongyuan::kPoemsTargetBase + owner);
     if (target <= 0 && add <= 0) {
         return;
     }
@@ -168,7 +170,7 @@ void kongyuan_vanish_one(BattleContext* ctx, int owner, int side, int slot) {
     if (!ctx || side < 0 || side > 1 || slot < 0 || slot >= 6) {
         return;
     }
-    if (ctx->is_vanished(side, slot) || ctx->seerRobot[side].elfPets[slot].hp > 0) {
+    if (ctx->is_vanished(side, slot) || ctx->seerRobot[side].elfPets[slot].hp() > 0) {
         return;   // 只消逝已阵亡的；已被消逝的（先到先得）不重复结算
     }
     const int holder = ctx->find_pet_with_soulmark(owner, kKongYuanMarkId);
@@ -424,7 +426,7 @@ EffectResult soulmark_2175_arm(BattleContext* ctx, const EffectArgs& args) {
             c->grant_immunity(owner, ImmunityType::ANOMALY, coverage_all(),
                               /*anomaly_mask=*/0, /*duration_rounds=*/1,
                               /*source_id=*/kKongYuanMarkId * 10 + 3);
-            c->seerRobot[side].elfPets[slot].hp = 1;   // 当回合保留1点体力（拦下契约：写回 >0）
+            c->seerRobot[side].elfPets[slot].hp() = 1;   // 当回合保留1点体力（拦下契约：写回 >0）
             return true;
         };
         g_core->register_death_interceptor(ctx, ic);
@@ -560,7 +562,7 @@ int kongyuan_selected_poem_effect(BattleContext* ctx, int owner) {
     if (slot < 0 || slot >= static_cast<int>(skills.size())) {
         return -1;
     }
-    for (const auto& rec : skills[static_cast<std::size_t>(slot)].rawEffectRecords) {
+    for (const auto& rec : skills[static_cast<std::size_t>(slot)].rawEffectRecords()) {
         if (rec.effect_id >= kPoemEffectFirst && rec.effect_id <= kPoemEffectLast) {
             return rec.effect_id;
         }
@@ -584,10 +586,8 @@ bool kongyuan_poem_node_registered(const BattleContext* ctx, int owner) {
         }
         for (const auto& [key, eff] : per_owner[owner]) {
             (void)key;
-            if (!eff) {
-                continue;
-            }
-            const int id = eff->getEffectId();
+            // P2：桶节点改值语义（共享核 + 元数据），原 unique_ptr 判空随之消失。
+            const int id = eff.getEffectId();
             if (id >= kPoemEffectFirst && id <= kPoemEffectLast) {
                 return true;
             }
@@ -776,7 +776,7 @@ EffectResult soulmark_2175_clause_san_restore(BattleContext* ctx, const EffectAr
             if (it == storage.end()) {
                 continue;
             }
-            auto* cand = &std::any_cast<KongYuanState&>(it->second);
+            auto* cand = &storage_cast<KongYuanState&>(it->second);
             if (cand->view_clamped) {
                 st = cand;
                 break;
@@ -888,9 +888,9 @@ EffectResult soulmark_2175_clause_xi_after(BattleContext* ctx, const EffectArgs&
 
     // ── ① 吸取对手最大体力的40% ──
     if (g_core && g_core->deal_pink_damage && g_core->heal_amount) {
-        const int before = ctx->seerRobot[target].elfPets[ctx->on_stage[target]].hp;
+        const int before = ctx->seerRobot[target].elfPets[ctx->on_stage[target]].hp();
         g_core->deal_pink_damage(ctx, target, kXiDrainPctOfMaxHp, DamageKind::PERCENT, owner);
-        const int received = before - ctx->seerRobot[target].elfPets[ctx->on_stage[target]].hp;
+        const int received = before - ctx->seerRobot[target].elfPets[ctx->on_stage[target]].hp();
         if (received > 0) {
             g_core->heal_amount(ctx, owner, received);
         }

@@ -44,7 +44,7 @@ constexpr int kBranchRound791 = 997910000 + 40;
 
 int audit_of(BattleContext& ctx, int key) {
     const auto it = ctx.plugin_storage.find(key);
-    return it == ctx.plugin_storage.end() ? -1 : std::any_cast<int>(it->second);
+    return it == ctx.plugin_storage.end() ? -1 : storage_cast<int>(it->second);
 }
 
 ElfPet mark_pet(int mark_id, int monster_id, std::vector<int> args) {
@@ -138,8 +138,8 @@ int main() {
                          make_party(foe_pet()));
         b.start();
         BattleContext& x = b.ctx();
-        x.getPet(0).hp = 90000;   // 高体档
-        x.getPet(1).hp = 50000;
+        x.getPet(0).hp() = 90000;   // 高体档
+        x.getPet(1).hp() = 50000;
         pass_round(b);
         CHECK_EQ(audit_of(x, kBranch791), 1, "T7741.a RS 采样分支=1（高体）");
         CHECK_EQ(x.ability_levels[0][kAtkSlot], 2,
@@ -159,8 +159,8 @@ int main() {
                          make_party(foe_pet()));
         b.start();
         BattleContext& x = b.ctx();
-        x.getPet(0).hp = 90000;
-        x.getPet(1).hp = 50000;
+        x.getPet(0).hp() = 90000;
+        x.getPet(1).hp() = 50000;
         pass_round(b);
         CHECK_EQ(x.ability_levels[0][kAtkSlot], 2,
                  "T7741.b 进化行：攻击+2（实测 " +
@@ -183,8 +183,8 @@ int main() {
                              make_party(foe_pet()));
             b.start();
             BattleContext& x = b.ctx();
-            x.getPet(0).hp = 1000;    // 低体档
-            x.getPet(1).hp = 50000;
+            x.getPet(0).hp() = 1000;    // 低体档
+            x.getPet(1).hp() = 50000;
             pass_round(b);
             atk_low = x.ability_levels[0][kAtkSlot];
             CHECK_EQ(audit_of(x, kBranch791), 2, "T7741.c RS 采样分支=2（低体）");
@@ -194,8 +194,8 @@ int main() {
                              make_party(foe_pet()));
             b.start();
             BattleContext& x = b.ctx();
-            x.getPet(0).hp = 50000;   // 等号档
-            x.getPet(1).hp = 50000;
+            x.getPet(0).hp() = 50000;   // 等号档
+            x.getPet(1).hp() = 50000;
             pass_round(b);
             atk_eq = x.ability_levels[0][kAtkSlot];
             branch_eq = audit_of(x, kBranch791);
@@ -215,8 +215,8 @@ int main() {
         b.ctx().is_boss_challenge = true;   // start 前置位（注册口判据，K7500 同款）
         b.start();
         BattleContext& x = b.ctx();
-        x.getPet(0).hp = 90000;   // 高体档：非 boss 局会 +2
-        x.getPet(1).hp = 50000;
+        x.getPet(0).hp() = 90000;   // 高体档：非 boss 局会 +2
+        x.getPet(1).hp() = 50000;
         pass_round(b);
         CHECK_EQ(x.ability_levels[0][kAtkSlot], 0,
                  "T7742.a boss 局：③支不注册 → 战阶末无攻击提升（实测 " +

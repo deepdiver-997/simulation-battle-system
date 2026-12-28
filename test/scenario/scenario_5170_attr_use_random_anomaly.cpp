@@ -8,7 +8,7 @@
 //   - 对照：不施放载体 → 对手用属性技不触发（审计槽缺席、对手无异常）。
 //   - 攻击技不计入窗：额外块中对手使用攻击技（拍打）→ 审计槽仍缺席。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/pet_factory.h>
 #include <entities/numerical-properties.h>
@@ -56,7 +56,7 @@ int audit(const BattleContext& ctx) {
     if (it == ctx.plugin_storage.end()) {
         return -1;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -1;

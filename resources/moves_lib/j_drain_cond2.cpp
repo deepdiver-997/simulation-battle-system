@@ -116,7 +116,7 @@ EffectResult effect_977_lowhp_double_drain(BattleContext* ctx, const EffectArgs&
         return EffectResult::kOk;
     }
     // 低体判据用吸取前的 hp（吸取后判会被回血本身翻案，1290 同口径）。
-    const bool low_hp = ctx->getPet(self).hp < max_hp_of(ctx, self) / thresh_denom;
+    const bool low_hp = ctx->getPet(self).hp() < max_hp_of(ctx, self) / thresh_denom;
     (void)g_core->drain_hp(ctx, self, target, denom);
     if (low_hp) {
         // 翻倍 = 同量再来一次（964 口径）；首吸击杀目标时由 drain 的
@@ -129,5 +129,5 @@ EffectResult effect_977_lowhp_double_drain(BattleContext* ctx, const EffectArgs&
 }  // namespace
 
 SKILL_EFFECT(628, effect_628_cond_lifesteal)
-SKILL_EFFECT(963, effect_963_cond_drain)
-SKILL_EFFECT(977, effect_977_lowhp_double_drain)
+SKILL_EFFECT_AUDITED(963, effect_963_cond_drain)
+SKILL_EFFECT_AUDITED(977, effect_977_lowhp_double_drain)

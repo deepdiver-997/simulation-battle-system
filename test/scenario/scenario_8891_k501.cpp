@@ -71,7 +71,7 @@ void watch_power(ScenarioBattle& b) {
 }
 int stor(BattleContext& c, int key) {
     const auto it = c.plugin_storage.find(key);
-    return it == c.plugin_storage.end() ? 0 : std::any_cast<int>(it->second);
+    return it == c.plugin_storage.end() ? 0 : storage_cast<int>(it->second);
 }
 int slot(BattleContext& c, int side, int n) { return stor(c, k1710Base + side * 16 + n); }
 ElfPet carrier(int move, int speed, int atk, const std::vector<int>& params = {},
@@ -390,12 +390,12 @@ int main() {
         CHECK(!observed_rewritten[0], "I 被盔无改写");
         Fight attr(0, true);
         attr.pet(0).skills[0].type = SkillType::Attribute;
-        const int hp = attr.pet(1).hp;
+        const int hp = attr.pet(1).hp();
         own(attr, 0);
         CHECK_EQ(slot(attr.ctx(), 0, 9), 1, "I 属性技跳过（非攻击语境）");
         CHECK_EQ(slot(attr.ctx(), 0, 8), 0, "I 属性技不进计数");
         CHECK(!observed_rewritten[0], "I 属性技无改写");
-        CHECK_EQ(attr.pet(1).hp, hp, "I 属性技无红伤");
+        CHECK_EQ(attr.pet(1).hp(), hp, "I 属性技无红伤");
     }
     // J：镜像（双侧纯链载体各翻各的刀，先/后手两序）。
     for (bool first : {true, false}) {

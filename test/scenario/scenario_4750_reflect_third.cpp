@@ -70,9 +70,9 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int foe0 = ctx.getPet(1).hp;
+        const int foe0 = ctx.getPet(1).hp();
         foe_attack_round(b);
-        const int drop = foe0 - ctx.getPet(1).hp;
+        const int drop = foe0 - ctx.getPet(1).hp();
         CHECK(drop >= 29 && drop <= 34,
               "T4750 602：受红伤 [87,102] → 反弹 1/3 ∈ [29,34]（实测 " +
                   std::to_string(drop) + "）");
@@ -86,11 +86,11 @@ int main() {
         b.ctx().is_boss_challenge = true;
         b.start();
         BattleContext& ctx = b.ctx();
-        const int foe0 = ctx.getPet(1).hp;
+        const int foe0 = ctx.getPet(1).hp();
         foe_attack_round(b);
-        CHECK_EQ(ctx.getPet(1).hp, foe0,
+        CHECK_EQ(ctx.getPet(1).hp(), foe0,
                  "T4751 602：boss 无效 → 不反弹（实测变化 -" +
-                     std::to_string(foe0 - ctx.getPet(1).hp) + "）");
+                     std::to_string(foe0 - ctx.getPet(1).hp()) + "）");
         std::cout << "  [T4751] boss 无效门 通过\n";
     }
 

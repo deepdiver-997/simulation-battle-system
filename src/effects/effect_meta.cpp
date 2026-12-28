@@ -1,3 +1,4 @@
+#include <entities/definition_cache.h>
 #include <effects/effect_meta.h>
 
 #include <cctype>
@@ -176,6 +177,7 @@ EffectMetaCatalog& EffectMetaCatalog::instance() {
 }
 
 bool EffectMetaCatalog::build() {
+    definition_cache::invalidate();
     metas_.clear();
     built_ = false;
 

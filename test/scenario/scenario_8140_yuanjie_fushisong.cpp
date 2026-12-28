@@ -101,7 +101,7 @@ int audit(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -999;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -999;
@@ -170,7 +170,7 @@ int main() {
             CHECK_EQ(audit(ctx, k2132BranchAudit + 0), 2, "T8140b B 局分支位=2（否则支）");
             CHECK_EQ(audit(ctx, k2132AttachAudit + 0), 2, "T8140b B 局失体附加照常");
             CHECK(ctx.has_active_abnormal_status(1, kFearId), "T8140b B 局对手害怕在身");
-            foe_hp_b = b.pet(1).hp;
+            foe_hp_b = b.pet(1).hp();
         }
         // A 局（实验）：白盒预置对手失体Ⅰ（K417 T7950c 同式）→ 增伤支
         sbs_srand(81402);   // 同 seed：两局 rand 序逐位一致（两支均不掷骰）
@@ -190,7 +190,7 @@ int main() {
                   "T8140b A 局对手无害怕（支间隔离：增伤支无否则支后缀）");
             CHECK_EQ(slot(ctx, kShiTiBase + 1), 2,
                      "T8140b A 局增伤支对失体槽只读（白盒预置值保持）");
-            foe_hp_a = b.pet(1).hp;
+            foe_hp_a = b.pet(1).hp();
         }
         // 精确翻倍：掉血差 = 红伤 + 837 首用吸取 200（两局同值）。
         const int red_a = kFoeHp - foe_hp_a - 200;
@@ -263,7 +263,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         ctx.plugin_storage[kShiTiBase + 1] = 2;   // 白盒预置对手失体Ⅰ（K417 T7950c 同式）
         cast(b, 0);    // R1 缘起·苍生聚：1971 未击败 → 解放对手失体Ⅰ（掩码 bit1）
-        CHECK(b.pet(1).hp > 0, "T8140e R1 对手存活（未击败前提）");
+        CHECK(b.pet(1).hp() > 0, "T8140e R1 对手存活（未击败前提）");
         CHECK_EQ(audit(ctx, k1971ReleaseAudit), 2,
                  "T8140e R1 解放位掩码=2（仅失体Ⅰ；自身无回体）");
         CHECK_EQ(slot(ctx, kShiTiBase + 1), -999, "T8140e R1 失体Ⅰ已解放（槽擦除）");

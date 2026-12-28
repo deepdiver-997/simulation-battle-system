@@ -33,7 +33,7 @@
 //     SEAL_ATTRIBUTE 回合票洗掉（SEAL 回合型票随断回合清，场景 109 C2 口径；内核
 //     语义正确非缺陷）。镜像/同速腿改用无消除链兄弟的 36463（[80,8,2]），33137 只在
 //     单侧出载体的 b/j2 块使用；1224 消票交互未立断言（属 1224 自身语义、非本对）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 
@@ -85,7 +85,7 @@ int storage_int(BattleContext& ctx, int key, int fallback) {
     if (it == ctx.plugin_storage.end()) {
         return fallback;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : fallback;
 }
 
@@ -115,8 +115,8 @@ ElfPet carrier_pet(int id, const char* name, int carrier, int speed, int atk, in
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -138,13 +138,13 @@ ElfPet foe_pet(int id, const char* name, const std::array<int, 5>& moves, int sp
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
 void set_onstage_hp(ScenarioBattle& b, int side, int v) {
-    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp = v;
+    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp() = v;
 }
 
 int next_replacement_slot(ScenarioBattle& b, int side) {
@@ -152,7 +152,7 @@ int next_replacement_slot(ScenarioBattle& b, int side) {
         if (slot_i == b.ctx().on_stage[side]) {
             continue;
         }
-        if (b.ctx().seerRobot[side].elfPets[slot_i].hp > 0) {
+        if (b.ctx().seerRobot[side].elfPets[slot_i].hp() > 0) {
             return slot_i;
         }
     }
@@ -166,7 +166,7 @@ void run_round(ScenarioBattle& b, BattleFsm::ActionType a0, int i0,
     b.submit_operation(1, a1, i1);
     b.drive();
     while (b.state() == State::CHOOSE_AFTER_DEATH) {
-        const int dead = b.ctx().getPet(0).hp <= 0 ? 0 : 1;
+        const int dead = b.ctx().getPet(0).hp() <= 0 ? 0 : 1;
         b.submit_operation(dead, BattleFsm::ActionType::CHOOSE_PET,
                            next_replacement_slot(b, dead));
         b.drive();
@@ -243,7 +243,7 @@ int main() {
         CHECK(!ctx.has_active_abnormal_status(1, kBlind),
               "T8440.a 未误挂 Blind（异常码行参非硬编码面）");
         {
-            const int foe_hp = ctx.getPet(1).hp;
+            const int foe_hp = ctx.getPet(1).hp();
             // 99999 - 载体红伤(2, atk1 公式带) - tick(12499 = max/8 整除) = 87498；
             // 用区间断言锁"恰好一次 1/8 tick"（红伤带不进断言，坑集 §2 口径）。
             CHECK(foe_hp <= kMaxHp - kMaxHp / 8 && foe_hp > kMaxHp - 2 * (kMaxHp / 8),
@@ -286,11 +286,11 @@ int main() {
         CHECK_EQ(ctx.ability_levels[0][0], 0, "T8440.b 鸣叫被拦 → 印主攻不变");
         // R2：对手拍打（攻击技）→ 落地（SEAL_ATTRIBUTE 只封属性技——通道差分；
         //     回合票不因攻击技消耗）
-        const int hp_after_r1 = ctx.getPet(0).hp;
+        const int hp_after_r1 = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 1);
         CHECK(ctx.ws.skill_exec_result[1] != SkillExecResult::SKILL_INVALID,
               "T8440.b R2 拍打不被封属票拦（attribute 票≠attack 票，M3 通道差分面）");
-        CHECK(ctx.getPet(0).hp < hp_after_r1, "T8440.b R2 拍打落地掉血");
+        CHECK(ctx.getPet(0).hp() < hp_after_r1, "T8440.b R2 拍打落地掉血");
         // R3：窗过期（{2}=2 → R1剩余+R2）→ 鸣叫落地攻 -1
         //    （M4 杀点：误实现成次数票则 R2 未消耗、R3 仍被拦）
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -455,11 +455,11 @@ int main() {
         CHECK(!ctx.has_active_abnormal_status(1, 6),
               "T8440.g 未误挂 Fear（异常码行参面）");
         // R2：先手方拍打落地（无 SEAL_ATTACK 回退票——掷中不回退）
-        const int hp_after_r1 = ctx.getPet(0).hp;
+        const int hp_after_r1 = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK(ctx.ws.skill_exec_result[1] != SkillExecResult::SKILL_INVALID,
               "T8440.g R2 拍打不被拦（掷中不发次数票）");
-        CHECK(ctx.getPet(0).hp < hp_after_r1, "T8440.g R2 拍打落地掉血");
+        CHECK(ctx.getPet(0).hp() < hp_after_r1, "T8440.g R2 拍打落地掉血");
         std::cout << "  [T8440.g] 1799 后手掷中+不回退 通过\n";
     }
 
@@ -484,12 +484,12 @@ int main() {
               "T8440.h 掷歪 → 无 Sleep（50% 申报消费面）");
         // R2：对手不出手（NONE）——次数票不消耗（关键差分腿）
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::NONE, 0);
-        const int hp_after_r2 = ctx.getPet(0).hp;
+        const int hp_after_r2 = ctx.getPet(0).hp();
         // R3：对手拍打 → 被次数票拦（票跨 R2 非使用回合仍有效）
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(ctx.ws.skill_exec_result[1], SkillExecResult::SKILL_INVALID,
                  "T8440.h R3 拍打被拦（次数票不随回合过期——M5 杀点）");
-        CHECK_EQ(ctx.getPet(0).hp, hp_after_r2,
+        CHECK_EQ(ctx.getPet(0).hp(), hp_after_r2,
                  "T8440.h R3 被拦无伤（基线=R2 末，R1 拍打伤已入账）");
         // R4：拍打落地（票 R3 已消耗；{2}=1 一次性）
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);

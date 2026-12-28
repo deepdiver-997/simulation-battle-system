@@ -74,9 +74,9 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 100000;
+        ctx.getPet(0).hp() = 100000;
         foe_attack_round(b);
-        const int hp = ctx.getPet(0).hp;
+        const int hp = ctx.getPet(0).hp();
         CHECK(hp >= 99925 && hp <= 99960,
               "T4820 670：受击 [87,102] 转 40% = [34,40] → 净 ∈ [99925,99960]（实测 " +
                   std::to_string(hp) + "）");
@@ -117,9 +117,9 @@ int main() {
         b.ctx().is_boss_challenge = true;
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 100000;
+        ctx.getPet(0).hp() = 100000;
         foe_attack_round(b);
-        const int hp = ctx.getPet(0).hp;
+        const int hp = ctx.getPet(0).hp();
         CHECK(hp >= 99898 && hp <= 99913,
               "T4823 670：boss 无效 → 只掉红伤不转 HP（实测 hp=" +
                   std::to_string(hp) + "）");

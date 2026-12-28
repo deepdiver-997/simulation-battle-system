@@ -63,13 +63,13 @@ int main() {
                 make_party(mk_pet(2, "对手", {kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa}, 100, 1)));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 3000;
-            ctx.getPet(1).hp = 2500;
-            const int foe_hp0 = ctx.getPet(1).hp;
+            ctx.getPet(0).hp() = 3000;
+            ctx.getPet(1).hp() = 2500;
+            const int foe_hp0 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = foe_hp0 - ctx.getPet(1).hp;
+            const int loss = foe_hp0 - ctx.getPet(1).hp();
             CHECK(loss >= 1501 && loss <= 1508,
                   "T2740.a 903：粉 1500 + 红伤带（实测 " + std::to_string(loss) + "）");
         }
@@ -80,13 +80,13 @@ int main() {
                 make_party(mk_pet(2, "对手", {kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa}, 100, 1)));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 1000;
-            ctx.getPet(1).hp = 2500;
-            const int foe_hp0 = ctx.getPet(1).hp;
+            ctx.getPet(0).hp() = 1000;
+            ctx.getPet(1).hp() = 2500;
+            const int foe_hp0 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = foe_hp0 - ctx.getPet(1).hp;
+            const int loss = foe_hp0 - ctx.getPet(1).hp();
             CHECK(loss <= 8,
                   "T2740.b 903 对照：等血无粉（实测 " + std::to_string(loss) + "）");
         }
@@ -104,13 +104,13 @@ int main() {
             BattleContext& ctx = b.ctx();
             (void)apply_anomaly(&ctx, 0, /*中毒=*/1, /*duration=*/5, /*actor=*/1);
             CHECK(ctx.has_active_abnormal_status(0, 1), "T2741.a 前置：自身已中毒");
-            int prev = ctx.getPet(1).hp;
+            int prev = ctx.getPet(1).hp();
             int l1 = 0, l2 = 0, l3 = 0;
             for (int r = 0; r < 3; ++r) {
                 b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, r == 0 ? 0 : 1);
                 b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
                 b.drive();
-                const int now = ctx.getPet(1).hp;
+                const int now = ctx.getPet(1).hp();
                 (r == 0 ? l1 : r == 1 ? l2 : l3) = prev - now;
                 prev = now;
             }
@@ -124,11 +124,13 @@ int main() {
         // b) 无中毒：先量同一载体去掉效果后的 R1 基线，再验后续窗口未武装。
         {
             ElfPet control = mk_pet(1, "己方", {kXuanTian, kPaiDa, kPaiDa, kPaiDa, kPaiDa}, 300, 300);
-            CHECK(control.skills[0].rawEffectRecords.size() == 1 &&
-                  control.skills[0].rawEffectRecords[0].effect_id == 631,
+            CHECK(control.skills[0].rawEffectRecords().size() == 1 &&
+                  control.skills[0].rawEffectRecords()[0].effect_id == 631,
                   "T2741.b 前置：载体只含 effect 631，摘除对照不影响其他效果");
-            CHECK(!control.skills[0].effectBranches.empty(), "T2741.b 前置：载体效果已加载");
-            control.skills[0].effectBranches.clear(); // 保留技能及伤害参数，只摘除效果分支
+            CHECK(!control.skills[0].effectBranches().empty(), "T2741.b 前置：载体效果已加载");
+            // 只摘除效果分支（P1 后体为共享不可变体；写时复制 = 旧逐实例语义）。
+            control.skills[0].with_forked_body(
+                [](SharedSkillBody& body) { body.effectBranches.clear(); });
             ScenarioBattle baseline(make_party(control),
                 make_party(mk_pet(2, "对手", {kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa}, 100, 1)));
             baseline.start();
@@ -136,21 +138,21 @@ int main() {
             baseline.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             baseline.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             baseline.drive();
-            const int l1_base = kFoeHp - baseline.ctx().getPet(1).hp;
+            const int l1_base = kFoeHp - baseline.ctx().getPet(1).hp();
             CHECK(l1_base > 0, "T2741.b 前置：无效果载体造成红伤");
             ScenarioBattle b(
                 make_party(mk_pet(1, "己方", {kXuanTian, kPaiDa, kPaiDa, kPaiDa, kPaiDa}, 300, 300)),
                 make_party(mk_pet(2, "对手", {kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa}, 100, 1)));
             b.start();
             BattleContext& ctx = b.ctx();
-            int prev = ctx.getPet(1).hp;
+            int prev = ctx.getPet(1).hp();
             int l1 = 0, l2 = 0, l3 = 0;
             for (int r = 0; r < 3; ++r) {
                 ctx.seed_rng(20261004); // R1 对齐无效果载体，R2/R3 对齐拍打
                 b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, r == 0 ? 0 : 1);
                 b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
                 b.drive();
-                const int now = ctx.getPet(1).hp;
+                const int now = ctx.getPet(1).hp();
                 (r == 0 ? l1 : r == 1 ? l2 : l3) = prev - now;
                 prev = now;
             }

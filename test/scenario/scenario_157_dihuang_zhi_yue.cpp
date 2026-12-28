@@ -74,11 +74,11 @@ int main() {
                          scenario::make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1500;
+        ctx.getPet(0).hp() = 1500;
         use0(b);
-        const int dealt = 6000 - ctx.getPet(1).hp;
+        const int dealt = 6000 - ctx.getPet(1).hp();
         CHECK(dealt > 0, "T1 前提：打出红伤");
-        CHECK_EQ(ctx.getPet(0).hp, 1500 + dealt / 2, "T1 损伤的一半回复自己");
+        CHECK_EQ(ctx.getPet(0).hp(), 1500 + dealt / 2, "T1 损伤的一半回复自己");
         std::cout << "  [T1] 圣光普照 effect 1 通过（dealt=" << dealt << "）\n";
     }
 
@@ -157,14 +157,14 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         use0(b, /*foe_slot=*/1);   // R1：攻击（不致死）→ 未击败 → arm；守方拍打（arm 前落地）
-        CHECK(ctx.getPet(1).hp > 0, "T5 前提：未击败对手");
-        const int hp_after_r1 = ctx.getPet(0).hp;
+        CHECK(ctx.getPet(1).hp() > 0, "T5 前提：未击败对手");
+        const int hp_after_r1 = ctx.getPet(0).hp();
         CHECK(hp_after_r1 < 3000, "T5 前置：R1 守方攻击落地（窗口尚未生效）");
         // R2：守方拍打 → 管线点数减伤 300 → 实际落血 = max(0, 红伤-300) = 0
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, hp_after_r1,
+        CHECK_EQ(ctx.getPet(0).hp(), hp_after_r1,
                  "T5 下回合受伤 -300：R2 守方红伤被完全抵消（R1 的 31 不受影响）");
         std::cout << "  [T5] 圣龙甩尾 1171 通过\n";
     }

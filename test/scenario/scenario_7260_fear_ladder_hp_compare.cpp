@@ -8,7 +8,7 @@
 //   - 触发重置：无免疫 12 seed，R1 施加成功者 R2 审计必回 base（连败清零）。
 //   - 体力对照：hp 直写 + ws.damage_add_pct 停泊读（K363 read_windows 同款）+
 //     heal 精确值（800000/3=266666、/2=400000）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 #include <vector>
@@ -85,7 +85,7 @@ int audit_pct(ScenarioBattle& b) {
     if (it == ps.end()) {
         return -1;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -1;
@@ -108,12 +108,12 @@ int main() {
         sbs_srand(7260);
         ScenarioBattle b(make_party(mark_pet({40, 100, 3, 1})), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 790000;
-        b.ctx().getPet(1).hp = 400000;
+        b.ctx().getPet(0).hp() = 790000;
+        b.ctx().getPet(1).hp() = 400000;
         none_round(b);
         const int amp = read_amp(b);
         CHECK_EQ(amp, 100, "T7260 核心：高体 → 当回合增伤+100%");
-        CHECK_EQ(b.ctx().getPet(0).hp, 790000, "T7260 高体无回血");
+        CHECK_EQ(b.ctx().getPet(0).hp(), 790000, "T7260 高体无回血");
         std::cout << "  [T7260] 高体增伤窗 通过\n";
     }
 
@@ -122,9 +122,9 @@ int main() {
         sbs_srand(7261);
         ScenarioBattle b(make_party(mark_pet({40, 100, 3, 1})), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 1000;
+        b.ctx().getPet(0).hp() = 1000;
         none_round(b);
-        CHECK_EQ(b.ctx().getPet(0).hp, 1000 + 266666, "T7261 核心：恢复 max/3 精确");
+        CHECK_EQ(b.ctx().getPet(0).hp(), 1000 + 266666, "T7261 核心：恢复 max/3 精确");
         const int amp = read_amp(b);
         CHECK_EQ(amp, 0, "T7261 低体无增伤窗");
         std::cout << "  [T7261] 低体回血 通过\n";
@@ -135,10 +135,10 @@ int main() {
         sbs_srand(7262);
         ScenarioBattle b(make_party(mark_pet({40, 100, 3, 1})), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 400000;
-        b.ctx().getPet(1).hp = 400000;
+        b.ctx().getPet(0).hp() = 400000;
+        b.ctx().getPet(1).hp() = 400000;
         none_round(b);
-        CHECK_EQ(b.ctx().getPet(0).hp, 400000, "T7262 等体无回血");
+        CHECK_EQ(b.ctx().getPet(0).hp(), 400000, "T7262 等体无回血");
         const int amp = read_amp(b);
         CHECK_EQ(amp, 0, "T7262 等体无增伤窗");
         std::cout << "  [T7262] 等体双闭 通过\n";
@@ -191,17 +191,17 @@ int main() {
         sbs_srand(7265);
         ScenarioBattle b(make_party(mark_pet({50, 120, 2, 1})), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 790000;
-        b.ctx().getPet(1).hp = 400000;
+        b.ctx().getPet(0).hp() = 790000;
+        b.ctx().getPet(1).hp() = 400000;
         none_round(b);
         const int amp = read_amp(b);
         CHECK_EQ(amp, 120, "T7265 伙伴行：高体增伤+120");
         sbs_srand(7266);
         ScenarioBattle b2(make_party(mark_pet({50, 120, 2, 1})), make_party(foe_pet()));
         b2.start();
-        b2.ctx().getPet(0).hp = 1000;
+        b2.ctx().getPet(0).hp() = 1000;
         none_round(b2);
-        CHECK_EQ(b2.ctx().getPet(0).hp, 1000 + 400000, "T7265 伙伴行：回血 max/2 精确");
+        CHECK_EQ(b2.ctx().getPet(0).hp(), 1000 + 400000, "T7265 伙伴行：回血 max/2 精确");
         std::cout << "  [T7265] 伙伴行 120/1·2 通过\n";
     }
 
@@ -211,10 +211,10 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({40, 100, 3, 1})), make_party(foe_pet()));
         b.ctx().is_boss_challenge = true;
         b.start();
-        b.ctx().getPet(0).hp = 1000;
-        b.ctx().getPet(1).hp = 400000;
+        b.ctx().getPet(0).hp() = 1000;
+        b.ctx().getPet(1).hp() = 400000;
         none_round(b);
-        CHECK_EQ(b.ctx().getPet(0).hp, 1000, "T7267 boss：无回血");
+        CHECK_EQ(b.ctx().getPet(0).hp(), 1000, "T7267 boss：无回血");
         const int amp = read_amp(b);
         CHECK_EQ(amp, 0, "T7267 boss：无增伤窗");
         use_round(b);

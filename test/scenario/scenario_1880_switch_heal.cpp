@@ -62,16 +62,16 @@ int main() {
                 make_party(mk_foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.seerRobot[0].elfPets[1].hp = 3000;   // 场下宠预置缺口
+            ctx.seerRobot[0].elfPets[1].hp() = 3000;   // 场下宠预置缺口
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 施放载体（挂 watcher）
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
             b.submit_operation(0, BattleFsm::ActionType::CHOOSE_PET, 1);   // R2 主动中切
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.seerRobot[0].elfPets[1].hp, 3300,
+            CHECK_EQ(ctx.seerRobot[0].elfPets[1].hp(), 3300,
                      "T1880.a 1702：主动切换 → 下只出战回 300（实测 " +
-                         std::to_string(ctx.seerRobot[0].elfPets[1].hp) + "）");
+                         std::to_string(ctx.seerRobot[0].elfPets[1].hp()) + "）");
             CHECK_EQ(ctx.on_stage[0], 1, "T1880.a 前置：slot1 已登场");
         }
         // b) 对照：无切换 → 场下宠不变
@@ -81,13 +81,13 @@ int main() {
                 make_party(mk_foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.seerRobot[0].elfPets[1].hp = 3000;
+            ctx.seerRobot[0].elfPets[1].hp() = 3000;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.seerRobot[0].elfPets[1].hp, 3000,
+            CHECK_EQ(ctx.seerRobot[0].elfPets[1].hp(), 3000,
                      "T1880.b 1702 对照：无切换不回（实测 " +
-                         std::to_string(ctx.seerRobot[0].elfPets[1].hp) + "）");
+                         std::to_string(ctx.seerRobot[0].elfPets[1].hp()) + "）");
         }
         std::cout << "  [T1880] 1702 切换回血 通过\n";
     }

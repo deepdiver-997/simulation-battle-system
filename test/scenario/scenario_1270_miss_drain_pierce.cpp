@@ -72,10 +72,10 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 月使慈唱（开窗）
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 对手攻击（miss）
             b.drive();
-            const int foe_loss = 99999 - ctx.getPet(1).hp;
+            const int foe_loss = 99999 - ctx.getPet(1).hp();
             CHECK(foe_loss >= 33330, "T1270.a 1320：对手 miss → 吸 max/3（实测掉 " +
                                          std::to_string(foe_loss) + "）");
-            CHECK_EQ(ctx.getPet(0).hp, 5000, "T1270.a 前置：miss 未伤我（满血钳）");
+            CHECK_EQ(ctx.getPet(0).hp(), 5000, "T1270.a 前置：miss 未伤我（满血钳）");
         }
         {   // (b) 对照：对手命中 → 不吸
             ScenarioBattle b(make_party(self_pet({kYueShi, kPaiDa, kPaiDa, kPaiDa, kPaiDa})),
@@ -85,7 +85,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 命中
             b.drive();
-            const int foe_loss = 99999 - ctx.getPet(1).hp;
+            const int foe_loss = 99999 - ctx.getPet(1).hp();
             CHECK(foe_loss <= 5, "T1270.b 1320 对照：对手命中不吸（实测掉 " +
                                      std::to_string(foe_loss) + "）");
         }
@@ -103,7 +103,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 属性技（高速移动必中）
             b.drive();
-            const int foe_loss = 99999 - ctx.getPet(1).hp;
+            const int foe_loss = 99999 - ctx.getPet(1).hp();
             CHECK(foe_loss <= 5, "T1270.c 1320 对照：属性技 miss 不算（实测掉 " +
                                      std::to_string(foe_loss) + "）");
         }
@@ -122,7 +122,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 99999 - ctx.getPet(1).hp;
+            const int loss = 99999 - ctx.getPet(1).hp();
             const int red = ctx.resolvedDamage.final;
             CHECK(red > 300, "T1272.a 前置：红伤过阈值");
             CHECK_EQ(loss, red, "T1272.a 989：红>300 无固伤（loss==red）");
@@ -136,7 +136,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 99999 - ctx.getPet(1).hp;
+            const int loss = 99999 - ctx.getPet(1).hp();
             const int red = ctx.resolvedDamage.final;
             CHECK(red < 300, "T1272.b 前置：红<300");
             CHECK_EQ(loss, red + 400,

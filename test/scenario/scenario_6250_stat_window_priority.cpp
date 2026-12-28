@@ -9,7 +9,7 @@
 //   - 588（16114 战天灭魂击 [100,0,1] / 16395 狂龙破 [100,4,1] 纯链）：先出手 + 100%
 //     → 指定槽 +1；后手站位 → 不触发（acting_side_is_first 门）。
 //   - 审计槽 991500000/991500100（150 次数/档位）、995880000/995880100（588 先手/掷骰）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <entities/pet_factory.h>
@@ -61,7 +61,7 @@ int stor(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : 0;
 }
 

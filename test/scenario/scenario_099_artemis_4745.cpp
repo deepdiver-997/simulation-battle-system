@@ -45,7 +45,7 @@ int max_hp_of(BattleContext& x, int side, int slot) {
 int hunt_soul_of(BattleContext& x, int side, int slot) {
     auto& storage = x.seerRobot[side].elfPets[slot].soulmark_storage;
     auto it = storage.find(kHuntSoulKey);
-    return it == storage.end() ? 0 : std::any_cast<int>(it->second);
+    return it == storage.end() ? 0 : storage_cast<int>(it->second);
 }
 
 }  // namespace
@@ -68,7 +68,7 @@ int main() {
         b.start();
         // 上限 1000 → -60% → 400；当前体力同步压到 400 → 盾/罩 = 400。
         CHECK_EQ(max_hp_of(b.ctx(), 1, 0), 400, "A：被标记者上限 -60%");
-        CHECK_EQ(b.ctx().getPet(1).hp, 400, "A：当前体力同步压低");
+        CHECK_EQ(b.ctx().getPet(1).hp(), 400, "A：当前体力同步压低");
         ElfPet& marked = b.ctx().getPet(1);
         CHECK_EQ(marked.shield_bank_.quantity_of(kMarkShieldSource), 400, "A：护盾 = 当前体力值");
         CHECK_EQ(marked.hood_bank_.quantity_of(kMarkHoodSource), 400, "A：护罩 = 当前体力值");
@@ -106,11 +106,11 @@ int main() {
         b.start();
         // 标记后 hp=400、上限 400 → 对手体力==标记体力 → 双开不消耗。狩杀之魂给 2 层。
         b.ctx().seerRobot[0].elfPets[0].soulmark_storage[kHuntSoulKey] = 2;
-        const int hp_before = b.ctx().getPet(1).hp;
+        const int hp_before = b.ctx().getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int dealt = hp_before - b.ctx().getPet(1).hp;
+        const int dealt = hp_before - b.ctx().getPet(1).hp();
         // 撞击红伤（威力 35，微小）+ 两份威力值真伤（35×2=70）→ 总掉血 ≥ 70。
         CHECK(dealt >= 70, "C：双份威力值真伤（在场 + 标记同一只）");
         CHECK_EQ(hunt_soul_of(b.ctx(), 0, 0), 2,
@@ -139,14 +139,14 @@ int main() {
         CHECK_EQ(b.ctx().on_stage[1], 1, "D 前置：对手 1 号在场");
         CHECK_EQ(max_hp_of(b.ctx(), 1, 0), 400,
                  "D 前置：换宠发生在回合开始前，归还尚未发生（仍 -60%）");
-        b.ctx().seerRobot[1].elfPets[0].hp = 1;   // 场下标记宠 1 血：真伤致死 → 保留 1 点
+        b.ctx().seerRobot[1].elfPets[0].hp() = 1;   // 场下标记宠 1 血：真伤致死 → 保留 1 点
         // 回合开始判定：对手在场(1号)体力 > 标记宠(0号)体力 1 → 只开真伤分支 → 消耗 1 层。
         // ⚠️ 双输入已在 step 段收集完毕 → 直接一驱到底（重复提交会被拒绝）。
         b.ctx().debug_step_mode = false;
         b.drive();
         CHECK_EQ(hunt_soul_of(b.ctx(), 0, 0), 1,
                  "D：单分支 → 消耗 1 层狩杀之魂");
-        CHECK_EQ(b.ctx().seerRobot[1].elfPets[0].hp, 1,
+        CHECK_EQ(b.ctx().seerRobot[1].elfPets[0].hp(), 1,
                  "D：场下标记宠吃威力值真伤致死 → 保留 1 点体力");
         CHECK_EQ(max_hp_of(b.ctx(), 1, 0), 1000, "D：回合末上限归还（下场宠也照还）");
     }

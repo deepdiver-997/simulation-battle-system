@@ -70,7 +70,7 @@ int storage_int_local(BattleContext* ctx, int key, int def = 0) {
     if (it == ctx->plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -199,7 +199,7 @@ EffectResult effect_1296_nature_blessing_window(BattleContext* ctx, const Effect
 
                 // ── 生存门（B 级「死亡后不恢复」；heal_amount 原语对已登记死亡同样
                 //    no-op——这里显式挡 hp<=0 的未登记时点，S25 §4.3.B）──
-                if (c->getPet(owner).hp <= 0) {
+                if (c->getPet(owner).hp() <= 0) {
                     set_storage_int_local(c, key1296(owner, 9), 0);
                     return;
                 }

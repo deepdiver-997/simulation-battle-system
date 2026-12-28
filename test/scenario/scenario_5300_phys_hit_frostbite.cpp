@@ -9,7 +9,7 @@
 //     · (c) 窗过期：R1 开窗后 R2-R5 无攻击，R6 对手物理攻击 → 不再触发（审计缺席）。
 //   - 冻伤判定读 has_active_abnormal_status(1, Frostbite)。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/pet_factory.h>
 #include <entities/numerical-properties.h>
@@ -59,7 +59,7 @@ int audit(BattleContext& ctx) {
     if (it == ctx.plugin_storage.end()) {
         return -1;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -1;

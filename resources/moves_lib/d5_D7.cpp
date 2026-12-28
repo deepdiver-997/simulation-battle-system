@@ -58,7 +58,7 @@ EffectResult effect_1049_kill_bridge(BattleContext* ctx, const EffectArgs& args)
     if (self < 0 || self > 1 || opp < 0 || opp > 1 || up <= 0) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(opp).hp > 0) {
+    if (ctx->getPet(opp).hp() > 0) {
         return EffectResult::kOk;   // 未击败 → 本条不给（582 同判据取反）
     }
     all_stats_up(ctx, self, up);
@@ -111,7 +111,7 @@ EffectResult effect_1091_undeathed_bridge(BattleContext* ctx, const EffectArgs& 
     if (self < 0 || self > 1 || opp < 0 || opp > 1 || rounds <= 0) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;   // 击败了对手 → 本条不给（582 同判据）
     }
     // 下回合 ROUND_START 一次性授予（NextRounds 窗口 rounds=1 = 恰好下一回合跑一次）。

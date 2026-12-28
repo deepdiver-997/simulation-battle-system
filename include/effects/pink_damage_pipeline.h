@@ -2,9 +2,12 @@
 #define PINK_DAMAGE_PIPELINE_H
 
 #include <effects/battle_callback_copy.h>
+#include <cstring>
+#include <stdexcept>
 #include <algorithm>
 #include <array>
 #include <functional>
+#include <type_traits>
 #include <vector>
 
 class BattleContext;
@@ -137,10 +140,38 @@ enum class PinkDamagePhase {
     FINAL,         // 本次最终受到的粉伤（终点，读点）
 };
 
+// ── P2 克隆优化：条目描述符（trivially copyable；与红伤管线同构，见 damage_pipeline.h）──
+// 三种回调形态与红伤管线一致（无捕获→描述符直注 / 捕获迁移 payload / 堆盒后备），
+// 捕获检测在裸可调用体上做（无捕获 lambda 装箱后 target<函数指针> 恒空，见红伤头注）。
+struct PinkPayload {
+    static constexpr std::size_t kCapacity = 32;
+    unsigned char bytes[kCapacity] = {};
+
+    template <class T>
+    void store(const T& value) {
+        static_assert(sizeof(T) <= kCapacity, "pink payload overflow: shrink the capture set");
+        std::memcpy(bytes, &value, sizeof(T));
+    }
+    template <class T>
+    T load() const {
+        static_assert(sizeof(T) <= kCapacity, "pink payload overflow: shrink the capture set");
+        T value;
+        std::memcpy(&value, bytes, sizeof(T));
+        return value;
+    }
+};
+
+inline void pink_direct_invoke(BattleContext* ctx, int owner, PinkPayload& payload) {
+    const auto fn = payload.load<void (*)(BattleContext*, int)>();
+    if (fn) {
+        fn(ctx, owner);
+    }
+}
+
 /**
  * PinkDamagePipeline - 粉伤结算管线
  *
- * 每阶段每方一个效果桶；run 按阶段序执行，读写 `ctx->resolvedPink`。
+ * 每阶段每方一个效果段；run 按阶段序执行，读写 `ctx->resolvedPink`。
  *
  * **owner 桶语义**（与红伤管线同款，回调里自判）：
  *   - 增粉（AMP）从**来源方**桶读（`bucket_owner == resolved.actor`）；
@@ -157,6 +188,8 @@ enum class PinkDamagePhase {
  *    以及 `AMP` / `PINK_TO_TRUE_UNHARMED`（只有测试探针）。它们的生产者是具体效果
  *    （增粉一族、锁粉一族、免粉补偿一族），凭空造 ws 字段等于替官方定语义——
  *    效果直接注册进桶即可（见 693 在红伤 AMP_EXTRA 的做法）。
+ *
+ * P2 存储：红伤管线同款——描述符条目扁平向量 + 段游标表，clone_into = 单次分配 + memmove。
  */
 class PinkDamagePipeline {
 public:
@@ -165,38 +198,87 @@ public:
     PinkDamagePipeline() = default;
     PinkDamagePipeline(const PinkDamagePipeline&) = delete;
     PinkDamagePipeline& operator=(const PinkDamagePipeline&) = delete;
+    ~PinkDamagePipeline() { release_closures(); }
 
     // valid_id / team：生命周期，语义与 `DamagePipeline::register_effect` 完全一致
     //   （epoch 作废 + TEAM 免切换）。粉伤桶同样不在时点桶里，所以**必须**有这一层，
     //   否则注册进来的条目会一直留到 clearAllEffects（用户 2026-09-15 发现的漏）。
+    // 形态①/③：裸可调用体注册（对外语义不变）。红伤管线同款模板分发。
+    template <class Fn>
     void register_effect(PinkDamagePhase phase, int owner,
-                         std::function<void(BattleContext*, int)> fn,
+                         Fn&& fn,
                          int valid_id = 0, bool team = false,
                          BattleCallbackCopy copy = BattleCallbackCopy::Unverified) {
         if (owner < 0 || owner > 1) {
             return;
         }
-        auto& bucket = buckets_[static_cast<int>(phase)][owner];
-        bucket.erase(std::remove_if(bucket.begin(), bucket.end(),
-                                    [&](const PinkDamageEffect& e) {
-                                        return !e.team && e.valid_id != valid_id;
-                                    }),
-                     bucket.end());
-        bucket.push_back(PinkDamageEffect{std::move(fn), valid_id, team,
-                                          copy == BattleCallbackCopy::Audited});
+        compact(static_cast<int>(phase), owner, valid_id);
+        if constexpr (std::is_convertible_v<Fn, void (*)(BattleContext*, int)>) {
+            void (*const direct)(BattleContext*, int) = fn;
+            PinkPayload payload;
+            payload.store(direct);
+            insert(static_cast<int>(phase), owner,
+                   PinkDamageEffect{&pink_direct_invoke, payload, nullptr, valid_id,
+                                    0, 0, team, copy == BattleCallbackCopy::Audited});
+        } else {
+            auto box = std::function<void(BattleContext*, int)>(std::forward<Fn>(fn));
+            if (const auto* direct = box.target<void (*)(BattleContext*, int)>()) {
+                PinkPayload payload;
+                payload.store(*direct);
+                insert(static_cast<int>(phase), owner,
+                       PinkDamageEffect{&pink_direct_invoke, payload, nullptr, valid_id,
+                                        0, 0, team, copy == BattleCallbackCopy::Audited});
+                return;
+            }
+            insert(static_cast<int>(phase), owner,
+                   PinkDamageEffect{nullptr, {}, new std::function<void(BattleContext*, int)>(std::move(box)),
+                                    valid_id, 0, 0, team,
+                                    copy == BattleCallbackCopy::Audited});
+        }
     }
 
+    // 形态②：描述符直注（捕获迁移进 payload 的调用点）。invoke 不得为空。
+    void register_effect(PinkDamagePhase phase, int owner,
+                         void (*invoke)(BattleContext*, int, PinkPayload&),
+                         const PinkPayload& payload,
+                         int valid_id = 0, bool team = false,
+                         BattleCallbackCopy copy = BattleCallbackCopy::Unverified) {
+        if (owner < 0 || owner > 1 || !invoke) {
+            return;
+        }
+        compact(static_cast<int>(phase), owner, valid_id);
+        insert(static_cast<int>(phase), owner,
+               PinkDamageEffect{invoke, payload, nullptr, valid_id,
+                                0, 0, team, copy == BattleCallbackCopy::Audited});
+    }
+
+    // 克隆（BattleClone::owned_from_pause 的 build 段调用）：全条目审计位可克隆才放行。
+    // 描述符段一次 memmove 级拷贝；捕获闭包盒条目逐条深拷（红伤管线同款，原语义）。
     bool clone_into(PinkDamagePipeline& destination) const {
-        for (const auto& phase : buckets_) {
-            for (const auto& side : phase) {
-                for (const auto& effect : side) {
-                    if (!effect.clone_copyable) return false;
-                }
+        for (const PinkDamageEffect& effect : entries_) {
+            if (!effect.clone_copyable) return false;
+        }
+        auto copy = entries_;
+        for (PinkDamageEffect& effect : copy) {
+            if (effect.closure) {
+                effect.closure = new std::function<void(BattleContext*, int)>(*effect.closure);
             }
         }
-        auto copy = buckets_;
-        destination.buckets_.swap(copy);
+        destination.release_closures();
+        destination.entries_.swap(copy);
+        destination.ranges_ = ranges_;
         return true;
+    }
+
+    // 克隆蓝图物化专用（BattleClone::owned_from_pause 的 build→materialize 两段式）：
+    // 把本管线的条目整体**移交**给 destination（move 语义，不重拷、不重校验——
+    // build 阶段的 clone_into 已完成 clone_copyable 准入校验）。移交后本管线回到空态。
+    // 成员布局不变（插件 ABI 不受影响：纯新增 inline 方法，无新数据成员）。
+    void hand_off(PinkDamagePipeline& destination) {
+        destination.entries_ = std::move(entries_);
+        destination.ranges_ = ranges_;
+        entries_.clear();
+        ranges_ = {};
     }
 
     /**
@@ -206,11 +288,9 @@ public:
     void run(BattleContext* ctx, int actor, int target);
 
     void clear() {
-        for (auto& owner_buckets : buckets_) {
-            for (auto& bucket : owner_buckets) {
-                bucket.clear();
-            }
-        }
+        release_closures();
+        entries_.clear();
+        ranges_ = {};
     }
 
     // ⚠️ **顺序即机制**：改这里就是改机制（见 PinkDamagePhase 的长注释）。
@@ -229,13 +309,89 @@ public:
 
 private:
     struct PinkDamageEffect {
-        std::function<void(BattleContext*, int)> fn;
+        using Invoke = void (*)(BattleContext*, int owner, PinkPayload& payload);
+        Invoke invoke = nullptr;
+        PinkPayload payload{};
+        std::function<void(BattleContext*, int)>* closure = nullptr;  // 捕获闭包后备
         int valid_id = 0;
+        unsigned char phase = 0;
+        unsigned char owner = 0;
         bool team = false;
         bool clone_copyable = false;
     };
-    // [phase][owner] -> effects
-    std::array<std::array<std::vector<PinkDamageEffect>, 2>, kPhaseCount> buckets_{};
+
+    // (phase, owner) 段游标；段内 = [begin, end)，保持注册序。
+    struct Range {
+        uint32_t begin = 0;
+        uint32_t end = 0;
+    };
+
+    // ── ABI 尺寸锚（零布局变化，零 ABI bump；红伤管线同款，见 damage_pipeline.h）──
+    struct AbiAnchor {
+        std::array<std::array<std::vector<PinkDamageEffect>, 2>, kPhaseCount> legacy;
+    };
+    static constexpr std::size_t kFlatBytes =
+        sizeof(std::vector<PinkDamageEffect>) + sizeof(std::array<Range, 2>) * kPhaseCount;
+    static_assert(kFlatBytes <= sizeof(AbiAnchor),
+                  "flat pipeline storage must not outgrow the legacy bucket layout");
+
+    std::vector<PinkDamageEffect> entries_;
+    std::array<std::array<Range, 2>, kPhaseCount> ranges_{};
+    unsigned char abi_pad_[sizeof(AbiAnchor) - kFlatBytes] = {};   // ABI 锚补齐（勿用）
+
+    void rebuild_ranges() {
+        for (auto& phase : ranges_) {
+            for (auto& r : phase) {
+                r.begin = 0;
+                r.end = 0;
+            }
+        }
+        for (const PinkDamageEffect& e : entries_) {
+            ++ranges_[e.phase][e.owner].end;
+        }
+        uint32_t begin = 0;
+        for (auto& phase : ranges_) {
+            for (auto& r : phase) {
+                r.begin = begin;
+                r.end = begin + r.end;   // end：段计数 → 绝对位（begin/end 均为绝对下标）
+                begin = r.end;
+            }
+        }
+    }
+
+    void insert(int phase_idx, int owner, PinkDamageEffect&& entry) {
+        entry.phase = static_cast<unsigned char>(phase_idx);
+        entry.owner = static_cast<unsigned char>(owner);
+        const uint32_t at = ranges_[phase_idx][owner].end;
+        entries_.insert(entries_.begin() + at, std::move(entry));
+        rebuild_ranges();
+    }
+
+    void compact(int phase_idx, int owner, int valid_id) {
+        std::vector<std::function<void(BattleContext*, int)>*> doomed;
+        std::erase_if(entries_, [&](const PinkDamageEffect& e) {
+            if (e.phase != static_cast<unsigned char>(phase_idx)
+                || e.owner != static_cast<unsigned char>(owner)) {
+                return false;
+            }
+            if (!e.team && e.valid_id != valid_id) {
+                doomed.push_back(e.closure);
+                return true;
+            }
+            return false;
+        });
+        rebuild_ranges();
+        for (auto* box : doomed) {
+            delete box;
+        }
+    }
+
+    void release_closures() {
+        for (PinkDamageEffect& e : entries_) {
+            delete e.closure;
+            e.closure = nullptr;
+        }
+    }
 };
 
 #endif // PINK_DAMAGE_PIPELINE_H

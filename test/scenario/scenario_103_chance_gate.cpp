@@ -313,11 +313,11 @@ int main() {
         chance_gate::grant_liangjie(&g1.ctx(), 1, 0);
         ElfPet& self = g1.ctx().getPet(0);
         const int max_hp = static_cast<int>(self.numericalBase[NumericalPropertyIndex::HP]);
-        self.hp = max_hp / 2;   // 先扣血，好让"未触发则恢复自身全部体力"可观测
+        self.hp() = max_hp / 2;   // 先扣血，好让"未触发则恢复自身全部体力"可观测
         strike(g1);
         CHECK(!g1.ctx().has_active_abnormal_status(1, burn),
               "G1 亮节把 50% 压成 0 → 守方不烧伤");
-        CHECK_EQ(g1.ctx().getPet(0).hp, max_hp,
+        CHECK_EQ(g1.ctx().getPet(0).hp(), max_hp,
                  "G1 **未触发补偿不受影响**：没触发 → 兜底恢复自身全部体力照常执行");
 
         // G2 对照：无亮节 → 多回合内应至少烧伤一次

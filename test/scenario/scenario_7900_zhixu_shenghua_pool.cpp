@@ -17,7 +17,7 @@
 //     绝不 while(!FINISHED)）。
 //   - 1762 门关支 = parser 寄生修复的对照证据：实现前"{0}%令对手{1}"主句被裸解析为
 //     无条件 100% 疲惫（S22 §3.4 PARTIAL·前文条件丢失），门关支断言无异常+无兜底。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <vector>
 
@@ -71,14 +71,14 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
 int remain_of(ScenarioBattle& b, int side) {
     const auto it = b.ctx().getPet(side).on_stage_storage.find(k1757RemainKey);
     return it == b.ctx().getPet(side).on_stage_storage.end() ? -1
-           : (std::any_cast<int>(&it->second) ? *std::any_cast<int>(&it->second) : -1);
+           : (storage_cast<int>(&it->second) ? *storage_cast<int>(&it->second) : -1);
 }
 
 // 属性技载体（无魂印），技能全 must_hit=1/accuracy=100 防 miss 摇随机序。
@@ -172,12 +172,12 @@ int main() {
         sbs_srand(79001);
         ScenarioBattle b(make_party(carrier_pet({k519Arm, k3Up})), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = kMaxHp - 1000;   // 留回复空间
+        b.ctx().getPet(0).hp() = kMaxHp - 1000;   // 留回复空间
         cast(b, 0);                              // R1 秩序重建：窗 [R1..R5]，0 态不回
         CHECK_EQ(read_key(b, k519TickAudit), -1, "T7900a R1 零状态不回复（审计不写）");
         cast(b, 1);                              // R2 光逝：3 态 → 回 3×100=300
         CHECK_EQ(read_key(b, k519TickAudit), 300, "T7900a R2 审计=3 态×100=300");
-        CHECK_EQ(b.pet(0).hp, kMaxHp - 1000 + 300, "T7900a R2 hp 精确 +300");
+        CHECK_EQ(b.pet(0).hp(), kMaxHp - 1000 + 300, "T7900a R2 hp 精确 +300");
         std::cout << "  [T7900a] 519 三态回 300 通过\n";
     }
     // ══ T7900b 519：R2 光逝后状态恒 3，R3-R5 拍打各回 300；R6 出界不回 ═════════
@@ -186,17 +186,17 @@ int main() {
         sbs_srand(79002);
         ScenarioBattle b(make_party(carrier_pet({k519Arm, k3Up})), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = kMaxHp - 5000;
+        b.ctx().getPet(0).hp() = kMaxHp - 5000;
         cast(b, 0);                    // R1
         cast(b, 1);                    // R2 光逝 → 3 态 → 300
-        CHECK_EQ(b.pet(0).hp, kMaxHp - 5000 + 300, "T7900b R2 +300");
+        CHECK_EQ(b.pet(0).hp(), kMaxHp - 5000 + 300, "T7900b R2 +300");
         for (int r = 0; r < 3; ++r) {
             cast(b, 2);                // R3/R4/R5 拍打（状态仍 3 → 各 +300，窗 [R1..R5]）
         }
-        CHECK_EQ(b.pet(0).hp, kMaxHp - 5000 + 1200, "T7900b R5 累计 +1200（窗 [R1..R5]）");
-        const int hp_before = b.pet(0).hp;
+        CHECK_EQ(b.pet(0).hp(), kMaxHp - 5000 + 1200, "T7900b R5 累计 +1200（窗 [R1..R5]）");
+        const int hp_before = b.pet(0).hp();
         cast(b, 2);                    // R6：窗已过期，拍打照常出手
-        CHECK_EQ(b.pet(0).hp, hp_before, "T7900b R6 出界不回复（hp 不变）");
+        CHECK_EQ(b.pet(0).hp(), hp_before, "T7900b R6 出界不回复（hp 不变）");
         std::cout << "  [T7900b] 519 窗界出界 通过\n";
     }
     // ══ T7900c 519：3 回合档（春台沐风 [3,100]）R4 出界 ══════════════════════
@@ -204,14 +204,14 @@ int main() {
         sbs_srand(79003);
         ScenarioBattle b(make_party(carrier_pet({k519Arm3, k3Up})), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = kMaxHp - 1000;
+        b.ctx().getPet(0).hp() = kMaxHp - 1000;
         cast(b, 0);                    // R1 [3,100]
         cast(b, 1);                    // R2 光逝 → 300
         cast(b, 2);                    // R3 拍打 → 300（窗 [R1..R3]）
-        CHECK_EQ(b.pet(0).hp, kMaxHp - 1000 + 600, "T7900c 3 回合档 R3 累计 +600");
-        const int hp_before = b.pet(0).hp;
+        CHECK_EQ(b.pet(0).hp(), kMaxHp - 1000 + 600, "T7900c 3 回合档 R3 累计 +600");
+        const int hp_before = b.pet(0).hp();
         cast(b, 2);                    // R4：出界（行参档位差 [3,100] vs [5,100]）
-        CHECK_EQ(b.pet(0).hp, hp_before, "T7900c R4 出界不回复（3 回合档）");
+        CHECK_EQ(b.pet(0).hp(), hp_before, "T7900c R4 出界不回复（3 回合档）");
         std::cout << "  [T7900c] 519 三回合档出界 通过\n";
     }
 
@@ -222,10 +222,10 @@ int main() {
         b.start();
         b.pet(1).shield_bank_.add(/*priority=*/0, /*quantity=*/5000, /*source_id=*/777,
                                   /*duration=*/9);
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         cast(b, 0);                    // R1 原初圣印（红伤先被 5000 盾吸收）
         CHECK_EQ(read_key(b, k1720DmgAudit), 2000, "T7901a 审计=护盾 5000×40%=2000");
-        CHECK_EQ(hp0 - b.pet(1).hp, 2000,
+        CHECK_EQ(hp0 - b.pet(1).hp(), 2000,
                  "T7901a hp 净额恰 2000（真伤直通 + 红伤全额进盾）");
         std::cout << "  [T7901a] 1720 护盾真伤 2000 通过\n";
     }
@@ -256,7 +256,7 @@ int main() {
         sbs_srand(79022);
         ScenarioBattle b(make_party(carrier_pet({k1476Move})), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 49999;  // 49999×2=99998 < 100000 → 门内
+        b.ctx().getPet(0).hp() = 49999;  // 49999×2=99998 < 100000 → 门内
         cast(b, 0);
         CHECK_EQ(read_key(b, k1476DropAudit), 2, "T7902b 低体门翻倍每槽 -2");
         CHECK_EQ(b.ctx().ability_levels[1][0], -2, "T7902b 对手攻槽 -2");
@@ -266,7 +266,7 @@ int main() {
         sbs_srand(79023);
         ScenarioBattle b(make_party(carrier_pet({k1476Move})), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 50000;  // 恰 1/2：50000×2=100000 不小于 → 不翻
+        b.ctx().getPet(0).hp() = 50000;  // 恰 1/2：50000×2=100000 不小于 → 不翻
         cast(b, 0);
         CHECK_EQ(read_key(b, k1476DropAudit), 1, "T902c 恰等 1/2 不翻倍（严格档）");
         std::cout << "  [T7902b] 1476 恰等不翻 通过\n";
@@ -293,18 +293,18 @@ int main() {
         cast(b, 0);                    // R1 天命已拟：授票 + 挂 1758/1759 watcher
         CHECK_EQ(read_key(b, k1757RemainAudit), 2, "T7903a 授票 counts=2");
         CHECK_EQ(remain_of(b, 0), 2, "T7903a 剩余记账=2");
-        r2_opp_hp = b.pet(1).hp;
+        r2_opp_hp = b.pet(1).hp();
         foe_use(b, 0);                 // R2 剧毒粉（现代 100% 中毒）→ 免疫 #1
         CHECK_EQ(remain_of(b, 0), 1, "T7903a R2 免疫后剩余 1");
         CHECK(!b.ctx().has_active_abnormal_status(0, kPoisonId), "T7903a R2 中毒被挡");
         CHECK_EQ(read_key(b, k1757PayloadAudit), 150, "T7903a R2 回合末附加 150 真伤");
-        CHECK_EQ(r2_opp_hp - b.pet(1).hp, 150,
+        CHECK_EQ(r2_opp_hp - b.pet(1).hp(), 150,
                  "T7903a 对手 hp 净额恰 -150（己方光逝无伤害）");
         // ── T7903b（同局续）第 2 次免疫 → 票尽；第 3 次中毒落地 ──
-        r2_opp_hp = b.pet(1).hp;
+        r2_opp_hp = b.pet(1).hp();
         foe_use(b, 0);                 // R3 → 免疫 #2
         CHECK_EQ(remain_of(b, 0), 0, "T7903b R3 票尽（剩余 0）");
-        CHECK_EQ(r2_opp_hp - b.pet(1).hp, 150, "T7903b R3 再附加 150");
+        CHECK_EQ(r2_opp_hp - b.pet(1).hp(), 150, "T7903b R3 再附加 150");
         foe_use(b, 0);                 // R4 → 无票 → 中毒落地
         CHECK(b.ctx().has_active_abnormal_status(0, kPoisonId), "T7903b R4 中毒落地");
         CHECK_EQ(read_key(b, k1757PayloadAudit), 150, "T7903b R4 无新附加（审计仍 150）");
@@ -441,7 +441,7 @@ int main() {
         ScenarioBattle b(make_party(carrier_pet({k1762Move})),
                          make_party(foe_pet({}, 100, kMaxHp, make_anomaly_immune_mark())));
         b.start();
-        b.ctx().getPet(0).hp = 40000;  // 40000 < 100000 → 门开
+        b.ctx().getPet(0).hp() = 40000;  // 40000 < 100000 → 门开
         cast(b, 0);                    // R1：100% 申报被免疫票挡下 → 兜底
         CHECK_EQ(read_key(b, k1762LandAudit), 0, "T7907b 免疫支未落地（审计=0）");
         CHECK_EQ(read_key(b, k1762PrioAudit), 2, "T7907b 兜底先制量=2");
@@ -463,7 +463,7 @@ int main() {
         sbs_srand(79073);
         ScenarioBattle b(make_party(carrier_pet({k1762Move})), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 40000;
+        b.ctx().getPet(0).hp() = 40000;
         cast(b, 0);
         CHECK_EQ(read_key(b, k1762LandAudit), 1, "T7907c 100% 档落地（审计=1）");
         CHECK(b.ctx().has_active_abnormal_status(1, kFatigueId), "T7907c 对手疲惫在身");

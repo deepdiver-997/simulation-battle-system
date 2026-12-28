@@ -67,9 +67,9 @@ ElfPet defender(int skill = kPaiDa, int hp = 4000) {
                               100, 100, hp);
 }
 int strike(ScenarioBattle& b) {
-    const int before = b.pet(1).hp;
+    const int before = b.pet(1).hp();
     round_of(b);
-    return before - b.pet(1).hp;
+    return before - b.pet(1).hp();
 }
 
 // 044 同款：给 owner 预挂一条"回合类效果"（ROUND_START 桶、存活 3 回合），供 180 测试清。
@@ -245,14 +245,14 @@ int main() {
         ScenarioBattle b = make_battle(attacker(kWuMing), defender(kPaiDa, /*hp=*/150));
         b.start();
         strike(b);
-        CHECK_EQ(b.pet(1).hp, 0, "E7) 体力不足 200 应被直接秒杀");
+        CHECK_EQ(b.pet(1).hp(), 0, "E7) 体力不足 200 应被直接秒杀");
         std::cout << "E7a PASS 条件秒杀（150 < 200 → 0）\n";
 
         // T2：hp 4000 > 200 → 正常伤害，不秒杀
         ScenarioBattle b2 = make_battle(attacker(kWuMing), defender());
         b2.start();
         const int dmg = strike(b2);
-        CHECK(b2.pet(1).hp > 0, "E7) 体力充足不应被秒杀");
+        CHECK(b2.pet(1).hp() > 0, "E7) 体力充足不应被秒杀");
         CHECK(dmg > 0, "E7) 正常攻击伤害应 > 0");
         std::cout << "E7b PASS 体力充足不秒杀（伤害 " << dmg << "）\n";
 
@@ -261,8 +261,8 @@ int main() {
         b3.start();
         b3.ctx().hp_zero_converted[1] = true;
         strike(b3);
-        CHECK(b3.pet(1).hp > 0, "E7) 秒杀被短路后应存活");
-        std::cout << "E7c PASS 秒杀短路存活（剩 " << b3.pet(1).hp << "）\n";
+        CHECK(b3.pet(1).hp() > 0, "E7) 秒杀被短路后应存活");
+        std::cout << "E7c PASS 秒杀短路存活（剩 " << b3.pet(1).hp() << "）\n";
     }
 
     std::cout << "\n场景 066 全部通过：技能批 1（31/47/180/447/521/16/456）✓" << std::endl;

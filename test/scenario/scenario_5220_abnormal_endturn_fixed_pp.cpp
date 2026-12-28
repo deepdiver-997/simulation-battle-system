@@ -11,7 +11,7 @@
 //       （R5 掉血 0、PP 仍 2——绝对值断言）。
 //   - 固定伤害吃护盾（本场景无盾）；观测前对手 hp=99999 不会 clamp。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/pet_factory.h>
 #include <entities/numerical-properties.h>
@@ -63,7 +63,7 @@ int audit(const BattleContext& ctx) {
     if (it == ctx.plugin_storage.end()) {
         return -1;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -1;
@@ -101,9 +101,9 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             (void)stat_drop(&ctx, /*target=*/1, /*stat=*/2, /*amount=*/1);
-            const int before = ctx.getPet(1).hp;
+            const int before = ctx.getPet(1).hp();
             play_round(b, /*owner_uses_carrier=*/true);
-            const int loss = before - ctx.getPet(1).hp;
+            const int loss = before - ctx.getPet(1).hp();
             CHECK(loss >= 300 && loss <= 310,
                   "T5220.a 1731：降态门触发 → 固定伤害 300（实测掉血 " +
                       std::to_string(loss) + "）");
@@ -116,9 +116,9 @@ int main() {
             ScenarioBattle b(make_party(mk_owner()), make_party(mk_foe()));
             b.start();
             BattleContext& ctx = b.ctx();
-            const int before = ctx.getPet(1).hp;
+            const int before = ctx.getPet(1).hp();
             play_round(b, /*owner_uses_carrier=*/true);
-            const int loss = before - ctx.getPet(1).hp;
+            const int loss = before - ctx.getPet(1).hp();
             CHECK(loss >= 1 && loss <= 4,
                   "T5220.b 1731 对照：无门 → 仅主伤 [1,4]（实测 " +
                       std::to_string(loss) + "）");
@@ -134,9 +134,9 @@ int main() {
             (void)apply_anomaly(&ctx, /*target=*/0,
                                 static_cast<int>(AbnormalStatusId::Sleep),
                                 /*duration_rounds=*/3, /*actor=*/1);
-            const int before = ctx.getPet(1).hp;
+            const int before = ctx.getPet(1).hp();
             play_round(b, /*owner_uses_carrier=*/false);   // R2 回合末
-            const int loss = before - ctx.getPet(1).hp;
+            const int loss = before - ctx.getPet(1).hp();
             CHECK_EQ(loss, 300, "T5220.c 1731：己方睡眠 → 对手固定 300（实测 " +
                                     std::to_string(loss) + "）");
             CHECK(all_pp_equal(ctx, 1, kMaxPP - 2),
@@ -156,9 +156,9 @@ int main() {
                                         std::to_string(audit(ctx)) + "）");
             CHECK(all_pp_equal(ctx, 1, kMaxPP - 8),
                   "T5220.d 1731：4 回合各 -2 → PP=2");
-            const int hp_after_r4 = ctx.getPet(1).hp;
+            const int hp_after_r4 = ctx.getPet(1).hp();
             play_round(b, /*owner_uses_carrier=*/false);  // R5（已过期）
-            CHECK_EQ(ctx.getPet(1).hp, hp_after_r4,
+            CHECK_EQ(ctx.getPet(1).hp(), hp_after_r4,
                      "T5220.d 1731：R5 窗过期 → 不再固伤");
             CHECK(all_pp_equal(ctx, 1, kMaxPP - 8),
                   "T5220.d 1731：R5 窗过期 → PP 保持 2");

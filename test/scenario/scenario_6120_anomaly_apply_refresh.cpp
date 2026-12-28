@@ -10,7 +10,7 @@
 //     刷新审计 = 1、施加审计保持 -1。
 //   - T6120.c 检查码精确：预置中毒(1) → 不触发刷新（{2}=烧伤），改走施加分支
 //     追加烧伤(2)；中毒剩余回合不受影响（槽位级比对，非"异常数量和"）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <entities/pet_factory.h>
@@ -40,7 +40,7 @@ int audit_value(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -2;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : -2;
 }
 

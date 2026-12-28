@@ -74,11 +74,11 @@ bool damage_guard_suppressed(BattleContext* ctx, int owner) {
 // 而技能分支节点只活本回合 → 必须由插件自建常驻节点。
 // ⚠️ source_id = id → 同 id 反复注册只占一条（桶按 (source_id<<32|effect_id) 去重）。
 void register_permanent_skill_node(BattleContext* ctx, State state, int owner, int id,
-                                   std::vector<int> ints, EffectFn fn) {
+                                   EffectArgs args, EffectFn fn) {
     if (!ctx || owner < 0 || owner > 1 || !fn) {
         return;
     }
-    Effect e(id, 0, owner, /*left_round=*/-1, EffectArgs(std::move(ints)), fn);
+    Effect e(id, 0, owner, /*left_round=*/-1, std::move(args), fn);
     auto ce = std::make_unique<ContinuousEffect>(e, state, owner, /*duration=*/-1,
                                                  ctx->roundCount);
     ce->source_id_ = id;
@@ -201,12 +201,12 @@ EffectResult effect_2093_tick(BattleContext* ctx, const EffectArgs& args) {
         return EffectResult::kOk;   // "使用技能"才结算（嗑药/被控不出手不算）
     }
     int amount = max_hp_of(ctx, opp) / denom;
-    if (ctx->getPet(owner).hp * low_denom < max_hp_of(ctx, owner)) {
+    if (ctx->getPet(owner).hp() * low_denom < max_hp_of(ctx, owner)) {
         amount *= 2;   // "自身体力低于1/{2}时效果翻倍"
     }
-    const int before = ctx->getPet(opp).hp;
+    const int before = ctx->getPet(opp).hp();
     g_core->deal_pink_damage(ctx, opp, amount, DamageKind::FIXED, owner);
-    const int received = before - ctx->getPet(opp).hp;
+    const int received = before - ctx->getPet(opp).hp();
     if (received > 0) {
         if (g_core->heal_amount) {
             g_core->heal_amount(ctx, owner, received);   // 吸取 = 按实际减少量回血
@@ -302,7 +302,7 @@ EffectResult effect_2095_full_hp_fear(BattleContext* ctx, const EffectArgs& args
     if (owner < 0 || owner > 1 || opp < 0 || opp > 1) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(owner).hp < max_hp_of(ctx, owner)) {
+    if (ctx->getPet(owner).hp() < max_hp_of(ctx, owner)) {
         return EffectResult::kOk;   // "自身为满体力时"
     }
     bool landed = false;
@@ -330,7 +330,7 @@ EffectResult effect_2097_low_hp_seal(BattleContext* ctx, const EffectArgs& args)
     if (owner < 0 || owner > 1 || opp < 0 || opp > 1 || rounds <= 0) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(owner).hp >= max_hp_of(ctx, owner)) {
+    if (ctx->getPet(owner).hp() >= max_hp_of(ctx, owner)) {
         return EffectResult::kOk;   // "自身不为满体力时"
     }
     g_core->seal_skill(ctx, owner, opp, /*effect_id=*/2097,
@@ -404,9 +404,9 @@ EffectResult effect_1925_drain_max_hp_fraction(BattleContext* ctx, const EffectA
     if (owner < 0 || owner > 1 || opp < 0 || opp > 1 || denom <= 0) {
         return EffectResult::kOk;
     }
-    const int before = ctx->getPet(opp).hp;
+    const int before = ctx->getPet(opp).hp();
     g_core->deal_pink_damage(ctx, opp, max_hp_of(ctx, opp) / denom, DamageKind::FIXED, owner);
-    const int received = before - ctx->getPet(opp).hp;
+    const int received = before - ctx->getPet(opp).hp();
     if (received > 0 && g_core->heal_amount) {
         g_core->heal_amount(ctx, owner, received);
     }
@@ -424,7 +424,7 @@ EffectResult effect_436_pink_own_lost(BattleContext* ctx, const EffectArgs& args
     if (owner < 0 || owner > 1 || opp < 0 || opp > 1 || pct <= 0) {
         return EffectResult::kOk;
     }
-    const int lost = max_hp_of(ctx, owner) - ctx->getPet(owner).hp;
+    const int lost = max_hp_of(ctx, owner) - ctx->getPet(owner).hp();
     if (lost <= 0) {
         return EffectResult::kOk;
     }
@@ -444,7 +444,7 @@ EffectResult effect_514_pink_opp_lost(BattleContext* ctx, const EffectArgs& args
     if (owner < 0 || owner > 1 || opp < 0 || opp > 1 || pct <= 0) {
         return EffectResult::kOk;
     }
-    const int lost = max_hp_of(ctx, opp) - ctx->getPet(opp).hp;
+    const int lost = max_hp_of(ctx, opp) - ctx->getPet(opp).hp();
     if (lost <= 0) {
         return EffectResult::kOk;
     }
@@ -465,7 +465,7 @@ EffectResult effect_751_pink_opp_current(BattleContext* ctx, const EffectArgs& a
     if (owner < 0 || owner > 1 || opp < 0 || opp > 1 || pct <= 0) {
         return EffectResult::kOk;
     }
-    const int value = ctx->getPet(opp).hp * pct / 100;
+    const int value = ctx->getPet(opp).hp() * pct / 100;
     if (value <= 0) {
         return EffectResult::kOk;
     }
@@ -568,7 +568,7 @@ EffectResult effect_818_reflect_taken(BattleContext* ctx, const EffectArgs& args
     if (damage_guard_suppressed(ctx, owner)) {
         return EffectResult::kOk;   // 挡伤失效期：检测/反馈类一并失效（同 34 的守卫）
     }
-    ctx->seerRobot[d.attackerId].elfPets[ctx->on_stage[d.attackerId]].hp -= d.final;
+    ctx->seerRobot[d.attackerId].elfPets[ctx->on_stage[d.attackerId]].hp() -= d.final;
     return EffectResult::kOk;
 }
 
@@ -586,7 +586,7 @@ EffectResult effect_1652_power_by_lost_hp(BattleContext* ctx, const EffectArgs& 
         return EffectResult::kOk;
     }
     const int max_hp = max_hp_of(ctx, owner);
-    const int lost = max_hp - ctx->getPet(owner).hp;
+    const int lost = max_hp - ctx->getPet(owner).hp();
     if (lost <= 0) {
         return EffectResult::kOk;
     }
@@ -613,7 +613,7 @@ EffectResult effect_1218_not_defeated_priority(BattleContext* ctx, const EffectA
     if (owner < 0 || owner > 1 || opp < 0 || opp > 1 || rounds <= 0 || bonus <= 0) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;   // 已击败对手 → 不算"未击败"
     }
     register_next_rounds_effect(ctx, State::BATTLE_FIRST_MOVE_RIGHT, owner, 1218, rounds,
@@ -656,6 +656,10 @@ EffectResult effect_448_roundly_stats(BattleContext* ctx, const EffectArgs& args
 }
 
 EffectResult effect_448_window(BattleContext* ctx, const EffectArgs& args) {
+    if (args.int_count == 8 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 8) {
+        return effect_448_roundly_stats(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 9) {
         return EffectResult::kOk;
     }
@@ -668,8 +672,15 @@ EffectResult effect_448_window(BattleContext* ctx, const EffectArgs& args) {
     for (int i = 0; i < BattleContext::kAbilityLevelSlotCount; ++i) {
         tick.push_back(args.int_args[3 + i]);
     }
-    register_round_effect(ctx, State::BATTLE_ROUND_START, owner, 448, rounds, std::move(tick),
-                          &effect_448_roundly_stats);
+    const auto timing = State::BATTLE_ROUND_START;
+    const auto kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(448) : EffectWindowKind::InRounds;
+    const int start = ctx->round_effect_start_round(owner, rounds, kind);
+    Effect e(448, 0, owner, rounds,
+             EffectArgs(std::move(tick), {0}, {8}), &effect_448_window);
+    ContinuousEffect node(std::move(e), timing, owner, rounds, start);
+    node.source_id_ = 448;
+    ctx->register_skill_effect(timing, owner, std::move(node));
     return EffectResult::kOk;
 }
 
@@ -838,6 +849,11 @@ EffectResult effect_1165_apply_tick(BattleContext* ctx, const EffectArgs& args) 
 }
 
 EffectResult effect_1165_window(BattleContext* ctx, const EffectArgs& args) {
+    if (args.vec_count == 1 && args.vec_offsets && args.vec_sizes && args.vec_offsets[0] == 0 &&
+        args.vec_sizes[0] == args.int_count) {
+        if (args.int_count == 3) return effect_1165_detect_tick(ctx, args);
+        if (args.int_count == 2) return effect_1165_apply_tick(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 4) {
         return EffectResult::kOk;
     }
@@ -847,11 +863,20 @@ EffectResult effect_1165_window(BattleContext* ctx, const EffectArgs& args) {
     if (owner < 0 || owner > 1 || rounds <= 0) {
         return EffectResult::kOk;
     }
-    register_round_effect(ctx, State::BATTLE_ROUND_END, owner, 1165, rounds,
-                          {owner, 0, seal_rounds}, &effect_1165_detect_tick);
+    const EffectWindowKind kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(1165) : EffectWindowKind::InRounds;
+    const auto arm = [&](State timing, int duration, std::vector<int> payload) {
+        if (duration <= 0) return;
+        const int size = static_cast<int>(payload.size());
+        Effect tick(1165, 0, owner, duration, EffectArgs(std::move(payload), {0}, {size}), &effect_1165_window);
+        const int start = ctx->round_effect_start_round(owner, duration, kind);
+        ContinuousEffect node(std::move(tick), timing, owner, duration, start);
+        node.source_id_ = 1165;
+        ctx->register_skill_effect(timing, owner, std::move(node));
+    };
+    arm(State::BATTLE_ROUND_END, rounds, {owner, 0, seal_rounds});
     // 应用窗口要罩住"检测窗口 + 封印窗口"（最后一次检测之后的 {1} 回合还要生效）
-    register_round_effect(ctx, State::BATTLE_ROUND_START, owner, 1165, rounds + seal_rounds,
-                          {owner, 0}, &effect_1165_apply_tick);
+    arm(State::BATTLE_ROUND_START, rounds + seal_rounds, {owner, 0});
     return EffectResult::kOk;
 }
 
@@ -877,9 +902,9 @@ EffectResult effect_2099_tick(BattleContext* ctx, const EffectArgs& args) {
     if (!executed_skill_this_round(ctx, opp) || executed_skill_is_attack(ctx, opp)) {
         return EffectResult::kOk;
     }
-    const int before = ctx->getPet(owner).hp;
+    const int before = ctx->getPet(owner).hp();
     g_core->heal_amount(ctx, owner, max_hp_of(ctx, owner) / denom);
-    const int healed = ctx->getPet(owner).hp - before;
+    const int healed = ctx->getPet(owner).hp() - before;
     if (healed > 0) {
         g_core->deal_pink_damage(ctx, opp, healed, DamageKind::PERCENT_VALUE, owner);
     }
@@ -945,7 +970,18 @@ EffectResult effect_886_after_action(BattleContext* ctx, const EffectArgs& args)
     return EffectResult::kOk;
 }
 
+enum class Effect886Tick { RoundStart = 1, AfterAction = 0 };
+
 EffectResult effect_886_next_attack_ignore_def(BattleContext* ctx, const EffectArgs& args) {
+    // Tag in the owned slice shape; the original {owner} payload stays visible unchanged.
+    if (args.int_args && args.int_count == 1 && args.vec_count == 1 &&
+        args.vec_offsets && args.vec_sizes && args.vec_offsets[0] == 0) {
+        switch (static_cast<Effect886Tick>(args.vec_sizes[0])) {
+            case Effect886Tick::RoundStart: return effect_886_round_start(ctx, args);
+            case Effect886Tick::AfterAction: return effect_886_after_action(ctx, args);
+        }
+        return EffectResult::kOk;
+    }
     if (!ctx || !args.int_args || args.int_count < 3) {
         return EffectResult::kOk;
     }
@@ -960,13 +996,14 @@ EffectResult effect_886_next_attack_ignore_def(BattleContext* ctx, const EffectA
         return EffectResult::kOk;   // 常驻节点与监听器只装一次
     }
     kongyuan::kongyuan_slot(ctx->plugin_storage, 886900 + owner) = 1;
-    const std::vector<int> self{owner};
-    register_permanent_skill_node(ctx, State::BATTLE_ROUND_START, owner, 886, self,
-                                  &effect_886_round_start);
-    register_permanent_skill_node(ctx, State::BATTLE_FIRST_AFTER_ACTION, owner, 886, self,
-                                  &effect_886_after_action);
-    register_permanent_skill_node(ctx, State::BATTLE_SECOND_AFTER_ACTION, owner, 886, self,
-                                  &effect_886_after_action);
+    const EffectArgs start({owner}, {0}, {static_cast<int>(Effect886Tick::RoundStart)});
+    const EffectArgs after({owner}, {0}, {static_cast<int>(Effect886Tick::AfterAction)});
+    register_permanent_skill_node(ctx, State::BATTLE_ROUND_START, owner, 886, start,
+                                  &effect_886_next_attack_ignore_def);
+    register_permanent_skill_node(ctx, State::BATTLE_FIRST_AFTER_ACTION, owner, 886, after,
+                                  &effect_886_next_attack_ignore_def);
+    register_permanent_skill_node(ctx, State::BATTLE_SECOND_AFTER_ACTION, owner, 886, after,
+                                  &effect_886_next_attack_ignore_def);
     ctx->event_center_.register_watcher(
         EventType::EVENT_SWAP, owner, ctx->roundCount, /*duration_rounds=*/0, /*once=*/false,
         [owner](BattleContext* c, const BattleEvent& ev) {
@@ -974,7 +1011,8 @@ EffectResult effect_886_next_attack_ignore_def(BattleContext* ctx, const EffectA
                 kongyuan::kongyuan_slot(c->plugin_storage, 886000 + owner) = 0;
             }
         },
-        WatcherScope::TEAM);
+        WatcherScope::TEAM, /*valid_id=*/0, /*source_effect_id=*/0,
+        BattleCallbackCopy::Audited);
     return EffectResult::kOk;
 }
 
@@ -1040,14 +1078,14 @@ EffectResult effect_1775_pp_zero_next(BattleContext* ctx, const EffectArgs& args
 //   1165 → ROUND_END（检测）+ ROUND_START（应用）
 //   2093/1162/1035/2099 → 各自"登记窗口"的入口在 SKILL_EFFECT，tick 走窗口注册
 SKILL_EFFECT(1925, effect_1925_drain_max_hp_fraction);
-SKILL_EFFECT(436, effect_436_pink_own_lost);
-SKILL_EFFECT(514, effect_514_pink_opp_lost);
+SKILL_EFFECT_AUDITED(436, effect_436_pink_own_lost);
+SKILL_EFFECT_AUDITED(514, effect_514_pink_opp_lost);
 SKILL_EFFECT(751, effect_751_pink_opp_current);
 SKILL_EFFECT(872, effect_872_drain_boost_seal);
-SKILL_EFFECT(886, effect_886_next_attack_ignore_def);
+SKILL_EFFECT_AUDITED(886, effect_886_next_attack_ignore_def);
 SKILL_EFFECT(1035, effect_1035_hit_fear);
 SKILL_EFFECT(1162, effect_1162_window);
-SKILL_EFFECT(1165, effect_1165_window);
+SKILL_EFFECT_AUDITED(1165, effect_1165_window);
 // ⚠️ 窗口 tick（effect_*_tick 一族）**不**在注册表里：它们是 `register_round_effect` /
 //    `register_permanent_skill_node` 直接按函数指针挂进桶的，不走 id 派发。
 SKILL_EFFECT(1218, effect_1218_not_defeated_priority);
@@ -1055,8 +1093,8 @@ SKILL_EFFECT(1701, effect_1701_chance_double);
 SKILL_EFFECT(1775, effect_1775_pp_zero_next);
 SKILL_EFFECT(1808, effect_1808_round_effect_damage_up);
 SKILL_EFFECT(818, effect_818_reflect_taken);
-SKILL_EFFECT(1652, effect_1652_power_by_lost_hp);
-SKILL_EFFECT(448, effect_448_window);
+SKILL_EFFECT_AUDITED(1652, effect_1652_power_by_lost_hp);
+SKILL_EFFECT_AUDITED(448, effect_448_window);
 SKILL_EFFECT(2092, effect_2092_gaoming_shitu);
 SKILL_EFFECT(2093, effect_2093_gaoming_drain_window);
 SKILL_EFFECT(2094, effect_2094_poem_damage);

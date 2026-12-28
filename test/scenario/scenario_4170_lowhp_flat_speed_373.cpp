@@ -76,7 +76,7 @@ int foe_strike(ScenarioBattle& b) {
     b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    return b.ctx().getPet(0).hp;
+    return b.ctx().getPet(0).hp();
 }
 
 }  // namespace

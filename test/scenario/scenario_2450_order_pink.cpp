@@ -63,7 +63,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 999999 - ctx.getPet(1).hp;
+            const int loss = 999999 - ctx.getPet(1).hp();
             const int red = ctx.resolvedDamage.final;
             CHECK_EQ(loss, red + 500, "T2450.a 932 先手：loss==red+500（loss=" +
                                           std::to_string(loss) + " red=" +
@@ -77,7 +77,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 999999 - ctx.getPet(1).hp;
+            const int loss = 999999 - ctx.getPet(1).hp();
             const int red = ctx.resolvedDamage.final;
             CHECK_EQ(loss, red, "T2450.b 932 后手对照：loss==red");
         }
@@ -95,14 +95,14 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int hp_after_r1 = ctx.getPet(0).hp;
+            const int hp_after_r1 = ctx.getPet(0).hp();
             CHECK(hp_after_r1 < 5000, "T2451.a 前置：缺血（" +
                                           std::to_string(hp_after_r1) + "）");
             // R2：对手 NONE（按先手处理）→ 我后手
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 999999 - ctx.getPet(1).hp;
+            const int loss = 999999 - ctx.getPet(1).hp();
             const int red = ctx.resolvedDamage.final;
             CHECK_EQ(loss, red + hp_after_r1 * 30 / 100,
                      "T2451.a 815 后手：loss==red+hp×30%（loss=" + std::to_string(loss) +
@@ -117,7 +117,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 999999 - ctx.getPet(1).hp;
+            const int loss = 999999 - ctx.getPet(1).hp();
             const int red = ctx.resolvedDamage.final;
             CHECK_EQ(loss, red, "T2451.b 815 先手对照：loss==red");
         }
@@ -130,14 +130,14 @@ int main() {
                          make_party(foe_pet({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        int prev = 999999 - ctx.getPet(1).hp;
+        int prev = 999999 - ctx.getPet(1).hp();
         for (int round = 1; round <= 5; round += 2) {
             const int expect_pct = std::min(20 + (round - 1) / 2 * 10, 40);
             const int expect_pink = 5300 * expect_pct / 100;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 999999 - ctx.getPet(1).hp;
+            const int loss = 999999 - ctx.getPet(1).hp();
             const int delta = loss - prev;
             prev = loss;
             const int red = ctx.resolvedDamage.final;

@@ -70,5 +70,5 @@ EffectResult effect_1860_no_boost_preempt_hit(BattleContext* ctx, const EffectAr
 
 }  // namespace
 
-SKILL_EFFECT(1683, effect_1683_boost_protect_window)
+SKILL_EFFECT_AUDITED(1683, effect_1683_boost_protect_window)
 SKILL_EFFECT(1860, effect_1860_no_boost_preempt_hit)

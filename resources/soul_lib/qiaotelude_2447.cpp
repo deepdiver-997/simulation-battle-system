@@ -56,10 +56,10 @@ EffectResult dragon_on_enter(BattleContext* ctx, const EffectArgs& args) {
             }
             ElfPet& me = wctx->getPet(owner);
             ElfPet& opp = wctx->getPet(ev.target);
-            if (opp.hp <= 0) {
+            if (opp.hp() <= 0) {
                 return;   // 非致死：致死伤不走这里（死亡已另行处理）
             }
-            if (opp.hp >= resolve_pet_max_hp(me) * 20 / 100) {
+            if (opp.hp() >= resolve_pet_max_hp(me) * 20 / 100) {
                 return;   // 未过 20% 线
             }
             auto& spirits = wctx->extra_spirits[owner];

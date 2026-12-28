@@ -242,7 +242,7 @@ EffectResult effect_2165_transfer_anomalies_drain(BattleContext* ctx, const Effe
     int drained_declared = 0;
     if (drain > 0) {
         for (int i = 0; i < landed; ++i) {
-            if (ctx->getPet(opp).hp <= 0) {
+            if (ctx->getPet(opp).hp() <= 0) {
                 break;
             }
             if (g_core->deal_pink_damage) {

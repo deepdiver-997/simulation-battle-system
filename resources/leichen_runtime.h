@@ -48,7 +48,7 @@
 //     - 2289 → 1022890000；2290 → 1022900000；soul 2376 → 1023760000。
 //   ★ 2289 保底武装键（FLOOR 相消费）→ plugin_storage k2289FloorArmBase+owner。
 
-#include <any>
+#include <utils/flat_storage.h>
 #include <map>
 #include <string>
 
@@ -90,8 +90,8 @@ constexpr int kZhenAwakenOrders[4][4] = {
 
 // ── 状态读写（指针式 any_cast：类型不符按缺失回退，绝不抛——soul_lib/common.h
 //    any_int_or 同款治理口径；本头自含，不依赖任一插件 common.h）──────────────
-inline int leichen_int_or(const std::any& a, int fallback = 0) {
-    if (const int* p = std::any_cast<int>(&a)) {
+inline int leichen_int_or(const StorageValue& a, int fallback = 0) {
+    if (const int* p = storage_cast<int>(&a)) {
         return *p;
     }
     return fallback;
@@ -165,11 +165,11 @@ inline bool leichen_awaken_active(const ElfPet& pet, int round_count) {
 }
 
 // 辰律读/写（cap 4 在写入侧钳；effect_des 568「上限4点」）。
-inline int chenlv_of(const std::map<int, std::any>& storage, int side) {
+inline int chenlv_of(const FlatStorage& storage, int side) {
     auto it = storage.find(kChenLvBase + side);
     return it == storage.end() ? 0 : leichen_int_or(it->second);
 }
-inline void chenlv_set(std::map<int, std::any>& storage, int side, int value) {
+inline void chenlv_set(FlatStorage& storage, int side, int value) {
     storage[kChenLvBase + side] = value < 0 ? 0 : (value > 4 ? 4 : value);
 }
 
@@ -196,7 +196,7 @@ inline bool leichen_all_named_lei(const ElfPet& pet) {
 // 辰律项在读侧也钳 cap 4（effect_des 568「上限4点」——写入侧 chenlv_set 已钳，
 // 读侧再钳一道：未来 2548 生产端若直写裸键也不越上限）。
 inline int leichen_lit_count(const ElfPet& pet,
-                             const std::map<int, std::any>& storage, int side) {
+                             const FlatStorage& storage, int side) {
     const int chenlv = chenlv_of(storage, side);
     return leichen_seq_len(leichen_state_of(pet)) + (chenlv > 4 ? 4 : chenlv);
 }

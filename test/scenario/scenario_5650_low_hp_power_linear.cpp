@@ -53,7 +53,7 @@ struct ViewProbe {
 
 // 压当前体力 → 出手 → 停泊在 SKILL_EFFECT 后读威力视图 → 跑完本回合。
 ViewProbe probe_power(ScenarioBattle& b, BattleContext& ctx, int hp) {
-    ctx.getPet(0).hp = hp;   // 只压当前体力，最大体力不变
+    ctx.getPet(0).hp() = hp;   // 只压当前体力，最大体力不变
     ctx.debug_step_mode = true;
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);

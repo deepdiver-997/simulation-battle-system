@@ -51,7 +51,7 @@ EffectResult k210_296_arm(BattleContext* ctx, const EffectArgs& args) {
             }
             const ElfPet& foe = wctx->getPet(wctx->opponent(owner));
             const int foe_max = resolve_pet_max_hp(foe);
-            if (foe_max <= 0 || foe.hp * 2 >= foe_max) {
+            if (foe_max <= 0 || foe.hp() * 2 >= foe_max) {
                 return;   // 「对手体力少于1/2」门
             }
             (void)g_core->apply_anomaly_checked(

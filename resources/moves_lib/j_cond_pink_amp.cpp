@@ -56,7 +56,7 @@ EffectResult effect_1046_no_anomaly_pink(BattleContext* ctx, const EffectArgs& a
     }
     if (g_core && g_core->deal_pink_damage) {
         const int amount = max_hp_of(ctx, target) / denom;
-        if (amount > 0 && ctx->getPet(target).hp > 0) {
+        if (amount > 0 && ctx->getPet(target).hp() > 0) {
             (void)g_core->deal_pink_damage(ctx, target, amount, DamageKind::PERCENT_VALUE,
                                            owner);
         }
@@ -102,7 +102,7 @@ EffectResult effect_943_def_sum_pink(BattleContext* ctx, const EffectArgs& args)
     const int def_sum = ctx->ws.getTempAbilityValue(owner, NumericalPropertyIndex::DEFENSE)
         + ctx->ws.getTempAbilityValue(owner, NumericalPropertyIndex::SPECIAL_DEFENSE);
     const int amount = def_sum * pct / 100;
-    if (amount > 0 && ctx->getPet(target).hp > 0) {
+    if (amount > 0 && ctx->getPet(target).hp() > 0) {
         (void)g_core->deal_pink_damage(ctx, target, amount, DamageKind::PERCENT_VALUE, owner);
     }
     return EffectResult::kOk;

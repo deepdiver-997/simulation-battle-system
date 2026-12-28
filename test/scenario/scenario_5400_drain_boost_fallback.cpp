@@ -66,7 +66,7 @@ int main() {
             ScenarioBattle b(make_party(mk_self()), make_party(mk_foe()));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = kSelfStart;
+            ctx.getPet(0).hp() = kSelfStart;
             (void)stat_change(&ctx, 1, 0, 2);   // 对手攻击 +2
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
@@ -77,24 +77,24 @@ int main() {
             CHECK_EQ(ctx.ability_levels[1][0], 0,
                      "T5400.a 1928：对手攻等级归零（opp slot0 实测 " +
                          std::to_string(ctx.ability_levels[1][0]) + "，应 0）");
-            CHECK_EQ(ctx.getPet(0).hp, kSelfStart + kDrain,
+            CHECK_EQ(ctx.getPet(0).hp(), kSelfStart + kDrain,
                      "T5400.a 1928：兜底吸 max/3=1000（self hp 实测 " +
-                         std::to_string(ctx.getPet(0).hp) + "，应 3000）");
+                         std::to_string(ctx.getPet(0).hp()) + "，应 3000）");
         }
         {   // (b) 对手无提升 → 无所得 + 兜底仍落（1127 同门语序）
             ScenarioBattle b(make_party(mk_self()), make_party(mk_foe()));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = kSelfStart;
+            ctx.getPet(0).hp() = kSelfStart;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
             CHECK_EQ(ctx.ability_levels[0][0], 0,
                      "T5400.b 1928 对照：无提升不吸（self slot0 实测 " +
                          std::to_string(ctx.ability_levels[0][0]) + "，应 0）");
-            CHECK_EQ(ctx.getPet(0).hp, kSelfStart + kDrain,
+            CHECK_EQ(ctx.getPet(0).hp(), kSelfStart + kDrain,
                      "T5400.b 1928 对照：兜底仍落（self hp 实测 " +
-                         std::to_string(ctx.getPet(0).hp) + "，应 3000）");
+                         std::to_string(ctx.getPet(0).hp()) + "，应 3000）");
         }
         std::cout << "  [T5400] 1928 吸强 + 兜底吸血 + 无提升对照 通过\n";
     }

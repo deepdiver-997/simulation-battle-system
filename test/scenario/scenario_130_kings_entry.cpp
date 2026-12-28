@@ -9,7 +9,7 @@
 // 内核依据：OPERATION_ENTER_EXIT_STAGE 桶全战斗只在开局执行一次（battleFsm
 // handle_OperationEnterExitStage 唯一执行点）；perform_switch 只重新注册节点，
 // 仅 early 节点在 activate（开局 + 每次上场）时立即执行（jiyuan_ds001 先例）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <entities/pet_factory.h>
 #include <plugin/core_api.h>
 #include <primitives/battle_primitives.h>
@@ -69,7 +69,7 @@ int pub_get(BattleContext& x, int key) {
     if (it == x.plugin_storage.end()) {
         return 0;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : 0;
 }
 

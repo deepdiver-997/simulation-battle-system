@@ -62,9 +62,9 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp, 1, "A 被击败 → 对手降为 1 体");
+        CHECK_EQ(ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp(), 1, "A 被击败 → 对手降为 1 体");
         CHECK_EQ(ctx.ws.view_levels[1][0], 0, "A2 对手强化被清");
-        CHECK_EQ(ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp, 0, "A3 持有方已倒");
+        CHECK_EQ(ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp(), 0, "A3 持有方已倒");
     }
 
     // B/C 392 对齐
@@ -74,12 +74,12 @@ int main() {
         BattleContext& ctx = b.ctx();
         sbs_srand(20261004);
         b.start();
-        ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp = 100000;   // 10% 体
-        ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp = 500000;
+        ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp() = 100000;   // 10% 体
+        ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp() = 500000;
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        CHECK_EQ(ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp, 100000,
+        CHECK_EQ(ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp(), 100000,
                  "B 低体（10%<50% 且 <对手）→ 对手体力对齐");
     }
     {
@@ -88,11 +88,11 @@ int main() {
         BattleContext& ctx = b.ctx();
         sbs_srand(20261004);
         b.start();
-        ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp = 900000;
+        ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp() = 900000;
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        CHECK_EQ(ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp, 900000, "C 过半血 → 不对齐");
+        CHECK_EQ(ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp(), 900000, "C 过半血 → 不对齐");
     }
 
     std::cout << "scenario_2902 PASS (K11 effect324/392)" << std::endl;

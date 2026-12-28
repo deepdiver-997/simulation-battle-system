@@ -106,7 +106,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK(ctx.getPet(1).hp > 0, "T1420.b 前置：对手存活（未击败）");
+            CHECK(ctx.getPet(1).hp() > 0, "T1420.b 前置：对手存活（未击败）");
             bool all_zero = true;
             for (int i = 0; i < 6; ++i) {
                 if (ctx.ability_levels[0][i] != 0) {
@@ -132,19 +132,19 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             kill_fodder(b, ctx);
-            int hp0 = ctx.getPet(1).hp;
+            int hp0 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);  // R2 拍打
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss_r2 = hp0 - ctx.getPet(1).hp;
+            const int loss_r2 = hp0 - ctx.getPet(1).hp();
             CHECK(loss_r2 >= 112 && loss_r2 <= 144,
                   "T1421.a 1719：暴击击败 → R2 增伤 +100%（实测掉 " +
                       std::to_string(loss_r2) + "，带 [112,144]）");
-            hp0 = ctx.getPet(1).hp;
+            hp0 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);  // R3 拍打
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss_r3 = hp0 - ctx.getPet(1).hp;
+            const int loss_r3 = hp0 - ctx.getPet(1).hp();
             CHECK(loss_r3 >= 55 && loss_r3 <= 72,
                   "T1421.a 1719：R3 窗过期回基准带（实测掉 " + std::to_string(loss_r3) + "）");
         }
@@ -159,11 +159,11 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             kill_fodder(b, ctx);
-            const int hp0 = ctx.getPet(1).hp;
+            const int hp0 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);  // R2 拍打
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss_r2 = hp0 - ctx.getPet(1).hp;
+            const int loss_r2 = hp0 - ctx.getPet(1).hp();
             CHECK(loss_r2 >= 84 && loss_r2 <= 108,
                   "T1421.b 1719：非暴击击败 → R2 增伤 +50%（实测掉 " +
                       std::to_string(loss_r2) + "，带 [84,108]）");
@@ -177,11 +177,11 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            int hp0 = ctx.getPet(1).hp;
+            int hp0 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);  // R2 拍打
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss_r2 = hp0 - ctx.getPet(1).hp;
+            const int loss_r2 = hp0 - ctx.getPet(1).hp();
             CHECK(loss_r2 >= 55 && loss_r2 <= 72,
                   "T1421.c 1719 门：未击败 R2 无增伤（实测掉 " + std::to_string(loss_r2) + "）");
         }
@@ -203,13 +203,13 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             kill_fodder(b, ctx);
-            const int self_hp = ctx.getPet(0).hp;
+            const int self_hp = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);  // R2 对手拍打
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, self_hp,
+            CHECK_EQ(ctx.getPet(0).hp(), self_hp,
                      "T1422.a 1090：对手攻击被白板（自身未掉血，实测 "
-                         + std::to_string(self_hp - ctx.getPet(0).hp) + "）");
+                         + std::to_string(self_hp - ctx.getPet(0).hp()) + "）");
         }
         // b) 门负例：未击败 → R2 对手攻击正常落地（掉 [55,72]）
         {
@@ -221,11 +221,11 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int self_hp = ctx.getPet(0).hp;
+            const int self_hp = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);  // R2 对手拍打
             b.drive();
-            const int taken = self_hp - ctx.getPet(0).hp;
+            const int taken = self_hp - ctx.getPet(0).hp();
             CHECK(taken >= 55 && taken <= 72,
                   "T1422.b 1090 门：未击败对手攻击正常落地（实测掉 " +
                       std::to_string(taken) + "）");

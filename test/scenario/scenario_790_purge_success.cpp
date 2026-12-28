@@ -159,11 +159,11 @@ int main() {
                          make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;   // 压血（make_pet hp 即上限，出场满血——680 同款直改）
+        ctx.getPet(0).hp() = 1000;   // 压血（make_pet hp 即上限，出场满血——680 同款直改）
         ctx.ability_levels[1][kAtkSlot] = 2;
         play_round(b, 0);
         CHECK_EQ(ctx.ws.last_heal_amount[0], 200, "T6 核心：消除成功 → 恢复 200 点");
-        CHECK_EQ(ctx.getPet(0).hp, 1200, "T6 核心：hp 1000 → 1200");
+        CHECK_EQ(ctx.getPet(0).hp(), 1200, "T6 核心：hp 1000 → 1200");
         std::cout << "  [T6] 548 成功路（幻灭之戟 200）通过\n";
     }
 
@@ -174,10 +174,10 @@ int main() {
                          make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;   // 压血（make_pet hp 即上限，出场满血——680 同款直改）
+        ctx.getPet(0).hp() = 1000;   // 压血（make_pet hp 即上限，出场满血——680 同款直改）
         play_round(b, 0);
         CHECK_EQ(ctx.ws.last_heal_amount[0], 0, "T7 核心：对手无强化 → 恢复 0");
-        CHECK_EQ(ctx.getPet(0).hp, 1000, "T7 核心：hp 不变");
+        CHECK_EQ(ctx.getPet(0).hp(), 1000, "T7 核心：hp 不变");
         std::cout << "  [T7] 548 失败路通过\n";
     }
 
@@ -188,11 +188,11 @@ int main() {
                          make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;   // 压血（make_pet hp 即上限，出场满血——680 同款直改）
+        ctx.getPet(0).hp() = 1000;   // 压血（make_pet hp 即上限，出场满血——680 同款直改）
         ctx.ability_levels[1][kAtkSlot] = 2;
         play_round(b, 0);
         CHECK_EQ(ctx.ws.last_heal_amount[0], 250, "T8 核心：第二载体 [250] → 恢复 250 点");
-        CHECK_EQ(ctx.getPet(0).hp, 1250, "T8 核心：hp 1000 → 1250");
+        CHECK_EQ(ctx.getPet(0).hp(), 1250, "T8 核心：hp 1000 → 1250");
         std::cout << "  [T8] 548 斩灵涡轮 250 通过\n";
     }
 
@@ -203,14 +203,14 @@ int main() {
                          make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;   // 压血（make_pet hp 即上限，出场满血——680 同款直改）
+        ctx.getPet(0).hp() = 1000;   // 压血（make_pet hp 即上限，出场满血——680 同款直改）
         ctx.grant_immunity(0, ImmunityType::HEAL_BLOCK, coverage_all(), /*anomaly_mask=*/0,
                            /*duration_rounds=*/0, /*source_id=*/8001);
         ctx.ability_levels[1][kAtkSlot] = 2;
         play_round(b, 0);
         CHECK_EQ(ctx.ability_levels[1][kAtkSlot], 0, "T9 核心：消强不被封回血牵连");
         CHECK_EQ(ctx.ws.last_heal_amount[0], 0, "T9 核心：封回血 → 恢复 0");
-        CHECK_EQ(ctx.getPet(0).hp, 1000, "T9 核心：hp 不变");
+        CHECK_EQ(ctx.getPet(0).hp(), 1000, "T9 核心：hp 不变");
         std::cout << "  [T9] 548 封回血路通过\n";
     }
 
@@ -220,10 +220,10 @@ int main() {
                          make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = kMaxHp - 100;   // 压血：差 100 满
+        ctx.getPet(0).hp() = kMaxHp - 100;   // 压血：差 100 满
         ctx.ability_levels[1][kAtkSlot] = 2;
         play_round(b, 0);
-        CHECK_EQ(ctx.getPet(0).hp, kMaxHp, "T10 核心：恢复 200 但只差 100 → clamp 到最大体力");
+        CHECK_EQ(ctx.getPet(0).hp(), kMaxHp, "T10 核心：恢复 200 但只差 100 → clamp 到最大体力");
         std::cout << "  [T10] 548 恢复钳制通过\n";
     }
 

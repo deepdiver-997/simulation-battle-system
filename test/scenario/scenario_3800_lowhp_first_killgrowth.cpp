@@ -74,7 +74,7 @@ int main() {
         CHECK_EQ(ctx.ws.preemptive_level[0], 1, "T3800 648：R1 低体先制 +1");
         CHECK(ctx.preemptive_right == PreemptiveRight::SEER_ROBOT_1,
               "T3800 648：R1 低速印主（100 vs 300）翻盘先手");
-        ctx.getPet(0).hp = kMaxHp;   // 回满 → 99999 < 99999 不成立（严格低于）
+        ctx.getPet(0).hp() = kMaxHp;   // 回满 → 99999 < 99999 不成立（严格低于）
         both_attack(b);   // R2
         CHECK_EQ(ctx.ws.preemptive_level[0], 0, "T3800 648：R2 门闭先制归零");
         CHECK(ctx.preemptive_right == PreemptiveRight::SEER_ROBOT_2,

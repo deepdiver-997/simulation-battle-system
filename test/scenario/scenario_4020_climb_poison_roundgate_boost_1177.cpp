@@ -53,7 +53,7 @@ ElfPet foe_pet() {
 
 int audit_int(BattleContext& ctx, int key) {
     const auto it = ctx.plugin_storage.find(key);
-    return it == ctx.plugin_storage.end() ? -1 : std::any_cast<int>(it->second);
+    return it == ctx.plugin_storage.end() ? -1 : storage_cast<int>(it->second);
 }
 
 void one_round(ScenarioBattle& b, BattleFsm::ActionType a0, BattleFsm::ActionType a1) {
@@ -91,9 +91,9 @@ int main() {
         BattleContext& ctx = b.ctx();
         ctx.grant_skill_invalid(0, 0, -1, 999, SealKind::SEAL_ATTACK,
                                 /*counts=*/0, /*rounds=*/5, /*penetrable=*/false);
-        const int hp0 = ctx.getPet(0).hp;
+        const int hp0 = ctx.getPet(0).hp();
         one_round(b, BattleFsm::ActionType::NONE, BattleFsm::ActionType::SELECT_SKILL);
-        const int d = hp0 - ctx.getPet(0).hp;
+        const int d = hp0 - ctx.getPet(0).hp();
         CHECK(d > 50 && d < 63, "T4020.b 有回合类 → 减伤 40%（raw[87,102]×0.6=[52,61]）");
         std::cout << "  [T4020.b] 回合类门减伤 通过（d=" << d << "）\n";
     }
@@ -101,9 +101,9 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(1)), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp0 = ctx.getPet(0).hp;
+        const int hp0 = ctx.getPet(0).hp();
         one_round(b, BattleFsm::ActionType::NONE, BattleFsm::ActionType::SELECT_SKILL);
-        const int d = hp0 - ctx.getPet(0).hp;
+        const int d = hp0 - ctx.getPet(0).hp();
         CHECK(d > 85 && d < 104, "T4020.b 对照：无回合类 → 常规带（raw [87,102]）");
         std::cout << "  [T4020.b] 对照局 通过（d=" << d << "）\n";
     }
@@ -117,15 +117,15 @@ int main() {
         ctx.grant_immunity(1, ImmunityType::ANOMALY, coverage_all(),
                            1u << static_cast<int>(AbnormalStatusId::Poison),
                            0, 0, false, EffectScope::ON_STAGE);
-        const int foe_hp0 = ctx.getPet(1).hp;
+        const int foe_hp0 = ctx.getPet(1).hp();
         one_round(b, BattleFsm::ActionType::SELECT_SKILL, BattleFsm::ActionType::NONE);
-        const int d_noboost = foe_hp0 - ctx.getPet(1).hp;
+        const int d_noboost = foe_hp0 - ctx.getPet(1).hp();
         std::cerr << "[diag] d_noboost=" << d_noboost << std::endl;
         CHECK(d_noboost > 85 && d_noboost < 104, "T4020.c 无提升 → 常规威力");
         ctx.ability_levels[0][0] = 1;   // 直铺攻击提升（k172 判据门）
-        const int foe_hp1 = ctx.getPet(1).hp;
+        const int foe_hp1 = ctx.getPet(1).hp();
         one_round(b, BattleFsm::ActionType::SELECT_SKILL, BattleFsm::ActionType::NONE);
-        const int d_boost = foe_hp1 - ctx.getPet(1).hp;
+        const int d_boost = foe_hp1 - ctx.getPet(1).hp();
         CHECK(d_boost > 102, "T4020.c 有提升 → 增伤 40%（×1.4 下界 > 常规上界）");
         std::cout << "  [T4020.c] 提升门增伤 通过（" << d_noboost << "→" << d_boost << "）\n";
     }

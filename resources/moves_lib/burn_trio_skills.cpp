@@ -96,7 +96,7 @@ inline int pet_max_hp_of(const ElfPet& pet) {
         max_hp = pet.numericalProperties[NumericalPropertyIndex::HP];
     }
     if (max_hp <= 0) {
-        max_hp = pet.hp;
+        max_hp = pet.hp();
     }
     return max_hp;
 }
@@ -153,7 +153,7 @@ EffectResult effect_136_miss_heal(BattleContext* ctx, const EffectArgs& args) {
     }
     ElfPet& self = ctx->getPet(owner);
     const int max_hp = pet_max_hp_of(self);
-    if (max_hp - self.hp > 0) {
+    if (max_hp - self.hp() > 0) {
         g_core->heal_amount(ctx, owner, max_hp / denom);
     }
     return EffectResult::kOk;
@@ -198,7 +198,7 @@ EffectResult effect_164_take_hit_status(BattleContext* ctx, const EffectArgs& ar
                 g_core->apply_anomaly(c, 1 - owner, status, random_anomaly_duration(), owner);
             }
         },
-        WatcherScope::TEAM);
+        WatcherScope::TEAM, 0, 0, BattleCallbackCopy::Audited);
     return EffectResult::kOk;
 }
 
@@ -260,15 +260,15 @@ EffectResult effect_837_growing_drain(BattleContext* ctx, const EffectArgs& args
     }
     ElfPet& self = ctx->getPet(owner);
     ElfPet& foe = ctx->getPet(target);
-    if (foe.hp <= 0) {
+    if (foe.hp() <= 0) {
         return EffectResult::kOk;
     }
     // 递增档存 soulmark_storage（下场保留）：首次 0、每用一次 +growth（封顶 cap-base）。
     const int bonus = miwen_drain_bonus(self);
     miwen_set_drain_bonus(self, std::min(bonus + growth, std::max(0, cap - base)));
     const int amount = std::min(base + bonus, cap);
-    const int drained = std::min(amount, foe.hp);
-    foe.hp -= drained;
+    const int drained = std::min(amount, foe.hp());
+    foe.hp() -= drained;
     g_core->heal_amount(ctx, owner, drained);
     return EffectResult::kOk;
 }
@@ -328,15 +328,15 @@ EffectResult effect_2059_immune_then_drain(BattleContext* ctx, const EffectArgs&
             }
             miwen_set_immune_remain(host, remain - 1);
             ElfPet& foe = c->getPet(target);
-            const int drained = std::min(drain, foe.hp);
+            const int drained = std::min(drain, foe.hp());
             if (drained > 0) {
-                foe.hp -= drained;
+                foe.hp() -= drained;
                 if (g_core && g_core->heal_amount) {
                     g_core->heal_amount(c, owner, drained);
                 }
             }
         },
-        WatcherScope::TEAM);
+        WatcherScope::TEAM, 0, 0, BattleCallbackCopy::Audited);
     return EffectResult::kOk;
 }
 
@@ -463,12 +463,12 @@ EffectResult effect_1148_random_drain(BattleContext* ctx, const EffectArgs& args
         return EffectResult::kOk;
     }
     ElfPet& foe = ctx->getPet(target);
-    if (foe.hp <= 0) {
+    if (foe.hp() <= 0) {
         return EffectResult::kOk;
     }
     const int amount = choose_skill_range(*ctx, 1148, 0, owner, target, low, high, ChanceSingleton::SkipDraw);
-    const int drained = std::min(amount, foe.hp);
-    foe.hp -= drained;
+    const int drained = std::min(amount, foe.hp());
+    foe.hp() -= drained;
     g_core->heal_amount(ctx, owner, drained);
     return EffectResult::kOk;
 }
@@ -654,11 +654,11 @@ EffectResult effect_615_tick(BattleContext* ctx, const EffectArgs& args) {
     }
     ElfPet& self = ctx->getPet(owner);
     const int max_hp = pet_max_hp_of(self);
-    const int lost = max_hp - self.hp;
+    const int lost = max_hp - self.hp();
     if (lost <= 0) {
         return EffectResult::kOk;
     }
-    if (self.hp * denom < max_hp) {
+    if (self.hp() * denom < max_hp) {
         g_core->heal_amount(ctx, owner, lost);   // 低于 1/{denom}：恢复至满
     } else {
         g_core->heal_amount(ctx, owner, std::min(amount, lost));
@@ -929,6 +929,11 @@ EffectResult effect_619_tick(BattleContext* ctx, const EffectArgs& args) {
 }
 
 EffectResult effect_619_opp_priority_down(BattleContext* ctx, const EffectArgs& args) {
+    // Tagged ticks keep the registered cast identity across cloning.
+    if (args.int_count == 4 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 4) {
+        return effect_619_tick(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 4) {
         return EffectResult::kOk;
     }
@@ -939,9 +944,12 @@ EffectResult effect_619_opp_priority_down(BattleContext* ctx, const EffectArgs& 
         return EffectResult::kOk;
     }
     const int start = ctx->round_effect_start_round(owner, rounds, EffectWindowKind::NextRounds);
-    const std::vector<int> tick_args{owner, down, start, start + rounds};
-    register_next_rounds_effect(ctx, State::BATTLE_FIRST_MOVE_RIGHT, owner, 619, rounds,
-                                tick_args, &effect_619_tick);
+    const auto timing = State::BATTLE_FIRST_MOVE_RIGHT;
+    Effect effect(619, 0, owner, rounds, EffectArgs({owner, down, start, start + rounds}, {0}, {4}),
+                  &effect_619_opp_priority_down);
+    ContinuousEffect node(std::move(effect), timing, owner, rounds, start);
+    node.source_id_ = 619;
+    ctx->register_skill_effect(timing, owner, std::move(node));
     return EffectResult::kOk;
 }
 
@@ -1079,7 +1087,7 @@ EffectResult effect_783_boost_lost_pink(BattleContext* ctx, const EffectArgs& ar
                                          DamageKind::PERCENT, owner);
             }
         },
-        WatcherScope::TEAM);
+        WatcherScope::TEAM, 0, 0, BattleCallbackCopy::Audited);
     return EffectResult::kOk;
 }
 
@@ -1136,9 +1144,9 @@ EffectResult effect_1674_tick(BattleContext* ctx, const EffectArgs& args) {
     if (acting_side_of_bucket(ctx) != owner || !used_skill_this_round(ctx, owner) || denom <= 0) {
         return EffectResult::kOk;
     }
-    const int before = ctx->getPet(opp).hp;
+    const int before = ctx->getPet(opp).hp();
     g_core->drain_hp(ctx, owner, opp, denom);
-    if (ctx->getPet(opp).hp == before) {
+    if (ctx->getPet(opp).hp() == before) {
         g_core->deal_true_damage(ctx, opp, true_amount, owner);   // 一点没吸进去 → 真伤补刀
     }
     return EffectResult::kOk;
@@ -1261,7 +1269,7 @@ EffectResult effect_2105_vanish_first_dead(BattleContext* ctx, const EffectArgs&
     if (owner < 0 || owner > 1 || target < 0 || target > 1) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(target).hp > 0) {
+    if (ctx->getPet(target).hp() > 0) {
         return EffectResult::kOk;   // 击败了对手 → 不消逝（1307 同款时点判活）
     }
     for (int slot = 0; slot < 6; ++slot) {
@@ -1269,7 +1277,7 @@ EffectResult effect_2105_vanish_first_dead(BattleContext* ctx, const EffectArgs&
             continue;
         }
         const ElfPet& pet = ctx->seerRobot[target].elfPets[slot];
-        if (pet.hp <= 0 && pet.numericalBase[NumericalPropertyIndex::HP] > 0) {
+        if (pet.hp() <= 0 && pet.numericalBase[NumericalPropertyIndex::HP] > 0) {
             g_core->vanish_spirit(ctx, target, slot, owner);
             return EffectResult::kOk;   // 首位（槽序最小）
         }
@@ -1452,7 +1460,7 @@ EffectResult effect_2_low_hp_power_double(BattleContext* ctx, const EffectArgs& 
         return EffectResult::kOk;
     }
     ElfPet& foe = ctx->getPet(target);
-    if (foe.hp * 2 >= pet_max_hp_of(foe)) {
+    if (foe.hp() * 2 >= pet_max_hp_of(foe)) {
         return EffectResult::kOk;   // 对方体力不低于 1/2
     }
     auto& view = ctx->ws.skill_power_view[self];
@@ -1467,6 +1475,11 @@ EffectResult effect_2_low_hp_power_double(BattleContext* ctx, const EffectArgs& 
 // 见 effect_set_damage_amp_extra 注释）。窗口沿用 in_rounds 首回合生效套路：
 // **立即写当回合 ws**（先手当回合即受益）+ 余下回合由 ROUND_START tick 重写。
 EffectResult effect_53_damage_multiplier(BattleContext* ctx, const EffectArgs& args) {
+    // The owned group distinguishes the timed payload from normal carrier arguments.
+    if (args.int_count == 3 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 3) {
+        return effect_set_damage_amp_extra(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 4) {
         return EffectResult::kOk;
     }
@@ -1479,8 +1492,15 @@ EffectResult effect_53_damage_multiplier(BattleContext* ctx, const EffectArgs& a
     const std::vector<int> tick_args{self, 1 - self, (mult - 1) * 100};
     effect_set_damage_amp_extra(ctx, EffectArgs(tick_args));   // 当回合立即生效
     if (rounds > 1) {
-        register_round_effect(ctx, State::BATTLE_ROUND_START, self, 53, rounds - 1, tick_args,
-                              &effect_set_damage_amp_extra);
+        const int duration = rounds - 1;
+        constexpr State trigger = State::BATTLE_ROUND_START;
+        const auto kind = (g_core && g_core->effect_window_kind)
+            ? g_core->effect_window_kind(53) : EffectWindowKind::InRounds;
+        const int start = ctx->round_effect_start_round(self, duration, kind);
+        Effect e(53, 0, self, duration, EffectArgs(tick_args, {0}, {3}), &effect_53_damage_multiplier);
+        auto ce = std::make_unique<ContinuousEffect>(std::move(e), trigger, self, duration, start);
+        ce->source_id_ = 53;
+        ctx->register_skill_effect(trigger, self, std::move(ce));
     }
     return EffectResult::kOk;
 }
@@ -1501,7 +1521,7 @@ EffectResult effect_1268_arm(BattleContext* ctx, const EffectArgs& args) {
     }
     const int opp = 1 - owner;
     const int slot = ctx->on_stage[opp];
-    if (slot < 0 || slot >= 6 || ctx->seerRobot[opp].elfPets[slot].hp > 0) {
+    if (slot < 0 || slot >= 6 || ctx->seerRobot[opp].elfPets[slot].hp() > 0) {
         return EffectResult::kOk;
     }
     if (ctx->last_damage_actor[opp][slot] != owner) {
@@ -1559,26 +1579,26 @@ EffectResult effect_1268_window(BattleContext* ctx, const EffectArgs& args) {
 }  // namespace
 
 // ── 效果注册（静态自注册：dlopen 时进本 dylib 的表）──
-SKILL_EFFECT(136, effect_136_miss_heal);
-SKILL_EFFECT(533, effect_533_clear_both_stats);
-SKILL_EFFECT(164, effect_164_take_hit_status);
-SKILL_EFFECT(986, effect_986_first_amp_extra);
-SKILL_EFFECT(1187, effect_1187_status_or_break);
-SKILL_EFFECT(837, effect_837_growing_drain);
-SKILL_EFFECT(2059, effect_2059_immune_then_drain);
-SKILL_EFFECT(786, effect_786_random_anomaly);
-SKILL_EFFECT(993, effect_993_all_stats_burn_double);
+SKILL_EFFECT_AUDITED(136, effect_136_miss_heal);
+SKILL_EFFECT_AUDITED(533, effect_533_clear_both_stats);
+SKILL_EFFECT_AUDITED(164, effect_164_take_hit_status);
+SKILL_EFFECT_AUDITED(986, effect_986_first_amp_extra);
+SKILL_EFFECT_AUDITED(1187, effect_1187_status_or_break);
+SKILL_EFFECT_AUDITED(837, effect_837_growing_drain);
+SKILL_EFFECT_AUDITED(2059, effect_2059_immune_then_drain);
+SKILL_EFFECT_AUDITED(786, effect_786_random_anomaly);
+SKILL_EFFECT_AUDITED(993, effect_993_all_stats_burn_double);
 SKILL_EFFECT(881, effect_881_weak_priority);
-SKILL_EFFECT(733, effect_733_reversal_then_status);
+SKILL_EFFECT_AUDITED(733, effect_733_reversal_then_status);
 SKILL_EFFECT(1604, effect_1604_restore_pp);
 
-SKILL_EFFECT(636, effect_636_clear_boost_then_status);
+SKILL_EFFECT_AUDITED(636, effect_636_clear_boost_then_status);
 SKILL_EFFECT(1148, effect_1148_random_drain);
 SKILL_EFFECT(108, effect_108_hit_by_attack_burn);
-SKILL_EFFECT(96, effect_96_burn_power_double);
+SKILL_EFFECT_AUDITED(96, effect_96_burn_power_double);
 SKILL_EFFECT(663, effect_663_window);
 SKILL_EFFECT(800, effect_800_window);
-SKILL_EFFECT(1168, effect_1168_all_stats_anomaly_double);
+SKILL_EFFECT_AUDITED(1168, effect_1168_all_stats_anomaly_double);
 SKILL_EFFECT(615, effect_615_window);
 SKILL_EFFECT(1032, effect_1032_break_then_seal_attack);
 SKILL_EFFECT(1845, effect_1845_loss_fixed);
@@ -1587,14 +1607,14 @@ SKILL_EFFECT(1355, effect_1355_crit_immune);
 SKILL_EFFECT(2054, effect_2054_window);
 SKILL_EFFECT(1115, effect_1115_clear_drops_then_seal);
 SKILL_EFFECT(1378, effect_1378_all_stats_chance_double);
-SKILL_EFFECT(619, effect_619_opp_priority_down);
+SKILL_EFFECT_AUDITED(619, effect_619_opp_priority_down);
 
 SKILL_EFFECT(1606, effect_1606_reversal_drain);
-SKILL_EFFECT(1061, effect_1061_boost_reversal);
+SKILL_EFFECT_AUDITED(1061, effect_1061_boost_reversal);
 SKILL_EFFECT(2240, effect_2240_dispel_amp);
 SKILL_EFFECT(2418, effect_2418_invalid_shield_hood);
 SKILL_EFFECT(1605, effect_1605_chance_status);
-SKILL_EFFECT(783, effect_783_boost_lost_pink);
+SKILL_EFFECT_AUDITED(783, effect_783_boost_lost_pink);
 SKILL_EFFECT(1676, effect_1676_window);
 SKILL_EFFECT(1674, effect_1674_window);
 SKILL_EFFECT(2198, effect_2198_shield_status);
@@ -1602,12 +1622,12 @@ SKILL_EFFECT(2199, effect_2199_hood_status);
 SKILL_EFFECT(909, effect_909_first_status_or_fixed);
 SKILL_EFFECT(919, effect_919_second_seal_attribute);
 SKILL_EFFECT(2105, effect_2105_vanish_first_dead);
-SKILL_EFFECT(1959, effect_1959_break_burn_or_double);
+SKILL_EFFECT_AUDITED(1959, effect_1959_break_burn_or_double);
 SKILL_EFFECT(2419, effect_2419_dispel_both_yanshou);
-SKILL_EFFECT(572, effect_572_burn_to_incinerate);
+SKILL_EFFECT_AUDITED(572, effect_572_burn_to_incinerate);
 SKILL_EFFECT(1820, effect_1820_low_damage_true);
 
 // 通用模板族（本三精灵技能引用）
-SKILL_EFFECT(2, effect_2_low_hp_power_double);       // 炎王击：对方体力<1/2 时威力加倍
-SKILL_EFFECT(53, effect_53_damage_multiplier);       // 集火：{0}回合攻击伤害×{1}
+SKILL_EFFECT_AUDITED(2, effect_2_low_hp_power_double);       // 炎王击：对方体力<1/2 时威力加倍
+SKILL_EFFECT_AUDITED(53, effect_53_damage_multiplier);       // 集火：{0}回合攻击伤害×{1}
 SKILL_EFFECT(1268, effect_1268_window);              // 忷魔涸焦血：击败→下回合随机3种异常

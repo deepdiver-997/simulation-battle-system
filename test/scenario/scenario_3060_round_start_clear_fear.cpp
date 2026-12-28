@@ -73,7 +73,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         CHECK_EQ(ctx.ability_levels[1][0], 0, "T3060 808：过门即消强（正槽清零）");
         CHECK(ctx.has_any_active_abnormal_status(1), "T3060 808：害怕落地");
-        CHECK_EQ(ctx.getPet(1).hp, 99999, "T3060 808：落怕不补固伤（hp 无损）");
+        CHECK_EQ(ctx.getPet(1).hp(), 99999, "T3060 808：落怕不补固伤（hp 无损）");
         std::cout << "  [T3060] 808 落怕分支 通过\n";
     }
 
@@ -88,7 +88,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         CHECK_EQ(ctx.ability_levels[1][0], 0, "T3061 808：失手分支消强照常");
         CHECK(!ctx.has_any_active_abnormal_status(1), "T3061 808：未触发害怕");
-        CHECK_EQ(ctx.getPet(1).hp, 99999 - 300, "T3061 808：未触发补偿 300 固伤");
+        CHECK_EQ(ctx.getPet(1).hp(), 99999 - 300, "T3061 808：未触发补偿 300 固伤");
         std::cout << "  [T3061] 808 补偿固伤分支 通过\n";
     }
 
@@ -103,7 +103,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         CHECK_EQ(ctx.ability_levels[1][0], -1, "T3062 808：门闭不清槽（负槽原样）");
         CHECK(!ctx.has_any_active_abnormal_status(1), "T3062 808：门闭不掷害怕");
-        CHECK_EQ(ctx.getPet(1).hp, 99999, "T3062 808：门闭无固伤");
+        CHECK_EQ(ctx.getPet(1).hp(), 99999, "T3062 808：门闭无固伤");
         std::cout << "  [T3062] 808 门闭对照 通过\n";
     }
 
@@ -118,7 +118,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         CHECK_EQ(ctx.ability_levels[1][0], 0, "T3063 808 进化行：消强照常");
         CHECK(!ctx.has_any_active_abnormal_status(1), "T3063 808 进化行：未触发害怕");
-        CHECK_EQ(ctx.getPet(1).hp, 99999 - 350, "T3063 808 进化行：补偿 350 固伤");
+        CHECK_EQ(ctx.getPet(1).hp(), 99999 - 350, "T3063 808 进化行：补偿 350 固伤");
         std::cout << "  [T3063] 808 进化行互锚 通过\n";
     }
 

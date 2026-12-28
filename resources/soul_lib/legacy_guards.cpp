@@ -91,7 +91,7 @@ SarikaRuntime& sarika_runtime(BattleContext* ctx, int owner) {
     if (!storage.count(kSlotKey)) {
         storage[kSlotKey] = SarikaRuntime{};
     }
-    return std::any_cast<SarikaRuntime&>(storage[kSlotKey]);
+    return storage_cast<SarikaRuntime&>(storage[kSlotKey]);
 }
 
 EffectResult soulmark_1217_arm_sarika(BattleContext* ctx, const EffectArgs& args) {

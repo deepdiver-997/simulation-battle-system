@@ -17,7 +17,7 @@
 //   - 1526 固伤 = 审计槽精确值；掉血恒等式 = 红伤带 + 审计值。
 //   - 1664 被拦 = 对手 hp 精确不变（SKILL_INVALID 不进伤害管线）。
 //   - 1526 审计键 = 990152600+owner（实现同款常量）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <entities/pet_factory.h>
@@ -81,7 +81,7 @@ int audit_or(BattleContext& ctx, int key, int fallback) {
     if (it == ctx.plugin_storage.end()) {
         return fallback;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return fallback;   // 类型不符按缺失语义回退（5530 同款，不抛）
@@ -120,17 +120,17 @@ int main() {
         BattleContext& ctx = b.ctx();
         register_restraint_pin(ctx, 0);
         register_restraint_pin(ctx, 1);
-        const int foe_before = ctx.getPet(1).hp;
-        const int self_before = ctx.getPet(0).hp;
+        const int foe_before = ctx.getPet(1).hp();
+        const int self_before = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 千劫战意
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 拍打
         b.drive();
-        CHECK_EQ(ctx.getPet(1).hp, foe_before,
+        CHECK_EQ(ctx.getPet(1).hp(), foe_before,
                  "T7560.a 1664：对手拍打(40<160)被拦 → 对手不掉血（实测 " +
-                     std::to_string(ctx.getPet(1).hp) + "，前 " + std::to_string(foe_before) + "）");
-        CHECK_EQ(ctx.getPet(0).hp, self_before,
+                     std::to_string(ctx.getPet(1).hp()) + "，前 " + std::to_string(foe_before) + "）");
+        CHECK_EQ(ctx.getPet(0).hp(), self_before,
                  "T7560.a 属性技无伤害阶段 + 拦截生效 → 己方不掉血（实测 " +
-                     std::to_string(ctx.getPet(0).hp) + "）");
+                     std::to_string(ctx.getPet(0).hp()) + "）");
         std::cout << "  [T7560.a] 先手门槛盔拦截低威力攻击 ✓\n";
     }
 
@@ -143,19 +143,19 @@ int main() {
         BattleContext& ctx = b.ctx();
         register_restraint_pin(ctx, 0);
         register_restraint_pin(ctx, 1);
-        const int foe_before = ctx.getPet(1).hp;
-        const int self_before = ctx.getPet(0).hp;
+        const int foe_before = ctx.getPet(1).hp();
+        const int self_before = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 暴龙怒吼
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);   // 爪龙连牙弹 110
         b.drive();
         int lo = 0, hi = 0;
         expect_range(300, 110, &lo, &hi);
-        const int taken = self_before - ctx.getPet(0).hp;
+        const int taken = self_before - ctx.getPet(0).hp();
         CHECK(taken >= lo && taken <= hi,
               "T7560.b 门槛外(110>100)不被拦 → 己方吃满红伤带 [" + std::to_string(lo) + "," +
                   std::to_string(hi) + "]（实测 " + std::to_string(taken) + "）");
         expect_range(300, 85, &lo, &hi);
-        const int dealt = foe_before - ctx.getPet(1).hp;
+        const int dealt = foe_before - ctx.getPet(1).hp();
         CHECK(dealt >= lo && dealt <= hi,
               "T7560.b 暴龙怒吼红伤带 [" + std::to_string(lo) + "," + std::to_string(hi) +
                   "]（实测 " + std::to_string(dealt) + "）");
@@ -171,19 +171,19 @@ int main() {
         BattleContext& ctx = b.ctx();
         register_restraint_pin(ctx, 0);
         register_restraint_pin(ctx, 1);
-        const int foe_before = ctx.getPet(1).hp;
-        const int self_before = ctx.getPet(0).hp;
+        const int foe_before = ctx.getPet(1).hp();
+        const int self_before = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 马踏飞燕
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 拍打
         b.drive();
         int lo = 0, hi = 0;
         expect_range(300, 40, &lo, &hi);
-        const int taken = self_before - ctx.getPet(0).hp;
+        const int taken = self_before - ctx.getPet(0).hp();
         CHECK(taken >= lo && taken <= hi,
               "T7560.c 后手：对手先手刀不被拦 → 己方吃带 [" + std::to_string(lo) + "," +
                   std::to_string(hi) + "]（实测 " + std::to_string(taken) + "）");
         expect_range(300, 160, &lo, &hi);
-        const int dealt = foe_before - ctx.getPet(1).hp;
+        const int dealt = foe_before - ctx.getPet(1).hp();
         CHECK(dealt >= lo && dealt <= hi,
               "T7560.c 马踏飞燕红伤带 [" + std::to_string(lo) + "," + std::to_string(hi) +
                   "]（实测 " + std::to_string(dealt) + "）");
@@ -203,17 +203,17 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK(ctx.getPet(1).hp < 80,
-              "T7560.d 前置：R1 已击败对手第一只（实测 hp " + std::to_string(ctx.getPet(1).hp) + "）");
+        CHECK(ctx.getPet(1).hp() < 80,
+              "T7560.d 前置：R1 已击败对手第一只（实测 hp " + std::to_string(ctx.getPet(1).hp()) + "）");
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);   // 死后补位第二只
         b.drive();   // 补位 + 推进到 R2 选择期
-        const int self_before_r2 = ctx.getPet(0).hp;
+        const int self_before_r2 = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 新宠拍打
         b.drive();
         int lo = 0, hi = 0;
         expect_range(300, 40, &lo, &hi);
-        const int taken_r2 = self_before_r2 - ctx.getPet(0).hp;
+        const int taken_r2 = self_before_r2 - ctx.getPet(0).hp();
         CHECK(taken_r2 >= lo && taken_r2 <= hi,
               "T7560.d 后手击败无延续 → R2 拍打照常吃带 [" + std::to_string(lo) + "," +
                   std::to_string(hi) + "]（实测 " + std::to_string(taken_r2) + "）");
@@ -233,24 +233,24 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 暴龙怒吼（击败）
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK(ctx.getPet(1).hp < 80,
-              "T7560.e 前置：R1 已击败对手第一只（实测 hp " + std::to_string(ctx.getPet(1).hp) + "）");
+        CHECK(ctx.getPet(1).hp() < 80,
+              "T7560.e 前置：R1 已击败对手第一只（实测 hp " + std::to_string(ctx.getPet(1).hp()) + "）");
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);   // 死后补位第二只
         b.drive();   // 补位 + 推进到 R2 选择期
-        const int self_before_r2 = ctx.getPet(0).hp;
+        const int self_before_r2 = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 拍打
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, self_before_r2,
+        CHECK_EQ(ctx.getPet(0).hp(), self_before_r2,
                  "T7560.e 延续盔：R2 拍打(40<100)被拦 → 己方不掉血（实测掉 " +
-                     std::to_string(self_before_r2 - ctx.getPet(0).hp) + "）");
-        const int self_before_r3 = ctx.getPet(0).hp;
+                     std::to_string(self_before_r2 - ctx.getPet(0).hp()) + "）");
+        const int self_before_r3 = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R3 拍打
         b.drive();
         int lo = 0, hi = 0;
         expect_range(300, 40, &lo, &hi);
-        const int taken_r3 = self_before_r3 - ctx.getPet(0).hp;
+        const int taken_r3 = self_before_r3 - ctx.getPet(0).hp();
         CHECK(taken_r3 >= lo && taken_r3 <= hi,
               "T7560.e 延续盔下回合末过期 → R3 拍打照常吃带 [" + std::to_string(lo) + "," +
                   std::to_string(hi) + "]（实测 " + std::to_string(taken_r3) + "）");
@@ -266,7 +266,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         register_restraint_pin(ctx, 0);
         register_restraint_pin(ctx, 1);
-        const int foe_before = ctx.getPet(1).hp;
+        const int foe_before = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 智眼解析
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
@@ -275,11 +275,11 @@ int main() {
               "T7560.f 1526 审计抽取 ∈ [200,400]（实测 " + std::to_string(amount) + "）");
         int lo = 0, hi = 0;
         expect_range(300, 130, &lo, &hi);
-        const int red_part = (foe_before - ctx.getPet(1).hp) - amount;
+        const int red_part = (foe_before - ctx.getPet(1).hp()) - amount;
         CHECK(red_part >= lo && red_part <= hi,
               "T7560.f 掉血-固伤 == 红伤带 [" + std::to_string(lo) + "," + std::to_string(hi) +
                   "]（实测红份 " + std::to_string(red_part) + "，总掉 " +
-                  std::to_string(foe_before - ctx.getPet(1).hp) + "，审计 " +
+                  std::to_string(foe_before - ctx.getPet(1).hp()) + "，审计 " +
                   std::to_string(amount) + "）");
         std::cout << "  [T7560.f] 固伤 roll=" << amount << " + 红伤恒等 ✓\n";
     }
@@ -293,15 +293,15 @@ int main() {
         BattleContext& ctx = b.ctx();
         register_restraint_pin(ctx, 0);
         register_restraint_pin(ctx, 1);
-        const int foe_before = ctx.getPet(1).hp;
+        const int foe_before = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 菌丝体期
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
         const int amount = audit_or(ctx, kAuditBase + 0, -1);
         CHECK(amount >= 100 && amount <= 400,
               "T7560.g 1526 审计抽取 ∈ [100,400]（实测 " + std::to_string(amount) + "）");
-        CHECK_EQ(ctx.getPet(1).hp, foe_before - amount,
-                 "T7560.g 属性技掉血 == 审计抽取（实测 " + std::to_string(ctx.getPet(1).hp) +
+        CHECK_EQ(ctx.getPet(1).hp(), foe_before - amount,
+                 "T7560.g 属性技掉血 == 审计抽取（实测 " + std::to_string(ctx.getPet(1).hp()) +
                      "，应 " + std::to_string(foe_before - amount) + "）");
         std::cout << "  [T7560.g] 属性技纯固伤 roll=" << amount << " ✓\n";
     }

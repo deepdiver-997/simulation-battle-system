@@ -9,7 +9,7 @@
 //     · (b) 自身 hp=1000 < 对手 5000 → 门不成立：审计缺席、无异常、仅主伤。
 //     · (c) 双方 hp 相等（5000==5000）→ 严格"高于"不成立：审计缺席。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/pet_factory.h>
 #include <entities/numerical-properties.h>
@@ -58,7 +58,7 @@ int storage_int(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -1;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -1;
@@ -68,14 +68,14 @@ int run_once(int owner_hp, int foe_hp, bool& gate_result, int& result_code) {
     ScenarioBattle b(make_party(mk_owner(100000)), make_party(mk_foe(foe_hp)));
     b.start();
     BattleContext& ctx = b.ctx();
-    ctx.getPet(0).hp = owner_hp;   // 只压当前体力
-    const int before = ctx.getPet(1).hp;
+    ctx.getPet(0).hp() = owner_hp;   // 只压当前体力
+    const int before = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.drive();
     gate_result = (storage_int(ctx, kResultKey) >= 0);
     result_code = storage_int(ctx, kResultKey);
-    return before - ctx.getPet(1).hp;
+    return before - ctx.getPet(1).hp();
 }
 
 }  // namespace
@@ -95,11 +95,11 @@ int main() {
             b.ctx().seed_rng(1 + trial * 104729u);  // 每局独立且可复现的抽样序列
             b.start();
             BattleContext& ctx = b.ctx();
-            const int before = ctx.getPet(1).hp;
+            const int before = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = before - ctx.getPet(1).hp;
+            const int loss = before - ctx.getPet(1).hp();
             const int result = storage_int(ctx, kResultKey);
             CHECK(result >= 0, "T5360.a 1570：门成立 → 审计存在（trial " +
                                    std::to_string(trial) + "）");

@@ -15,7 +15,7 @@
 // 引擎种子（内核侧 known keys，如暴击充能 990238000+owner——kernel 写入方在
 // src/entities/skills.cpp，插件侧无从登记）在本 .cpp 静态初始化。
 
-#include <map>
+#include <utils/flat_storage.h>
 #include <set>
 #include <string>
 
@@ -64,20 +64,20 @@ public:
     // type_info/manager 各 TU 独立实例，跨 dylib any_cast 必抛 bad_any_cast——
     // 插件写入的 key 一律用 STATE_DISPLAY_FN（插件侧解码器，同 dylib 读写才统一）。
     // 解码失败返回 false，调用方显示 "?"。
-    static bool decode_generic(const StorageDisplaySpec& spec, const std::any& stored,
+    static bool decode_generic(const StorageDisplaySpec& spec, const StorageValue& stored,
                                DecodedValue& out) {
         try {
             if (spec.kind == "int") {
-                std::snprintf(out.text, sizeof(out.text), "%d", std::any_cast<int>(stored));
+                std::snprintf(out.text, sizeof(out.text), "%d", storage_cast<int>(stored));
                 return true;
             }
             if (spec.kind == "bool") {
                 std::snprintf(out.text, sizeof(out.text), "%s",
-                              std::any_cast<bool>(stored) ? "true" : "false");
+                              storage_cast<bool>(stored) ? "true" : "false");
                 return true;
             }
             if (spec.kind == "str") {
-                const auto s = std::any_cast<std::string>(stored);
+                const auto s = storage_cast<std::string>(stored);
                 std::snprintf(out.text, sizeof(out.text), "%.*s",
                               static_cast<int>(s.size()), s.c_str());
                 return true;

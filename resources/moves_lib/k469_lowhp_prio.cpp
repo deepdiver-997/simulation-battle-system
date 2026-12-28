@@ -111,7 +111,7 @@ EffectResult effect_616_lowhp_priority(BattleContext* ctx, const EffectArgs& arg
     EFFECT_ARG_GUARD(self >= 0 && self <= 1, 616, args, "需要 owner ∈ {0,1}");
     EFFECT_ARG_GUARD(denom > 0 && bonus > 0, 616, args, "需要 除数/先制量 > 0");
     // 严格低于 1/{0}：hp×{0} < max_hp（454/1397 同款整数直乘，恰 1/3 → 门闭）。
-    const bool open = ctx->getPet(self).hp * denom < max_hp_of(ctx, self);
+    const bool open = ctx->getPet(self).hp() * denom < max_hp_of(ctx, self);
     set_audit(ctx, k616AuditBase, self, 0, denom);
     set_audit(ctx, k616AuditBase, self, 1, bonus);
     set_audit(ctx, k616AuditBase, self, 2, open ? 1 : 0);

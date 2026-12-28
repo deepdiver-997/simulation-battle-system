@@ -42,7 +42,7 @@ EffectResult effect_1252_hp_tier_power(BattleContext* ctx, const EffectArgs& arg
         return EffectResult::kOk;
     }
     const int max_hp = max_hp_of(ctx, self);
-    const int hp = ctx->getPet(self).hp;
+    const int hp = ctx->getPet(self).hp();
     int mult = 0;
     if (hp < max_hp / denom2) {
         mult = mult3;   // 深档优先

@@ -63,11 +63,11 @@ void holder_attack(ScenarioBattle& b) {
 }
 
 int foe_attack(ScenarioBattle& b) {
-    const int hp0 = b.ctx().getPet(0).hp;
+    const int hp0 = b.ctx().getPet(0).hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    return hp0 - b.ctx().getPet(0).hp;   // 掉血 0 = 被闪避
+    return hp0 - b.ctx().getPet(0).hp();   // 掉血 0 = 被闪避
 }
 
 }  // namespace
@@ -84,8 +84,8 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({50, 100, 50, 50, 1})),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 90000;
-        b.ctx().getPet(1).hp = 1000;
+        b.ctx().getPet(0).hp() = 90000;
+        b.ctx().getPet(1).hp() = 1000;
         b.ctx().debug_step_mode = true;
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
@@ -103,8 +103,8 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({100, 100, 50, 50, 1})),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 90000;
-        b.ctx().getPet(1).hp = 1000;
+        b.ctx().getPet(0).hp() = 90000;
+        b.ctx().getPet(1).hp() = 1000;
         holder_attack(b);
         CHECK_EQ(b.ctx().crit_happened[0], true, "T7230.b 高体 100 点必暴");
         CHECK(!b.ctx().has_active_abnormal_status(1, 6),
@@ -120,8 +120,8 @@ int main() {
             ScenarioBattle b(make_party(mark_pet({20, 100, 50, 50, 1})),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 90000;
-            b.ctx().getPet(1).hp = 1000;
+            b.ctx().getPet(0).hp() = 90000;
+            b.ctx().getPet(1).hp() = 1000;
             holder_attack(b);
             if (b.ctx().crit_happened[0]) {
                 if (crit < 0 && !b.ctx().has_active_abnormal_status(1, 6)) {
@@ -145,7 +145,7 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({50, 100, 50, 50, 1})),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 1000;
+        b.ctx().getPet(0).hp() = 1000;
         b.ctx().debug_step_mode = true;
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
@@ -165,7 +165,7 @@ int main() {
             ScenarioBattle b(make_party(mark_pet({50, 100, 50, 50, 1})),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 1000;
+            b.ctx().getPet(0).hp() = 1000;
             const int d = foe_attack(b);
             if (d > 0 && hit_seed < 0) {
                 hit_seed = s;
@@ -190,7 +190,7 @@ int main() {
             ScenarioBattle b(make_party(mark_pet({50, 100, 50, 50, 1})),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 1000;
+            b.ctx().getPet(0).hp() = 1000;
             if (foe_attack(b) > 0) {
                 hit_seed = s;
             }
@@ -200,11 +200,11 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({50, 100, 50, 50, 1})),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 1000;
+        b.ctx().getPet(0).hp() = 1000;
         (void)foe_attack(b);   // R1：被击 → 补偿账本
-        const int hp0 = b.ctx().getPet(1).hp;
+        const int hp0 = b.ctx().getPet(1).hp();
         holder_attack(b);      // R2：补偿 +50%
-        const int d = hp0 - b.ctx().getPet(1).hp;
+        const int d = hp0 - b.ctx().getPet(1).hp();
         CHECK(d >= 128 && d <= 158,
               "T7230.f 补偿增伤 [87,102]×1.5：伤害 " + std::to_string(d) +
                   " ∈ [128,158]");
@@ -217,8 +217,8 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({50, 100, 50, 50, 1})),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 50000;
-        b.ctx().getPet(1).hp = 50000;
+        b.ctx().getPet(0).hp() = 50000;
+        b.ctx().getPet(1).hp() = 50000;
         b.ctx().debug_step_mode = true;
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);

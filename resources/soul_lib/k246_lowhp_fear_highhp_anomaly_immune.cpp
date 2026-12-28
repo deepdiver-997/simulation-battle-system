@@ -62,12 +62,12 @@ EffectResult k246_826_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     ElfPet& self = ctx->getPet(owner);
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return EffectResult::kOk;
     }
     const int half = resolve_pet_max_hp(self) / 2;
     const int opp = ctx->opponent(owner);
-    if (self.hp < half) {
+    if (self.hp() < half) {
         // 低体：使对手害怕（无条件 = 100% 申报）
         (void)g_core->apply_anomaly_checked(
             ctx, opp, static_cast<int>(AbnormalStatusId::Fear),
@@ -75,7 +75,7 @@ EffectResult k246_826_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
             ChanceSource::SoulMark);
         return EffectResult::kOk;
     }
-    if (self.hp > half) {
+    if (self.hp() > half) {
         // 高体：下 N 回合自身免疫异常（duration=N+1 补 rc 滞后，见头注）
         const int n = k246_read_row(ctx, owner).immune_rounds;
         ctx->grant_immunity(owner, ImmunityType::ANOMALY, coverage_all(),

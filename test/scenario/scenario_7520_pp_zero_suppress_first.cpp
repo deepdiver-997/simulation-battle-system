@@ -13,7 +13,7 @@
 //   - 红伤带 [87,102]（atk300/def100 锚，速查 §五）；atk=1 保底 1-2 点。
 //   - boss 归属（子句级）：848/759/918①②/1430①② 无尾注 → boss 局照触发；
 //     918③（BOSS无效）→ boss 局无固伤无回复；1430③ → boss 局戳不写、无附加。
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <iostream>
 #include <stdexcept>
@@ -104,7 +104,7 @@ int audit_of(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -1;
@@ -236,7 +236,7 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(848, 3236, "塞纳留斯", {2, 2},
                                               300, 300)),
                          make_party(foe_pet(100, 300)));
-        b.ctx().getPet(0).hp = kMaxHp / 2;   // 恰 1/2 → 不大于 → 门闭
+        b.ctx().getPet(0).hp() = kMaxHp / 2;   // 恰 1/2 → 不大于 → 门闭
         const auto init = foe_pps(b);
         b.start();
         const auto after = foe_pps(b);
@@ -441,7 +441,7 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(918, 3308, "万世北溟·玄武",
                                               {1, 25, 1}, /*speed=*/100, 300)),
                          make_party(foe_pet(300, /*atk=*/1)));
-        b.ctx().getPet(0).hp = kMaxHp - 200;   // 预铺缺口：等量回 50 不吃满血封顶
+        b.ctx().getPet(0).hp() = kMaxHp - 200;   // 预铺缺口：等量回 50 不吃满血封顶
         b.start();
         // R1：own 属性技后手 + foe 拍打（atk=1 保底 1-2 点红伤）。
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
@@ -450,10 +450,10 @@ int main() {
         CHECK(b.ctx().is_second_mover(0), "T7526 own 后手");
         // own 双防面板 100+100=200 → 25% = 50 粉伤恰 50；own 回等量 50
         // （own 先吃 1-2 点红伤再回 50 → 净 +48/+49，缺口 200 无封顶干扰）。
-        const int foe_loss = kMaxHp - b.ctx().getPet(1).hp;
+        const int foe_loss = kMaxHp - b.ctx().getPet(1).hp();
         CHECK_EQ(foe_loss, 50, "T7526 双防和 200×25% = 50 FIXED：loss="
                       << foe_loss);
-        const int own_gain = b.ctx().getPet(0).hp - (kMaxHp - 200);
+        const int own_gain = b.ctx().getPet(0).hp() - (kMaxHp - 200);
         CHECK(own_gain == 48 || own_gain == 49,
               "T7526 等量回 50 - 红伤 1~2 = 净 +48/+49：gain=" << own_gain);
         std::cout << "  [T7526] 918③ 后手固伤+等量回 通过 (foe_loss=" << foe_loss
@@ -470,9 +470,9 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         CHECK(!b.ctx().is_second_mover(0), "T7526b own 先手");
-        const int foe_loss = kMaxHp - b.ctx().getPet(1).hp;
+        const int foe_loss = kMaxHp - b.ctx().getPet(1).hp();
         CHECK_EQ(foe_loss, 0, "T7526b 先手无 50 粉伤：loss=" << foe_loss);
-        const int own_loss = kMaxHp - b.ctx().getPet(0).hp;
+        const int own_loss = kMaxHp - b.ctx().getPet(0).hp();
         CHECK(own_loss == 1 || own_loss == 2,
               "T7526b 先手无回复（只吃 foe 红伤 1-2）：loss=" << own_loss);
         std::cout << "  [T7526b] 918③ 先手门 通过\n";
@@ -483,15 +483,15 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(918, 3308, "万世北溟·玄武",
                                               {1, 50, 1}, /*speed=*/100, 300)),
                          make_party(foe_pet(300, /*atk=*/1)));
-        b.ctx().getPet(0).hp = kMaxHp - 400;   // 预铺缺口：等量回 100 无封顶干扰
+        b.ctx().getPet(0).hp() = kMaxHp - 400;   // 预铺缺口：等量回 100 无封顶干扰
         b.start();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int foe_loss = kMaxHp - b.ctx().getPet(1).hp;
+        const int foe_loss = kMaxHp - b.ctx().getPet(1).hp();
         CHECK_EQ(foe_loss, 100, "T7526c 双防和 200×50% = 100 FIXED：loss="
                       << foe_loss);
-        const int own_gain = b.ctx().getPet(0).hp - (kMaxHp - 400);
+        const int own_gain = b.ctx().getPet(0).hp() - (kMaxHp - 400);
         CHECK(own_gain == 98 || own_gain == 99,
               "T7526c 等量回 100 - 红伤 1~2：gain=" << own_gain);
         std::cout << "  [T7526c] 918③ args 差位 通过\n";
@@ -508,9 +508,9 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         CHECK(b.ctx().is_second_mover(0), "T7526d own 后手（门开但 boss 局）");
-        const int foe_loss = kMaxHp - b.ctx().getPet(1).hp;
+        const int foe_loss = kMaxHp - b.ctx().getPet(1).hp();
         CHECK_EQ(foe_loss, 0, "T7526d boss 局无 50 粉伤：loss=" << foe_loss);
-        const int own_loss = kMaxHp - b.ctx().getPet(0).hp;
+        const int own_loss = kMaxHp - b.ctx().getPet(0).hp();
         CHECK(own_loss == 1 || own_loss == 2,
               "T7526d boss 局无回复：loss=" << own_loss);
         std::cout << "  [T7526d] 918③ boss 门 通过\n";
@@ -539,7 +539,7 @@ int main() {
                                               {2, 1, 100, 400, 200, 100, 300, 1},
                                               300, 300)),
                          make_party(foe_pet(100, 300)));
-        b.ctx().getPet(0).hp = kMaxHp - 1;   // 未满体
+        b.ctx().getPet(0).hp() = kMaxHp - 1;   // 未满体
         b.start();
         const auto init = foe_pps(b);
         none_round(b);
@@ -575,19 +575,19 @@ int main() {
                                               {2, 1, 100, 400, 200, 100, 300, 1},
                                               300, 300)),
                          make_party(foe_pet(100, 300)));
-        b.ctx().getPet(0).hp = kMaxHp - 20000;   // 未满：30 回合 ×≤400 不会回满
+        b.ctx().getPet(0).hp() = kMaxHp - 20000;   // 未满：30 回合 ×≤400 不会回满
         b.start();
         bool saw_sleep = false;
         bool saw_neither = false;
         bool saw_stamp = false;
         for (int r = 0; r < 30; ++r) {
-            const int hp_before = b.ctx().getPet(0).hp;
+            const int hp_before = b.ctx().getPet(0).hp();
             const int rc_before = b.ctx().roundCount;   // 效果在 rc_before 轮内跑
             none_round(b);
             const int amount = audit_of(b, kAudit1430);
             CHECK(in_band(amount, 100, 400),
                   "T7528 r" << r << " 恢复额 ∈[100,400]：" << amount);
-            const int hp_gain = b.ctx().getPet(0).hp - hp_before;
+            const int hp_gain = b.ctx().getPet(0).hp() - hp_before;
             CHECK_EQ(hp_gain, amount, "T7528 r" << r << " 恢复量=hp 增量："
                           << amount << " vs " << hp_gain);
             if (amount < 200) {
@@ -639,11 +639,11 @@ int main() {
         CHECK(stamp_val > 300, "T7529 30 回合内钉中 >300 恢复：stamp="
                     << stamp_val);
         // 下回合 own 攻击命中 → 附加 stamp×100% = stamp 粉伤（PERCENT_VALUE 档）。
-        const int foe_hp0 = b.ctx().getPet(1).hp;
+        const int foe_hp0 = b.ctx().getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int attach_loss = foe_hp0 - b.ctx().getPet(1).hp;
+        const int attach_loss = foe_hp0 - b.ctx().getPet(1).hp();
         CHECK(in_band(attach_loss - stamp_val, 87, 102),
               "T7529 附加后损失 - stamp ∈ 红伤带 [87,102]：loss="
               << attach_loss << " stamp=" << stamp_val);
@@ -654,11 +654,11 @@ int main() {
               "T7529 戳状态与当轮恢复额一致：amount2=" << amount2);
         // 再下一回合：仅当上回合恢复额又 >300 才有新戳（审计读额分支断言）。
         const int extra2 = (amount2 > 300) ? amount2 : 0;
-        const int foe_hp1 = b.ctx().getPet(1).hp;
+        const int foe_hp1 = b.ctx().getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int loss2 = foe_hp1 - b.ctx().getPet(1).hp;
+        const int loss2 = foe_hp1 - b.ctx().getPet(1).hp();
         CHECK(in_band(loss2 - extra2, 87, 102),
               "T7529 R+2 损失 - 新戳(如有) ∈ [87,102]：loss=" << loss2
               << " extra=" << extra2);
@@ -693,11 +693,11 @@ int main() {
               "T7529b boss 局恢复 >300 不写戳（尾注挂第三分句）：amount="
               << amount_seen);
         // 攻击命中：无附加 → 纯红伤带。
-        const int foe_hp0 = b.ctx().getPet(1).hp;
+        const int foe_hp0 = b.ctx().getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int loss = foe_hp0 - b.ctx().getPet(1).hp;
+        const int loss = foe_hp0 - b.ctx().getPet(1).hp();
         CHECK(in_band(loss, 87, 102),
               "T7529b boss 局攻击纯红伤 [87,102]：loss=" << loss);
         std::cout << "  [T7529b] 1430 boss 子句归属 通过\n";

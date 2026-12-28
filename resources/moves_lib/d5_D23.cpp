@@ -54,6 +54,11 @@ EffectResult effect_1002_priority_tick(BattleContext* ctx, const EffectArgs& arg
 
 // ── 1002 —— 若对手处于异常状态则先制+1（武装节点）──
 EffectResult effect_1002_conditional_priority(BattleContext* ctx, const EffectArgs& args) {
+    // The one-int tagged payload belongs to MOVE_RIGHT, not the cast.
+    if (args.int_count == 1 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 1) {
+        return effect_1002_priority_tick(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 2) {
         return EffectResult::kOk;
     }
@@ -66,11 +71,19 @@ EffectResult effect_1002_conditional_priority(BattleContext* ctx, const EffectAr
         return EffectResult::kOk;   // 常驻节点只注册一次
     }
     ctx->plugin_storage[key] = 1;
-    register_round_effect(ctx, State::BATTLE_FIRST_MOVE_RIGHT, owner, 1002,
-                          /*rounds=*/999, {owner}, &effect_1002_priority_tick);
+    constexpr auto trigger = State::BATTLE_FIRST_MOVE_RIGHT;
+    constexpr int rounds = 999;
+    Effect e(1002, 0, owner, rounds, EffectArgs({owner}, {0}, {1}), &effect_1002_conditional_priority);
+    const EffectWindowKind window_kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(1002)
+        : EffectWindowKind::InRounds;
+    const int start_round = ctx->round_effect_start_round(owner, rounds, window_kind);
+    auto ce = std::make_unique<ContinuousEffect>(e, trigger, owner, rounds, start_round);
+    ce->source_id_ = 1002;
+    ctx->register_skill_effect(trigger, owner, std::move(ce));
     return EffectResult::kOk;
 }
 
 }  // namespace
 
-SKILL_EFFECT(1002, effect_1002_conditional_priority);
+SKILL_EFFECT_AUDITED(1002, effect_1002_conditional_priority);

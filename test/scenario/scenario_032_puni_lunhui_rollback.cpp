@@ -60,7 +60,7 @@ int main() {
     battle.start();
     BattleContext& ctx = battle.ctx();
 
-    const int hp0 = ctx.getPet(0).hp;
+    const int hp0 = ctx.getPet(0).hp();
     const int pp0 = ctx.getPet(0).skills[0].pp;
     CHECK_EQ(ctx.ability_levels[0][kAtkStat], 0, "R0) 开局能力等级应为 0");
 
@@ -71,14 +71,14 @@ int main() {
 
     //========== R1 致死当刻：残留 1 点体力（未死亡）；圣洁免弱挡住对手的降能力 ==========
     battle.step_past(State::BATTLE_FIRST_ATTACK_DAMAGE);
-    CHECK_EQ(ctx.getPet(0).hp, 1, "R1) 受到致命伤害应残留 1 点体力（不死锁血）");
+    CHECK_EQ(ctx.getPet(0).hp(), 1, "R1) 受到致命伤害应残留 1 点体力（不死锁血）");
     // 七刻印「圣洁」免疫能力下降 → 奉献之火的攻击-2 落不下来（免弱接线后新行为）
     CHECK_EQ(ctx.ability_levels[0][kAtkStat], 0, "R1) 圣洁免弱 → 对手的降能力不生效");
     // 绕过免弱直接改本体（模拟"自身下降"这类不受免弱约束的等级变化），
     // 用来验证回合结束的**等级回档**本身。
     ctx.ability_levels[0][kAtkStat] = -2;
     ctx.ws.view_levels[0][kAtkStat] = -2;
-    std::cout << "  [R1] 致死当刻: 体力=" << ctx.getPet(0).hp
+    std::cout << "  [R1] 致死当刻: 体力=" << ctx.getPet(0).hp()
               << " 攻击等级=" << ctx.ability_levels[0][kAtkStat]
               << "（残留1点，未死亡；降能力被圣洁免弱挡下）\n";
 
@@ -90,20 +90,20 @@ int main() {
 
     //========== R3 回合结束后：体力/PP/能力等级回档到"选择操作之后" ==========
     battle.drive();
-    CHECK_EQ(ctx.getPet(0).hp, hp0, "R3) 回合结束后体力应回档到选技后");
+    CHECK_EQ(ctx.getPet(0).hp(), hp0, "R3) 回合结束后体力应回档到选技后");
     CHECK_EQ(ctx.ability_levels[0][kAtkStat], 0, "R3) 回合结束后能力等级应回档到选技后（-2 → 0）");
     CHECK_EQ(ctx.getPet(0).skills[0].pp, pp0, "R3) 回合结束后 PP 应回档（消耗被回撤）");
-    std::cout << "  [R3] 回合结束后: 体力=" << ctx.getPet(0).hp << "（原 " << hp0
+    std::cout << "  [R3] 回合结束后: 体力=" << ctx.getPet(0).hp() << "（原 " << hp0
               << "） 攻击等级=" << ctx.ability_levels[0][kAtkStat]
               << " 撞击PP=" << ctx.getPet(0).skills[0].pp << "（原 " << pp0 << "）\n";
 
     //========== R4 虚无：第 2 回合的攻击被"免疫下1次技能伤害"挡下 ==========
     // （七刻印「虚无」第 1 回合受击后授予次数免伤 → 第 2 回合那次致命攻击被完全挡下）
-    const int hp_r2_before = ctx.getPet(0).hp;
+    const int hp_r2_before = ctx.getPet(0).hp();
     battle.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     battle.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     battle.drive();
-    CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp, hp_r2_before,
+    CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp(), hp_r2_before,
              "R4) 虚无：第2回合的攻击伤害被免伤挡下（体力不变）");
     std::cout << "  [R4] 虚无挡下第2回合攻击: 体力保持 " << hp_r2_before << "\n";
 
@@ -114,10 +114,10 @@ int main() {
     battle.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     battle.step_past(State::BATTLE_FIRST_ATTACK_DAMAGE);
     deal_damage(&ctx, /*target=*/0, /*amount=*/9999, DamageKind::TRUE_DMG, /*actor=*/1);
-    CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp, 0, "R5) 免死已消耗 → 致命伤正常击杀（不再残留1点）");
+    CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp(), 0, "R5) 免死已消耗 → 致命伤正常击杀（不再残留1点）");
     battle.drive();
-    CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp, 0, "R5) 回合结束的回档**不复活**已阵亡的谱尼");
-    std::cout << "  [R5] 免死仅 1 次: 第3回合真伤击杀 → 体力 " << ctx.seerRobot[0].elfPets[0].hp
+    CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp(), 0, "R5) 回合结束的回档**不复活**已阵亡的谱尼");
+    std::cout << "  [R5] 免死仅 1 次: 第3回合真伤击杀 → 体力 " << ctx.seerRobot[0].elfPets[0].hp()
               << "（回档不复活）\n";
 
     std::cout << "\n场景 032 通过：轮回 = 致死残留1体力 + 回合结束后 体力/PP/能力等级 "

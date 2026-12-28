@@ -45,7 +45,7 @@ int run_one_round(int crit_sixteenths, unsigned seed) {
     ScenarioBattle battle(make_party(atk), make_party(def));
     BattleContext& ctx = battle.ctx();
     battle.start();
-    const int hp_before = battle.pet(1).hp;
+    const int hp_before = battle.pet(1).hp();
     battle.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     battle.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     ctx.debug_step_mode = true;
@@ -56,7 +56,7 @@ int run_one_round(int crit_sixteenths, unsigned seed) {
         if (++steps > 200) break;
     }
     ctx.debug_step_mode = false;
-    const int drop = hp_before - battle.pet(1).hp;
+    const int drop = hp_before - battle.pet(1).hp();
     CHECK(drop > 0, "守方应掉血 >0（连击技命中、非克制归零形态）");
     return drop;
 }

@@ -78,7 +78,7 @@ int sample_188_damage(bool give_anomaly, unsigned seed) {
         REQUIRE(ctx.has_any_active_abnormal_status(1));
     }
     run_round(b, 0, 0);
-    return 1000000 - ctx.getPet(1).hp;
+    return 1000000 - ctx.getPet(1).hp();
 }
 
 }  // namespace
@@ -100,7 +100,7 @@ int main() {
         run_round(b, 0, 0);
         const int raw = ctx.ws.raw_attack_damage[0];
         CHECK(raw > 0, "T1 前提：攻击伤害落地");
-        CHECK_EQ(ctx.getPet(1).hp, 1000000 - raw,
+        CHECK_EQ(ctx.getPet(1).hp(), 1000000 - raw,
                  "T1 核心：非天敌（{0,0} vs {0,0} 克制 1.0）→ 无附加固伤");
         std::cout << "  [T1] 428 非天敌不附加 通过\n";
     }
@@ -116,7 +116,7 @@ int main() {
         run_round(b, 0, 0);
         const int raw = ctx.ws.raw_attack_damage[0];
         CHECK(raw > 0, "T2 前提：攻击伤害落地");
-        CHECK_EQ(ctx.getPet(1).hp, 1000000 - raw - 50,
+        CHECK_EQ(ctx.getPet(1).hp(), 1000000 - raw - 50,
                  "T2 核心：水遇草（天敌）→ 附加 50 点固定伤害");
         std::cout << "  [T2] 428 天敌附加 50 固伤 通过\n";
     }

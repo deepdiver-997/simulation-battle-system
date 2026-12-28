@@ -22,7 +22,7 @@
 //     烧伤 tick：被烧者行动开始扣 max/8=12500（battleFsm.cpp:1040，NONE 也 tick）→
 //     对手总伤带全部 +12500 并入。boss 门全节点（尾注全句尾 K409 1398 判）。
 //   - 全部 submit_operation + drive() 有限推进，绝不 while(!FINISHED)。
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 #include <vector>
@@ -107,7 +107,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -154,13 +154,13 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(1035, kRow1035Body, 3437, 300, 120000)),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 119500;   // 119500 > 100000 → 门关（严格高于面）
-        const int hp0 = b.pet(1).hp;
+        b.ctx().getPet(0).hp() = 119500;   // 119500 > 100000 → 门关（严格高于面）
+        const int hp0 = b.pet(1).hp();
         own_use(b);
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d - 200, 128, 156),
               "T7700a 门关 ×1.5=[130.5,153] 外扩 +吸取200（实测 " + std::to_string(d) + "）");
-        CHECK_EQ(b.pet(0).hp, 119700, "T7700a 自身吸取回 200 精确（119500+200）");
+        CHECK_EQ(b.pet(0).hp(), 119700, "T7700a 自身吸取回 200 精确（119500+200）");
         CHECK_EQ(read_key(b, k1035GateAudit), 0, "T7700a 审计槽=门关申报 0");
         CHECK(b.ctx().resolvedDamage.addPct == 50,
               "T7700a 快照 addPct==50（加法通道精确；排除额外落加法）");
@@ -173,17 +173,17 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(1035, kRow1035Body, 3437)),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 99000;    // 99000 < 100000 → 门开
-        const int hp0 = b.pet(1).hp;
+        b.ctx().getPet(0).hp() = 99000;    // 99000 < 100000 → 门开
+        const int hp0 = b.pet(1).hp();
         own_use(b);
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d - 200, 159, 194),
               "T7700b 门开 ×1.875=[162,191] 外扩 +吸取200（实测 " + std::to_string(d) + "）");
         CHECK_EQ(read_key(b, k1035GateAudit), 1, "T7700b 审计槽=门开申报 1");
         CHECK(mul_slots_clear(b), "T7700b 乘槽收刀回冲全 0（DETECT 清槽）");
         CHECK(b.ctx().resolvedDamage.addPct == 50,
               "T7700b 快照 addPct==50（额外走乘法通道，未污染加法槽）");
-        CHECK_EQ(b.pet(0).hp, 99200, "T7700b 自身吸取回 200 精确（99000+200）");
+        CHECK_EQ(b.pet(0).hp(), 99200, "T7700b 自身吸取回 200 精确（99000+200）");
         std::cout << "  [T7700b] 1035 门开 ×1.875 通过 (d=" << d << ")\n";
     }
 
@@ -193,9 +193,9 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(1035, kRow1035Body, 3437)),
                          make_party(foe_pet()));
         b.start();
-        const int hp0 = b.pet(1).hp;     // 双方满体恰等 100000
+        const int hp0 = b.pet(1).hp();     // 双方满体恰等 100000
         own_use(b);
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d - 200, 128, 156),
               "T7700c 恰等不结 ×1.5 +吸取200（实测 " + std::to_string(d) + "）");
         CHECK_EQ(read_key(b, k1035GateAudit), 0, "T7700c 恰等申报 0（严格低于不结）");
@@ -208,10 +208,10 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(1035, kRow1035Evo, 3437, 300, 120000)),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 119500;
-        const int hp0 = b.pet(1).hp;
+        b.ctx().getPet(0).hp() = 119500;
+        const int hp0 = b.pet(1).hp();
         own_use(b);
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d - 200, 136, 166),
               "T7700d 进化行门关 ×1.6=[139.2,163.2] 外扩 +200（实测 " + std::to_string(d)
                   + "）");
@@ -226,16 +226,16 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(1035, kRow1035Body, 3437, 300, 120000)),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 119500;
-        const int hp0 = b.pet(1).hp;
+        b.ctx().getPet(0).hp() = 119500;
+        const int hp0 = b.pet(1).hp();
         own_use(b);      // R1
-        CHECK_EQ(b.pet(0).hp, 119700, "T7700e R1 吸血后 119700");
-        const int hp1 = b.pet(1).hp;
+        CHECK_EQ(b.pet(0).hp(), 119700, "T7700e R1 吸血后 119700");
+        const int hp1 = b.pet(1).hp();
         own_use(b);      // R2：基础增伤重写非叠加（仍 ×1.5）
-        const int d2 = hp1 - b.pet(1).hp;
+        const int d2 = hp1 - b.pet(1).hp();
         CHECK(in_band(d2 - 200, 128, 156),
               "T7700e R2 仍 ×1.5 +200（重写非叠加，实测 " + std::to_string(d2) + "）");
-        CHECK_EQ(b.pet(0).hp, 119900, "T7700e R2 吸血后 119900");
+        CHECK_EQ(b.pet(0).hp(), 119900, "T7700e R2 吸血后 119900");
         CHECK(mul_slots_clear(b), "T7700e R2 乘槽仍全 0");
         std::cout << "  [T7700e] 1035 R2 重写通过 (d2=" << d2 << ")\n";
     }
@@ -247,13 +247,13 @@ int main() {
                          make_party(foe_pet()));
         b.ctx().is_boss_challenge = true;
         b.start();
-        b.ctx().getPet(0).hp = 119500;
-        const int hp0 = b.pet(1).hp;
+        b.ctx().getPet(0).hp() = 119500;
+        const int hp0 = b.pet(1).hp();
         own_use(b);
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d - 200, 128, 156),
               "T7700f boss 局仍 ×1.5 +200（boss有效，实测 " + std::to_string(d) + "）");
-        CHECK_EQ(b.pet(0).hp, 119700, "T7700f boss 局吸血照常 +200");
+        CHECK_EQ(b.pet(0).hp(), 119700, "T7700f boss 局吸血照常 +200");
         CHECK(read_key(b, k1035GateAudit) >= 0, "T7700f boss 局审计槽照常落账");
         std::cout << "  [T7700f] 1035 boss 有效通过 (d=" << d << ")\n";
     }
@@ -263,9 +263,9 @@ int main() {
         sbs_srand(77007);
         ScenarioBattle c(make_party(plain_pet()), make_party(foe_pet()));
         c.start();
-        const int hp0 = c.pet(1).hp;
+        const int hp0 = c.pet(1).hp();
         own_use(c);
-        const int d = hp0 - c.pet(1).hp;
+        const int d = hp0 - c.pet(1).hp();
         CHECK(in_band(d, 85, 104), "T7700g 无印对照纯红伤带（实测 " + std::to_string(d) + "）");
         std::cout << "  [T7700g] 无印对照 通过 (d=" << d << ")\n";
     }
@@ -276,9 +276,9 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(1764, kRow1764Partner, 4173)),
                          make_party(foe_pet()));
         b.start();
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         own_use(b);      // R1：amp 100 → ×2；烧伤 100% 落地；R1 末对手 tick -12500
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d - kBurnTick, 171, 207),
               "T7701a 满体 ×2=[174,204] 外扩 +tick12500（实测 " + std::to_string(d) + "）");
         CHECK_EQ(read_key(b, k1764AmpAudit), 100, "T7701a 审计槽=动态 amp 100（满体）");
@@ -298,16 +298,16 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(1764, kRow1764Partner, 4173)),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 25000;    // 25000×3=75000<100000 → 恢复支门开
-        const int hp0 = b.pet(1).hp;
+        b.ctx().getPet(0).hp() = 25000;    // 25000×3=75000<100000 → 恢复支门开
+        const int hp0 = b.pet(1).hp();
         own_use(b);
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d - kBurnTick, 106, 131),
               "T7701b 低体 ×1.25=[108.75,127.5] 外扩 +tick（实测 " + std::to_string(d)
                   + "）");
         CHECK_EQ(read_key(b, k1764AmpAudit), 25, "T7701b 审计槽=动态 amp 25（体力 25%）");
         CHECK_EQ(read_key(b, k1764HealGateAudit), 1, "T7701b 恢复支门开申报 1");
-        const int healed = b.pet(0).hp - 25000;
+        const int healed = b.pet(0).hp() - 25000;
         CHECK(in_band(healed, 106, 131),
               "T7701b 吸血=final×100%（ healed=" + std::to_string(healed) + "）");
         CHECK_EQ(read_key(b, k1764BurnAudit), 100, "T7701b 烧伤申报 100");
@@ -321,13 +321,13 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(1764, kRow1764Partner, 4173)),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 40000;    // 40000×3=120000≥100000 → 门关
-        const int hp0 = b.pet(1).hp;
+        b.ctx().getPet(0).hp() = 40000;    // 40000×3=120000≥100000 → 门关
+        const int hp0 = b.pet(1).hp();
         own_use(b);
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d - kBurnTick, 119, 146),
               "T7701c 门关 ×1.4=[121.8,142.8] 外扩 +tick（实测 " + std::to_string(d) + "）");
-        CHECK_EQ(b.pet(0).hp, 40000, "T7701c 门关不吸血（体力分毫不动）");
+        CHECK_EQ(b.pet(0).hp(), 40000, "T7701c 门关不吸血（体力分毫不动）");
         CHECK_EQ(read_key(b, k1764AmpAudit), 40, "T7701c 审计槽=动态 amp 40");
         CHECK_EQ(read_key(b, k1764HealGateAudit), 0, "T7701c 恢复支门关申报 0");
         std::cout << "  [T7701c] 1764 门关 通过 (d=" << d << ")\n";
@@ -341,10 +341,10 @@ int main() {
         b.start();
         own_use(b);      // R1：满体 amp 100
         CHECK_EQ(read_key(b, k1764AmpAudit), 100, "T7701d R1 审计=100");
-        b.ctx().getPet(0).hp = 50000;    // 半体
-        const int hp1 = b.pet(1).hp;
+        b.ctx().getPet(0).hp() = 50000;    // 半体
+        const int hp1 = b.pet(1).hp();
         own_use(b);      // R2：amp 50（重估非叠加；R2 烧伤 tick 仍在）
-        const int d2 = hp1 - b.pet(1).hp;
+        const int d2 = hp1 - b.pet(1).hp();
         CHECK_EQ(read_key(b, k1764AmpAudit), 50, "T7701d R2 审计=50（逐刀重估）");
         CHECK(in_band(d2 - kBurnTick, 128, 156),
               "T7701d R2 ×1.5=[130.5,153] 外扩 +tick（实测 " + std::to_string(d2) + "）");
@@ -385,16 +385,16 @@ int main() {
                          make_party(foe_pet()));
         b.ctx().is_boss_challenge = true;
         b.start();
-        b.ctx().getPet(0).hp = 25000;    // 门内数值，boss 局应整体不结
-        const int hp0 = b.pet(1).hp;
+        b.ctx().getPet(0).hp() = 25000;    // 门内数值，boss 局应整体不结
+        const int hp0 = b.pet(1).hp();
         own_use(b);
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d, 85, 104), "T7701g boss 局纯红伤带（实测 " + std::to_string(d)
                                        + "）");
         CHECK_EQ(read_key(b, k1764AmpAudit), -1, "T7701g boss 局 amp 审计不写");
         CHECK_EQ(read_key(b, k1764BurnAudit), -1, "T7701g boss 局烧伤审计不写");
         CHECK(!b.ctx().has_active_abnormal_status(1, kBurn), "T7701g boss 局无烧伤");
-        CHECK_EQ(b.pet(0).hp, 25000, "T7701g boss 局不吸血");
+        CHECK_EQ(b.pet(0).hp(), 25000, "T7701g boss 局不吸血");
         std::cout << "  [T7701g] 1764 boss 门 通过 (d=" << d << ")\n";
     }
 

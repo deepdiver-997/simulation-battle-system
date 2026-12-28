@@ -70,7 +70,7 @@ bool armed_this_epoch(BattleContext* ctx, int owner, int storage_key) {
     if (it == pet.soulmark_storage.end()) {
         it = pet.soulmark_storage.emplace(storage_key, int{-1}).first;
     }
-    int* armed_epoch = std::any_cast<int>(&it->second);
+    int* armed_epoch = storage_cast<int>(&it->second);
     if (!armed_epoch) {
         return true;
     }
@@ -166,7 +166,7 @@ EffectResult soulmark_242_skill_effect(BattleContext* ctx, const EffectArgs& arg
     }
     const ElfPet& foe = ctx->getPet(ctx->opponent(owner));
     const int foe_max = resolve_pet_max_hp(foe);
-    if (foe_max > 0 && foe.hp > 0 && foe.hp * 3 < foe_max) {
+    if (foe_max > 0 && foe.hp() > 0 && foe.hp() * 3 < foe_max) {
         multiply_power_view(ctx, owner, 2, 1);   // "威力翻倍"，args 空 → 行文字面
     }
     return EffectResult::kOk;

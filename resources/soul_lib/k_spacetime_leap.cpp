@@ -119,13 +119,13 @@ constexpr int kLeapDrainDenomArg  = 6;  // args[6]=3 吸取 1/3
 void leap_block_cb(BattleContext* c, int owner, int macro, int max_uses,
                    int dodge_pct, int dodge_rounds) {
     fprintf(stderr, "[dbg-leap] block cb owner=%d macro=%d guard=%d hp=%d\n", owner, macro,
-            c->ws.guard_detect_damage[owner], c->getPet(owner).hp);
+            c->ws.guard_detect_damage[owner], c->getPet(owner).hp());
     DamageSnapshot& d = c->resolvedDamage;
     if (d.defenderId != owner || !d.isRed) {
         return;   // 只认打向自身的攻击伤害
     }
     // 跃迁条件：链首快照伤害 ≥ 当前体力（犀牛 612 同口径）
-    const int cur_hp = c->getPet(owner).hp;
+    const int cur_hp = c->getPet(owner).hp();
     if (c->ws.guard_detect_damage[owner] < cur_hp || cur_hp <= 0) {
         return;
     }
@@ -206,7 +206,7 @@ EffectResult leap_round_open(BattleContext* ctx, const EffectArgs& args) {
     // 闪避窗显式结算：窗内写满闪避，窗外显式清（残留自净——reset 语义以实测为准）
     if (MACRO == 1639) {
         fprintf(stderr, "[dbg-open] rc=%d hp=%d win=[%d,%d) dodge_now=%.1f\n", ctx->roundCount,
-                ctx->getPet(owner).hp,
+                ctx->getPet(owner).hp(),
                 any_int_or(ctx->plugin_storage[kLeapWinBase + MACRO]),
                 any_int_or(ctx->plugin_storage[kLeapWinBase + 100 + MACRO]),
                 ctx->ws.dodge_rate[owner]);
@@ -231,7 +231,7 @@ EffectResult leap_round_open(BattleContext* ctx, const EffectArgs& args) {
         return EffectResult::kOk;
     }
     const ElfPet& self = ctx->getPet(owner);
-    const int cur = self.hp;
+    const int cur = self.hp();
     const int max_hp = resolve_pet_max_hp(self);
     const int opp = 1 - owner;
     if (cur * 2 > max_hp) {

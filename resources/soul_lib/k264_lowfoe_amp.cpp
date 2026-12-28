@@ -108,7 +108,7 @@ EffectResult k264_356_arm(BattleContext* ctx, const SoulNodeArgs& a) {
                 return;   // 只随自己的攻击红伤
             }
             const int opp = c->opponent(owner);
-            const int opp_hp = c->getPet(opp).hp;
+            const int opp_hp = c->getPet(opp).hp();
             const int self_max = resolve_pet_max_hp(c->getPet(owner));
             if (self_max <= 0 || opp_hp <= 0) {
                 return;

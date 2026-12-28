@@ -2,6 +2,7 @@
 #include <numerical-calculation/calculation.h>   // checked_pct_mul（乘区溢出响亮报错）
 
 #include <cstdlib>
+#include <optional>
 
 #include <entities/elf-pet.h>
 
@@ -408,13 +409,13 @@ Skills::Skills(int id, const official_data::MonsterRecord& monster,
 // arg_index 与 effect_info.info 模板的 {n} 占位符同下标；DB 省略的隐式尾参按 0 补齐。
 // 覆盖了本技能不存在的效果 → 抛错（try_start_battle 捕获后转 lineup rejected，
 // 用户在控制台立刻能看到手误）。
-void Skills::apply_arg_overrides() {
+void Skills::apply_arg_overrides(SharedSkillBody& body) {
     if (arg_overrides_.empty()) {
         return;
     }
     for (const EffectParamOverride& ov : arg_overrides_) {
         bool hit = false;
-        for (official_data::SkillEffectRecord& rec : rawEffectRecords) {
+        for (official_data::SkillEffectRecord& rec : body.rawEffectRecords) {
             if (rec.effect_id != ov.effect_id) {
                 continue;
             }
@@ -465,28 +466,30 @@ bool Skills::loadSkills() {
     critical_strike_rate = static_cast<float>(record->crit_rate) * 100.0f / 16.0f;
     element[0] = record->type_id;
     element[1] = 0;
-    rawEffectRecords = record->effects;
+    // ── 装配期不可变体（SharedSkillBody）：本函数内先在本地体上构建，成功后整体
+    // 发布为 shared_ptr<const>（拷贝/克隆从此只搬指针）。中途 throw 不发布，
+    // 旧体保持不动（比逐成员改写更接近原子）。
+    auto fresh = std::make_shared<SharedSkillBody>();
+    SharedSkillBody& b = *fresh;
+    b.rawEffectRecords = record->effects;
     // 效果禁用（2026-09-26 禁用基建）：在参数覆盖之前摘除——被禁效果视为不存在，
     // 之后的参数覆盖对它报"效果不存在"（与手误路径一致）。
     if (!disabled_.skill_effects.empty()) {
-        rawEffectRecords.erase(
+        b.rawEffectRecords.erase(
             std::remove_if(
-                rawEffectRecords.begin(), rawEffectRecords.end(),
+                b.rawEffectRecords.begin(), b.rawEffectRecords.end(),
                 [this](const official_data::SkillEffectRecord& rec) {
                     return std::find(disabled_.skill_effects.begin(),
                                      disabled_.skill_effects.end(),
                                      rec.effect_id) != disabled_.skill_effects.end();
                 }
             ),
-            rawEffectRecords.end()
+            b.rawEffectRecords.end()
         );
     }
     // 词条参数覆盖（调试台线）：先改记录、后建效果——下方所有 build_effect_args_for_skill
     // 读到的都是覆盖后的 args（注册分支/选择期/自定义程序全路径生效）。
-    apply_arg_overrides();
-    effectBranches.clear();
-    selection_effects_.clear();
-    parsed_program_.reset();
+    apply_arg_overrides(b);
     // 携带类效果装槽（加载期识别）：逐条查携带注册表，命中即装。战斗期扫描只读本槽
     // （init_battle），不再查注册表——见 Skills::carryEffects 注释。必须在
     // rawEffectRecords 定型后执行；本函数失败即 throw，不存在半装槽状态外泄。
@@ -495,7 +498,7 @@ bool Skills::loadSkills() {
     // （之铭·叵 每回合按面板槽刷），重载技能时必须清空——否则同一 Skills 对象被复用
     // （换形态/重载数据）时上一轮的修饰会残留。
     usabilityEffects.clear();
-    for (const auto& effect_record : rawEffectRecords) {
+    for (const auto& effect_record : b.rawEffectRecords) {
         if (CarryEffectFn carry_fn =
                 EffectFactory::getInstance().find_carry_effect(effect_record.effect_id)) {
             carryEffects.emplace_back(effect_record.effect_id, carry_fn);
@@ -530,15 +533,16 @@ bool Skills::loadSkills() {
     combo_max = 1;
 
     std::vector<EffectUnit> units;
-    const auto add_parsed_node = [this](const official_data::SkillEffectRecord& rec, int root_index) {
+    const auto add_parsed_node = [&b](const official_data::SkillEffectRecord& rec, int root_index) {
         EffectArgs args(build_effect_args_for_skill(rec).owned_int_args);
         args.parsed_unit.root_index = root_index;
         // left_round=0 → 一次性（本回合有效）。解析全部完成后再绑定程序。
         Effect effect(rec.effect_id, 0, 0, 0, std::move(args), &effect_run_parsed_unit);
-        add_effect_node(default_branch_for_effect(rec.effect_id),
-                        SkillEffectNode(std::move(effect), effect_register_state(rec.effect_id)));
+        // 装配期直写本地体（公开 add_effect_node 是战斗期共享体之外的写时复制口）。
+        b.effectBranches[default_branch_for_effect(rec.effect_id)].push_back(
+            SkillEffectNode(std::move(effect), effect_register_state(rec.effect_id)));
     };
-    for (const auto& effect_record : rawEffectRecords) {
+    for (const auto& effect_record : b.rawEffectRecords) {
         // 连击（"1回合做 x~y 次攻击"）：查规则行（DB custom_skill_combo_rules，J326
         // 自 combo_arg_indices/combo_fixed_range 数据化迁移）→ 从本效果自己的参数切片
         // 取下/上限，max(1,参数) 钳制后排序写技能静态基数。1608/1609/1610 的 [5,10]
@@ -642,19 +646,13 @@ bool Skills::loadSkills() {
                 // 保持既有静默跳过语义（路由已消费、普通注册也不再进入）。
                 continue;
             }
-            selection_effects_.push_back(
+            b.selection_effects_.push_back(
                 SkillEffectNode(std::move(sel), State::BATTLE_FIRST_MOVE_RIGHT));
             continue;
         }
-        // ── 认证数据层（custom_* 表）──────────────────────────────
-        // ① override(官差纠偏, 待 seeds 落地后接 dispatch：ignore/dead_column/map_to/...)；
-        // ② program(离线编码效果程序)：命中则用 JSON 加载器构造单元, 替代下方"注册函数→
-        //    运行时文本 parser"路径（离线编码、不碰脆弱官方文本解析）。
-        // 两张表在未落地前(表空/缺表)安全返回 nullopt → 走既有路径, 行为不变。
-        auto& repository = store.repository();
-        const auto custom_ovr = repository.load_custom_override(effect_record.effect_id);
-        const auto custom_prog = repository.load_custom_program(effect_record.effect_id, this->id);
-        (void)custom_ovr;  // override dispatch 待 seeds 落地后接（现在只是查询接缝）。
+        // 离线编码效果程序：命中时用 JSON 加载器构造单元，替代下方注册函数／文本解析路径。
+        // override 调度尚未接入；装配时不查询不会被消费的纠偏记录。
+        const auto custom_prog = store.repository().load_custom_program(effect_record.effect_id, this->id);
         if (custom_prog) {
             // 离线编码程序：JSON → EffectUnit（skill_args 解析 {"arg":n} 占位）。
             const int unit_idx =
@@ -685,8 +683,7 @@ bool Skills::loadSkills() {
         if (id == 27021 && effect_record.effect_id == 821) {
             Effect variant = clone_effect(270210, build_effect_args_for_skill(effect_record));
             if (variant.logic) {
-                add_effect_node(
-                    default_branch_for_effect(effect_record.effect_id),
+                b.effectBranches[default_branch_for_effect(effect_record.effect_id)].push_back(
                     SkillEffectNode(std::move(variant),
                                     effect_register_state(effect_record.effect_id)));
             }
@@ -702,19 +699,18 @@ bool Skills::loadSkills() {
             }
             continue;
         }
-        add_effect_node(
-            default_branch_for_effect(effect_record.effect_id),
+        b.effectBranches[default_branch_for_effect(effect_record.effect_id)].push_back(
             SkillEffectNode(std::move(effect), effect_register_state(effect_record.effect_id))
         );
     }
 
     if (!units.empty()) {
-        parsed_program_ = std::make_shared<const ParsedEffectProgram>(units);
-        for (auto& [result, nodes] : effectBranches) {
+        b.parsed_program = std::make_shared<const ParsedEffectProgram>(units);
+        for (auto& [result, nodes] : b.effectBranches) {
             for (auto& node : nodes) {
                 auto& parsed = node.effect.args.parsed_unit;
                 if (node.effect.logic == &effect_run_parsed_unit && parsed.root_index >= 0) {
-                    parsed.program = parsed_program_;
+                    parsed.program = b.parsed_program;
                 }
             }
         }
@@ -729,9 +725,11 @@ bool Skills::loadSkills() {
     // "有回合类效果可断"（072 B1b 曾因此失败，根因链见 effect.h 的注释）。
     Effect base_priority_effect(0, 0, 0, -1, EffectArgs(std::vector<int>{0, 1, priority}),
                                 &effect_apply_base_priority);
-    selection_effects_.push_back(
+    b.selection_effects_.push_back(
         SkillEffectNode(std::move(base_priority_effect), State::BATTLE_FIRST_MOVE_RIGHT)
     );
+    // ── 装配完成，整体发布不可变体（此后本对象与所有拷贝共享、战斗期只读）──
+    body_ = std::move(fresh);
     return true;
 }
 
@@ -810,35 +808,118 @@ int Skills::roll_combo_count(BattleContext& ctx, int owner) const {
         engine_chance(EngineChanceRule::ComboCount, id, owner, 1 - owner), ChanceSingleton::SkipDraw);
 }
 
+namespace {
+
+// ── 技能效果节点核复用 ────────────────────────────────────────────────
+// 技能每次使用都把技能体（SharedSkillBody，共享只读）里的模板效果拷一份、绑定施法方、再
+// make_shared 一个核。同一个（技能体, 分支, 节点, 施法方）只要本回合的注册内容没变——logic
+// （单元准入可能改写）、参数（模板 + 施法方绑定）、注册时点（随先手权变）、持续回合——核就
+// 与上次完全相同。核不可变且按引用计数共享（P2），所以直接拷贝上次节点：只搬核指针 + 元数据。
+// 命中前逐字段核对内容；技能体地址被复用而内容不同的一律走原构造路径。
+// 注册时点随本回合的先手权在 FIRST_* / SECOND_* 之间切换，logic 随单元准入放行而改写：
+// 两者都是核内容的一部分，一并进键，先手 / 后手两种形态各自留一份，交替出现也能命中。
+struct SkillNodeCacheKey {
+    int skill_id;   // 按内容做键：技能体地址会随定义缓存淘汰重载而变，技能 id 不变
+    EffectFn logic;
+    int branch;
+    int node_idx;
+    int owner;
+    State register_state;
+    bool operator==(const SkillNodeCacheKey&) const = default;
+};
+struct SkillNodeCacheKeyHash {
+    std::size_t operator()(const SkillNodeCacheKey& k) const {
+        std::size_t h = static_cast<std::size_t>(k.skill_id);
+        h = h * 1315423911u ^ static_cast<std::size_t>(k.branch) * 2654435761u;
+        h = h * 1315423911u ^ static_cast<std::size_t>(k.node_idx) * 40503u;
+        h = h * 1315423911u ^ std::hash<const void*>()(reinterpret_cast<const void*>(k.logic));
+        h = h * 1315423911u ^ static_cast<std::size_t>(k.owner) * 977u;
+        return h * 1315423911u ^ static_cast<std::size_t>(k.register_state);
+    }
+};
+constexpr std::size_t kSkillNodeCacheLimit = 8192;   // 条目约 100 字节：每线程至多约 0.8 MB
+thread_local std::unordered_map<SkillNodeCacheKey, ContinuousEffect, SkillNodeCacheKeyHash>
+    t_skill_node_cache;
+
+// 期望内容：Effect 面取模板（args[0..1] 换成施法方绑定），logic 取本回合准入后的值。
+bool same_skill_node_core(const ContinuousEffect& prev, const Effect& tpl, EffectFn logic, int owner,
+                          State register_state, int duration) {
+    const Effect& e = *prev.getEffect();
+    if (e.id != tpl.id || e.priority != tpl.priority || e.owner != tpl.owner ||
+        e.left_round != tpl.left_round || e.description != tpl.description || e.logic != logic ||
+        e.args.extra != tpl.args.extra ||
+        e.args.parsed_unit.program != tpl.args.parsed_unit.program ||
+        e.args.parsed_unit.root_index != tpl.args.parsed_unit.root_index ||
+        e.args.owned_vec_offsets != tpl.args.owned_vec_offsets ||
+        e.args.owned_vec_sizes != tpl.args.owned_vec_sizes ||
+        prev.getTriggerState() != register_state || prev.owner() != owner ||
+        prev.getDurationRounds() != duration) {
+        return false;
+    }
+    const auto& want = tpl.args.owned_int_args;
+    if (e.args.owned_int_args.size() != want.size()) return false;
+    for (std::size_t i = 0; i < want.size(); ++i) {
+        int expected = want[i];
+        if (i < 2 && want.size() >= 2) expected = i == 0 ? owner : 1 - owner;   // bind_participants
+        if (e.args.owned_int_args[i] != expected) return false;
+    }
+    return true;
+}
+
+void bind_participants(Effect& effect, int owner) {
+    if (effect.args.owned_int_args.size() < 2) {
+        return;
+    }
+    effect.args.owned_int_args[0] = owner;
+    effect.args.owned_int_args[1] = 1 - owner;
+    effect.args.refresh_views();
+}
+
+}  // namespace
+
 void Skills::on_selected(BattleContext* ctx, int owner) {
     if (!ctx || owner < 0 || owner > 1) {
         return;
     }
-    if (std::getenv("SEL_DBG")) {
+    // 进程内只读一次：getenv 内部要拿进程级环境变量锁，热路径上每次出招都调会在多线程下
+    // 成为全局争用点（12 线程采样：约一成线程时间阻塞在这把锁上）。
+    static const bool sel_dbg = std::getenv("SEL_DBG") != nullptr;
+    if (sel_dbg) {
         std::fprintf(stderr, "[sel] o=%d skill=%d nodes=%zu state=%d\n", owner, id,
-                     selection_effects_.size(), static_cast<int>(ctx->currentState));
+                     body_->selection_effects_.size(), static_cast<int>(ctx->currentState));
     }
     // 选择期效果统一注册到 MOVE_RIGHT 时点（含基值先制 + 条件先制）。
     // 走 registerEffect 统一处理（valid_id 绑定 + 同源去重），source_id = 技能 id。
-    for (const SkillEffectNode& node : selection_effects_) {
-        Effect effect = node.effect;
-        if (!effect.logic) {
+    for (std::size_t node_idx = 0; node_idx < body_->selection_effects_.size(); ++node_idx) {
+        const SkillEffectNode& node = body_->selection_effects_[node_idx];
+        if (!node.effect.logic) {
             continue;
         }
-        // 绑定参与者：args[0]=owner, args[1]=1-owner
-        if (effect.args.owned_int_args.size() >= 2) {
-            effect.args.owned_int_args[0] = owner;
-            effect.args.owned_int_args[1] = 1 - owner;
-            effect.args.refresh_views();
-        }
         // left_round==0 的一次性效果归一化为本回合有效（同 continuousEffect.cpp 规则）
-        const int left_round = effect.left_round;
+        const int left_round = node.effect.left_round;
         const int duration = (left_round < 0) ? -1 : (left_round == 0 ? 1 : left_round);
-        auto ce = std::make_unique<ContinuousEffect>(
-            effect, State::BATTLE_FIRST_MOVE_RIGHT, owner, duration, ctx->roundCount
-        );
+        std::optional<ContinuousEffect> ce;
+        // 核复用：选择期效果的注册时点固定、logic 不变，核内容只取决于（技能体, 节点, 施法方）。
+        const SkillNodeCacheKey key{id, node.effect.logic, -1, static_cast<int>(node_idx), owner,
+                                    State::BATTLE_FIRST_MOVE_RIGHT};
+        auto found = t_skill_node_cache.find(key);
+        if (found != t_skill_node_cache.end() &&
+            same_skill_node_core(found->second, node.effect, node.effect.logic, owner,
+                                 State::BATTLE_FIRST_MOVE_RIGHT, duration)) {
+            ContinuousEffect fresh = found->second;
+            fresh.registered_round_ = ctx->roundCount;
+            ce = std::move(fresh);
+        } else {
+            Effect effect = node.effect;
+            bind_participants(effect, owner);
+            ce = ContinuousEffect(std::move(effect), State::BATTLE_FIRST_MOVE_RIGHT, owner, duration,
+                                  ctx->roundCount);
+            if (t_skill_node_cache.size() >= kSkillNodeCacheLimit) t_skill_node_cache.clear();
+            t_skill_node_cache.insert_or_assign(key, *ce);
+        }
         ce->source_id_ = id;  // 技能 id 作为来源，同源去重
-        ctx->registerEffect(State::BATTLE_FIRST_MOVE_RIGHT, owner, std::move(ce), EffectContainer::Skill);
+        ctx->registerEffect(State::BATTLE_FIRST_MOVE_RIGHT, owner, std::move(*ce),
+                            EffectContainer::Skill);
     }
 }
 
@@ -1008,7 +1089,7 @@ SkillUsageResult Skills::query_usage(BattleContext* ctx, int owner) {
         if (ctx->crit_happened[owner]) {
             const int charges_key = 990238000 + owner;
             if (ctx->plugin_storage.count(charges_key)) {
-                const int left = std::any_cast<int>(ctx->plugin_storage[charges_key]);
+                const int left = storage_cast<int>(ctx->plugin_storage[charges_key]);
                 if (left > 0) {
                     ctx->plugin_storage[charges_key] = left - 1;
                     // query_usage 里的 cred 是 const 引用 → 写底层 ws 槽（同一对象）。
@@ -1150,7 +1231,12 @@ Effect Skills::clone_effect(int effectId, EffectArgs args) const {
 }
 
 void Skills::add_effect_node(SkillExecResult result, SkillEffectNode node) {
-    effectBranches[result].push_back(std::move(node));
+    // 写时复制（见 SharedSkillBody 共享纪律）：装配期/白盒注入专用口。共享出去的
+    // 旧体不受影响（值语义 = 旧深拷布局下的单实例可变）；loadSkills 装配本地体
+    // 时直写、不走这里。
+    auto fresh = std::make_shared<SharedSkillBody>(*body_);
+    fresh->effectBranches[result].push_back(std::move(node));
+    body_ = std::move(fresh);
 }
 
 // ================================================================
@@ -1216,14 +1302,6 @@ State state_for_owner(State state, int owner, const BattleContext* ctx) {
     }
 }
 
-void bind_participants(Effect& effect, int owner) {
-    if (effect.args.owned_int_args.size() < 2) {
-        return;
-    }
-    effect.args.owned_int_args[0] = owner;
-    effect.args.owned_int_args[1] = 1 - owner;
-    effect.args.refresh_views();
-}
 
 /**
  * 把 Effect.left_round 转成 ContinuousEffect 的持续回合数。
@@ -1324,16 +1402,16 @@ void Skills::register_branch(BattleContext* ctx, int owner, SkillExecResult resu
         return;
     }
 
-    auto it = effectBranches.find(result);
-    if (it == effectBranches.end()) return;
+    auto it = body_->effectBranches.find(result);
+    if (it == body_->effectBranches.end()) return;
 
-    for (const SkillEffectNode& node : it->second) {
-        Effect effect = node.effect;
-        bind_participants(effect, owner);
-        if (!effect.logic) continue;
+    for (std::size_t node_idx = 0; node_idx < it->second.size(); ++node_idx) {
+        const SkillEffectNode& node = it->second[node_idx];
+        const Effect& tpl = node.effect;
+        if (!tpl.logic) continue;
         // ③层：命中效果失效时跳过可否决节点（逐效果 nullify 标签，非整技能一刀切）
         if (filter_hit_invalid) {
-            const EffectMeta* meta = EffectMetaCatalog::instance().find(effect.id);
+            const EffectMeta* meta = EffectMetaCatalog::instance().find(tpl.id);
             if (meta && meta->nullify.hit_effect_invalidatable) {
                 continue;
             }
@@ -1341,42 +1419,53 @@ void Skills::register_branch(BattleContext* ctx, int owner, SkillExecResult resu
         // 单元准入门（注册期）：条件效果单元逐条问一次魂印侧的门。放行 → **本条换成
         // "跳过条件"的执行器**（技能对象只读，"已永久无条件"由魂印侧的进度表达）。
         // 见 plugin_interface.h 的 UnitAdmissionFn（万相乖离的取消进度）。
-        const auto& parsed = effect.args.parsed_unit;
-        if (effect.logic == &effect_run_parsed_unit && !effect.args.extra &&
-            parsed_program_ && parsed.program == parsed_program_) {
-            const auto* unit = parsed_program_->unit_at(parsed.root_index);
+        EffectFn logic = tpl.logic;
+        const auto& parsed = tpl.args.parsed_unit;
+        if (logic == &effect_run_parsed_unit && !tpl.args.extra &&
+            body_->parsed_program && parsed.program == body_->parsed_program) {
+            const auto* unit = body_->parsed_program->unit_at(parsed.root_index);
             if (unit && unit_admission_grants(ctx, owner, id, parsed.root_index,
                                               static_cast<int>(unit->condition))) {
-                effect.logic = &effect_run_parsed_unit_unconditional;
+                logic = &effect_run_parsed_unit_unconditional;
             }
         }
 
         const State register_state = state_for_owner(node.registerState, owner, ctx);
         // one-shot (left_round==0) 归一化为本回合有效的 1 回合效果，否则立即过期永不执行
-        const int duration = duration_for_effect(effect.left_round);
+        const int duration = duration_for_effect(tpl.left_round);
         // 回合数窗口：官方口径的**生效起点**（"N回合内"后出手顺延 / "下N回合"一律从下回合起算）。
         // ⚠️ 只折算**真正的窗口效果**（left_round > 0，效果本身持续 N 回合）；
         //    left_round==0 的"本回合一次性动作节点"（duration 归一化为 1）**不挪**——
         //    否则"下N回合"技能的**执行节点**会被推到下一回合才跑（动作迟到一拍）。
         //    插件自己 register 的多回合效果（如 843 的 MOVE_RIGHT 条目）由插件用同一个
         //    `round_effect_start_round` 折算（家族经 CoreApi::effect_window_kind 查）。
-        const EffectMeta* win_meta = EffectMetaCatalog::instance().find(effect.id);
+        const EffectMeta* win_meta = EffectMetaCatalog::instance().find(tpl.id);
         const EffectWindowKind window_kind = win_meta ? win_meta->window : EffectWindowKind::InRounds;
-        const int start_round = effect.left_round > 0
+        const int start_round = tpl.left_round > 0
             ? ctx->round_effect_start_round(owner, duration, window_kind)
             : ctx->roundCount;
+        (void)start_round;
 
-        ctx->registerEffect(
-            register_state,
-            owner,
-            std::make_unique<ContinuousEffect>(
-                effect,
-                register_state,
-                owner,
-                duration,
-                ctx->roundCount
-            )
-        );
+        // 核复用：与本回合应注册的内容逐字段一致 → 拷贝上次节点（不再新建核），只刷新注册回合。
+        const SkillNodeCacheKey key{id, logic, static_cast<int>(result),
+                                     static_cast<int>(node_idx), owner, register_state};
+        auto found = t_skill_node_cache.find(key);
+        std::optional<ContinuousEffect> ce;
+        if (found != t_skill_node_cache.end() &&
+            same_skill_node_core(found->second, tpl, logic, owner, register_state, duration)) {
+            ContinuousEffect fresh = found->second;
+            fresh.registered_round_ = ctx->roundCount;
+            ce = std::move(fresh);
+        } else {
+            Effect effect = tpl;
+            bind_participants(effect, owner);
+            effect.logic = logic;
+            ce = ContinuousEffect(std::move(effect), register_state, owner, duration, ctx->roundCount);
+            // 缓存一份节点：共享核，不拷参数。超限整体清空——清不清只影响命中率，不影响正确性。
+            if (t_skill_node_cache.size() >= kSkillNodeCacheLimit) t_skill_node_cache.clear();
+            t_skill_node_cache.insert_or_assign(key, *ce);
+        }
+        ctx->registerEffect(register_state, owner, std::move(*ce));
     }
 }
 

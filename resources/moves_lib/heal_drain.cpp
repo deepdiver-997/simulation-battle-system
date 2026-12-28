@@ -28,7 +28,7 @@ EffectResult effect_497_increasing_fixed(BattleContext* ctx, const EffectArgs& a
     if (!storage.count(kCounterKey)) {
         storage[kCounterKey] = 0;
     }
-    int& uses = std::any_cast<int&>(storage[kCounterKey]);
+    int& uses = storage_cast<int&>(storage[kCounterKey]);
     ++uses;
     int amount = base + step * (uses - 1);
     if (cap > 0 && amount > cap) {
@@ -197,7 +197,7 @@ EffectResult effect_1239_heal_or_percent(BattleContext* ctx, const EffectArgs& a
         return EffectResult::kOk;
     }
     const int max_hp = max_hp_of(ctx, self);
-    const bool below = ctx->getPet(self).hp * denom_threshold < max_hp;   // 体力低于 1/N
+    const bool below = ctx->getPet(self).hp() * denom_threshold < max_hp;   // 体力低于 1/N
     const int healed = heal_max_hp_fraction(ctx, self, denom_heal);
     if (below && healed > 0 && g_core && g_core->deal_pink_damage) {
         g_core->deal_pink_damage(ctx, opp, healed, DamageKind::PERCENT_VALUE, self);
@@ -390,23 +390,23 @@ EffectResult effect_450_random_heal(BattleContext* ctx, const EffectArgs& args) 
 
 // ── 效果注册（静态自注册：dlopen 时进本 dylib 的表）──
     SKILL_EFFECT(1287, effect_1287_drain_and_reduction);       // 吸取减伤
-    SKILL_EFFECT(497, effect_497_increasing_fixed);           // 固伤递增+天敌翻倍(落芳天华)
-    SKILL_EFFECT(683, effect_683_random_fixed);              // 随机附加N~M点固定伤害(诸邪皆伏)
+    SKILL_EFFECT_AUDITED(497, effect_497_increasing_fixed);           // 固伤递增+天敌翻倍(落芳天华)
+    SKILL_EFFECT_AUDITED(683, effect_683_random_fixed);              // 随机附加N~M点固定伤害(诸邪皆伏)
     SKILL_EFFECT(1256, effect_1256_low_damage_boost);        // 低伤→焚烬/未触发→次数攻击增伤(王·酷烈风息)
-    SKILL_EFFECT(906, effect_906_growing_percent);            // 神灵之触: 递增百分比伤害
-    SKILL_EFFECT(1005, effect_1005_heal_and_equal_percent);   // 神圣复苏: 回血+等量百分比
-    SKILL_EFFECT(1239, effect_1239_heal_or_percent);          // 光荣之梦: 回血/低于阈值附加百分比
-    SKILL_EFFECT(28, effect_28_lower_opp_hp_ratio);     // 圣灵魔闪光: 降低对方1/8 hp
-    SKILL_EFFECT(29, effect_29_fixed_extra);            // 元素/断空破: 额外固定伤害
-    SKILL_EFFECT(43, effect_43_heal_max_ratio);         // 轮回: 恢复最大体力1/N
-    SKILL_EFFECT(447, effect_447_damage_floor);        // 造成的伤害不少于{0}(保底伤害)
+    SKILL_EFFECT_AUDITED(906, effect_906_growing_percent);            // 神灵之触: 递增百分比伤害
+    SKILL_EFFECT_AUDITED(1005, effect_1005_heal_and_equal_percent);   // 神圣复苏: 回血+等量百分比
+    SKILL_EFFECT_AUDITED(1239, effect_1239_heal_or_percent);          // 光荣之梦: 回血/低于阈值附加百分比
+    SKILL_EFFECT_AUDITED(28, effect_28_lower_opp_hp_ratio);     // 圣灵魔闪光: 降低对方1/8 hp
+    SKILL_EFFECT_AUDITED(29, effect_29_fixed_extra);    // 元素/断空破: 额外固定伤害
+    SKILL_EFFECT_AUDITED(43, effect_43_heal_max_ratio); // 轮回: 恢复最大体力1/N
+    SKILL_EFFECT_AUDITED(447, effect_447_damage_floor);        // 造成的伤害不少于{0}(保底伤害)
 
     // ── 批 3：概率固伤 / 吸血 / 先后手威力 / 连用递增（2026-09-17）──
-    SKILL_EFFECT(93, effect_93_chance_fixed);          // {0}%概率额外附加{1}点固定伤害
-    SKILL_EFFECT(101, effect_101_damage_heal);         // 伤害的{0}%回血(AFTER_ACTION)
+    SKILL_EFFECT_AUDITED(93, effect_93_chance_fixed);          // {0}%概率额外附加{1}点固定伤害
+    SKILL_EFFECT_AUDITED(101, effect_101_damage_heal);         // 伤害的{0}%回血(AFTER_ACTION)
     SKILL_EFFECT(422, effect_422_percent_of_damage_fixed);   // 附加所造成伤害值{0}%的固定伤害（读裸伤台账）
 
     // ── 批 4：随机回血 / 全属性提升 / 全属性弱化（2026-09-17）──
-    SKILL_EFFECT(450, effect_450_random_heal);         // 随机恢复{0}到{1}点生命值
+    SKILL_EFFECT_AUDITED(450, effect_450_random_heal);         // 随机恢复{0}到{1}点生命值
 
 }  // namespace

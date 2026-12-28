@@ -72,8 +72,8 @@ int main() {
         b.drive();
         const int gaia_slot = ctx.on_stage[1];
         CHECK(ctx.pet_death_notified[1][gaia_slot], "机盖死亡成立（高红击杀）");
-        CHECK_EQ(ctx.getPet(1).hp, 0, "机盖 hp=0");
-        CHECK_EQ(ctx.getPet(0).hp, 1, "表姐被等量真伤弹致死 → 免死拉 1（真伤激活免死）");
+        CHECK_EQ(ctx.getPet(1).hp(), 0, "机盖 hp=0");
+        CHECK_EQ(ctx.getPet(0).hp(), 1, "表姐被等量真伤弹致死 → 免死拉 1（真伤激活免死）");
         CHECK(!ctx.pet_death_notified[0][ctx.on_stage[0]], "表姐死亡未成立（活）");
         std::cout << "  [T1] 表姐高红杀机盖：机盖死、表姐真伤弹致死免死拉1 ✓" << std::endl;
     }

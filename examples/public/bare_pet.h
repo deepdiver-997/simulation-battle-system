@@ -62,8 +62,8 @@ inline ElfPet pet_bare(int id, const std::string& name, const std::array<Skills,
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
     // 元素 0：克制矩阵 [0][0]=1（正常 1x）；元素 1 互克会打出 0 伤害。
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, std::move(soul_mark),
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, std::move(soul_mark),
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, skills);}
 
 // ── 一支 6 格队伍（后 5 格用空位占位）──────────────────────────────────────
@@ -76,16 +76,16 @@ inline std::array<ElfPet, 6> party_of(const ElfPet& pet) {
         Skills(Skills::EmptyPetTag{})};
     std::array<ElfPet, 6> party{
         pet,
-        ElfPet(1, "空位", {0, 0}, 0, Gender::NONE, SoulMark{}, CommonTrait{},
-               numerical_properties{}, 0, 0, 0, false, empty_skills),
-        ElfPet(2, "空位", {0, 0}, 0, Gender::NONE, SoulMark{}, CommonTrait{},
-               numerical_properties{}, 0, 0, 0, false, empty_skills),
-        ElfPet(3, "空位", {0, 0}, 0, Gender::NONE, SoulMark{}, CommonTrait{},
-               numerical_properties{}, 0, 0, 0, false, empty_skills),
-        ElfPet(4, "空位", {0, 0}, 0, Gender::NONE, SoulMark{}, CommonTrait{},
-               numerical_properties{}, 0, 0, 0, false, empty_skills),
-        ElfPet(5, "空位", {0, 0}, 0, Gender::NONE, SoulMark{}, CommonTrait{},
-               numerical_properties{}, 0, 0, 0, false, empty_skills),
+        ElfPet(1, "空位", {0, 0}, Gender::NONE, SoulMark{}, CommonTrait{},
+               numerical_properties{}, 0, 0, false, empty_skills),
+        ElfPet(2, "空位", {0, 0}, Gender::NONE, SoulMark{}, CommonTrait{},
+               numerical_properties{}, 0, 0, false, empty_skills),
+        ElfPet(3, "空位", {0, 0}, Gender::NONE, SoulMark{}, CommonTrait{},
+               numerical_properties{}, 0, 0, false, empty_skills),
+        ElfPet(4, "空位", {0, 0}, Gender::NONE, SoulMark{}, CommonTrait{},
+               numerical_properties{}, 0, 0, false, empty_skills),
+        ElfPet(5, "空位", {0, 0}, Gender::NONE, SoulMark{}, CommonTrait{},
+               numerical_properties{}, 0, 0, false, empty_skills),
     };
     return party;
 }

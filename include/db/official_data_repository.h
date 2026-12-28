@@ -368,6 +368,7 @@ public:
     // 是否存在带 effect_id 的技能（官方判据 effect 760）。side_effect 是 JSON 数组
     // 文本，精确解析成员判定（LIKE 会误中 1760 之类）。
     bool pet_has_move_effect(int monster_id, int effect_id) const;
+    bool pet_has_move_effect(int monster_id, int effect_id, bool* complete) const;
     std::optional<SoulMarkRecord> load_soul_mark(int soul_mark_id) const;
     std::optional<CommonTraitRecord> load_common_trait(int idx) const;
 
@@ -400,6 +401,7 @@ public:
     // 神谕波次精灵恰有两行：低 icon = 神谕前、高 icon = 神谕后（官方文本均完整），
     // 神谕开关据此选行（K1，2026-09-24）。
     std::vector<SoulMarkDisplayRecord> load_soul_mark_displays_by_monster(int monster_id) const;
+    std::vector<SoulMarkDisplayRecord> load_soul_mark_displays_by_monster(int monster_id, bool* complete) const;
 
     // effect_des 词典：名字精确匹配（失败退 LIKE），kind 过滤查询（2=异常状态词表等）。
     std::optional<TermRecord> load_term(const std::string& term_name) const;
@@ -429,10 +431,17 @@ public:
     std::string audit_type_references() const;
 
 private:
+    friend struct DefinitionCacheTestAccess;
+
     // 新 Unity 结构：双属性精灵 type 用合并 id（如 41=战斗地面），需分解为两个单属性 id。
     void ensure_type_components_cache() const;
     std::pair<int, int> decompose_type(int type_id) const;
 
+    // 线程安全（2026-12-27）：全进程共用这一个只读连接，查询方法可从多个线程并发调用。
+    // 所有查询都经 Statement，Statement 在连接级持锁（递归）——prepare / step / 列读取 /
+    // finalize 全部串行；连击规则、选择期路由两个"装载一次"的入口整段持同一把锁（否则
+    // 不经定义缓存的 Skills(int id) 在多线程下首次装载时，后来者会读到装载中间态）。
+    // 锁序：定义缓存未命中的装载先持 definition_load_mutex 再取连接锁，没有反向路径。
     sqlite3* db_ = nullptr;
     std::string db_path_;
     mutable std::string last_error_;

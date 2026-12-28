@@ -36,7 +36,7 @@ class SeerRobot
     int allive() const {
         int alive = 0;
         for (const auto &pet : elfPets) {
-            if (pet.hp > 0)
+            if (pet.hp() > 0)
                 ++alive;
         }
         return alive;

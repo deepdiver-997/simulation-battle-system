@@ -65,12 +65,12 @@ int main() {
                          make_party(foe_pet({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = kMaxHp / 2;
+        ctx.getPet(0).hp() = kMaxHp / 2;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        const int self_gain = ctx.getPet(0).hp - kMaxHp / 2;
-        const int foe_loss = kMaxHp - ctx.getPet(1).hp;
+        const int self_gain = ctx.getPet(0).hp() - kMaxHp / 2;
+        const int foe_loss = kMaxHp - ctx.getPet(1).hp();
         CHECK_EQ(self_gain, kMaxHp / 4,
                  "T2060 947：吸取回自身 1/4（实测回 " + std::to_string(self_gain) + "）");
         CHECK(foe_loss >= kMaxHp / 4 + 202 && foe_loss <= kMaxHp / 4 + 237,
@@ -87,12 +87,12 @@ int main() {
                              make_party(foe_pet({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = kMaxHp / 5;
+            ctx.getPet(0).hp() = kMaxHp / 5;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int self_gain = ctx.getPet(0).hp - kMaxHp / 5;
-            const int foe_loss = kMaxHp - ctx.getPet(1).hp;
+            const int self_gain = ctx.getPet(0).hp() - kMaxHp / 5;
+            const int foe_loss = kMaxHp - ctx.getPet(1).hp();
             CHECK_EQ(self_gain, kMaxHp / 4,
                      "T2061.a 997：低体回 1/4（实测回 " + std::to_string(self_gain) + "）");
             CHECK(foe_loss >= kMaxHp / 4 + 123 && foe_loss <= kMaxHp / 4 + 144,
@@ -105,12 +105,12 @@ int main() {
                              make_party(foe_pet({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = kMaxHp / 2;
+            ctx.getPet(0).hp() = kMaxHp / 2;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int self_gain = ctx.getPet(0).hp - kMaxHp / 2;
-            const int foe_loss = kMaxHp - ctx.getPet(1).hp;
+            const int self_gain = ctx.getPet(0).hp() - kMaxHp / 2;
+            const int foe_loss = kMaxHp - ctx.getPet(1).hp();
             CHECK_EQ(self_gain, 0, "T2061.b 997 门：不低体无回血");
             CHECK(foe_loss >= 123 && foe_loss <= 144,
                   "T2061.b 997 门：无等量粉（仅红伤带，实测 " + std::to_string(foe_loss) +

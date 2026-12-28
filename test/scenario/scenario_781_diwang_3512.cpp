@@ -72,7 +72,7 @@ void submit_skills(ScenarioBattle& b, int slot0, int slot1) {
 
 int voucher_charges(BattleContext& ctx, int side) {
     auto it = ctx.plugin_storage.find(kVoucherChargesKey + side);
-    return it == ctx.plugin_storage.end() ? -1 : std::any_cast<int>(it->second);
+    return it == ctx.plugin_storage.end() ? -1 : storage_cast<int>(it->second);
 }
 
 }  // namespace
@@ -96,7 +96,7 @@ int main() {
         battle.drive();
         CHECK(!ctx.has_active_abnormal_status(0, static_cast<int>(AbnormalStatusId::Poison)),
               "A1 免疫异常：毒粉未命中中毒");
-        CHECK_EQ(ctx.getPet(0).hp, 5000, "A1 毒粉无伤害");
+        CHECK_EQ(ctx.getPet(0).hp(), 5000, "A1 毒粉无伤害");
         std::cout << "  [A1] 免异常：100% 毒粉被窗口免疫挡下 ✓" << std::endl;
     }
     {
@@ -111,23 +111,23 @@ int main() {
         // 机盖族口径：过量击杀不缩水）→ 打出的红伤远超 5000，反弹跟着全额走。
         submit_skills(battle, 1, 1);
         battle.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 1, "A2 免死：残留 1 点体力");
-        const int dealt1 = 1000000000 - ctx.getPet(1).hp;
+        CHECK_EQ(ctx.getPet(0).hp(), 1, "A2 免死：残留 1 点体力");
+        const int dealt1 = 1000000000 - ctx.getPet(1).hp();
         CHECK(dealt1 > 5000, "A2 反弹 = 攻击方打出的全额红伤（过量不缩水）");
 
         // A3 R2 窗口内二次拦截：本次实际只受 1 点（体力只剩 1），反弹仍是全额量级——
         // 证明弹的是"造成量"不是"承伤量"。（伤害有 ±1% 级随机浮动 → 只断量级。）
         submit_skills(battle, 1, 1);
         battle.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 1, "A3 二次拦截：仍残留 1 点");
-        const int dealt2 = 1000000000 - ctx.getPet(1).hp - dealt1;
+        CHECK_EQ(ctx.getPet(0).hp(), 1, "A3 二次拦截：仍残留 1 点");
+        const int dealt2 = 1000000000 - ctx.getPet(1).hp() - dealt1;
         CHECK(dealt2 > 5000, "A3 受 1 点仍全额反弹");
 
         // A4 R3 窗口过期（[R1,R2]）：致死直接死亡，无反弹。
         submit_skills(battle, 1, 1);
         battle.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 0, "A4 窗口过期：死亡成立");
-        CHECK_EQ(ctx.getPet(1).hp, 1000000000 - dealt1 - dealt2, "A4 死亡无反弹");
+        CHECK_EQ(ctx.getPet(0).hp(), 0, "A4 窗口过期：死亡成立");
+        CHECK_EQ(ctx.getPet(1).hp(), 1000000000 - dealt1 - dealt2, "A4 死亡无反弹");
         std::cout << "  [A] 魂印窗口：免死残留1/等量固定伤反弹/二次拦截/过期死亡 ✓" << std::endl;
     }
 
@@ -149,11 +149,11 @@ int main() {
         // B1 自爆：HP_CONSUME 穿残留免死 → 即死；死亡跳过对手出手。
         submit_skills(battle, 0, 0);
         battle.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 0, "B1 自爆即死（免死不响应 HP_CONSUME）");
+        CHECK_EQ(ctx.getPet(0).hp(), 0, "B1 自爆即死（免死不响应 HP_CONSUME）");
         CHECK_EQ(voucher_charges(ctx, 0), 2, "B1 传承 2 次挂账");
         // 守御八方是攻击类技能（威力 0 保底 1 点红伤）；除这 1 点外对手未行动
         // （死亡 → 本回合直接进换宠流程，对手出手被跳过）。
-        CHECK_EQ(ctx.getPet(1).hp, 1000000000 - 1, "B1 死亡跳过对手出手（仅自爆保底 1 点红伤）");
+        CHECK_EQ(ctx.getPet(1).hp(), 1000000000 - 1, "B1 死亡跳过对手出手（仅自爆保底 1 点红伤）");
         battle.submit_operation(0, BattleFsm::ActionType::CHOOSE_PET, 1);
         battle.drive();
 
@@ -186,10 +186,10 @@ int main() {
         CHECK_EQ(voucher_charges(ctx, 0), 0, "B4 真实出手 → 1→0");
 
         // B5 次数耗尽对照：撞击（95%）打 100% 闪避 → 必 miss；必爆也退场。
-        const int enemy_before = ctx.getPet(1).hp;
+        const int enemy_before = ctx.getPet(1).hp();
         submit_skills(battle, 1, 0);
         battle.drive();
-        CHECK_EQ(ctx.getPet(1).hp, enemy_before, "B5 撞击被 100% 闪避打空（无修正对照）");
+        CHECK_EQ(ctx.getPet(1).hp(), enemy_before, "B5 撞击被 100% 闪避打空（无修正对照）");
         CHECK(!ctx.crit_happened[0], "B5 无必爆传承 → 不暴击");
         std::cout << "  [B] 守御八方：自爆即死/全队2次必先必爆/嗑药不消耗/弱化劈裂凭证/耗尽对照 ✓"
                   << std::endl;
@@ -211,7 +211,7 @@ int main() {
         // C1 自爆 + 封属挂上、施放方死亡不解除（TEAM 域）。
         submit_skills(battle, 0, 0);
         battle.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 0, "C1 自爆即死");
+        CHECK_EQ(ctx.getPet(0).hp(), 0, "C1 自爆即死");
         bool seal_found = false;
         for (const RuleTicket& t : ctx.rule_center_.entries()) {
             if (t.source_effect_id == 753) {
@@ -261,8 +261,8 @@ int main() {
         CHECK(ctx.has_active_abnormal_status(1, static_cast<int>(AbnormalStatusId::Fatigue)),
               "D 100% 疲惫命中");
         // 救赎之羽同为威力 0 攻击类技能：1 点保底红伤 + 2500 粉伤。
-        CHECK_EQ(ctx.getPet(1).hp, 1000000000 - 2501, "D 自爆转 1/2 消耗量（5000/2）粉伤 + 保底 1 红伤");
-        CHECK_EQ(ctx.getPet(0).hp, 0, "D 自爆即死");
+        CHECK_EQ(ctx.getPet(1).hp(), 1000000000 - 2501, "D 自爆转 1/2 消耗量（5000/2）粉伤 + 保底 1 红伤");
+        CHECK_EQ(ctx.getPet(0).hp(), 0, "D 自爆即死");
         std::cout << "  [D] 救赎之羽：疲惫 + 消耗量 1/2 粉伤 ✓" << std::endl;
     }
 
@@ -278,8 +278,8 @@ int main() {
         battle1.start();
         submit_skills(battle1, 0, 0);
         battle1.drive();
-        CHECK_EQ(ctx1.getPet(0).hp, 1, "E1 消耗至残留 1 点 HP（不是死亡）");
-        const int loss1 = 3000 - ctx1.getPet(1).hp;
+        CHECK_EQ(ctx1.getPet(0).hp(), 1, "E1 消耗至残留 1 点 HP（不是死亡）");
+        const int loss1 = 3000 - ctx1.getPet(1).hp();
         CHECK(loss1 >= 351 && loss1 <= 551, "E1 伤害 350~550 + 保底 1 红伤");
         std::cout << "  [E1] 涤罪曲体力高分支：残留 1 + " << loss1 << " 伤害 ✓" << std::endl;
     }
@@ -295,10 +295,10 @@ int main() {
         battle2.start();
         submit_skills(battle2, 0, 0);
         battle2.drive();
-        CHECK_EQ(ctx2.getPet(1).hp, 5000 - 3001, "E2 等量消耗量固定伤（3000）+ 保底 1 红伤");
+        CHECK_EQ(ctx2.getPet(1).hp(), 5000 - 3001, "E2 等量消耗量固定伤（3000）+ 保底 1 红伤");
         CHECK(ctx2.has_active_abnormal_status(1, static_cast<int>(AbnormalStatusId::Paralysis)),
               "E2 瘫痪命中");
-        CHECK_EQ(ctx2.getPet(0).hp, 0, "E2 自爆即死");
+        CHECK_EQ(ctx2.getPet(0).hp(), 0, "E2 自爆即死");
         std::cout << "  [E2] 涤罪曲体力低分支：等量固定伤 + 瘫痪 ✓" << std::endl;
     }
 
@@ -313,13 +313,13 @@ int main() {
             scenario::make_party(enemy));
         BattleContext& ctx = battle.ctx();
         battle.start();
-        ctx.getPet(0).hp = 2000;   // 留出回复空间（吸取 100000 → 满血封顶）
+        ctx.getPet(0).hp() = 2000;   // 留出回复空间（吸取 100000 → 满血封顶）
         REQUIRE(stat_change(&ctx, /*target=*/1, /*stat=*/0, /*delta=*/2)
                 == StatChangeResult::SUCCESS);
         submit_skills(battle, 0, 0);
         battle.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 5000, "F 吸取 max_hp/3（回满封顶 → 消强成功）");
-        CHECK(ctx.getPet(1).hp <= 200000, "F 对手被吸取 ≥ 1/3 最大体力");
+        CHECK_EQ(ctx.getPet(0).hp(), 5000, "F 吸取 max_hp/3（回满封顶 → 消强成功）");
+        CHECK(ctx.getPet(1).hp() <= 200000, "F 对手被吸取 ≥ 1/3 最大体力");
         std::cout << "  [F] 华光洗礼：消强成功吸取 1/3 最大体力 ✓" << std::endl;
     }
 
@@ -342,10 +342,10 @@ int main() {
         battle.drive();
 
         auto heir_loss = [&battle, &ctx]() {
-            const int before = ctx.getPet(0).hp;
+            const int before = ctx.getPet(0).hp();
             submit_skills(battle, 0, 0);   // 继承者燕返（必中）vs 对手燕返（必中）
             battle.drive();
-            return before - ctx.getPet(0).hp;
+            return before - ctx.getPet(0).hp();
         };
         const int r2 = heir_loss();   // 传承窗（继承者第 1 个完整回合 = R2）
         const int r3 = heir_loss();   // R3：已过期

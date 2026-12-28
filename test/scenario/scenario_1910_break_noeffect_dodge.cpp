@@ -111,9 +111,9 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 我方拍打
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 对手攻击
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, kMaxHp,
+            CHECK_EQ(ctx.getPet(0).hp(), kMaxHp,
                      "T1911.a 991：下 1 次攻击 100% 被闪避（我方血 " +
-                         std::to_string(ctx.getPet(0).hp) + "）");
+                         std::to_string(ctx.getPet(0).hp()) + "）");
         }
         // b) 对照：未挂载体 → 对手命中
         {
@@ -128,9 +128,9 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 我方拍打
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 对手攻击
             b.drive();
-            CHECK(ctx.getPet(0).hp < kMaxHp,
+            CHECK(ctx.getPet(0).hp() < kMaxHp,
                   "T1911.b 991 对照：无闪避窗 → 命中（我方血 " +
-                      std::to_string(ctx.getPet(0).hp) + "）");
+                      std::to_string(ctx.getPet(0).hp()) + "）");
         }
         std::cout << "  [T1911] 991 闪避窗 通过\n";
     }

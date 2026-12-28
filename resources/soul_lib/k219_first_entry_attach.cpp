@@ -69,7 +69,7 @@ EffectResult k219_288_arm(BattleContext* ctx, const SoulNodeArgs& a) {
             }
             const auto it = c->plugin_storage.find(kFirstKeyBase + owner);
             if (it == c->plugin_storage.end()
-                || c->roundCount - std::any_cast<int>(it->second) >= window) {
+                || c->roundCount - storage_cast<int>(it->second) >= window) {
                 return;   // 首登场窗外
             }
             (void)g_core->deal_pink_damage(c, c->opponent(owner), attach,

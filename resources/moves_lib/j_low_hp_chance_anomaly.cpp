@@ -56,7 +56,7 @@ EffectResult effect_159_low_hp_chance_anomaly(BattleContext* ctx, const EffectAr
 
     // 门：当前体力严格小于 max_hp/denom。
     const int max_hp = max_hp_of(ctx, self);
-    if (ctx->getPet(self).hp >= max_hp / denom) {
+    if (ctx->getPet(self).hp() >= max_hp / denom) {
         ctx->plugin_storage[k159ResultBase + self * 2] = -1;   // 门闭不申报
         return EffectResult::kOk;
     }

@@ -121,7 +121,7 @@ EffectResult effect_2496_swap_tick(BattleContext* ctx, const EffectArgs& args) {
     }
     ElfPet& self = ctx->getPet(owner);
     ElfPet& foe = ctx->getPet(opp);
-    if (self.hp >= foe.hp) {
+    if (self.hp() >= foe.hp()) {
         return EffectResult::kOk;   // "自身体力低于对手"
     }
     const long long self_max = std::max<long long>(
@@ -129,19 +129,19 @@ EffectResult effect_2496_swap_tick(BattleContext* ctx, const EffectArgs& args) {
     const long long foe_max = std::max<long long>(
         1, foe.numericalBase[NumericalPropertyIndex::HP]);
     // 绝对值互换，各自钳到自身最大体力（两个新值都先算后写）。
-    const long long new_self = std::min<long long>(foe.hp, self_max);
-    const long long new_foe = std::min<long long>(self.hp, foe_max);
-    self.hp = static_cast<int>(std::max<long long>(new_self, 0));
-    foe.hp = static_cast<int>(std::max<long long>(new_foe, 0));
+    const long long new_self = std::min<long long>(foe.hp(), self_max);
+    const long long new_foe = std::min<long long>(self.hp(), foe_max);
+    self.hp() = static_cast<int>(std::max<long long>(new_self, 0));
+    foe.hp() = static_cast<int>(std::max<long long>(new_foe, 0));
     // 换到 0 血 → 走死亡漏斗（EFFECT 归因；zhiyan_swap_hp 同款）。
     if (g_core && g_core->defeat_pet) {
-        if (self.hp <= 0) {
-            self.hp = 0;
+        if (self.hp() <= 0) {
+            self.hp() = 0;
             g_core->defeat_pet(ctx, owner, ctx->on_stage[owner], /*actor=*/opp,
                                DefeatCause::EFFECT);
         }
-        if (foe.hp <= 0) {
-            foe.hp = 0;
+        if (foe.hp() <= 0) {
+            foe.hp() = 0;
             g_core->defeat_pet(ctx, opp, ctx->on_stage[opp], /*actor=*/owner,
                                DefeatCause::EFFECT);
         }

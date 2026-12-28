@@ -42,13 +42,13 @@ int probe_damage(const SoulMark& mark, bool poison_foe, int rounds) {
         apply_anomaly(&ctx, 1, kFear, /*duration_rounds=*/9, /*actor=*/0);
     }
     sbs_srand(20260916);   // 施加之后再定档：两侧伤害掷点逐位对齐（apply 本身可能耗 rand）
-    const int hp1 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+    const int hp1 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
     for (int r = 0; r < rounds; ++r) {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
     }
-    return hp1 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+    return hp1 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
 }
 
 }  // namespace

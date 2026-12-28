@@ -43,12 +43,12 @@ int main() {
         BattleContext& x = b.ctx();
         CHECK_EQ(x.seerRobot[0].elfPets[0].id, 1, "A1 首发位真实精灵");
         CHECK(x.seerRobot[0].elfPets[2].id < 0, "A2 槽 2~5 为空位（id=-1）");
-        CHECK_EQ(x.seerRobot[0].elfPets[2].hp, 0, "A3 空位恒 hp=0");
+        CHECK_EQ(x.seerRobot[0].elfPets[2].hp(), 0, "A3 空位恒 hp=0");
 
         // legal actions 的 usable 判据 = hp<=0 → fainted 不可选（legal_actions.cpp）。
         // 场景只链 sim_core，这里锁判据输入（空位 hp=0 → 不可选的充分条件）：
         for (int slot = 2; slot < 6; ++slot) {
-            CHECK(x.seerRobot[0].elfPets[slot].hp <= 0
+            CHECK(x.seerRobot[0].elfPets[slot].hp() <= 0
                       && x.seerRobot[0].elfPets[slot].id < 0,
                   "A4 空位 hp=0/id=-1 → legal 判定必然不可选（fainted）");
         }
@@ -72,7 +72,7 @@ int main() {
         // on_stage → 群体恢复只可能经 heal_impl 直呼（id<=0 守卫拦）。
         // 这里直接锁 revive_pet 对空位拒绝：
         CHECK(core.revive_pet(&x, 0, 3, 100) < 0, "B2 revive_pet 对空位拒绝（-1）");
-        CHECK_EQ(empty3.hp, 0, "B3 空位仍 hp=0（未被复活）");
+        CHECK_EQ(empty3.hp(), 0, "B3 空位仍 hp=0（未被复活）");
     }
 
     // ═══ C. 全灭判负：2 只全倒 → 引擎判负（空位不算战力）════════════
@@ -82,18 +82,18 @@ int main() {
         BattleContext& x = b.ctx();
         // 打死两只真实精灵
         for (int slot = 0; slot < 2; ++slot) {
-            x.seerRobot[0].elfPets[slot].hp = 0;
+            x.seerRobot[0].elfPets[slot].hp() = 0;
         }
         auto& core = core_api();
         if (core.defeat_pet) {
             core.defeat_pet(&x, 0, 0, 1, DefeatCause::DAMAGE);
             core.defeat_pet(&x, 0, 1, 1, DefeatCause::DAMAGE);
         } else {
-            x.seerRobot[0].elfPets[0].hp = 0;
-            x.seerRobot[0].elfPets[1].hp = 0;
+            x.seerRobot[0].elfPets[0].hp() = 0;
+            x.seerRobot[0].elfPets[1].hp() = 0;
         }
         const bool any_alive =
-            x.seerRobot[0].elfPets[0].hp > 0 || x.seerRobot[0].elfPets[1].hp > 0;
+            x.seerRobot[0].elfPets[0].hp() > 0 || x.seerRobot[0].elfPets[1].hp() > 0;
         CHECK(!any_alive, "C1 两只真实精灵全倒（空位不构成战力，胜负由引擎判）");
     }
 

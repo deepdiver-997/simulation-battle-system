@@ -23,7 +23,7 @@
 //     [697,1568,1774,1395] 全零参）。载体静态与切片见实现头行清单。
 //   - 场景纪律：无 while(!FINISHED)、无概率断言（全部技能 must_hit/accuracy 强制
 //     100 或固有必中；剑舞 100% 档 roll_percent 短路不耗 rand；seed 固定隔离）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <entities/pet_factory.h>
@@ -55,7 +55,7 @@ int audit(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -999;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -999;
@@ -103,7 +103,7 @@ bool foe_first(BattleContext& ctx) {
 // continue——DB 行缺失时 1774 会落普通分支，本断言即转红）。
 int count_route_nodes(const Skills& s, int eid) {
     int n = 0;
-    for (const SkillEffectNode& node : s.selection_effects_) {
+    for (const SkillEffectNode& node : s.selection_effects()) {
         if (node.effect.id == eid) {
             ++n;
         }
@@ -112,7 +112,7 @@ int count_route_nodes(const Skills& s, int eid) {
 }
 int count_branch_nodes(const Skills& s, int eid) {
     int n = 0;
-    for (const auto& [result, nodes] : s.effectBranches) {
+    for (const auto& [result, nodes] : s.effectBranches()) {
         (void)result;
         for (const SkillEffectNode& node : nodes) {
             if (node.effect.id == eid) {
@@ -141,7 +141,7 @@ int main() {
             CHECK_EQ(count_branch_nodes(s, 1774), 0,
                      "T8080a 载体 " + std::to_string(carrier)
                          + " 普通分支零 1774（路由行消费后 push 后 continue）");
-            for (const SkillEffectNode& node : s.selection_effects_) {
+            for (const SkillEffectNode& node : s.selection_effects()) {
                 if (node.effect.id == 1774) {
                     CHECK(node.registerState == State::BATTLE_FIRST_MOVE_RIGHT,
                           "T8080a 载体 " + std::to_string(carrier)
@@ -209,7 +209,7 @@ int main() {
         CHECK_EQ(ctx.ws.preemptive_level[0], 0, "T8080d 门闭 → 先制等级 0");
         CHECK(owner_first(ctx),
               "T8080d medicine 规则：嗑药方后手（本方先手非来自 1774）");
-        CHECK(ctx.getPet(1).hp < kMaxHp,
+        CHECK(ctx.getPet(1).hp() < kMaxHp,
               "T8080d 我方攻击照常落地（对手掉血 = 先手出手面成立）");
         std::cout << "  [T8080d] 嗑药门反例（规则后手 + 审计缺席） 通过\n";
     }
@@ -272,13 +272,13 @@ int main() {
                          make_party(foe_pet(kFast)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int foe_before = ctx.getPet(1).hp;
+        const int foe_before = ctx.getPet(1).hp();
         play(b, /*my_slot=*/0, /*foe_slot=*/0);   // 几曾识干戈 vs 拍打
         CHECK_EQ(audit(ctx, k1774Audit + 0), 1, "T8080h 物理链载体门开");
         CHECK(owner_first(ctx), "T8080h 低速反超先手");
         CHECK(ctx.crit_happened[0],
               "T8080h 1395 联动：1774 抢到的先手让链上「若先出手则必暴」落地");
-        CHECK(ctx.getPet(1).hp < foe_before, "T8080h 对手掉血（攻击结算面成立）");
+        CHECK(ctx.getPet(1).hp() < foe_before, "T8080h 对手掉血（攻击结算面成立）");
         std::cout << "  [T8080h] 物理链载体 35652 + 1395 先手必暴联动 通过\n";
     }
 

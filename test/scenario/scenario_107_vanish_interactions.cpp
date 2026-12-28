@@ -84,7 +84,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::CHOOSE_PET, 0);
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);
         b.drive();
-        CHECK_EQ(ctx.seerRobot[1].elfPets[1].hp, kVictimMaxHp - kHolderMaxHp / 8,
+        CHECK_EQ(ctx.seerRobot[1].elfPets[1].hp(), kVictimMaxHp - kHolderMaxHp / 8,
                  "A1) ★ 真伤基数 = **元神**最大体力 1/8（500）；旧实现按被切上来的精灵算只会扣 125");
         std::cout << "  [A] 1581 真伤基数=元神自身最大体力 通过\n";
 
@@ -94,9 +94,9 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::CHOOSE_PET, 0);
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 2);
         b.drive();
-        CHECK_EQ(ctx.seerRobot[1].elfPets[2].hp, kVictimMaxHp,
+        CHECK_EQ(ctx.seerRobot[1].elfPets[2].hp(), kVictimMaxHp,
                  "B1) ★ 元神被消逝后切换登场：**不挂层不扣血**（一刀切：背包辅助魂印随源消逝无效化）");
-        CHECK_EQ(ctx.seerRobot[1].elfPets[1].hp, kVictimMaxHp - kHolderMaxHp / 8,
+        CHECK_EQ(ctx.seerRobot[1].elfPets[1].hp(), kVictimMaxHp - kHolderMaxHp / 8,
                  "B2) 此前已挂层的精灵数值不变（伤害一次登场只结算一次，无存量票）");
         std::cout << "  [B] 1581·元神消逝后神印失效 通过\n";
     }
@@ -121,10 +121,10 @@ int main() {
         ctx.debug_step_mode = true;   // 夹在两次 submit 之间（104 B 组规矩）
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);
         b.step_past(State::BATTLE_ROUND_START);
-        CHECK_EQ(ctx.seerRobot[1].elfPets[1].hp, kVictimMaxHp,
+        CHECK_EQ(ctx.seerRobot[1].elfPets[1].hp(), kVictimMaxHp,
                  "E1) ★ 切换登场时**不立即**扣血（挂层+待结算；旧合并式在 CHOOSE drain 就扣）");
         b.step_past(State::BATTLE_ROUND_END);   // = 官方"战斗阶段结束时"
-        CHECK_EQ(ctx.seerRobot[1].elfPets[1].hp, kVictimMaxHp - kHolderMaxHp / 8,
+        CHECK_EQ(ctx.seerRobot[1].elfPets[1].hp(), kVictimMaxHp - kHolderMaxHp / 8,
                  "E2) ★ 登场首战斗阶段结束时（BATTLE_ROUND_END）结算真伤（500）");
         b.drive();
         std::cout << "  [E] 1581·伤害时点=首战斗阶段结束 通过\n";
@@ -144,12 +144,12 @@ int main() {
                                             100, 100, kAllyMaxHp)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = kAllyDamagedHp;   // 构造后经 ctx 改（ElfPet 拷贝构造从数值重推 hp）
+        ctx.getPet(0).hp() = kAllyDamagedHp;   // 构造后经 ctx 改（ElfPet 拷贝构造从数值重推 hp）
         CHECK_EQ(ctx.find_pet_with_soulmark(0, 903), 1, "C) 前置：星皇（903）在 0 号方场下 1 号槽");
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, kAllyDamagedHp + kHealPerRound,
+        CHECK_EQ(ctx.getPet(0).hp(), kAllyDamagedHp + kHealPerRound,
                  "C1) ★ 星皇在背包 → 之赐生效：行动结束回 1/8（+625）");
         CHECK(has_star_bless(b, 0), "C2) ★ 之佑已授予（免异常 + 免弱）");
         std::cout << "  [C] 903 之赐回血 + 之佑在 通过\n";
@@ -160,7 +160,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, kAllyDamagedHp + kHealPerRound,
+        CHECK_EQ(ctx.getPet(0).hp(), kAllyDamagedHp + kHealPerRound,
                  "D1) ★ 星皇被消逝 → 之赐停止：本回合**不再回血**（旧 detach 口径会继续回）");
         CHECK(!has_star_bless(b, 0), "D2) ★ 之佑已随消逝**推送注销**（不等 3 回合自然到期）");
         CHECK_EQ(static_cast<int>(apply_anomaly(&ctx, /*target=*/0, kCurse, /*dur=*/3, /*actor=*/1)),

@@ -63,7 +63,7 @@ EffectResult k198_281_round_end(BattleContext* ctx, const EffectArgs& args) {
     }
     const auto it = ctx->plugin_storage.find(kHitKeyBase + owner);
     if (it != ctx->plugin_storage.end()
-        && std::any_cast<int>(it->second) == ctx->roundCount) {
+        && storage_cast<int>(it->second) == ctx->roundCount) {
         return EffectResult::kOk;   // 本回合受过伤：不回血
     }
     (void)g_core->heal_amount(ctx, owner, 100);

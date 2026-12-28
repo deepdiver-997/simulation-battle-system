@@ -76,7 +76,7 @@ EffectResult effect_869_speed_rider_accum(BattleContext* ctx, const EffectArgs& 
                 return;   // 有红伤落地才算"触发"
             }
             const auto it = c->plugin_storage.find(kAudit869Base + owner);
-            const int pct = it == c->plugin_storage.end() ? 0 : std::any_cast<int>(it->second);
+            const int pct = it == c->plugin_storage.end() ? 0 : storage_cast<int>(it->second);
             if (pct <= 0) {
                 return;
             }

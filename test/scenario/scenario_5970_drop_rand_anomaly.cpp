@@ -7,7 +7,7 @@
 //   - 门开 = 对手六槽任一负等级 → 随机附加 1 种异常（审计 landed=1 + 当前异常种数=1）。
 //   - 门闭 = 全 0 / 仅正等级 / **自身**负等级（对手干净）→ landed=0、异常种数=0。
 //   - 异常种数用 ctx.has_active_abnormal_status 扫 0..43 统计（不依赖具体随机种）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <entities/pet_factory.h>
@@ -32,7 +32,7 @@ int storage_int(BattleContext& ctx, int key, int fallback) {
     if (it == ctx.plugin_storage.end()) {
         return fallback;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : fallback;
 }
 

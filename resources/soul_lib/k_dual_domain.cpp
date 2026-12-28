@@ -208,7 +208,7 @@ void arm_machine_cap(BattleContext* ctx, int owner, int pct) {
     if (!host.soulmark_storage.count(guard_key)) {
         host.soulmark_storage[guard_key] = CapEpoch{};
     }
-    CapEpoch& guard = std::any_cast<CapEpoch&>(host.soulmark_storage[guard_key]);
+    CapEpoch& guard = storage_cast<CapEpoch&>(host.soulmark_storage[guard_key]);
     if (guard.armed_epoch == ctx->pipeline_valid_id[owner]) {
         return;   // 开局 activate+桶双触发防重；换宠重上场 epoch 已递增 → 自然重挂
     }
@@ -324,7 +324,7 @@ EffectResult dual_enter_assign(BattleContext* ctx, const SoulNodeArgs& a) {
     const HostRow row = host_row(ctx, a, MACRO);
     const int gate = db_at(row, 2, 500);
     const ElfPet& foe = ctx->getPet(1 - a.owner);
-    const int cat = foe.hp > gate ? kDomainMachine : kDomainDimension;
+    const int cat = foe.hp() > gate ? kDomainMachine : kDomainDimension;
     ctx->plugin_storage[stor_key(MACRO, a.owner, kSlotCat)] = cat;
     ctx->plugin_storage[stor_key(MACRO, a.owner, kSlotExpiry)] =
         ctx->roundCount + kDomainRounds;
@@ -365,7 +365,7 @@ EffectResult dual_first_mover_ppcut(BattleContext* ctx, const SoulNodeArgs& a) {
         || !host_onstage(ctx, a.owner, MACRO)) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(a.owner).hp <= 0) {
+    if (ctx->getPet(a.owner).hp() <= 0) {
         return EffectResult::kOk;   // 已倒地不再"先出手"（记档：控制异常不设门——出手权语义）
     }
     const HostRow row = host_row(ctx, a, MACRO);
@@ -384,7 +384,7 @@ EffectResult dual_second_mover_ppzero(BattleContext* ctx, const SoulNodeArgs& a)
     if (!ctx || a.owner < 0 || a.owner > 1 || !host_onstage(ctx, a.owner, MACRO)) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(a.owner).hp <= 0) {
+    if (ctx->getPet(a.owner).hp() <= 0) {
         return EffectResult::kOk;
     }
     const HostRow row = host_row(ctx, a, MACRO);
@@ -437,7 +437,7 @@ EffectResult dual_round_end_hit(BattleContext* ctx, const SoulNodeArgs& a) {
     if (!domain_active(ctx, MACRO, a.owner)) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(a.owner).hp <= 0) {
+    if (ctx->getPet(a.owner).hp() <= 0) {
         return EffectResult::kOk;   // 已倒地不结算
     }
     if (stor_get(ctx, stor_key(MACRO, a.owner, kSlotHit)) != ctx->roundCount + 1) {
@@ -479,7 +479,7 @@ EffectResult dual_round_end_domain_end(BattleContext* ctx, const SoulNodeArgs& a
     const int shield = db_at(row, 5, -1);
     const int cover = db_at(row, 6, -1);
     ElfPet& self = ctx->getPet(a.owner);
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return EffectResult::kOk;   // 已倒地不授（记档：账本已清，不再补授）
     }
     if (shield > 0) {

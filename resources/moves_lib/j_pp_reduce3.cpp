@@ -48,7 +48,7 @@ constexpr int k1621AuditBase = 201621100;   // +owner*2
 
 // 未击败门：行动末对手仍存活（J50 934 存活镜像 / j58 同款）。
 bool j252_not_defeated(BattleContext* ctx, int target) {
-    return ctx && target >= 0 && target <= 1 && ctx->getPet(target).hp > 0;
+    return ctx && target >= 0 && target <= 1 && ctx->getPet(target).hp() > 0;
 }
 
 // 对手有任一活跃异常（"不处于异常状态"门的取反；J52 768 同款遍历口径）。
@@ -172,7 +172,7 @@ EffectResult effect_1621_chance_pp_reduce(BattleContext* ctx, const EffectArgs& 
                      1621, args, "需要 owner/target ∈ {0,1}");
     EFFECT_ARG_GUARD(points > 0, 1621, args, "需要 点数 > 0");
 
-    const bool full_hp = ctx->getPet(owner).hp >= max_hp_of(ctx, owner);
+    const bool full_hp = ctx->getPet(owner).hp() >= max_hp_of(ctx, owner);
     const int effective_pct = full_hp ? std::min(100, pct * 2) : pct;   // pct 在位即消费
     const int effective_points = full_hp ? points * 2 : points;
     const bool hit = roll_skill_percent(*ctx, 1621, 0, owner, target, effective_pct);

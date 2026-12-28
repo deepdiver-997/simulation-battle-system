@@ -125,7 +125,7 @@ EffectResult soulmark_1019_arm(BattleContext* ctx, const EffectArgs& args) {
             const int opp = 1 - owner;
             const ElfPet& foe = wctx->getPet(opp);
             const ElfPet& self = wctx->getPet(owner);
-            if (foe.hp <= 0 || self.hp <= 0) {
+            if (foe.hp() <= 0 || self.hp() <= 0) {
                 return;
             }
             if (!wctx->is_second_mover(owner)) {

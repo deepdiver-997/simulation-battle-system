@@ -70,7 +70,7 @@ EffectResult effect_815_second_hp_pink(BattleContext* ctx, const EffectArgs& arg
     if (acting_side_is_first(ctx)) {
         return EffectResult::kOk;   // 后手门
     }
-    const int pink = ctx->getPet(owner).hp * pct / 100;
+    const int pink = ctx->getPet(owner).hp() * pct / 100;
     if (pink > 0) {
         (void)g_core->deal_pink_damage(ctx, opp, pink, DamageKind::PERCENT_VALUE, owner);
     }

@@ -68,7 +68,7 @@ bool j50_not_defeated(BattleContext* ctx, const EffectArgs& args) {
     if (opp < 0 || opp > 1) {
         return false;
     }
-    return ctx->getPet(opp).hp > 0;
+    return ctx->getPet(opp).hp() > 0;
 }
 
 // ── 644 的 AFTER_ACTION tick —— payload={owner, target, denom}；未击败 → 削当前 1/{0}。
@@ -82,7 +82,7 @@ EffectResult j50_644_tick(BattleContext* ctx, const EffectArgs& args) {
     if (denom <= 0 || !g_core || !g_core->deal_pink_damage) {
         return EffectResult::kOk;
     }
-    const int cur = ctx->getPet(target).hp;
+    const int cur = ctx->getPet(target).hp();
     const int amount = cur / denom;
     if (amount > 0 && cur > 0) {
         (void)g_core->deal_pink_damage(ctx, target, amount, DamageKind::FIXED, owner);

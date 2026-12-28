@@ -364,7 +364,7 @@ int main() {
 
             // 运行时选择期节点（跳过基值先制哨兵 id=0）。
             std::vector<std::pair<int, std::vector<int>>> runtime;
-            for (const SkillEffectNode& node : s.selection_effects_) {
+            for (const SkillEffectNode& node : s.selection_effects()) {
                 if (node.effect.id == 0) {
                     continue;  // 基值先制（skills.cpp 尾部追加，非路由节点）
                 }
@@ -400,7 +400,7 @@ int main() {
             }
 
             // 普通分支不得含路由 id（push 后 continue，阻止再进普通注册）。
-            for (const auto& [result, nodes] : s.effectBranches) {
+            for (const auto& [result, nodes] : s.effectBranches()) {
                 (void)result;
                 for (const SkillEffectNode& node : nodes) {
                     CHECK(repo.find_selection_route(node.effect.id) == nullptr,
@@ -425,7 +425,7 @@ int main() {
         off.skill_effects = {2000};
         const Skills disabled(28319, nan_shuang, {}, off);
         int disabled_route_nodes = 0;
-        for (const SkillEffectNode& node : disabled.selection_effects_) {
+        for (const SkillEffectNode& node : disabled.selection_effects()) {
             if (node.effect.id == 2000) {
                 ++disabled_route_nodes;
             }
@@ -433,7 +433,7 @@ int main() {
         CHECK_EQ(disabled_route_nodes, 0, "C) 禁用 2000 → 选择期无 2000 节点");
         const Skills alive(28319);
         int alive_route_nodes = 0;
-        for (const SkillEffectNode& node : alive.selection_effects_) {
+        for (const SkillEffectNode& node : alive.selection_effects()) {
             if (node.effect.id == 2000) {
                 ++alive_route_nodes;
             }
@@ -522,7 +522,7 @@ int main() {
               "D 收尾) 切回主库成功");
         const Skills back(kAnRen);
         int static_nodes = 0;
-        for (const SkillEffectNode& node : back.selection_effects_) {
+        for (const SkillEffectNode& node : back.selection_effects()) {
             if (node.effect.id == 2030) {
                 ++static_nodes;
                 const std::vector<int> want = {0, 1, back.element[0], back.element[1]};

@@ -279,10 +279,10 @@ int main() {
         CHECK_EQ(gaia_stance(&ctx, 0), 0, "T8370a 核心：2294 不再翻向（des 449 校正）");
         // 行为探针：2291 正转分支（封对手技能回血窗）= 姿态确为正转。
         round2(b, BattleFsm::ActionType::SELECT_SKILL, 2, BattleFsm::ActionType::NONE, -1);
-        const int foe_hp_after_hit = ctx.getPet(1).hp;
+        const int foe_hp_after_hit = ctx.getPet(1).hp();
         CHECK(foe_hp_after_hit < kFoeMaxHp, "T8370a 前置：37911 蹭掉对手一丝");
         round2(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK_EQ(ctx.getPet(1).hp, foe_hp_after_hit,
+        CHECK_EQ(ctx.getPet(1).hp(), foe_hp_after_hit,
                  "T8370a 行为探针：2291 正转（封回血窗）= 姿态确为正转");
         std::cout << "  [T8370.a] 姿态下场清零 + 2294 推进道位 + 正转探针 通过\n";
     }
@@ -296,7 +296,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         round2(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK_EQ(ctx.getPet(0).hp, 99999, "T8370b 前置：2301 免攻窗挡下 R1 攻击");
+        CHECK_EQ(ctx.getPet(0).hp(), 99999, "T8370b 前置：2301 免攻窗挡下 R1 攻击");
         const int account_r1 = gaia_pet_int(&ctx, 0, kGaiaAccountKey);
         CHECK(account_r1 > 0, "T8370b 前置：正转挡伤入账（账>0，实测 " +
                                   std::to_string(account_r1) + "）");
@@ -307,20 +307,34 @@ int main() {
         // 再登场重新武装：29045 再挂窗+重武装 → 新挡伤再入账（旧缺陷=旗残留观察者亡，
         // 账恒 0 → 此断言转红）。
         round2(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK_EQ(ctx.getPet(0).hp, 99999, "T8370b 前置：再登场 2301 窗挡下 R4 攻击");
+        CHECK_EQ(ctx.getPet(0).hp(), 99999, "T8370b 前置：再登场 2301 窗挡下 R4 攻击");
         const int account_r4 = gaia_pet_int(&ctx, 0, kGaiaAccountKey);
         CHECK(account_r4 > 0,
               "T8370b armed 重武装：再登场新挡伤重新入账（实测 " + std::to_string(account_r4) +
                   "；旧实现 armed 残留→观察者亡→恒 0 转红）");
-        // 反爆新账（读账即清）：37910 红伤(1~3，新库带) + 反爆(account_r4)。
-        const int foe_before = ctx.getPet(1).hp;
+        // 37910 红伤、2292 反爆与上一回合武装的 1693 分别核账。
+        const int foe_before = ctx.getPet(1).hp();
+        ctx.enable_tape(true);
         round2(b, BattleFsm::ActionType::SELECT_SKILL, 1, BattleFsm::ActionType::NONE, -1);
-        const int drop = foe_before - ctx.getPet(1).hp;
-        // 新库(20261106181039)实测 atk=1 的 37910 单刀可到 3（旧库 1~2 带漂移）——
-        // 反爆额=账精确（读账即清），红伤走宽带 [1,3]。
-        CHECK(drop - account_r4 >= 1 && drop - account_r4 <= 3,
-              "T8370b 2292 反爆=新账+红伤1~3（drop " + std::to_string(drop) + " - 账 " +
-                  std::to_string(account_r4) + " ∉ [1,3]）");
+        int reflected = 0, red = 0, percent = 0;
+        for (const auto& sample : ctx.tape_.samples()) {
+            for (const auto& event : sample.events) {
+                if (event.type != EventType::EVENT_TAKE_DAMAGE || event.target != 1) {
+                    continue;
+                }
+                switch (static_cast<DamageKind>(event.damage_kind)) {
+                    case DamageKind::FIXED: reflected += event.amount; break;
+                    case DamageKind::NORMAL: red += event.amount; break;
+                    case DamageKind::PERCENT_VALUE: percent += event.amount; break;
+                    default: break;
+                }
+            }
+        }
+        ctx.enable_tape(false);
+        CHECK_EQ(reflected, account_r4, "T8370b 2292 固伤精确等于新账");
+        CHECK(red >= 1 && red <= 3, "T8370b atk=1 的 37910 单刀红伤落在 1~3");
+        CHECK_EQ(percent, kFoeMaxHp / 3, "T8370b 1693 单独结算对手最大体力的 1/3");
+        CHECK_EQ(foe_before - ctx.getPet(1).hp(), reflected + red + percent, "T8370b 三种伤害合计");
         CHECK_EQ(gaia_pet_int(&ctx, 0, kGaiaAccountKey), 0, "T8370b 读账即清");
         std::cout << "  [T8370.b] 账本清零 + armed 重武装 + 反爆新账 通过\n";
     }
@@ -355,22 +369,22 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         const int hp0 = 100000;
-        ctx.getPet(0).hp = hp0;
+        ctx.getPet(0).hp() = hp0;
         const int pp_max = ctx.getPet(0).skills[0].maxPP;
         round2(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK_EQ(ctx.getPet(0).hp, hp0 + kHeal6,
+        CHECK_EQ(ctx.getPet(0).hp(), hp0 + kHeal6,
                  "T8371A R1 血道挡（hp 不掉）+ 回合末回血 1/6（邪道已不翻倍）");
         CHECK_EQ(gaia_way(&ctx, 0), 1, "T8371A R1 血道挡触发→衍化邪道");
         CHECK_EQ(ctx.getPet(0).skills[0].pp, pp_max - 1,
                  "T8371A 轮回未完成不回 PP");
         round2(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::SELECT_SKILL, 0);
-        const int damage_r2 = hp0 + kHeal6 + kHeal6 - ctx.getPet(0).hp;
+        const int damage_r2 = hp0 + kHeal6 + kHeal6 - ctx.getPet(0).hp();
         CHECK(damage_r2 > 0,
               "T8371A R2 邪道阈=攻方在场 2 回合未超 → 不挡、吃刀（实测 " +
                   std::to_string(damage_r2) + "）");
         CHECK_EQ(gaia_way(&ctx, 0), 1, "T8371A R2 邪道不触发不衍化");
         round2(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK_EQ(ctx.getPet(0).hp - (hp0 + kHeal6 + kHeal6 - damage_r2), kHeal6,
+        CHECK_EQ(ctx.getPet(0).hp() - (hp0 + kHeal6 + kHeal6 - damage_r2), kHeal6,
                  "T8371A R3 邪道挡（攻方在场 3 回合）+ 回血 1/6");
         CHECK_EQ(gaia_way(&ctx, 0), 2, "T8371A R3 邪道挡触发→衍化天道");
         round2(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -378,7 +392,7 @@ int main() {
         CHECK_EQ(gaia_pet_int(&ctx, 0, kGaiaCycleKey), 1, "T8371A 轮回计数=1");
         CHECK_EQ(ctx.getPet(0).skills[0].pp, pp_max, "T8371A 轮回完成回满 PP");
         CHECK_EQ(ctx.getPet(0).skills[1].pp, pp_max, "T8371A PP 回满覆盖全槽");
-        CHECK_EQ(ctx.getPet(0).hp - (hp0 + kHeal6 * 3 - damage_r2), kHealBlood,
+        CHECK_EQ(ctx.getPet(0).hp() - (hp0 + kHeal6 * 3 - damage_r2), kHealBlood,
                  "T8371A R4 血道回合末回血翻倍 1/3（精确账）");
         std::cout << "  [T8371.A] 三道轮回主链 + 回血精确账 + PP 回满 通过\n";
     }
@@ -390,18 +404,18 @@ int main() {
                                             /*atk=*/3000, /*crit=*/16)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 300000;
+        ctx.getPet(0).hp() = 300000;
         round2(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK_EQ(ctx.getPet(0).hp, 300000 + kHeal6, "T8371B R1 血道挡");
+        CHECK_EQ(ctx.getPet(0).hp(), 300000 + kHeal6, "T8371B R1 血道挡");
         round2(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::SELECT_SKILL, 0);
-        const int dmg_r2 = 300000 + kHeal6 + kHeal6 - ctx.getPet(0).hp;
+        const int dmg_r2 = 300000 + kHeal6 + kHeal6 - ctx.getPet(0).hp();
         CHECK(dmg_r2 > 0, "T8371B R2 邪道阈未到吃刀");
         round2(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK_EQ(ctx.getPet(0).hp - (300000 + kHeal6 + kHeal6 - dmg_r2), kHeal6,
+        CHECK_EQ(ctx.getPet(0).hp() - (300000 + kHeal6 + kHeal6 - dmg_r2), kHeal6,
                  "T8371B R3 邪道挡→天道");
         CHECK_EQ(gaia_way(&ctx, 0), 2, "T8371B R3 已入天道");
         round2(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::SELECT_SKILL, 0);
-        const int dmg_r4 = (300000 + kHeal6 + kHeal6 - dmg_r2 + kHeal6 + kHeal6) - ctx.getPet(0).hp;
+        const int dmg_r4 = (300000 + kHeal6 + kHeal6 - dmg_r2 + kHeal6 + kHeal6) - ctx.getPet(0).hp();
         CHECK(dmg_r4 > 0,
               "T8371B 天道暴击穿透：致命一击不受挡、不衍化（实测 " + std::to_string(dmg_r4) + "）");
         CHECK_EQ(gaia_way(&ctx, 0), 2, "T8371B 暴击不触发衍化（仍天道）");
@@ -419,24 +433,24 @@ int main() {
         BattleContext& ctx = b.ctx();
         // 本战 foe 血池独立（199999992）→ 附加基线按实际 max/6 现算（/6×2 与 /3 同值）。
         const int r6 = ctx.getPet(1).numericalBase[NumericalPropertyIndex::HP] / 6;
-        const int foe_hp0 = ctx.getPet(1).hp;
+        const int foe_hp0 = ctx.getPet(1).hp();
         round2(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK_EQ(foe_hp0 - ctx.getPet(1).hp, r6,
+        CHECK_EQ(foe_hp0 - ctx.getPet(1).hp(), r6,
                  "T8371C R1 属性技附加=对手最大体力 1/6（血道不翻倍，精确）");
         CHECK_EQ(gaia_way(&ctx, 0), 1, "T8371C R1 对手攻击被血道挡→邪道");
-        const int foe_hp1 = ctx.getPet(1).hp;
+        const int foe_hp1 = ctx.getPet(1).hp();
         round2(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK_EQ(foe_hp1 - ctx.getPet(1).hp, r6 * 2,
+        CHECK_EQ(foe_hp1 - ctx.getPet(1).hp(), r6 * 2,
                  "T8371C R2 邪道附加翻倍（1/6×2 精确）");
-        const int foe_hp2 = ctx.getPet(1).hp;
+        const int foe_hp2 = ctx.getPet(1).hp();
         // R3 我方 NONE（控附加累计）：对手攻击邪道挡 → 天道。
         round2(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(gaia_way(&ctx, 0), 2, "T8371C R3 邪道挡→天道（未轮回）");
         CHECK_EQ(gaia_pet_int(&ctx, 0, kGaiaCycleKey), 0, "T8371C 邪道触发不完成轮回");
         // R4：出刀时天道 → 附加回基线 1/6；对手攻击天道挡（非致命）→ 回血道=轮回完成。
-        const int foe_hp3 = ctx.getPet(1).hp;
+        const int foe_hp3 = ctx.getPet(1).hp();
         round2(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK_EQ(foe_hp3 - ctx.getPet(1).hp, r6,
+        CHECK_EQ(foe_hp3 - ctx.getPet(1).hp(), r6,
                  "T8371C R4 天道附加回基线 1/6（精确）");
         CHECK_EQ(gaia_pet_int(&ctx, 0, kGaiaCycleKey), 1, "T8371C R4 轮回完成");
         CHECK_EQ(gaia_way(&ctx, 0), 0, "T8371C R4 轮回后回血道");
@@ -486,7 +500,7 @@ int main() {
                                             /*atk=*/3000)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 300000;
+        ctx.getPet(0).hp() = 300000;
         round2(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(gaia_way(&ctx, 0), 1, "T8371E 前置：R1 血道挡→邪道");
         CHECK_EQ(gaia_soul_int(&ctx, 0, kGaiaFieldRoundsKey), 1,
@@ -504,7 +518,7 @@ int main() {
                  "T8371E 核心：再登场轮累计=3（R4 计入，未重置）");
         CHECK_EQ(gaia_way(&ctx, 0), 1, "T8371E 再登场血道挡（累计 3 ≤10 窗内）→邪道");
         // 精确账：R1 末邪道 1/6；R3 换回时盘面重开血道 → R3 末 2/6；R4 末再邪 1/6。
-        CHECK_EQ(ctx.getPet(0).hp, 300000 + kHeal6 * 4,
+        CHECK_EQ(ctx.getPet(0).hp(), 300000 + kHeal6 * 4,
                  "T8371E 精确账：挡下不掉血 + R1/R4 各 1/6、R3 血道 2/6（盘面重开"
                  "后轮末即血道）");
         std::cout << "  [T8371.E] 登场盘面重开 × 累计在场保留 通过\n";
@@ -517,7 +531,7 @@ int main() {
                                             /*atk=*/3000)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 300000;
+        ctx.getPet(0).hp() = 300000;
         // R1：拍打（附加 1/6 照常）+ 对手攻击被血道挡 → 邪道。
         round2(b, BattleFsm::ActionType::SELECT_SKILL, 3, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(gaia_way(&ctx, 0), 1, "T8372F 前置：R1 血道挡→邪道");
@@ -525,17 +539,17 @@ int main() {
         // R2：37910（2292 改逆转；账空无反爆）+ 对手吃刀（邪道阈未到）。
         round2(b, BattleFsm::ActionType::SELECT_SKILL, 1, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(gaia_stance(&ctx, 0), 1, "T8372F 2292 改逆转（联动面写同一槽）");
-        const int foe_hp_r2 = ctx.getPet(1).hp;
-        const int self_hp_r2 = ctx.getPet(0).hp;
+        const int foe_hp_r2 = ctx.getPet(1).hp();
+        const int self_hp_r2 = ctx.getPet(0).hp();
         // R3：邪道阈到（攻方在场 3 回合）+ 逆转轨迹 → 抵挡 + PERCENT_VALUE 反弹；
         // 触发后衍化=共用函数沿**逆转序**推进：位置 2→3（末位血）=轨迹完成
         // （回血道 + 回满 PP + 轮回计数 +1）——des 449「无后继衍化关闭」随之生效。
         round2(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::SELECT_SKILL, 0);
-        const int reflect_r3 = foe_hp_r2 - ctx.getPet(1).hp;
+        const int reflect_r3 = foe_hp_r2 - ctx.getPet(1).hp();
         CHECK(reflect_r3 > 0,
               "T8372F 逆转轨迹：抵挡转反弹（对手吃粉 " + std::to_string(reflect_r3) + "；"
               "对照 G 同条件无反弹）");
-        CHECK_EQ(ctx.getPet(0).hp, self_hp_r2 + kHealBlood,
+        CHECK_EQ(ctx.getPet(0).hp(), self_hp_r2 + kHealBlood,
                  "T8372F 抵挡仍生效（不掉刀）+ 轨迹完成回血道 → 回合末血道翻倍 1/3");
         CHECK_EQ(gaia_way(&ctx, 0), 0, "T8372F 核心：逆转序走完 → 回血道（轨迹完成）");
         CHECK_EQ(gaia_pet_int(&ctx, 0, kGaiaCycleKey), 1, "T8372F 轮回完成（共用衍化计数）");
@@ -545,10 +559,10 @@ int main() {
         CHECK_EQ(gaia_way(&ctx, 0), 0, "T8372F 核心：2293 轨迹重启（道位回血道）");
         // R5：血道挡（正转，累计在场 ≤10）→ 纯抵挡无反弹 + 共用衍化消费 2293 次数
         // （29046 切片 [4] → 全属性 +1）——次数消费统一走共用衍化的差分锁定。
-        const int foe_hp_r5 = ctx.getPet(1).hp;
+        const int foe_hp_r5 = ctx.getPet(1).hp();
         const int lv_before = ctx.ability_levels[0][0];
         round2(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK_EQ(ctx.getPet(1).hp, foe_hp_r5, "T8372F 复原后血道纯抵挡：无反弹");
+        CHECK_EQ(ctx.getPet(1).hp(), foe_hp_r5, "T8372F 复原后血道纯抵挡：无反弹");
         CHECK_EQ(ctx.ability_levels[0][0], lv_before + 1,
                  "T8372F 核心：触发衍化消费 2293 次数（全属性+1，共用衍化统一消费）");
         CHECK_EQ(gaia_way(&ctx, 0), 1, "T8372F 重启后首挡衍化→邪道（正向）");
@@ -565,14 +579,14 @@ int main() {
                                             /*atk=*/3000)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 300000;
+        ctx.getPet(0).hp() = 300000;
         round2(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(gaia_way(&ctx, 0), 1, "T8372G 前置：R1 血道挡→邪道");
         round2(b, BattleFsm::ActionType::SELECT_SKILL, 1, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(gaia_stance(&ctx, 0), 0, "T8372G 前置：未 flip 姿态（对照）");
-        const int foe_hp_r2 = ctx.getPet(1).hp;
+        const int foe_hp_r2 = ctx.getPet(1).hp();
         round2(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK_EQ(ctx.getPet(1).hp, foe_hp_r2,
+        CHECK_EQ(ctx.getPet(1).hp(), foe_hp_r2,
                  "T8372G 正转同条件抵挡：无反弹（与 F 的 R3 形成判别）");
         CHECK_EQ(gaia_way(&ctx, 0), 2, "T8372G 邪道挡照常衍化");
         std::cout << "  [T8372.G] 正转无反弹对照 通过\n";
@@ -631,21 +645,21 @@ int main() {
         // 回血 166666（血道挡触发衍化→邪道，1/6 不翻倍）→ 回到满血；
         // 对手 = -我方附加 166666 - 我方红伤 ε + 对手基础回血 166666（purge 不关
         // 基础回血）→ max - ε。
-        CHECK_EQ(ctx.getPet(0).hp, kGaiaMaxHp,
+        CHECK_EQ(ctx.getPet(0).hp(), kGaiaMaxHp,
                  "T8373a 附加/回血 1:1 相抵（精确额已由探针锁定）");
-        CHECK(ctx.getPet(1).hp < kGaiaMaxHp,
+        CHECK(ctx.getPet(1).hp() < kGaiaMaxHp,
               "T8373a 核心：r0 红伤落地（消除后对手抵挡停止，hp " +
-                  std::to_string(ctx.getPet(1).hp) + " < max；对手基础回血与"
+                  std::to_string(ctx.getPet(1).hp()) + " < max；对手基础回血与"
                   "我方附加 1:1 相抵）");
         // 消除后对手 2377 抵挡停止：压低对手血量后我方再出刀 → 对手**严格掉血**
         // （附加与回血 1:1 相抵后净变 = -红伤；若抵挡仍在（变异 MK5）则 hp 回到
         // 压低值 → 本断言转红）。
-        ctx.getPet(1).hp = 400000;
+        ctx.getPet(1).hp() = 400000;
         const int foe_hp_base = 400000;
         round2(b, BattleFsm::ActionType::SELECT_SKILL, 1, BattleFsm::ActionType::NONE, -1);
-        CHECK(ctx.getPet(1).hp < foe_hp_base,
+        CHECK(ctx.getPet(1).hp() < foe_hp_base,
               "T8373a 核心：武道消除后对手 2377 抵挡停止（hp " +
-                  std::to_string(ctx.getPet(1).hp) + " < 压低值 " +
+                  std::to_string(ctx.getPet(1).hp()) + " < 压低值 " +
                   std::to_string(foe_hp_base) + "，掉血而非被挡）");
         std::cout << "  [T8373.a] 2575 触发分支（消除+衰弱+抵挡停止）通过\n";
     }
@@ -660,13 +674,13 @@ int main() {
         round2(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK(!ctx.has_active_abnormal_status(1, static_cast<int>(AbnormalStatusId::Weakness)),
               "T8373b 未触发无衰弱");
-        CHECK_EQ(ctx.getPet(0).hp, 99999, "T8373b 核心：r0 对手被锁（攻击跳过，我不掉血）");
+        CHECK_EQ(ctx.getPet(0).hp(), 99999, "T8373b 核心：r0 对手被锁（攻击跳过，我不掉血）");
         round2(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::SELECT_SKILL, 0);
         round2(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK_EQ(ctx.getPet(0).hp, 99999, "T8373b 核心：r1/r2 锁行窗内对手仍不出手");
+        CHECK_EQ(ctx.getPet(0).hp(), 99999, "T8373b 核心：r1/r2 锁行窗内对手仍不出手");
         // r3：窗过期（NextRounds(2) 覆盖 r1/r2）→ 对手恢复出手。
         round2(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK(ctx.getPet(0).hp < 99999, "T8373b 核心：r3 窗过期对手恢复出手（掉血实证）");
+        CHECK(ctx.getPet(0).hp() < 99999, "T8373b 核心：r3 窗过期对手恢复出手（掉血实证）");
         std::cout << "  [T8373.b] 2575 未触发分支（锁行动 3 拍）通过\n";
     }
     {
@@ -754,7 +768,7 @@ int main() {
                                             /*atk=*/3000)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 400000;
+        ctx.getPet(0).hp() = 400000;
         round2(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(gaia_way(&ctx, 0), 1, "T8375 前置：r1 血道挡→邪(pos1)");
         // r2 对手 NONE（同回合对手攻击会在天道上抢先触发衍化——把天道触发留给 r3）。
@@ -814,7 +828,7 @@ int main() {
                                             /*atk=*/3000)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 300000;   // slot0 先发
+        ctx.getPet(0).hp() = 300000;   // slot0 先发
         for (int r = 0; r < 3; ++r) {
             round2(b, BattleFsm::ActionType::SELECT_SKILL, 0,
                    BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -842,17 +856,17 @@ int main() {
                                             /*atk=*/3000)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 300000;
+        ctx.getPet(0).hp() = 300000;
         round2(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(gaia_way(&ctx, 0), 1, "T8377b 前置：R1 血道挡→邪道");
-        const int hp_r2_start = ctx.getPet(0).hp;
+        const int hp_r2_start = ctx.getPet(0).hp();
         round2(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::CHOOSE_PET, 1);
         CHECK_EQ(gaia_opp_entry_round(&ctx, 0), 1,
                  "T8377b 核心：对手中切当场重锚 entry=R2（swap watcher，非次轮兜底）");
         // R3：新对手首刀 stay=2（R2 换入当轮算第 1 轮）→ 未超阈 → 落地（旧次轮
         //   兜底重锚 entry=R3 时此处 stay=1 同落地；swap watcher 的判别在 R4）。
         round2(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::SELECT_SKILL, 0);
-        const int hp_r3_end = ctx.getPet(0).hp;
+        const int hp_r3_end = ctx.getPet(0).hp();
         // 基线 = R2 末 + R3 回血 1/6（两拍各一轮回血，落地伤 D 使净值低一截）。
         CHECK(hp_r3_end < hp_r2_start + kHeal6 * 2,
               "T8377b R3 stay=2 未超阈落地（hp " + std::to_string(hp_r3_end) + " < " +
@@ -860,7 +874,7 @@ int main() {
         // R4：新对手第二刀 stay=3>2 → 邪道挡 + 衍化天道（若 swap 未被 watcher 当场
         //   重锚而由 R3 ROUND_START 兜底 → entry=2、stay=2 仍落地 → 本断言转红）。
         round2(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK_EQ(ctx.getPet(0).hp, hp_r3_end + kHeal6,
+        CHECK_EQ(ctx.getPet(0).hp(), hp_r3_end + kHeal6,
                  "T8377b 核心：R4 stay=3>2 邪道挡（hp 不掉只回 1/6）");
         CHECK_EQ(gaia_way(&ctx, 0), 2, "T8377b 邪道挡衍化天道");
         std::cout << "  [T8377.b] 同回合对手换宠手龄重锚 通过\n";
@@ -887,10 +901,10 @@ int main() {
                              make_party(fodder1hp()));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 400;
+            ctx.getPet(0).hp() = 400;
             round2(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, -1);
-            CHECK(ctx.getPet(1).hp <= 0, "T8374d 前置：fodder 被击倒");
-            hp_after = ctx.getPet(0).hp;
+            CHECK(ctx.getPet(1).hp() <= 0, "T8374d 前置：fodder 被击倒");
+            hp_after = ctx.getPet(0).hp();
             audit_after = abs_key(ctx, k349Audit);
         }
         CHECK_EQ(hp_after, 750, "T8374d.d1 基线：击败受援 +35%（400+350 精确）");
@@ -946,18 +960,18 @@ int main() {
             make_party(foe_pet({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa}, /*atk=*/1)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 30000;   // 压血（1/8 = 10000 精确可断；foe 只 NONE 无噪声）
+        ctx.getPet(0).hp() = 30000;   // 压血（1/8 = 10000 精确可断；foe 只 NONE 无噪声）
         round2(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, -1);
         CHECK_EQ(gaia_shield_stamp(&ctx, 0), 1, "T8374e 前置：施放轮戳=1");
-        CHECK_EQ(ctx.getPet(0).hp, 30000,
+        CHECK_EQ(ctx.getPet(0).hp(), 30000,
                  "T8374e 核心：r1 施放轮行动后之赐被阻（星皇在背包=场下源）");
         for (int r = 2; r <= 3; ++r) {
             round2(b, BattleFsm::ActionType::SELECT_SKILL, 1, BattleFsm::ActionType::NONE, -1);
-            CHECK_EQ(ctx.getPet(0).hp, 30000,
+            CHECK_EQ(ctx.getPet(0).hp(), 30000,
                      "T8374e 核心：r" + std::to_string(r) + " 守窗轮之赐仍被阻");
         }
         round2(b, BattleFsm::ActionType::SELECT_SKILL, 1, BattleFsm::ActionType::NONE, -1);
-        CHECK_EQ(ctx.getPet(0).hp, 40000,
+        CHECK_EQ(ctx.getPet(0).hp(), 40000,
                  "T8374e 核心：r4 盾过期 → 之赐放行（+80000/8=10000 精确）");
         std::cout << "  [T8374.e] 903 星皇之赐门（三阻一放）通过\n";
     }
@@ -971,9 +985,9 @@ int main() {
         BattleContext& ctx = b.ctx();
         round2(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(gaia_shield_stamp(&ctx, 0), 1, "T8374e.b 前置：对手施放轮戳=1（盾罩双方）");
-        ctx.getPet(0).hp = 30000;   // 压血（R1 对手刀 ε 已落下，压后起算）
+        ctx.getPet(0).hp() = 30000;   // 压血（R1 对手刀 ε 已落下，压后起算）
         round2(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, -1);
-        CHECK_EQ(ctx.getPet(0).hp, 40000,
+        CHECK_EQ(ctx.getPet(0).hp(), 40000,
                  "T8374e.b 核心：星皇亲自在场（源在场）→ 盾活跃仍放行 1/8（+10000 精确）");
         std::cout << "  [T8374.e.b] 星皇在场放行半边 通过\n";
     }
@@ -1078,9 +1092,9 @@ int main() {
                     }
                 });
             round2(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
-            ctx.getPet(1).hp = 1;   // 斩杀线（NextRounds(1) FMR 先制只在 r2 有效）
+            ctx.getPet(1).hp() = 1;   // 斩杀线（NextRounds(1) FMR 先制只在 r2 有效）
             round2(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
-            CHECK(ctx.getPet(1).hp <= 0, "T8378a 前置：r2 对手被击倒");
+            CHECK(ctx.getPet(1).hp() <= 0, "T8378a 前置：r2 对手被击倒");
         }
         CHECK_EQ(first_hit_defender_pos, 1,
                  "T8378a 核心：对手未提升 → 下回合先制+2 抢先手（r2 首刀落对手身上，"
@@ -1104,9 +1118,9 @@ int main() {
                     }
                 });
             round2(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
-            ctx.getPet(1).hp = 1;
+            ctx.getPet(1).hp() = 1;
             round2(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
-            CHECK(ctx.getPet(1).hp <= 0, "T8378a 负例前置：对手同样被击倒");
+            CHECK(ctx.getPet(1).hp() <= 0, "T8378a 负例前置：对手同样被击倒");
         }
         CHECK_EQ(first_hit_defender_neg, 0,
                  "T8378a 核心：对手已提升 → 无先制（r2 对手先手，首刀落我方）");
@@ -1123,11 +1137,11 @@ int main() {
                                             /*atk=*/1)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 60000;
+        ctx.getPet(0).hp() = 60000;
         round2(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::NONE, -1);
-        CHECK_EQ(ctx.getPet(0).hp, 90000, "T8378b 核心：无异常 ROUND_END 回 30%（+30000）");
+        CHECK_EQ(ctx.getPet(0).hp(), 90000, "T8378b 核心：无异常 ROUND_END 回 30%（+30000）");
         round2(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::NONE, -1);
-        CHECK_EQ(ctx.getPet(0).hp, 100000, "T8378b 次轮再回 30% 钳满（120000→100000）");
+        CHECK_EQ(ctx.getPet(0).hp(), 100000, "T8378b 次轮再回 30% 钳满（120000→100000）");
         std::cout << "  [T8378.b1] ③ 无异常回血 30% 精确账 通过\n";
     }
     {
@@ -1215,27 +1229,27 @@ int main() {
                                              /*atk=*/3000, /*speed=*/100)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 20000;
+        ctx.getPet(0).hp() = 20000;
         round2(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::NONE, -1);
         CHECK_EQ(gaia_sheng_active(&ctx, 0), true, "T8378c 前置：胜之道开启");
         CHECK(gaia_traj_dao_active(&ctx, 1), "T8378c 前置：对手拥有武道（2377 旗）");
         round2(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::SELECT_SKILL, 0);
         // 对手（2377）攻击刀的红伤被胜之道挡成 0，但其 ②「使用技能附加对手最大体力
         // 1/6」粉伤（100000/6=16666）不属红伤挡、照落——精确账含该项。
-        CHECK_EQ(ctx.getPet(0).hp, 20000 + 30000 + 30000 - 16666,
+        CHECK_EQ(ctx.getPet(0).hp(), 20000 + 30000 + 30000 - 16666,
                  "T8378c 核心：胜之道挡伤（红伤归零；2377 附加粉 16666 照落）+ 回血 "
                  "30%×2（20000+30000+30000-16666=63334 精确；若红伤挡失效，foe atk 3000 "
                  "的红伤会打破等式）");
         // r3：38540（2575，自身胜之道计入拥有武道 → 触发分支）消除对手武道 → 570 门
         // 断 → 对手攻击落地。
-        ctx.getPet(0).hp = 30000;
+        ctx.getPet(0).hp() = 30000;
         round2(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK(!gaia_traj_dao_active(&ctx, 1), "T8378c 核心：2575 消除对手武道（旗清 0）");
         CHECK_EQ(gaia_sheng_active(&ctx, 0), true,
                  "T8378c 前置：purge 只清对手侧，自身胜之道不受影响");
-        CHECK(ctx.getPet(0).hp < 60000,
+        CHECK(ctx.getPet(0).hp() < 60000,
                  "T8378c 核心：对手武道被消除 → 胜之道挡停（hp " +
-                     std::to_string(ctx.getPet(0).hp) + " < 60000=30000+回血30000，刀落地）");
+                     std::to_string(ctx.getPet(0).hp()) + " < 60000=30000+回血30000，刀落地）");
         std::cout << "  [T8378.c] 胜之道挡伤 + 2575 消除联动挡停 通过\n";
     }
 

@@ -42,14 +42,14 @@ ElfPet puni(int hp_now = kMaxHp) {
     ElfPet p = scenario::make_pet(5000, "圣灵谱尼", {kJiuShi, kPaDa, kPaDa, kGaoSu, kPaDa},
                                   /*speed=*/200, /*atk=*/150, /*hp=*/kMaxHp);
     p.skills[0].must_hit = 1;   // 图鉴"必中"；其余保持 DB 数据
-    p.hp = hp_now;
+    p.hp() = hp_now;
     return p;
 }
 
 ElfPet foe(int hp_now = kMaxHp) {
     ElfPet p = scenario::make_pet(1, "对手", {kPaDa, kPaDa, kPaDa, kPaDa, kPaDa},
                                   /*speed=*/100, /*atk=*/10, /*hp=*/kMaxHp);
-    p.hp = hp_now;
+    p.hp() = hp_now;
     return p;
 }
 
@@ -61,7 +61,7 @@ void drive_round(ScenarioBattle& b, int slot0, int slot1) {
 
 // 对手本回合掉血量（驱动前取 hp，驱动后调它）。
 int foe_loss(ScenarioBattle& b, int hp_before) {
-    return hp_before - b.ctx().getPet(1).hp;
+    return hp_before - b.ctx().getPet(1).hp();
 }
 
 }  // namespace
@@ -79,8 +79,8 @@ int main() {
                          scenario::make_party(foe()));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp0 = ctx.getPet(1).hp;
-        const int self0 = ctx.getPet(0).hp;
+        const int hp0 = ctx.getPet(1).hp();
+        const int self0 = ctx.getPet(0).hp();
         drive_round(b, 0, 0);   // R1：神灵救世光（未击败）
         const int raw0 = ctx.ws.raw_attack_damage[0];
         const int raw1 = ctx.ws.raw_attack_damage[1];
@@ -88,7 +88,7 @@ int main() {
         CHECK_EQ(foe_loss(b, hp0), raw0 + kDrain,
                  "TA 核心：对手掉血 = 裸伤 + 吸取200（实际 " << foe_loss(b, hp0)
                  << "，裸伤 " << raw0 << "）");
-        CHECK_EQ(ctx.getPet(0).hp, self0 + kDrain - raw1,
+        CHECK_EQ(ctx.getPet(0).hp(), self0 + kDrain - raw1,
                  "TA 核心：自身回 200（扣对手反击 " << raw1 << "）");
         std::cout << "  [TA] 1241 基础吸取 通过（裸伤 " << raw0 << "）\n";
     }
@@ -100,15 +100,15 @@ int main() {
                          scenario::make_party(foe()));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp0 = ctx.getPet(1).hp;
-        const int self0 = ctx.getPet(0).hp;
+        const int hp0 = ctx.getPet(1).hp();
+        const int self0 = ctx.getPet(0).hp();
         drive_round(b, 0, 0);
         const int raw0 = ctx.ws.raw_attack_damage[0];
         const int raw1 = ctx.ws.raw_attack_damage[1];
         CHECK_EQ(foe_loss(b, hp0), raw0 + 2 * kDrain,
                  "TB 核心：体力低于1/2 → 吸取翻倍 400（实际 " << foe_loss(b, hp0)
                  << "，裸伤 " << raw0 << "）");
-        CHECK_EQ(ctx.getPet(0).hp, self0 + 2 * kDrain - raw1, "TB 核心：自身回 400");
+        CHECK_EQ(ctx.getPet(0).hp(), self0 + 2 * kDrain - raw1, "TB 核心：自身回 400");
         std::cout << "  [TB] 1241 翻倍 通过\n";
     }
 
@@ -121,15 +121,15 @@ int main() {
         BattleContext& ctx = b.ctx();
         ctx.getPet(1).hood_bank_.add(/*priority=*/0, /*value=*/500, /*source_id=*/70012,
                                      /*duration=*/0);
-        const int hp0 = ctx.getPet(1).hp;
-        const int self0 = ctx.getPet(0).hp;
+        const int hp0 = ctx.getPet(1).hp();
+        const int self0 = ctx.getPet(0).hp();
         drive_round(b, 0, 0);
         const int raw0 = ctx.ws.raw_attack_damage[0];
         const int raw1 = ctx.ws.raw_attack_damage[1];
         CHECK(raw0 > 0, "TC 前提：攻击伤害落地");
         CHECK_EQ(foe_loss(b, hp0), raw0, "TC 核心：护罩吃掉吸取 200，对手只掉裸伤");
         CHECK_EQ(ctx.getPet(1).hood_bank_.total(), 300, "TC 护罩余量 500-200");
-        CHECK_EQ(ctx.getPet(0).hp, self0 - raw1,
+        CHECK_EQ(ctx.getPet(0).hp(), self0 - raw1,
                  "TC 核心：吸取被全吸 → 自身不回血（1892 结果口径）");
         std::cout << "  [TC] 1241 血差口径 通过\n";
     }
@@ -140,18 +140,18 @@ int main() {
         ScenarioBattle b(scenario::make_party(puni()), scenario::make_party(foe()));
         b.start();
         BattleContext& ctx = b.ctx();
-        int hp0 = ctx.getPet(1).hp;
+        int hp0 = ctx.getPet(1).hp();
         drive_round(b, 0, 0);   // R1：神灵救世光（未击败 → 武装；当回合不附加）
         const int raw0 = ctx.ws.raw_attack_damage[0];
         CHECK_EQ(foe_loss(b, hp0), raw0 + kDrain,
                  "TD 前提：R1 只有吸取 200，无骑乘附加（arm_round 闸门）");
-        hp0 = ctx.getPet(1).hp;
+        hp0 = ctx.getPet(1).hp();
         drive_round(b, 1, 0);   // R2：拍打 → 骑乘触发
         const int raw2 = ctx.ws.raw_attack_damage[0];
         CHECK(raw2 > 0, "TD 前提：R2 拍打伤害落地");
         CHECK_EQ(foe_loss(b, hp0), raw2 + kRider,
                  "TD 核心：R2 附加自身最大体力 1/3 = " << kRider);
-        hp0 = ctx.getPet(1).hp;
+        hp0 = ctx.getPet(1).hp();
         drive_round(b, 1, 0);   // R3：拍打 → 次数已耗尽
         const int raw3 = ctx.ws.raw_attack_damage[0];
         CHECK_EQ(foe_loss(b, hp0), raw3, "TD 核心：R3 不再附加（一次性消耗）");
@@ -167,7 +167,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         drive_round(b, 0, 0);   // R1：神灵救世光击倒
-        CHECK(ctx.getPet(1).hp <= 0, "TE 前提：R1 对手已被击败（hp=" << ctx.getPet(1).hp
+        CHECK(ctx.getPet(1).hp() <= 0, "TE 前提：R1 对手已被击败（hp=" << ctx.getPet(1).hp()
                                       << "）");
         // 击杀后 FSM 停在 ChooseAfterDeath 等对手选替补（stub 不自动选）→ 手动选槽 1
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);
@@ -189,12 +189,12 @@ int main() {
         drive_round(b, 3, 0);   // R2：高速移动（属性技，无伤害落地 → 不消耗；
                                 //   注：骑乘读 final 在己方 AFTER_ACTION（先手先读），
                                 //   整回合后对手反击会覆盖 final，故这里不做机制内省断言）
-        int hp0 = ctx.getPet(1).hp;
+        int hp0 = ctx.getPet(1).hp();
         drive_round(b, 1, 0);   // R3：拍打 → 次数还在，此刻才附加
         const int raw3 = ctx.ws.raw_attack_damage[0];
         CHECK_EQ(foe_loss(b, hp0), raw3 + kRider,
                  "TF 核心：R2 属性技不消耗 → R3 拍打附加 " << kRider);
-        hp0 = ctx.getPet(1).hp;
+        hp0 = ctx.getPet(1).hp();
         drive_round(b, 1, 0);   // R4：拍打 → 已消耗
         const int raw4 = ctx.ws.raw_attack_damage[0];
         CHECK_EQ(foe_loss(b, hp0), raw4, "TF 核心：R4 不再附加");
@@ -209,19 +209,19 @@ int main() {
         BattleContext& ctx = b.ctx();
         drive_round(b, 0, 0);   // R1：神灵救世光（武装①）
         drive_round(b, 3, 0);   // R2：高速移动（属性技不消耗，次数保留）
-        int hp0 = ctx.getPet(1).hp;
+        int hp0 = ctx.getPet(1).hp();
         drive_round(b, 0, 0);   // R3：复用神灵救世光 → R1 次数附加在它自己身上 + 再武装
         const int raw3 = ctx.ws.raw_attack_damage[0];
         CHECK_EQ(foe_loss(b, hp0), raw3 + kDrain + kRider,
                  "TG 核心：R3 = 裸伤 + 吸取200 + R1 次数附加 " << kRider
                  << "（实际 " << foe_loss(b, hp0) << "，裸伤 " << raw3 << "）");
-        hp0 = ctx.getPet(1).hp;
+        hp0 = ctx.getPet(1).hp();
         drive_round(b, 1, 0);   // R4：拍打 → R3 新武装的一档，只附加一次
         const int raw4 = ctx.ws.raw_attack_damage[0];
         CHECK_EQ(foe_loss(b, hp0), raw4 + kRider,
                  "TG 核心：刷新不叠加 → R4 只附加一次 " << kRider << "（若叠加会 "
                  << 2 * kRider << "）");
-        hp0 = ctx.getPet(1).hp;
+        hp0 = ctx.getPet(1).hp();
         drive_round(b, 1, 0);   // R5：拍打 → 耗尽
         const int raw5 = ctx.ws.raw_attack_damage[0];
         CHECK_EQ(foe_loss(b, hp0), raw5, "TG 核心：R5 不再附加");

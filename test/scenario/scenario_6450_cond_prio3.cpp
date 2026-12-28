@@ -19,7 +19,7 @@
 //     · 1292 组：R1 后做一次**状态手术**（把对手当前体力压到己方之下，避开伤害
 //       浮动带）→ R2 条件翻转为假 → 回落速度 → 对手先手。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 #include <string>
 #include <vector>
 
@@ -73,7 +73,7 @@ int audit(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -999;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -999;
@@ -137,21 +137,21 @@ int main() {
         ScenarioBattle b(make_party(mk_self(kXieLing)), make_party(mk_foe()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 4900;   // 只压当前体力，最大体力仍是 5000（坑集 #4）
-        CHECK(ctx.getPet(0).hp < ctx.getPet(1).hp, "T6452 前置：己方体力低于对手");
+        ctx.getPet(0).hp() = 4900;   // 只压当前体力，最大体力仍是 5000（坑集 #4）
+        CHECK(ctx.getPet(0).hp() < ctx.getPet(1).hp(), "T6452 前置：己方体力低于对手");
         play(b, /*slot=*/0);
         std::cout << "  [T6452] 1292 触发 audit=" << audit(ctx, kAudit1292 + 0)
-                  << " self_hp=" << ctx.getPet(0).hp << " foe_hp=" << ctx.getPet(1).hp
+                  << " self_hp=" << ctx.getPet(0).hp() << " foe_hp=" << ctx.getPet(1).hp()
                   << " owner_first=" << owner_first(ctx) << std::endl;
         CHECK_EQ(audit(ctx, kAudit1292 + 0), 2, "T6452 审计槽=授予的先制量（行参 2）");
         CHECK(owner_first(ctx), "T6452 1292：体力低于对手 → 先制+2 抢到先手（低速反超）");
         // R2：条件**逐回合重算**（不是缓存 R1 判定）——把对手当前体力压到己方之下
         // （状态手术，避开伤害浮动带）→ 条件翻转为假 → 回落速度 → 对手先手。
-        ctx.getPet(1).hp = 4500;
-        CHECK(ctx.getPet(0).hp > ctx.getPet(1).hp, "T6452 R2 前置：己方体力已反超对手");
+        ctx.getPet(1).hp() = 4500;
+        CHECK(ctx.getPet(0).hp() > ctx.getPet(1).hp(), "T6452 R2 前置：己方体力已反超对手");
         play(b, /*slot=*/0);
-        std::cout << "  [T6452] R2 self_hp=" << ctx.getPet(0).hp
-                  << " foe_hp=" << ctx.getPet(1).hp
+        std::cout << "  [T6452] R2 self_hp=" << ctx.getPet(0).hp()
+                  << " foe_hp=" << ctx.getPet(1).hp()
                   << " owner_first=" << owner_first(ctx) << std::endl;
         CHECK(!owner_first(ctx), "T6452 R2 1292：条件翻转（体力已不低于对手）→ 对手先手");
     }
@@ -161,7 +161,7 @@ int main() {
         ScenarioBattle b(make_party(mk_self(kXieLing)), make_party(mk_foe()));
         b.start();
         BattleContext& ctx = b.ctx();
-        CHECK(ctx.getPet(0).hp == ctx.getPet(1).hp, "T6453 前置：双方体力相等");
+        CHECK(ctx.getPet(0).hp() == ctx.getPet(1).hp(), "T6453 前置：双方体力相等");
         play(b, /*slot=*/0);
         std::cout << "  [T6453] 1292 门闭 audit=" << audit(ctx, kAudit1292 + 0)
                   << " owner_first=" << owner_first(ctx) << std::endl;
@@ -170,11 +170,11 @@ int main() {
         // R2：R1 交战后己方挨拍打（~90）比对手挨邪灵花蕊（~330）少 → 体力差拉大
         //     → 条件仍不成立 → 仍对手先手（审计槽始终未写）。
         play(b, /*slot=*/0);
-        std::cout << "  [T6453] R2 self_hp=" << ctx.getPet(0).hp
-                  << " foe_hp=" << ctx.getPet(1).hp
+        std::cout << "  [T6453] R2 self_hp=" << ctx.getPet(0).hp()
+                  << " foe_hp=" << ctx.getPet(1).hp()
                   << " audit=" << audit(ctx, kAudit1292 + 0)
                   << " owner_first=" << owner_first(ctx) << std::endl;
-        CHECK(ctx.getPet(0).hp > ctx.getPet(1).hp, "T6453 R2 前置：己方体力仍高于对手");
+        CHECK(ctx.getPet(0).hp() > ctx.getPet(1).hp(), "T6453 R2 前置：己方体力仍高于对手");
         CHECK_EQ(audit(ctx, kAudit1292 + 0), -999, "T6453 R2 门闭 → 审计仍未写");
         CHECK(!owner_first(ctx), "T6453 R2 1292 门闭：条件仍不成立 → 仍对手先手");
     }

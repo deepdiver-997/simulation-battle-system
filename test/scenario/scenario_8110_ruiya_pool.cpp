@@ -67,7 +67,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -139,7 +139,7 @@ int main() {
         CHECK_EQ(read_key(b, k517Chance + 1), 0, "T8110a R1 已损百分比=0");
         CHECK(read_key(b, k517Chance + 2) >= 0, "T8110a R1 申报已发生（结果码非跳过哨兵）");
         // 压当前体力到 60%（只压当前，最大不变）→ 已损 40% → 65+40 = 105 → clamp 100
-        b.ctx().getPet(0).hp = kMaxHp * 6 / 10;
+        b.ctx().getPet(0).hp() = kMaxHp * 6 / 10;
         cast(b, 0, 0);   // R2 chance=100 → 原语 >=100 必定触发不耗 rand → 确定性落地
         CHECK_EQ(read_key(b, k517Chance), 100, "T8110a R2 clamp：65+40=105 → 100");
         CHECK_EQ(read_key(b, k517Chance + 1), 40, "T8110a R2 已损百分比=40");
@@ -159,7 +159,7 @@ int main() {
             ScenarioBattle b(make_party(me_pet({kZhongShenCaiJue})),
                              make_party(foe_pet({kPaiDa})));
             b.start();
-            b.ctx().getPet(0).hp = kMaxHp * hp_cases[i] / 100;
+            b.ctx().getPet(0).hp() = kMaxHp * hp_cases[i] / 100;
             cast(b, 0, 0);
             CHECK_EQ(read_key(b, k517Chance), want_chance[i],
                      "T8110a2 hp=" + std::to_string(hp_cases[i]) + "% → 概率=" +
@@ -176,10 +176,10 @@ int main() {
         BattleContext& ctx = b.ctx();
         b.start();
         cast(b, 0, 0);   // R1 众神祝福（23108，priority=1/must_hit=1）→ 凭证挂账 + 自爆
-        CHECK_EQ(ctx.getPet(0).hp, 0, "T8110b R1 消耗自身全部体力 → 即死");
+        CHECK_EQ(ctx.getPet(0).hp(), 0, "T8110b R1 消耗自身全部体力 → 即死");
         CHECK_EQ(read_key(b, k574Charges), 1, "T8110b R1 传承挂账 1 次");
         CHECK_EQ(read_key(b, k574Charges + 4), 1, "T8110b R1 自爆执行位=1");
-        CHECK_EQ(ctx.getPet(1).hp, kMaxHp, "T8110b R1 死亡跳过对手出手");
+        CHECK_EQ(ctx.getPet(1).hp(), kMaxHp, "T8110b R1 死亡跳过对手出手");
         b.submit_operation(0, BattleFsm::ActionType::CHOOSE_PET, 1);
         b.drive();
         CHECK(ctx.on_stage[0] == 1, "T8110b 补位：下一只登场");
@@ -254,7 +254,7 @@ int main() {
         b.start();
         cast(b, 0, 0);   // R1 拍打 vs 拍打
         CHECK_EQ(read_key(b, k574Charges), -1, "T8110e 无载体 → 传承键未写");
-        CHECK(ctx.getPet(0).hp > 0, "T8110e 无自爆：我方存活");
+        CHECK(ctx.getPet(0).hp() > 0, "T8110e 无自爆：我方存活");
         CHECK(ctx.preemptive_right == PreemptiveRight::SEER_ROBOT_2,
               "T8110e 无传承：速度 400 对手先手（自然序）");
         std::cout << "  [T8110e] 574 无载体反例 通过\n";

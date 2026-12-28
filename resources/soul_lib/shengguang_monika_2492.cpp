@@ -32,7 +32,7 @@ bool pp_transfer_chain(BattleContext* ctx, int owner) {
         return false;   // 不存在上只（首发）
     }
     ElfPet& ally = ctx->seerRobot[owner].elfPets[prev_slot];
-    if (ally.hp <= 0) {
+    if (ally.hp() <= 0) {
         return false;   // 上只死亡
     }
     bool any_qualifying = false;

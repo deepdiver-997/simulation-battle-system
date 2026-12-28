@@ -206,7 +206,7 @@ EffectResult effect_158_kill_probe(BattleContext* ctx, const EffectArgs& args) {
     // 击败判定（66 同款私有副本）
     const int foe = 1 - owner;
     const int foe_slot = ctx->on_stage[foe];
-    if (ctx->seerRobot[foe].elfPets[foe_slot].hp > 0) {
+    if (ctx->seerRobot[foe].elfPets[foe_slot].hp() > 0) {
         return EffectResult::kOk;   // 对手在场宠未倒
     }
     if (ctx->last_damage_actor[foe][foe_slot] != owner) {
@@ -250,7 +250,7 @@ EffectResult effect_158_kill_stat_up(BattleContext* ctx, const EffectArgs& args)
 }  // namespace
 
 SKILL_EFFECT(173, effect_173_first_chance_anomaly)
-SKILL_EFFECT(147, effect_147_second_chance_anomaly)
+SKILL_EFFECT_AUDITED(147, effect_147_second_chance_anomaly)
 SKILL_EFFECT(471, effect_471_first_anomaly_immune_window)
-SKILL_EFFECT(170, effect_170_first_immune_and_heal)
+SKILL_EFFECT_AUDITED(170, effect_170_first_immune_and_heal)
 SKILL_EFFECT(158, effect_158_kill_stat_up)

@@ -10,7 +10,7 @@
 //   - 攻击技过滤：同载体，对手改打属性技 瞪眼 20004（必中）→ EVENT_HIT 照样发，
 //     但插件必须按 executed_skill_is_attack 过滤：自身防御 -1（证明属性技真的命中）、
 //     审计保持 -1、对手无 9/28 异常。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <entities/pet_factory.h>
@@ -38,7 +38,7 @@ int audit_value(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -2;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : -2;
 }
 
@@ -85,9 +85,9 @@ int main() {
         ScenarioBattle b(make_party(make_attacker(kYanXia)), make_party(make_foe(kPaiDa, false)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         one_round(b);
-        CHECK_EQ(ctx.getPet(0).hp, hp_before, "T6050.a 1975：100% 闪避 → 自身 hp 不变");
+        CHECK_EQ(ctx.getPet(0).hp(), hp_before, "T6050.a 1975：100% 闪避 → 自身 hp 不变");
         CHECK_EQ(audit_value(ctx, kAuditBase + 0), -1, "T6050.a 1975：未命中 → 审计 -1");
         CHECK(!anomaly_active(ctx, 1, 9) && !anomaly_active(ctx, 1, 6),
               "T6050.a 1975：对手未被附加 9/6");
@@ -99,9 +99,9 @@ int main() {
         ScenarioBattle b(make_party(make_attacker(kZouFeng)), make_party(make_foe(kPaiDa, true)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         one_round(b);
-        CHECK(ctx.getPet(0).hp < hp_before, "T6050.b 1975：必中攻击 → 自身掉血");
+        CHECK(ctx.getPet(0).hp() < hp_before, "T6050.b 1975：必中攻击 → 自身掉血");
         const int code = audit_value(ctx, kAuditBase + 0);
         CHECK(code == 9 || code == 28,
               "T6050.b 1975：审计为 {2}/{3} 之一（实测 " + std::to_string(code) + "）");

@@ -71,7 +71,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 我先手
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            loss_first = 99999 - ctx.getPet(1).hp;
+            loss_first = 99999 - ctx.getPet(1).hp();
         }
         {
             ScenarioBattle b(make_party(self_pet({kFeiXue, kPaiDa, kPaiDa, kPaiDa, kPaiDa},
@@ -83,7 +83,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 我后手
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            loss_second = 99999 - ctx.getPet(1).hp;
+            loss_second = 99999 - ctx.getPet(1).hp();
         }
         const int def_sum = 100 + 100;   // make_pet 防/特防恒 100（视图无等级变化）
         const int pink = def_sum * 40 / 100;
@@ -110,14 +110,14 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 削自留缺口
             b.drive();
-            const int hp_low = ctx.getPet(0).hp;
+            const int hp_low = ctx.getPet(0).hp();
             CHECK(hp_low < 4800 && hp_low > 2500, "T1351.a 前置：缺口 5000-hp_low>200");
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 苍生无极光
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp - hp_low, 100,
+            CHECK_EQ(ctx.getPet(0).hp() - hp_low, 100,
                      "T1351.a 415：红>300 → 回 100（实测回 " +
-                         std::to_string(ctx.getPet(0).hp - hp_low) + "）");
+                         std::to_string(ctx.getPet(0).hp() - hp_low) + "）");
         }
         {   // (b) atk=1：红 ~2 ≤ 300 → 无回
             ScenarioBattle b(make_party(self_pet({kBianNian, kPaiDa, kPaiDa, kPaiDa, kPaiDa},
@@ -129,11 +129,11 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int hp_low = ctx.getPet(0).hp;
+            const int hp_low = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, hp_low, "T1351.b 415 门：红≤300 无回");
+            CHECK_EQ(ctx.getPet(0).hp(), hp_low, "T1351.b 415 门：红≤300 无回");
         }
         std::cout << "  [T1351] 415 高伤回血+门 通过\n";
     }
@@ -150,13 +150,13 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 挨刀（对手先手）
             b.drive();
-            const int hp_low = ctx.getPet(0).hp;
+            const int hp_low = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 我后手出 476
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp - hp_low, 100,
+            CHECK_EQ(ctx.getPet(0).hp() - hp_low, 100,
                      "T1352.a 476：后手回 100（实测回 " +
-                         std::to_string(ctx.getPet(0).hp - hp_low) + "）");
+                         std::to_string(ctx.getPet(0).hp() - hp_low) + "）");
         }
         {   // (b) 先手对照：不回
             ScenarioBattle b(make_party(self_pet({kLingDong, kPaiDa, kPaiDa, kPaiDa, kPaiDa},
@@ -168,11 +168,11 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int hp_low = ctx.getPet(0).hp;
+            const int hp_low = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 我先手出 476
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK(ctx.getPet(0).hp <= hp_low, "T1352.b 476 门：先手不回（hp 只降不升）");
+            CHECK(ctx.getPet(0).hp() <= hp_low, "T1352.b 476 门：先手不回（hp 只降不升）");
         }
         std::cout << "  [T1352] 476 后手回血+门 通过\n";
     }

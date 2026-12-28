@@ -73,10 +73,10 @@ int main() {
         one_round(b);
         auto& st = ctx.seerRobot[0].elfPets[0].soulmark_storage;
         CHECK(st.find(kMarkSideKey) != st.end()
-                  && std::any_cast<int>(st[kMarkSideKey]) == 1,
+                  && storage_cast<int>(st[kMarkSideKey]) == 1,
               "T1 标记 side = 对手方");
         CHECK(st.find(kMarkSlotKey) != st.end()
-                  && std::any_cast<int>(st[kMarkSlotKey]) == ctx.on_stage[1],
+                  && storage_cast<int>(st[kMarkSlotKey]) == ctx.on_stage[1],
               "T1 标记 slot = 对手在场槽");
         std::cout << "  [T1] 2275 标记狩杀之的 通过\n";
     }
@@ -109,19 +109,19 @@ int main() {
         {
             auto& st = ctx.seerRobot[0].elfPets[0].soulmark_storage;
             CHECK(st.find(kMarkSlotKey) != st.end()
-                      && std::any_cast<int>(st[kMarkSlotKey]) == ctx.on_stage[1],
+                      && storage_cast<int>(st[kMarkSlotKey]) == ctx.on_stage[1],
                   "T3 前置：R1 已标记对手在场宠");
         }
         // 预置 2 层狩杀之魂（魂印 2354 计层框架不属本批，直接落键）
         ctx.seerRobot[0].elfPets[0].soulmark_storage[kHuntSoulKey] = 2;
 
         // R2：压低守方体力 → 挽风灭杀被标者（伤害出自挽风本体，2279 探针同回合有效）
-        ctx.getPet(1).hp = 50;
+        ctx.getPet(1).hp() = 50;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         REQUIRE(ctx.currentState == State::CHOOSE_AFTER_DEATH);
-        CHECK_EQ(ctx.getPet(1).hp, 0, "T3：被击杀者体力钳 0（need_input 等待前提）");
+        CHECK_EQ(ctx.getPet(1).hp(), 0, "T3：被击杀者体力钳 0（need_input 等待前提）");
         CHECK(ctx.attack_boost_grants[0].size() == 1
                   && ctx.attack_boost_grants[0][0].source_effect_id == 2279
                   && ctx.attack_boost_grants[0][0].remaining == 1
@@ -131,7 +131,7 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);   // 补位下只
         {
             auto& st = ctx.seerRobot[0].elfPets[0].soulmark_storage;
-            CHECK_EQ(std::any_cast<int>(st[kMarkSlotKey]), 1,
+            CHECK_EQ(storage_cast<int>(st[kMarkSlotKey]), 1,
                      "T3：对方下只出战 → 狩杀之的转标到补位宠");
         }
         // R3：拍打（弱攻）→ 消费"下次攻击"授予
@@ -156,7 +156,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        ctx.getPet(1).hp = 50;
+        ctx.getPet(1).hp() = 50;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
@@ -166,7 +166,7 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);
         {
             auto& st = ctx.seerRobot[0].elfPets[0].soulmark_storage;
-            CHECK_EQ(std::any_cast<int>(st[kMarkSlotKey]), 1,
+            CHECK_EQ(storage_cast<int>(st[kMarkSlotKey]), 1,
                      "T4：转标与魂层数无关，补位宠照常被标");
         }
         std::cout << "  [T4] 零魂只转标不授予 通过\n";

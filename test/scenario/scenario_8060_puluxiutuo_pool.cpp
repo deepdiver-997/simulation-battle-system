@@ -34,7 +34,7 @@
 //     行为面细分见场景 8090）。
 //   - roundCount 映射：人类第 N 回合处理期间 roundCount == N-1（advanceRound 在
 //     ROUND_COMPLETION）——白盒预置到期回合按此折算。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <vector>
 
@@ -86,7 +86,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -157,7 +157,7 @@ YinYangCast run_yinyang_cast(int seed, bool preset_self, bool preset_foe) {
     if (preset_foe) {
         b.ctx().plugin_storage[kShiNengBase + 1] = 2;   // 对手失能Ⅰ到期=2
     }
-    const int foe_before = b.ctx().getPet(1).hp;
+    const int foe_before = b.ctx().getPet(1).hp();
     cast(b, 0);
     YinYangCast r;
     r.held46 = read_key(b, k1946HeldAudit + 0);
@@ -165,7 +165,7 @@ YinYangCast run_yinyang_cast(int seed, bool preset_self, bool preset_foe) {
     r.held47 = read_key(b, k1947HeldAudit + 0);
     r.amount47 = read_key(b, k1947AmountAudit + 0);
     r.result47 = read_key(b, k1947ResultAudit + 0);
-    r.foe_delta = foe_before - b.ctx().getPet(1).hp;
+    r.foe_delta = foe_before - b.ctx().getPet(1).hp();
     return r;
 }
 
@@ -312,10 +312,10 @@ int main() {
                  "T8060f 缺口闭合：miss 趟 72 执行位=1（J335 自灭体落地）");
         CHECK_EQ(read_key(b, k72ResultAudit + 0), static_cast<int>(DefeatResult::DEFEATED),
                  "T8060f 死亡漏斗登记 DEFEATED（HP_CONSUME 自爆族口径）");
-        CHECK_EQ(b.ctx().seerRobot[0].elfPets[0].hp, 0,
+        CHECK_EQ(b.ctx().seerRobot[0].elfPets[0].hp(), 0,
                  "T8060f 官方语义落地：miss 后自身失去全部体力（hp==0）——"
                  "内核 case 72 → SKILL_INVALID 分支，miss 趟注册自灭体");
-        CHECK_EQ(b.ctx().getPet(1).hp, kMaxHp, "T8060f 对手 HP 不动（无效果无伤害）");
+        CHECK_EQ(b.ctx().getPet(1).hp(), kMaxHp, "T8060f 对手 HP 不动（无效果无伤害）");
         std::cout << "  [T8060f] 72 miss 自灭（J335 缺口闭合验收） 通过\n";
     }
 

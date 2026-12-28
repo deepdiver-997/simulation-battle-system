@@ -335,7 +335,7 @@ EffectResult soulmark_4599_enter_immunity(BattleContext* ctx, const EffectArgs& 
     if (it == ctx->plugin_storage.end()) {
         return EffectResult::kOk;   // 上只精灵没带异常下场（或本局首只）
     }
-    const auto ids = std::any_cast<std::vector<int>>(it->second);
+    const auto ids = storage_cast<std::vector<int>>(it->second);
     if (ids.empty()) {
         return EffectResult::kOk;
     }
@@ -389,7 +389,7 @@ EffectResult soulmark_4599_not_defeat(BattleContext* ctx, const EffectArgs& args
         return EffectResult::kOk;   // 击败了 → 走 ④ 转移
     }
     const int foe = 1 - owner;
-    if (ctx->seerRobot[foe].elfPets[ctx->on_stage[foe]].hp <= 0) {
+    if (ctx->seerRobot[foe].elfPets[ctx->on_stage[foe]].hp() <= 0) {
         return EffectResult::kOk;   // 对手已死亡 → 未击败分支不结算
     }
     const int mingqi = get_layers(ctx, owner, self_slot, kMingqiKey);
@@ -480,7 +480,7 @@ EffectResult soulmark_4599_defeat_transfer(BattleContext* ctx, const EffectArgs&
                 if (it == wctx->plugin_storage.end()) {
                     return;
                 }
-                DefeatTransfer pending = std::any_cast<DefeatTransfer&>(it->second);
+                DefeatTransfer pending = storage_cast<DefeatTransfer&>(it->second);
                 wctx->plugin_storage.erase(it);
                 wctx->plugin_storage.erase(kTransferWatchBase + foe_side);
 

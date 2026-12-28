@@ -102,16 +102,16 @@ int main() {
                          make_party(plain_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 5000;
+        ctx.seerRobot[0].elfPets[0].hp() = 5000;
         // b.start() 停在 R1 选技态；R1 的 ROUND_START 在 drive 内——对手 NONE 免干扰
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 14999, "T2882 261：回合开始回 max/10=9999");
+        CHECK_EQ(ctx.getPet(0).hp(), 14999, "T2882 261：回合开始回 max/10=9999");
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 24998, "T2882 261：每回合结算（14999+9999）");
+        CHECK_EQ(ctx.getPet(0).hp(), 24998, "T2882 261：每回合结算（14999+9999）");
         std::cout << "  [T2882] 261 每回合恢复 通过\n";
     }
 

@@ -59,7 +59,7 @@ K369Runtime& k369_runtime(BattleContext* ctx, int owner) {
     if (!storage.count(kMarkId)) {
         storage[kMarkId] = K369Runtime{};
     }
-    return std::any_cast<K369Runtime&>(storage[kMarkId]);
+    return storage_cast<K369Runtime&>(storage[kMarkId]);
 }
 
 // ── 宿主行参数（db_at 原序读 owned_int_args——K279/K363 同款）──────────────────
@@ -130,7 +130,7 @@ EffectResult k369_1224_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     const int opp = 1 - owner;
-    if (ctx->getPet(owner).hp <= 0 || ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(owner).hp() <= 0 || ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;
     }
     const HostRow row = host_row(ctx, a, kMarkId);
@@ -175,7 +175,7 @@ EffectResult k369_1224_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     const int opp = 1 - owner;
-    if (ctx->getPet(owner).hp <= 0) {
+    if (ctx->getPet(owner).hp() <= 0) {
         return EffectResult::kOk;
     }
     const HostRow row = host_row(ctx, a, kMarkId);

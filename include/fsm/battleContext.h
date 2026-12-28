@@ -7,7 +7,7 @@
 #include <unordered_set>
 #include <cstdio>
 #include <vector>
-#include <any>
+#include <utils/flat_storage.h>
 #include <functional>
 #include <array>
 #include <map>
@@ -234,7 +234,7 @@ public:
     // 给插件放"跨效果/跨时点的战斗内标志"用（如某套 buff 接线是否已安装、某次结算的
     // 掷点结果）。key 由插件自约定；clearAllEffects 清空。pet 级状态请用
     // ElfPet::soulmark_storage（下场保留）/ on_stage_storage（本场上场）。
-    std::map<int, std::any> plugin_storage;
+    FlatStorage plugin_storage;
 
     //--- K6 虚拟异常视图（2026-10-24 由 plugin_storage 魔数段 4699000 转正为一等字段）---
     // "视为不处于异常"类效果的层数记录：来源=效果 id，按方生效。写入走
@@ -476,7 +476,7 @@ public:
         if (it == pet.soulmark_storage.end()) {
             return FaithTarget{};
         }
-        const FaithTarget* t = std::any_cast<FaithTarget>(&it->second);
+        const FaithTarget* t = storage_cast<FaithTarget>(&it->second);
         return t ? *t : FaithTarget{};
     }
 
@@ -539,6 +539,12 @@ public:
     //--- 每槽死亡已登记标记（per-slot：场下精灵也会死，per-side 表达不了各自死没死）---
     // 复位点 = perform_switch（登场那只）+ sync_pending_deaths（hp>0 已复活）。详: 内核注#pet_death_notified
     bool pet_death_notified[2][6]{};
+    DefeatReactionPolicy pet_defeat_reactions[2][6]{};
+
+    void reset_pet_defeat(int side, int slot) {
+        pet_death_notified[side][slot] = false;
+        pet_defeat_reactions[side][slot] = DefeatReactionPolicy::Normal;
+    }
 
     // 统一查询：死亡裁定（defeat_pet / vanish）是否已登记本槽本次死亡。
     // 门控语义（2026-10-02 用户定稿）：死亡时点绝对权威——已裁定死亡的槽位，
@@ -555,6 +561,27 @@ public:
     //    用 DeathInterceptor::sees_hp_consume 区分，见 spirit_lifecycle.h 头注释。
     // clearAllEffects 清空。
     std::vector<DeathInterceptor> death_interceptors;
+
+    // 登记仅在这次上场期间有效；不同来源按登记顺序，同来源刷新。
+    void register_lethal_damage_hook(int owner, int slot, int source_effect_id, LethalDamageHook fn) {
+        if (owner < 0 || owner > 1 || slot < 0 || slot >= 6 || on_stage[owner] != slot ||
+            source_effect_id <= 0 || !fn) {
+            return;
+        }
+        auto& hooks = lethal_damage_hooks_[owner];
+        const LethalDamageBinding binding{slot, watcher_valid_id[owner], source_effect_id, fn};
+        const auto it = std::find_if(hooks.begin(), hooks.end(), [source_effect_id](const auto& old) {
+            return old.source_effect_id == source_effect_id;
+        });
+        if (it == hooks.end()) {
+            hooks.push_back(binding);
+        } else {
+            *it = binding;
+        }
+    }
+
+    // false：同步反应后本笔不再需要发旧版预死亡通知。
+    bool dispatch_lethal_damage(const LethalDamageNotice& hit);
 
     //--- 额外精灵（独立容器，**不进 6 槽数组**）---    // 官方的三个状态 + "不在背包/不在场上/不在场下，只属于不在场"（idx=149）。
     // 代表性来源：魂帝咽咎尸骸（开局即有一条 DEAD 条目——**开局尸体不走死亡钩子**，
@@ -625,12 +652,10 @@ public:
     TimedBucket passive_effects;
 
     //--- 装备/套装静态数据（战斗级开战组装后只读；per-side——装备穿在赛尔身上效果全队）---
-    // 激活判定=穿戴件数≥cloths全长（resolve_active_suits）；equip_stat_* 数值层不是效果不进桶。
+    // 激活判定=穿戴件数≥cloths全长（resolve_active_suits）；装备数值层直接落到精灵面板，不进桶。
     // 全注：详: 内核注#worn_equipment
     std::array<std::vector<int>, 2> worn_equipment{};
     std::array<std::vector<int>, 2> active_suits{};
-    std::array<std::array<int, 6>, 2> equip_stat_flat{};
-    std::array<std::array<int, 6>, 2> equip_stat_pct{};
 
 
     //--- 更新器桶（回合首时点执行）：活动魂印登记更新器，FSM 在 ROUND_COMPLETION 末尾执行重注册 ---
@@ -638,11 +663,29 @@ public:
     // 全注：详: 内核注#updater_effects
     TimedBucket updater_effects;
 
+    // 正式击倒的生命周期清场；只由两个受害方死亡时点执行。
+    TimedBucket death_cleanup_effects;
+    void register_death_cleanup_effect(State trigger, int owner, std::unique_ptr<ContinuousEffect> effect);
 
 
-    //--- 网络缓冲 ---
+
+    //--- 输入缓冲（FIFO）---
+    // 背靠背存放若干个整包（每包 4 个 int，主机字节序）。FSM 在等输入的时点每次取走
+    // **队首一包**解析，所以解析顺序 = 写入顺序：谁的包先写进来谁先被受理。双方中切的
+    // 登场先后因此取决于"提交成功"的先后，而不是座位号或谁的轮次（2026-12-21 用户定稿）。
+    //   * 写入方每写完一个包都应尝试让 FSM 续跑；FSM 只在缓冲区空时才真的等。
+    //   * 多出来的包不报错，留在缓冲区，下次等输入时接着用。
+    //   * 只有坏包报错：不足一个整包的残留、非法动作、该方本窗口已交过。
+    // is_empty 是"没有待解析输入"的权威标志——正常房间开局时 m_buffer 预留 1024 字节，
+    // 不能拿 size() == 0 当空。
     std::vector<char> m_buffer;
     bool is_empty = true;
+    // 只保护 m_buffer / is_empty，与下面的 run_mutex 分开：一次推进可能连跑几十个时点，
+    // 共用推进锁会把 IO 线程的"写缓冲区"挡在整段推进上。
+    // 锁序：input_mutex 永远最内层——可以持 run_mutex 或控制块自己的锁再来取它，
+    // **持它时不得再取任何别的锁**。多线程下一律走 push_input / pop_input / input_pending；
+    // 直接读写上面两个成员只属于单线程调用方（场景/示例/fuzz 的 harness）。
+    mutable std::mutex input_mutex;
 
     //--- 运行串行化 ---
     // 同一个 battle context 只能串行执行 run，避免多线程 post 导致并发状态破坏。
@@ -657,12 +700,18 @@ public:
     int current_player_id_;  // 当前等待输入的玩家
 
     //--- 操作日志 ---
+    // （moves_log_ 已于克隆优化 P1 删除，2026-11-29：全仓无读写消费者、纯死重；
+    //   单源字段表同步摘除、manifest 已重录。）
     std::string operation_log_;
-    std::string moves_log_;
 
     //--- 每回合输入收集 ---
     // 训练模式下同一连接会顺序提交双方操作，先收齐再进入战斗链。
     std::array<bool, 2> operation_collected{};
+    // 本收集窗口里**第一个提交成功**的一方（-1 = 还没有人交成）。只记事实，不裁决登场
+    // 先后——首回合双方中切仍强制房主先登场（handle_OperationChooseSkillMedicament）。
+    // "提交成功" = 通过合法性判定；先交了非法输入再重交的一方算后交。
+    // 由收包处在该方 operation_collected 由假转真时写入，随 reset_operation_collection() 复位。
+    std::int8_t first_submitted_side = -1;
 
     //--- 错误处理 ---
     static constexpr int MAX_ATTEMPTS = 3;
@@ -694,8 +743,24 @@ public:
 
     //--- 状态控制 ---
     bool need_input() const;
+    bool at_input_state() const;
     void generateState();
     void back_to_last_state();
+
+    //--- 输入缓冲（FIFO）：多线程下的唯一合法访问口（都持 input_mutex，见成员处锁序）---
+    static constexpr std::size_t kInputPacketBytes = 4 * sizeof(int);
+    // 往队尾追加一个整包（4 个 int，主机字节序）。调用方写完要负责让 FSM 续跑；
+    // FSM 自己只在缓冲区空时等。bytes 版给手里是线格式字节的调用方（Room）。
+    void push_input(const int packet[4]);
+    void push_input(const char* bytes);
+    // 缓冲区里有待解析的输入。
+    bool input_pending() const;
+    // 取队首一个整包。返回 false = 不足一个整包：残留数据已丢弃，调用方按坏包处理。
+    bool pop_input(int out[4]);
+    // 丢弃全部待解析输入（弃局 / 终局）。
+    void clear_input();
+    // 当前排队的整包个数（不足一个整包的残留不计）。
+    std::size_t queued_input_packets() const;
 
     //--- 终局（2026-10-01 死切/终局改造，工单《终局与死切状态机改造单》D1-D5）───
     // 回合上限（0 = 无限）：ROUND_START 入口查 roundCount，到顶 → finish_battle()。
@@ -774,6 +839,9 @@ public:
 
     //--- 效果注册 ---
     void registerEffect(State trigger, int owner, std::unique_ptr<ContinuousEffect> effect,
+                        EffectContainer container = EffectContainer::Skill);
+    // 右值版：省掉 unique_ptr 中间层的一次堆分配（见 TimedBucket::register_effect 注）。
+    void registerEffect(State trigger, int owner, ContinuousEffect&& effect,
                         EffectContainer container = EffectContainer::Skill);
 
     //--- 效果执行 ---
@@ -1064,6 +1132,9 @@ public:
         }
         skills_effects.register_effect(trigger, owner, std::move(effect), round_effect_valid_id[owner]);
     }
+    void register_skill_effect(State trigger, int owner, ContinuousEffect&& effect) {
+        skills_effects.register_effect(trigger, owner, std::move(effect), round_effect_valid_id[owner]);
+    }
 
     void register_soulmark_effect(State trigger, int owner, std::unique_ptr<ContinuousEffect> effect) {
         if (owner < 0 || owner > 1) {
@@ -1071,11 +1142,17 @@ public:
         }
         soul_mark_effects.register_effect(trigger, owner, std::move(effect), round_effect_valid_id[owner]);
     }
+    void register_soulmark_effect(State trigger, int owner, ContinuousEffect&& effect) {
+        soul_mark_effects.register_effect(trigger, owner, std::move(effect), round_effect_valid_id[owner]);
+    }
 
     void register_suit_effect(State trigger, int owner, std::unique_ptr<ContinuousEffect> effect) {
         if (owner < 0 || owner > 1) {
             return;
         }
+        suit_effects.register_effect(trigger, owner, std::move(effect), round_effect_valid_id[owner]);
+    }
+    void register_suit_effect(State trigger, int owner, ContinuousEffect&& effect) {
         suit_effects.register_effect(trigger, owner, std::move(effect), round_effect_valid_id[owner]);
     }
 
@@ -1100,10 +1177,12 @@ public:
     void invalidate_on_stage_effects(int owner) {
         ++round_effect_valid_id[owner];
         ++watcher_valid_id[owner];
+        lethal_damage_hooks_[owner].clear();
         ++pipeline_valid_id[owner];   // 两条伤害管线的 ON_STAGE 条目一并作废（TEAM 保留）
         // ON_STAGE 回合效果已全部失效，清各桶计数器（epoch 递增后它们都会被 cleanup 移除）
         skills_effects.reset_round_count(owner);
         soul_mark_effects.reset_round_count(owner);
+        death_cleanup_effects.reset_round_count(owner);
         // 次数型穿透授予不继承给新精灵：改由 RuleCenter 承载，ON_STAGE 条目在上面
         // 的 `rule_center_.clear_on_stage(owner, ...)` 里一并清掉。
         attack_boost_grants[owner].clear();  // 次数型攻击增伤不继承给新精灵
@@ -1136,6 +1215,7 @@ public:
         suit_effects.clear();   // 套装条目随对局清；下一局由 activate_suits 重新激活
         passive_effects.clear();   // 被动桶（第四容器）随对局清——死亡印记结算节点不跨局残留
         updater_effects.clear();
+        death_cleanup_effects.clear();
         rule_center_.clear_all();  // 免疫 + 盔/威/封属 + ③层命中失效 一次清
         // 穿透授予改由 RuleCenter 承载（rule_center_.clear_all() 上面已清）。
         attack_boost_grants[0].clear();
@@ -1153,10 +1233,11 @@ public:
         block_offstage_to_onstage = false;   // 场下源抑制场域（2513）战斗结束清
         for (int side = 0; side < 2; ++side) {
             for (int slot = 0; slot < 6; ++slot) {
-                pet_death_notified[side][slot] = false;
+                reset_pet_defeat(side, slot);
             }
         }
         death_interceptors.clear();          // 死亡拦截器（免死/真2命）随对局清
+        for (auto& hooks : lethal_damage_hooks_) hooks.clear();
         extra_spirits[0].clear();            // 额外精灵容器随对局清（黑白龙/咽咎尸骸…）
         extra_spirits[1].clear();
         hp_consume_marks.clear();            // 消耗全部体力印记（死亡印记）随对局清（连续对局复用 context 防泄漏）
@@ -1243,12 +1324,14 @@ public:
         ++round_effect_valid_id[robotId];
         skills_effects.refresh_permanent_epoch(robotId, round_effect_valid_id[robotId]);
         soul_mark_effects.refresh_permanent_epoch(robotId, round_effect_valid_id[robotId]);
+        death_cleanup_effects.refresh_permanent_epoch(robotId, round_effect_valid_id[robotId]);
         suit_effects.refresh_permanent_epoch(robotId, round_effect_valid_id[robotId]);
         // 被动桶同样纳入保命：死亡印记结算节点等常驻被动条目是非回合类，断回合
         // 不杀（切换路径 invalidate_on_stage_effects 不刷新 → 挂印者下场照常作废）。
         passive_effects.refresh_permanent_epoch(robotId, round_effect_valid_id[robotId]);
         skills_effects.reset_round_count(robotId);
         soul_mark_effects.reset_round_count(robotId);
+        death_cleanup_effects.reset_round_count(robotId);
         // Q2：来源 ON_STAGE 效果被断作废 → 其授予的非免疫规则一并作废（免疫豁免）。
         rule_center_.invalidate_stale(robotId, round_effect_valid_id[robotId]);
     }
@@ -1348,6 +1431,11 @@ public:
                                       this);
     }
 
+    // 强封回血不看时点或加疗。实际恢复入口传自己的目标槽；体力重置不走本查询。
+    bool is_heal_blocked_all(int side, int slot) const {
+        return rule_center_.is_heal_blocked_all(side, slot, roundCount);
+    }
+
     // 细分查询：次免/回合类免疫（soul=false）先于抗性判定；魂免（soul=true）在抗性失败后才查。
     // tier_filter：-1=不限层级（现代施加：两种免疫都响应）；Ancient=只查古代层条目
     // （古早施加原语专用——现代免疫/弹控对主动毒不可见）。
@@ -1390,13 +1478,18 @@ public:
      * 注册一个伤害修正效果到指定阶段。
      * fn 通过 ctx->resolvedDamage 读取/修改当前伤害值（resolvedDamage.final）。
      * 被抑制的类别（所属方 damage_suppress_mask）在 walk 时自动跳过。
+     *
+     * P2：模板透传**裸可调用体**（不预装箱 std::function）——无捕获 lambda 在管线侧
+     * 经 is_convertible 探测转为裸函数指针进描述符（装箱后 target<函数指针> 恒空，
+     * 见 damage_pipeline.h 头注）；带捕获的走堆盒后备。注册语义与 P2 前逐位一致。
      */
+    template <class Fn>
     void register_damage_effect(DamagePhase phase, int owner, DamageEffectCategory category,
-                                std::function<void(BattleContext*, int)> fn,
+                                Fn&& fn,
                                 EffectScope scope = EffectScope::ON_STAGE,
                                 BattleCallbackCopy copy = BattleCallbackCopy::Unverified) {
         if (owner < 0 || owner > 1) return;
-        damage_pipeline_.register_effect(phase, owner, category, std::move(fn),
+        damage_pipeline_.register_effect(phase, owner, category, std::forward<Fn>(fn),
                                          pipeline_valid_id[owner], scope == EffectScope::TEAM, copy);
     }
 
@@ -1410,12 +1503,13 @@ public:
      *    需要用到的那一侧与 `resolvedPink.target/actor` 不符时回调里直接早退（默认回调就是这么写的）。
      * ⚠️ 与红伤不同，本管线**不消费 damage_suppress_mask**（粉伤侧无抑制口径，见头文件）。
      */
+    template <class Fn>
     void register_pink_damage_effect(PinkDamagePhase phase, int owner,
-                                     std::function<void(BattleContext*, int)> fn,
+                                     Fn&& fn,
                                      EffectScope scope = EffectScope::ON_STAGE,
                                      BattleCallbackCopy copy = BattleCallbackCopy::Unverified) {
         if (owner < 0 || owner > 1) return;
-        pink_damage_pipeline_.register_effect(phase, owner, std::move(fn),
+        pink_damage_pipeline_.register_effect(phase, owner, std::forward<Fn>(fn),
                                               pipeline_valid_id[owner], scope == EffectScope::TEAM, copy);
     }
 
@@ -1661,9 +1755,10 @@ public:
         if (robotId < 0 || robotId > 1) {
             return false;
         }
-        // 两个桶各自维护自己的回合计数，此处求和（等价于重构前的单一 active_round_effects）
+        // 死亡反应豁免并不等于断回合豁免，有限期清场节点仍算回合类效果。
         return skills_effects.active_round_count(robotId) > 0
-            || soul_mark_effects.active_round_count(robotId) > 0;
+            || soul_mark_effects.active_round_count(robotId) > 0
+            || death_cleanup_effects.active_round_count(robotId) > 0;
     }
 
     //--- 日志 ---
@@ -1677,7 +1772,8 @@ public:
     std::string get_operation_log() const { return operation_log_; }
     void clear_operation_log() { operation_log_.clear(); }
 
-      void reset_operation_collection() { operation_collected = {false, false}; }
+      // 新窗口：双方都未交，"先交成的一方"随之作废。
+      void reset_operation_collection() { operation_collected = {false, false}; first_submitted_side = -1; }
       bool has_collected_both_operations() const {
           return std::all_of(operation_collected.begin(), operation_collected.end(), [](bool v) { return v; });
       }
@@ -1709,7 +1805,7 @@ public:
             return false;
         }
         const ElfPet& pet = seerRobot[side].elfPets[slot];
-        return pet.hp <= 0
+        return pet.hp() <= 0
             && pet.numericalBase[NumericalPropertyIndex::HP] <= 0;
     }
 
@@ -1814,7 +1910,7 @@ public:
         }
         for (int slot = 0; slot < 6; ++slot) {
             const ElfPet& pet = seerRobot[owner].elfPets[slot];
-            if (pet.hp > 0 && pet.soulMark.id == soulmark_id) {
+            if (pet.hp() > 0 && pet.soulMark.id == soulmark_id) {
                 return slot;
             }
         }
@@ -1863,7 +1959,7 @@ public:
         const ElfPet& pet = seerRobot[side].elfPets[slot];
         if (find_mark_in_roster(side, 1581) >= 0) {
             const int max_hp = pet.numericalBase[NumericalPropertyIndex::HP];
-            if (max_hp > 0 && pet.hp * 2 < max_hp) {
+            if (max_hp > 0 && pet.hp() * 2 < max_hp) {
                 return true;
             }
         }
@@ -1912,7 +2008,8 @@ public:
 
     //--- 状态同步 ---
     std::string getStateJson() const;
-    std::string getFullStateJson() const;
+    // Room diagnostics can exclude packets that arrived after the compared batch.
+    std::string getFullStateJson(bool include_pending_input = true) const;
 
     // Core-owned replay for this advance (native branching or a legacy probe).
     // Never inherited by a clone; the controller takes the record at a safe pause.
@@ -1920,6 +2017,19 @@ public:
 
 private:
     friend class BattleClone;
+    struct LethalDamageBinding {
+        int slot;
+        int stage_epoch;
+        int source_effect_id;
+        LethalDamageHook fn;
+    };
+    std::array<std::vector<LethalDamageBinding>, 2> lethal_damage_hooks_;
+    struct LethalDamageDispatch {
+        bool active = false;
+        bool superseded = false;
+    };
+    std::array<LethalDamageDispatch, 2> lethal_damage_dispatch_{};
+
     // Bind local references without running equipment, plugin or battle setup.
     BattleContext(IControlBlock*, const SeerRobot[], SbsRng);
 };

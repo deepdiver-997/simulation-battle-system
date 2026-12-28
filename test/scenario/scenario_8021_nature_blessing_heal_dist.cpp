@@ -39,7 +39,7 @@ int aint(BattleContext& ctx, int owner, int slot, int def = 0) {
     if (it == ctx.plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -81,7 +81,7 @@ int run_hit_only(int seed, int hp0 = 1000) {
                     scenario::make_party(foe({22638, kZero, kZero, kZero, kZero})));
     b.start();
     BattleContext& ctx = b.ctx();
-    ctx.getPet(0).hp = hp0;
+    ctx.getPet(0).hp() = hp0;
     ctx.seed_rng(424242);
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -90,7 +90,7 @@ int run_hit_only(int seed, int hp0 = 1000) {
     b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
     b.drive();   // R1：受击 → 选档（draw2）
-    return ctx.getPet(0).hp;
+    return ctx.getPet(0).hp();
 }
 
 ScenarioBattle* g_b = nullptr;   // T5 死亡局句柄（有限步进用）
@@ -120,7 +120,7 @@ int main() {
                                 scenario::make_party(foe({22638, kZero, kZero, kZero, kZero})));
                 b.start();
                 BattleContext& ctx = b.ctx();
-                ctx.getPet(0).hp = 1000;
+                ctx.getPet(0).hp() = 1000;
                 ctx.seed_rng(424242);
                 b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
                 b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -134,7 +134,7 @@ int main() {
                 CHECK_EQ(aint(ctx, 0, 7, -1), c.band, (tag + " 档位=规格映射").c_str());
                 CHECK_EQ(aint(ctx, 0, 8), spec_amount(c.band), (tag + " 名义治疗量").c_str());
                 CHECK_EQ(aint(ctx, 0, 9), spec_amount(c.band), (tag + " 实际=名义（缺口充足）").c_str());
-                hp = ctx.getPet(0).hp;
+                hp = ctx.getPet(0).hp();
                 CHECK(hp - spec_amount(c.band) >= 998 && hp - spec_amount(c.band) <= 1000,
                       (tag + " hp 账目（power0 伤害∈{0,1,2}；治疗量已由 act==nom 精确锁定）").c_str());
             }
@@ -150,7 +150,7 @@ int main() {
                         scenario::make_party(foe({22638, kZero, kZero, kZero, kZero})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 100000 - 149;   // 缺口 149（受击后 149+d）
+        ctx.getPet(0).hp() = 100000 - 149;   // 缺口 149（受击后 149+d）
         ctx.seed_rng(424242);
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -163,7 +163,7 @@ int main() {
         CHECK(aint(ctx, 0, 9) == 149 || aint(ctx, 0, 9) == 150,
               "T2 实际=缺口（149+伤害{0,1}）< 名义 → 满血钳制");
         CHECK(aint(ctx, 0, 9) < aint(ctx, 0, 8), "T2 实际 < 名义（钳制发生）");
-        CHECK_EQ(ctx.getPet(0).hp, 100000, "T2 回满至上限");
+        CHECK_EQ(ctx.getPet(0).hp(), 100000, "T2 回满至上限");
         std::cout << "  [T2] 满血钳制 通过\n";
     }
 
@@ -173,7 +173,7 @@ int main() {
                         scenario::make_party(foe({22638, kZero, kZero, kZero, kZero})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         ctx.heal_mod_pct[0] = -50;
         ctx.seed_rng(424242);
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -185,7 +185,7 @@ int main() {
         b.drive();
         CHECK_EQ(aint(ctx, 0, 8), 200, "T3 名义 200");
         CHECK_EQ(aint(ctx, 0, 9), 100, "T3 实际=200×(100-50)%=100（heal_impl 修正通道）");
-        CHECK(ctx.getPet(0).hp >= 1099 && ctx.getPet(0).hp <= 1100,
+        CHECK(ctx.getPet(0).hp() >= 1099 && ctx.getPet(0).hp() <= 1100,
               "T3 hp=1000-伤害(0~1)+100");
         std::cout << "  [T3] 减疗 通过\n";
     }
@@ -196,7 +196,7 @@ int main() {
                         scenario::make_party(foe({22638, kZero, kZero, kZero, kZero})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         ctx.grant_immunity(0, ImmunityType::HEAL_BLOCK, coverage_all(), 0, 0, 8001);
         ctx.seed_rng(424242);
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -208,7 +208,7 @@ int main() {
         b.drive();
         CHECK_EQ(aint(ctx, 0, 8), 200, "T4 名义 200（掷档照常申报）");
         CHECK_EQ(aint(ctx, 0, 9), 0, "T4 实际=0（封回血封锁 heal_amount）");
-        CHECK(ctx.getPet(0).hp >= 999 && ctx.getPet(0).hp <= 1000,
+        CHECK(ctx.getPet(0).hp() >= 999 && ctx.getPet(0).hp() <= 1000,
               "T4 hp=1000-伤害(0~1)（零回血）");
         std::cout << "  [T4] 封疗 通过\n";
     }
@@ -225,7 +225,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();   // R0：我武装（先手），对手拍打 40 威力 atk10000 → 致死
-        CHECK_EQ(ctx.getPet(0).hp, 0, "T5 致死伤落地（hp=0）");
+        CHECK_EQ(ctx.getPet(0).hp(), 0, "T5 致死伤落地（hp=0）");
         CHECK_EQ(aint(ctx, 0, 4), 1, "T5 受击事件合格（回调进到生存门）");
         CHECK_EQ(aint(ctx, 0, 9), 0, "T5 实际治疗=0（死亡不回血——生存门+死亡登记封闭）");
         std::cout << "  [T5] 死亡不回血 通过\n";
@@ -243,7 +243,7 @@ int main() {
                             scenario::make_party(foe({22638, kZero, kZero, kZero, kZero})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 1000;
+            ctx.getPet(0).hp() = 1000;
             ctx.seed_rng(424242);
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -270,7 +270,7 @@ int main() {
                             scenario::make_party(foe({22638, kZero, kZero, kZero, kZero})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 1000;
+            ctx.getPet(0).hp() = 1000;
             ctx.seed_rng(424242);
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);

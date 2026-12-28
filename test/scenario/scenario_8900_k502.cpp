@@ -129,10 +129,10 @@ void fixed_is(int side,int amount,const std::string& label) {
     }
 }
 void cast_round(ScenarioBattle& b,int side,int amount,const std::string& label) {
-    const int before=b.pet(1-side).hp;
+    const int before=b.pet(1-side).hp();
     own_turn(b,side,0,2);
     fixed_is(side,amount,label);
-    CHECK_EQ(before-b.pet(1-side).hp,amount+seen[1-side].normal,label+" HP和分型事件互锚");
+    CHECK_EQ(before-b.pet(1-side).hp(),amount+seen[1-side].normal,label+" HP和分型事件互锚");
 }
 std::vector<RuleTicket> tickets(const BattleContext& c,int side) {
     std::vector<RuleTicket> out;
@@ -259,8 +259,11 @@ int main() {
         // 此处只覆盖选择期造料；被测后手门仍由完整FSM真实序消费。
         const auto priority_fixture=[](Skills& skill,int value) {
             skill.priority=value;
-            REQUIRE(!skill.selection_effects_.empty());
-            skill.selection_effects_.back().effect.args=EffectArgs(std::vector<int>{0,1,value});
+            // 选择期造料改走 with_forked_body（P1 后体为共享不可变体；写时复制 = 旧逐实例语义）。
+            skill.with_forked_body([&](SharedSkillBody& body){
+                REQUIRE(!body.selection_effects_.empty());
+                body.selection_effects_.back().effect.args=EffectArgs(std::vector<int>{0,1,value});
+            });
         };
         if (mode==0) priority_fixture(b->pet(side).skills[0],3);
         if (mode==1) priority_fixture(b->pet(1-side).skills[2],3);
@@ -298,16 +301,16 @@ int main() {
     }
     {
         auto b=solo(kRoundMove,0,false);
-        b->pet(1).hp=7;
+        b->pet(1).hp()=7;
         own_turn(*b,0,0,2,false);
         fixed_is(0,7,"F 超杀实际扣7");
-        CHECK_EQ(b->ctx().seerRobot[1].elfPets[0].hp,0,"F 目标倒地");
+        CHECK_EQ(b->ctx().seerRobot[1].elfPets[0].hp(),0,"F 目标倒地");
         CHECK_EQ(b->ctx().last_damage_actor[1][0],-1,"F 粉伤击杀无击败归因");
     }
     // G：1554八载体维度中的四条：低血门开/满血门闭，完整链，双方镜像。
     for (int move:{28337,34033,37726,37852}) for (int side:{0,1}) for (bool low:{true,false}) {
         auto b=solo(move,side,true);
-        b->pet(side).hp=low?2000:kHp;
+        b->pet(side).hp()=low?2000:kHp;
         const int code=move==28337?32:move==37852?7:15;
         own_turn(*b,side);
         anomaly_is(side,code,low,"G 官方载体"+std::to_string(move));
@@ -319,21 +322,21 @@ int main() {
     // H：严格小于门，不用整数除法截断；每个独立对局都不借已存在异常制造假阳性。
     for (int side:{0,1}) for (int hp:{5999,6000,6001}) {
         auto b=solo(kLowMove,side,true);
-        b->pet(side).hp=hp;
+        b->pet(side).hp()=hp;
         own_turn(*b,side);
         anomaly_is(side,7,hp==5999,"H 半血恰门与两侧");
         ticket_is(*b,side,hp==5999?1:0,"H 半血恰门");
     }
     for (int hp:{3999,4000,4001}) {
         auto b=solo(37726);
-        b->pet(0).hp=hp;
+        b->pet(0).hp()=hp;
         own_turn(*b,0);
         anomaly_is(0,15,hp==3999,"H 三分之一原生参数");
         ticket_is(*b,0,hp==3999?1:0,"H 除数3不是2");
     }
     {
         auto b=solo(37726,0,true,12001);
-        b->pet(0).hp=4000;
+        b->pet(0).hp()=4000;
         own_turn(*b,0);
         anomaly_is(0,15,true,"H 4000×3<12001非整除门开");
         ticket_is(*b,0,1,"H 不能除法截断成4000<4000");
@@ -341,31 +344,31 @@ int main() {
     // I：后手受击后才读当前HP；先手恰门闭但随后受伤不能倒灌授票。
     for (bool first:{true,false}) {
         auto b=solo(kLowMove,0,first);
-        b->pet(0).hp=6000;
+        b->pet(0).hp()=6000;
         own_turn(*b,0,0,1);
-        CHECK(b->pet(0).hp<6000,"I 对手正常红伤确实落地");
+        CHECK(b->pet(0).hp()<6000,"I 对手正常红伤确实落地");
         anomaly_is(0,7,!first,"I 效果期现读HP");
         ticket_is(*b,0,first?0:1,"I 先后手现场门差分");
     }
     // J：原生1票当回合立即挡一次，下次攻击落地；攻击结果仍HIT而非技能无效。
     for (int side:{0,1}) {
         auto b=solo(kLowMove,side,true);
-        b->pet(side).hp=2000;
+        b->pet(side).hp()=2000;
         own_turn(*b,side,0,1);
-        CHECK_EQ(b->pet(side).hp,2000,"J 当回合后手攻击已被挡");
+        CHECK_EQ(b->pet(side).hp(),2000,"J 当回合后手攻击已被挡");
         CHECK_EQ(seen[side].immune,1,"J EVENT_DAMAGE_IMMUNED一次");
         CHECK_EQ(b->ctx().ws.skill_exec_result[1-side],SkillExecResult::HIT,
                  "J 只挡伤害不令攻击技能无效");
         ticket_is(*b,side,0,"J 原生1票已用完");
         display_is(*b,side,0,"J 消耗后从显示中移除");
         own_turn(*b,side,-1,1);
-        CHECK(b->pet(side).hp<2000,"J 第二次攻击落地");
+        CHECK(b->pet(side).hp()<2000,"J 第二次攻击落地");
         CHECK_EQ(seen[side].immune,0,"J 不永久免伤");
     }
     // K：三次票跨空转不衰减；MISS/无效攻击不进红伤BLOCK，不扣DAMAGE票。
     {
         auto b=solo(kLowMove,0,true,kHp,{{kLowMove,1554,2,3}});
-        b->pet(0).hp=2000;
+        b->pet(0).hp()=2000;
         own_turn(*b,0);
         ticket_is(*b,0,3,"K 授予三次");
         for (int i=0;i<4;++i) own_turn(*b,0,-1,-1);
@@ -380,36 +383,36 @@ int main() {
         ticket_is(*b,0,3,"K 无效攻击不消费"); CHECK_EQ(seen[0].immune,0,"K 无效不进BLOCK");
         for (int left:{2,1,0}) {
             own_turn(*b,0,-1,1);
-            CHECK_EQ(b->pet(0).hp,2000,"K 三次红伤逐击挡下");
+            CHECK_EQ(b->pet(0).hp(),2000,"K 三次红伤逐击挡下");
             CHECK_EQ(seen[0].immune,1,"K 每次免伤事件");
             ticket_is(*b,0,left,"K 逐次消费"); display_is(*b,0,left,"K 逐次显示");
         }
         own_turn(*b,0,-1,1);
-        CHECK(b->pet(0).hp<2000,"K 第四次攻击落地");
+        CHECK(b->pet(0).hp()<2000,"K 第四次攻击落地");
     }
     // L：DAMAGE不等于粉伤/封技：龙之怒红挡粉40落；0次数不变永久票。
     {
         auto b=solo(kLowMove);
-        b->pet(0).hp=2000;
+        b->pet(0).hp()=2000;
         own_turn(*b,0,0,3);
         CHECK_EQ(seen[0].fixed,40,"L 龙之怒粉伤穿透");
         CHECK_EQ(seen[0].normal,0,"L 龙之怒红伤被挡");
         CHECK_EQ(seen[0].immune,1,"L 红伤免疫事件");
-        CHECK_EQ(b->pet(0).hp,1960,"L 实际只失40HP");
+        CHECK_EQ(b->pet(0).hp(),1960,"L 实际只失40HP");
         ticket_is(*b,0,0,"L 仅消费一次");
     }
     {
         auto b=solo(kLowMove,0,true,kHp,{{kLowMove,1554,2,0}});
-        b->pet(0).hp=2000;
+        b->pet(0).hp()=2000;
         own_turn(*b,0,0,1);
         anomaly_is(0,7,true,"L 零次数自异常仍独立落地");
         ticket_is(*b,0,0,"L 零次不授永久票");
-        CHECK(b->pet(0).hp<2000,"L 零次不挡攻击");
+        CHECK(b->pet(0).hp()<2000,"L 零次不挡攻击");
     }
     // M：“且”不是“触发成功”：免控挡自异常仍授票；同源重施刷新，门闭不刷新旧票。
     for (int side:{0,1}) {
         auto b=solo(kLowMove,side,true,kHp,{{kLowMove,1554,2,3}});
-        b->pet(side).hp=2000;
+        b->pet(side).hp()=2000;
         anomaly_immune(*b,side);
         own_turn(*b,side);
         anomaly_is(side,7,false,"M 自异常免疫");
@@ -419,7 +422,7 @@ int main() {
         own_turn(*b,side); ticket_is(*b,side,3,"M 重施刷新不叠到5");
         CHECK_EQ(tickets(b->ctx(),side)[0].source_id,handle,"M 同源句柄复用");
         own_turn(*b,side,-1,1);
-        b->pet(side).hp=6000;
+        b->pet(side).hp()=6000;
         own_turn(*b,side); ticket_is(*b,side,2,"M 门闭不刷新余票");
     }
     // N：双方同施，先手票剩2、后手票3；不能把1554当全局固定句柄互吞。
@@ -427,7 +430,7 @@ int main() {
         const auto p=carrier(kLowMove,first==0?300:100,kHp,{{kLowMove,1554,2,3}});
         const auto q=carrier(kLowMove,first==1?300:100,kHp,{{kLowMove,1554,2,3}});
         ScenarioBattle b(make_party(p),make_party(q)); b.start(); watch(b);
-        b.pet(0).hp=2000; b.pet(1).hp=2000;
+        b.pet(0).hp()=2000; b.pet(1).hp()=2000;
         turn(b,0,0);
         ticket_is(b,first,2,"N 先手一票已挡对方攻击");
         ticket_is(b,1-first,3,"N 后手完整三票");
@@ -438,19 +441,19 @@ int main() {
     // O：主动离场原生票立即清，回场不复活；新宠/旧宠后续攻击照落。
     for (int side:{0,1}) {
         auto b=solo(kLowMove,side,true,kHp,{{kLowMove,1554,2,3}});
-        b->pet(side).hp=2000;
+        b->pet(side).hp()=2000;
         own_turn(*b,side); ticket_is(*b,side,3,"O 换前票在");
         swap(*b,side,1);
         ticket_is(*b,side,0,"O 离场清票"); display_is(*b,side,0,"O 显示同步清");
-        own_turn(*b,side,-1,1); CHECK(b->pet(side).hp<kHp,"O 新宠挨击");
+        own_turn(*b,side,-1,1); CHECK(b->pet(side).hp()<kHp,"O 新宠挨击");
         swap(*b,side,0);
         ticket_is(*b,side,0,"O 回场不恢复旧票");
-        own_turn(*b,side,-1,1); CHECK(b->pet(side).hp<2000,"O 旧宠回场照常受伤");
+        own_turn(*b,side,-1,1); CHECK(b->pet(side).hp()<2000,"O 旧宠回场照常受伤");
     }
     // P：1554及1583被控/MISS不执行（特别防1554旧parser无条件自施假实现）。
     for (int move:{kRoundMove,kLowMove}) for (int mode:{0,1}) {
         auto b=solo(move,0,false);
-        b->pet(0).hp=2000;
+        b->pet(0).hp()=2000;
         if (mode==0) { b->pet(0).skills[0].must_hit=0; b->pet(0).skills[0].accuracy=0; }
         if (mode==1) REQUIRE(apply_anomaly_raw(&b->ctx(),0,6,1,1)==ApplyAnomalyResult::SUCCESS);
         own_turn(*b,0,0,2);

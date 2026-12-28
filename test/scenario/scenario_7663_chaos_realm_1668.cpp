@@ -21,7 +21,7 @@
 //   - raw 红伤带：atk300/def100 拍打 [87,102]（速查锚），断言外扩 [85,104]；自身
 //     攻+2 → [174,204]（等级 ×2，T7652a 同式）。
 //   - 全部 submit_operation + drive() 有限推进，绝不 while(!FINISHED)。
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 #include <vector>
@@ -102,7 +102,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -133,7 +133,7 @@ int main() {
         b.ctx().ability_levels[1][0] = 2;   // start 前置：对手攻+2（T7653a 同款）
         b.ctx().ability_levels[1][4] = 1;   // 速+1
         b.start();
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         own_use(b);
         CHECK_EQ(b.ctx().ability_levels[0][0], 2, "T7663a 吸取：自身攻+2");
         CHECK_EQ(b.ctx().ability_levels[0][4], 1, "T7663a 吸取：自身速+1");
@@ -142,7 +142,7 @@ int main() {
         CHECK_EQ(read_key(b, kSteal), 2, "T7663a 吸取计数=2 项");
         CHECK_EQ(read_key(b, kMirror), 2, "T7663a 镜像落地=2 槽");
         CHECK_EQ(read_key(b, kDrain), -1, "T7663a 无免疫路");
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d, 174, 204),
               "T7663a 输出带（自身攻+2 等级 ×2，实测 " + std::to_string(d) + "）");
         std::cout << "  [T7663a] 吸取+镜像主链 通过 (d=" << d << ")\n";
@@ -154,13 +154,13 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(kRowBody)), make_party(foe_pet()));
         b.ctx().ability_levels[1][0] = 2;
         b.start();
-        b.pet(0).hp = 50000;   // 留回复空间（吸取等量回）
+        b.pet(0).hp() = 50000;   // 留回复空间（吸取等量回）
         b.ctx().grant_immunity(1, ImmunityType::STAT_CLEAR, coverage_all(),
                                /*anomaly_mask=*/0, /*duration_rounds=*/0,
                                /*source_id=*/778, /*soul_immunity=*/false,
                                EffectScope::ON_STAGE, /*counts=*/0,
                                /*source_effect_id=*/-1);
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         own_use(b);
         CHECK_EQ(b.ctx().ability_levels[1][0], 2,
                  "T7663b 免消除强化：对手提升保有（无法被吸取）");
@@ -169,8 +169,8 @@ int main() {
         CHECK_EQ(read_key(b, kDrain), 1, "T7663b 免疫路吸取=1");
         CHECK_EQ(read_key(b, kPpZero), 1, "T7663b PP 归零=1 项（本体行 db[1]=1）");
         CHECK_EQ(pp_zero_count(b, 1), 1, "T7663b 对手恰 1 个技能 PP=0");
-        CHECK_EQ(b.pet(0).hp, 83333, "T7663b 自身回 33333 精确（50000+33333）");
-        const int d = hp0 - b.pet(1).hp;
+        CHECK_EQ(b.pet(0).hp(), 83333, "T7663b 自身回 33333 精确（50000+33333）");
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d, 33420, 33435),
               "T7663b 对手失血=红伤[87,102]+33333（实测 " + std::to_string(d) + "）");
         std::cout << "  [T7663b] 免疫路A（免消除强化） 通过 (d=" << d << ")\n";
@@ -182,11 +182,11 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(kRowBody)), make_party(foe_pet()));
         b.ctx().ability_levels[0][0] = 2;   // 自身攻+2（镜像源）
         b.start();
-        b.pet(0).hp = 50000;
+        b.pet(0).hp() = 50000;
         b.ctx().grant_immunity(1, ImmunityType::STAT_DROP, coverage_all(),
                                0, /*duration_rounds=*/0, /*source_id=*/779,
                                false, EffectScope::ON_STAGE, 0, -1);
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         own_use(b);
         CHECK_EQ(b.ctx().ability_levels[1][0], 0, "T7663c 免弱：赋降被挡（等级不变）");
         CHECK_EQ(b.ctx().ability_levels[0][0], 2, "T7663c 自身提升保留");
@@ -196,8 +196,8 @@ int main() {
         // ⚠️ 尾支并结：自身攻+2 在 R1 快照=1 种提升状态 → 战阶末另回 60（主支
         //    33333 + 尾支 60 = 83393；与 T7663b 的差异即尾支有无快照源）。
         CHECK_EQ(read_key(b, kHealLast), 60, "T7663c 尾支并结回复=60（快照源=攻+2）");
-        CHECK_EQ(b.pet(0).hp, 83393, "T7663c 自身回 33333+尾支 60 精确");
-        const int d = hp0 - b.pet(1).hp;
+        CHECK_EQ(b.pet(0).hp(), 83393, "T7663c 自身回 33333+尾支 60 精确");
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d, 33507, 33537),
               "T7663c 对手失血=红伤[174,204]+33333（实测 " + std::to_string(d) + "）");
         std::cout << "  [T7663c] 免疫路B（免弱） 通过 (d=" << d << ")\n";
@@ -209,14 +209,14 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(kRowPartner)), make_party(foe_pet()));
         b.ctx().ability_levels[1][0] = 2;
         b.start();
-        b.pet(0).hp = 50000;
+        b.pet(0).hp() = 50000;
         b.ctx().grant_immunity(1, ImmunityType::STAT_CLEAR, coverage_all(),
                                0, 0, 780, false, EffectScope::ON_STAGE, 0, -1);
         own_use(b);
         CHECK_EQ(read_key(b, kPpZero), 2, "T7663d 伙伴行 PP 归零=2 项（档位差）");
         CHECK_EQ(pp_zero_count(b, 1), 2, "T7663d 对手恰 2 个技能 PP=0");
         CHECK_EQ(read_key(b, kDrain), 1, "T7663d 免疫路吸取（分母 db[0]=3 恒）");
-        CHECK_EQ(b.pet(0).hp, 83333, "T7663d 吸取量 1/3 恒（33333 精确）");
+        CHECK_EQ(b.pet(0).hp(), 83333, "T7663d 吸取量 1/3 恒（33333 精确）");
         std::cout << "  [T7663d] 伙伴行 2 项 PP 归零 通过\n";
     }
 
@@ -227,17 +227,17 @@ int main() {
         b.ctx().ability_levels[0][0] = 2;   // 自身 1 种提升状态
         b.ctx().ability_levels[1][2] = -1;  // 对手 1 种下降状态
         b.start();
-        b.pet(0).hp = 50000;
+        b.pet(0).hp() = 50000;
         idle_round(b);
         CHECK_EQ(read_key(b, kSnapOwn), 1, "T7663e 快照：自身提升状态数=1");
         CHECK_EQ(read_key(b, kSnapOpp), 1, "T7663e 快照：对手下降状态数=1");
-        CHECK_EQ(b.pet(0).hp, 50060, "T7663e R1 回 60×1 精确");
-        CHECK_EQ(b.pet(1).hp, 99940, "T7663e R1 对手损 60×1 精确");
+        CHECK_EQ(b.pet(0).hp(), 50060, "T7663e R1 回 60×1 精确");
+        CHECK_EQ(b.pet(1).hp(), 99940, "T7663e R1 对手损 60×1 精确");
         CHECK_EQ(read_key(b, kHealLast), 60, "T7663e 回复侧证=60");
         CHECK_EQ(read_key(b, kDmgLast), 60, "T7663e 损失侧证=60");
         idle_round(b);
-        CHECK_EQ(b.pet(0).hp, 50120, "T7663e R2 再回 60（逐回合重复）");
-        CHECK_EQ(b.pet(1).hp, 99880, "T7663e R2 对手再损 60");
+        CHECK_EQ(b.pet(0).hp(), 50120, "T7663e R2 再回 60（逐回合重复）");
+        CHECK_EQ(b.pet(1).hp(), 99880, "T7663e R2 对手再损 60");
         std::cout << "  [T7663e] 尾支快照回复/损失 通过\n";
     }
 
@@ -250,7 +250,7 @@ int main() {
         own_use(b, /*idx=*/1);   // 瞪眼（属性技）
         CHECK_EQ(read_key(b, kSteal), 1, "T7663f 属性技触发吸取（夹具仅攻+2 一槽）");
         CHECK_EQ(b.ctx().ability_levels[1][0], -2, "T7663f 镜像照落");
-        CHECK_EQ(b.pet(1).hp, kMaxHp,
+        CHECK_EQ(b.pet(1).hp(), kMaxHp,
                  "T7663f 属性技无伤害阶段+快照无下降 → hp 分毫不动");
         std::cout << "  [T7663f] 属性技触发 通过\n";
     }
@@ -263,22 +263,22 @@ int main() {
         b.ctx().ability_levels[1][0] = 2;
         b.ctx().ability_levels[1][2] = -1;
         b.start();
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         own_use(b);
         CHECK_EQ(read_key(b, kSteal), 1, "T7663g boss：主支吸取照常（攻+2 一槽）");
         CHECK_EQ(b.ctx().ability_levels[1][0], -2, "T7663g boss：镜像照落");
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         // ⚠️ 自身攻+2(×2) × 对手防-1(受伤×1.5，夹具尾支下降源) = ×3——带按
         //    [87,102]×3 推导再外扩 ±2（速查比例带口径）。
         CHECK(in_band(d, 259, 308), "T7663g boss：输出带 ×3（实测 " + std::to_string(d) +
                                         "）");
         CHECK_EQ(read_key(b, kHealLast), -1, "T7663g boss：尾支无回复");
         CHECK_EQ(read_key(b, kDmgLast), -1, "T7663g boss：尾支无损失");
-        const int own_hp = b.pet(0).hp;
-        const int opp_hp = b.pet(1).hp;
+        const int own_hp = b.pet(0).hp();
+        const int opp_hp = b.pet(1).hp();
         idle_round(b);
-        CHECK_EQ(b.pet(0).hp, own_hp, "T7663g boss：R2 自身 hp 不动（尾支哑）");
-        CHECK_EQ(b.pet(1).hp, opp_hp, "T7663g boss：R2 对手 hp 不动（尾支哑）");
+        CHECK_EQ(b.pet(0).hp(), own_hp, "T7663g boss：R2 自身 hp 不动（尾支哑）");
+        CHECK_EQ(b.pet(1).hp(), opp_hp, "T7663g boss：R2 对手 hp 不动（尾支哑）");
         std::cout << "  [T7663g] boss 门 通过 (d=" << d << ")\n";
     }
 
@@ -287,12 +287,12 @@ int main() {
         sbs_srand(76638);
         ScenarioBattle b(make_party(mark_pet(kRowBody)), make_party(foe_pet()));
         b.start();
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         own_use(b);
         CHECK_EQ(read_key(b, kSteal), -1, "T7663h 无提升：吸取未写");
         CHECK_EQ(read_key(b, kMirror), -1, "T7663h 无提升：镜像未写");
         CHECK_EQ(read_key(b, kDrain), -1, "T7663h 无免疫：免疫路未落");
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d, 85, 104), "T7663h 纯红伤带（实测 " + std::to_string(d) + "）");
         std::cout << "  [T7663h] 未触发对照 通过 (d=" << d << ")\n";
     }
@@ -309,9 +309,9 @@ int main() {
         }
         ScenarioBattle b(make_party(plain), make_party(foe_pet()));
         b.start();
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         own_use(b);
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d, 85, 104), "T7663i 无印对照纯红伤带（实测 " + std::to_string(d) +
                                        "）");
         std::cout << "  [T7663i] 无印对照 通过 (d=" << d << ")\n";

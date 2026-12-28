@@ -72,11 +72,11 @@ ElfPet foe_pet(int atk) {
 // 对手拍打打印主（印主先 NONE）；返回当刀伤害（差值）
 int foe_strike(ScenarioBattle& b) {
     BattleContext& ctx = b.ctx();
-    const int hp_before = ctx.getPet(0).hp;
+    const int hp_before = ctx.getPet(0).hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    return hp_before - ctx.getPet(0).hp;
+    return hp_before - ctx.getPet(0).hp();
 }
 
 int neg_count(BattleContext& ctx, int side) {
@@ -141,8 +141,8 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
         const int hp_expect = kMaxHp - s1 + s1 * 30 / 100;
-        CHECK_EQ(ctx.getPet(0).hp, hp_expect,
-                 "T7101 已损恢复 30% 整式失配：hp=" << ctx.getPet(0).hp << " 期="
+        CHECK_EQ(ctx.getPet(0).hp(), hp_expect,
+                 "T7101 已损恢复 30% 整式失配：hp=" << ctx.getPet(0).hp() << " 期="
                      << hp_expect << "（s1=" << s1 << "）");
         std::cout << "  [T7101] 856 row567 已损恢复30%（s1=" << s1 << "）通过\n";
     }
@@ -166,7 +166,7 @@ int main() {
         const auto it = ctx.plugin_storage.find(kGateFlagKey);
         CHECK(it != ctx.plugin_storage.end()
                   && (it->second.type() == typeid(int))
-                  && std::any_cast<int>(it->second) == 1,
+                  && storage_cast<int>(it->second) == 1,
               "T7102 门旗应=1");
         std::cout << "  [T7102] 856 row567 异常门降属 2 项 通过\n";
     }
@@ -179,12 +179,12 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         const int s_a = foe_strike(b);            // r1：门关（无异常），fresh
-        ctx.getPet(0).hp = kMaxHp;   // 拉满 → 回合初 heal=0，不污染比例刀
+        ctx.getPet(0).hp() = kMaxHp;   // 拉满 → 回合初 heal=0，不污染比例刀
         ctx.abnormal_status_end_round[0][kAnomaly] = ctx.roundCount + 3;
         const int s_b = foe_strike(b);            // r2：门开 → 降属 + 输出-50%
         CHECK(neg_count(ctx, 1) == 2,
               "T7103 r2 门开应已降 2 项（实测 " + levels_str(ctx, 1) + "）");
-        ctx.getPet(0).hp = kMaxHp;   // 拉满 → heal=0
+        ctx.getPet(0).hp() = kMaxHp;   // 拉满 → heal=0
         ctx.abnormal_status_end_round[0][kAnomaly] = 0;   // 熄门
         const int s_c = foe_strike(b);            // r3：门关、等级持平 → fresh×P
         const double ratio =
@@ -204,7 +204,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         const int s1 = foe_strike(b);
-        ctx.getPet(0).hp = kMaxHp;   // 拉满 → heal=0
+        ctx.getPet(0).hp() = kMaxHp;   // 拉满 → heal=0
         const int s2 = foe_strike(b);
         const double ratio = static_cast<double>(s2) / static_cast<double>(s1);
         CHECK(ratio >= 0.83 && ratio <= 1.20,
@@ -213,7 +213,7 @@ int main() {
         CHECK(all_zero(ctx, 1), "T7104 门关不降属（实测 " + levels_str(ctx, 1)
                   + "）");
         CHECK(ctx.plugin_storage.find(kGateFlagKey) == ctx.plugin_storage.end()
-                  || std::any_cast<int>(ctx.plugin_storage[kGateFlagKey]) == 0,
+                  || storage_cast<int>(ctx.plugin_storage[kGateFlagKey]) == 0,
               "T7104 门旗应=0");
         std::cout << "  [T7104] 856 门关对照（ratio=" << ratio << "）通过\n";
     }
@@ -236,8 +236,8 @@ int main() {
         CHECK(all_neg_eq(ctx, 1, -1),
               "T7105 幅度应全为 -1（实测 " + levels_str(ctx, 1) + "）");
         const int hp_expect = kMaxHp - s1 + s1 * 35 / 100;
-        CHECK_EQ(ctx.getPet(0).hp, hp_expect,
-                 "T7105 已损恢复 35% 整式失配：hp=" << ctx.getPet(0).hp << " 期="
+        CHECK_EQ(ctx.getPet(0).hp(), hp_expect,
+                 "T7105 已损恢复 35% 整式失配：hp=" << ctx.getPet(0).hp() << " 期="
                      << hp_expect);
         std::cout << "  [T7105] 856 row568 进化行（4 项/35%）通过\n";
     }
@@ -251,12 +251,12 @@ int main() {
         BattleContext& ctx = b.ctx();
         int doubles = 0;
         for (int r = 0; r < 20; ++r) {
-            ctx.getPet(0).hp = 2 * kMaxHp / 7;   // 压血：回合初回 30% 后 ≈ 半血
-            const int hp_before = ctx.getPet(1).hp;
+            ctx.getPet(0).hp() = 2 * kMaxHp / 7;   // 压血：回合初回 30% 后 ≈ 半血
+            const int hp_before = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
             b.drive();
-            const int dmg = hp_before - ctx.getPet(1).hp;
+            const int dmg = hp_before - ctx.getPet(1).hp();
             if (dmg >= 150) {
                 ++doubles;   // 拍打 fresh [87,102]（速查 raw 锚）vs ×2 [174,204]：
                              // ≥150 即翻倍（首版 400 阈值系 K164 特例带，实测勘误）
@@ -277,11 +277,11 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         for (int r = 0; r < 5; ++r) {
-            const int hp_before = ctx.getPet(1).hp;
+            const int hp_before = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
             b.drive();
-            const int dmg = hp_before - ctx.getPet(1).hp;
+            const int dmg = hp_before - ctx.getPet(1).hp();
             CHECK(dmg < 150, "T7107 满血不应翻倍（r" << r << " dmg=" << dmg
                       << "）");
         }

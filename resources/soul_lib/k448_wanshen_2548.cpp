@@ -110,7 +110,7 @@ bool holder2548_off_stage(BattleContext* c, int owner) {
 
 int hp_pct_of(const ElfPet& pet) {
     const int max_hp = std::max(1, pet.numericalBase[NumericalPropertyIndex::HP]);
-    return std::max(0, pet.hp * 100 / max_hp);
+    return std::max(0, pet.hp() * 100 / max_hp);
 }
 
 // ── ① watcher：对方概率附加，实际概率 < 自身体力% → 己方 +1 辰律 ─────────────
@@ -162,7 +162,7 @@ void wanshen_on_skill_used(BattleContext* c, int owner, const BattleEvent& ev) {
         return;
     }
     ElfPet& foe = c->getPet(opp);
-    if (foe.hp <= 0) {
+    if (foe.hp() <= 0) {
         return;   // 已倒不追发（151 同款存活门）
     }
     // 概率 = 自身体力百分比（概率闸门管道管辖）。
@@ -177,22 +177,22 @@ void wanshen_on_skill_used(BattleContext* c, int owner, const BattleEvent& ev) {
         return;   // 触发（含触发后被免疫/抗性挡下）→ 不吸取；他档语义记档
     }
     // 未触发 → 吸取对手 70% 体力（当前体力口径；PERCENT_VALUE 档）。
-    const int amount = foe.hp * 70 / 100;
+    const int amount = foe.hp() * 70 / 100;
     if (amount <= 0) {
         return;
     }
-    const int before = foe.hp;
+    const int before = foe.hp();
     if (g_core && g_core->deal_pink_damage) {
         (void)g_core->deal_pink_damage(c, opp, amount, DamageKind::PERCENT_VALUE, owner);
     }
-    const int landed = before - foe.hp;
+    const int landed = before - foe.hp();
     st_set(c, audit_key_of(owner, 2), landed);
     if (landed <= 0) {
         // 对手免疫百分比伤害 → 改为汲取（真伤穿抗性/免疫）70%。
         if (g_core && g_core->deal_true_damage) {
-            const int before_true = foe.hp;
+            const int before_true = foe.hp();
             (void)g_core->deal_true_damage(c, opp, amount, owner);
-            const int landed_true = before_true - foe.hp;
+            const int landed_true = before_true - foe.hp();
             st_set(c, audit_key_of(owner, 3), landed_true);
             if (g_core && g_core->heal_amount && landed_true > 0) {
                 g_core->heal_amount(c, owner, landed_true);   // 汲取同量回己
@@ -219,7 +219,7 @@ void wanshen_on_skill_used_rider(BattleContext* c, int owner, const BattleEvent&
     const int n = st_int(c, kRiderCntKey + owner, 0);
     const int amount = 70 * n;
     const int opp = 1 - owner;
-    if (n <= 0 || amount <= 0 || c->getPet(opp).hp <= 0) {
+    if (n <= 0 || amount <= 0 || c->getPet(opp).hp() <= 0) {
         return;
     }
     if (g_core && g_core->fixed_damage) {
@@ -412,7 +412,7 @@ EffectResult wanshen_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
     }
     ElfPet& me = ctx->getPet(owner);
     const int max_hp = std::max(1, me.numericalBase[NumericalPropertyIndex::HP]);
-    if (me.hp * 3 >= max_hp) {
+    if (me.hp() * 3 >= max_hp) {
         return EffectResult::kOk;   // 未低于 1/3
     }
     if (!leichen_all_named_lei(me)) {
@@ -421,9 +421,9 @@ EffectResult wanshen_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
     ctx->plugin_storage[kOnceKey + owner] = 1;   // 每场限 1（先扣额，防同回合重入）
     st_set(ctx, audit_key_of(owner, 8), 1);
     if (g_core && g_core->heal_amount) {
-        const int before = me.hp;
+        const int before = me.hp();
         g_core->heal_amount(ctx, owner, max_hp);
-        st_set(ctx, audit_key_of(owner, 9), me.hp - before);
+        st_set(ctx, audit_key_of(owner, 9), me.hp() - before);
     }
     const int opp = 1 - owner;
     if (g_core && g_core->break_round_effects) {

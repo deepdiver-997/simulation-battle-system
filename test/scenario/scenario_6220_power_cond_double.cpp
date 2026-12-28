@@ -11,7 +11,7 @@
 //     条件读对手**本体** gender 枚举（600/130 同判）。
 //   - 168 载体：噬梦之光 12894（pow100）；睡眠用 apply_anomaly(8) 直接铺设，
 //     非睡眠异常（烧伤 2）作对照。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <abnormal-system/abnormal-types.h>
@@ -63,7 +63,7 @@ int stor(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : -999999;
 }
 

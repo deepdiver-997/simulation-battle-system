@@ -92,9 +92,9 @@ EffectResult effect_1144_rand_fixed_drain(BattleContext* ctx, const EffectArgs& 
         return EffectResult::kOk;
     }
     const int amount = choose_skill_range(*ctx, 1144, 0, owner, opp, lo, hi, ChanceSingleton::SkipDraw);
-    const int before = ctx->getPet(opp).hp;
+    const int before = ctx->getPet(opp).hp();
     (void)g_core->fixed_damage(ctx, opp, amount);
-    const int dealt = before - ctx->getPet(opp).hp;
+    const int dealt = before - ctx->getPet(opp).hp();
     if (dealt > 0) {
         (void)g_core->heal_amount(ctx, owner, dealt);
     }

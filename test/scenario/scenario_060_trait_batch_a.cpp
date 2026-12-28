@@ -63,11 +63,11 @@ ElfPet make_defender(CommonTrait trait = {}) {
 }
 // 打一回合，返回守方受到的伤害（用满血对照做差值）
 int one_round_damage(ScenarioBattle& b) {
-    const int before = b.pet(1).hp;
+    const int before = b.pet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    return before - b.pet(1).hp;
+    return before - b.pet(1).hp();
 }
 // 全水攻技能组（水枪）
 const std::array<int, 5> kWaterSet{kShuiQiang, kShuiQiang, kShuiQiang, kShuiQiang, kShuiQiang};

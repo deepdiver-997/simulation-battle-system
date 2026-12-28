@@ -11,7 +11,7 @@
 //   - 审计槽精确断言"前提真的成立"（面板/pct/粉伤），避免只靠随机红伤带。
 #include <iostream>
 #include <string>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/numerical-properties.h>
 #include <entities/pet_factory.h>
@@ -61,7 +61,7 @@ int stor(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : 0;
 }
 
@@ -88,15 +88,15 @@ int main() {
         round_self(b, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 武装
         CHECK_EQ(stor(ctx, kPinkKey + 0), 0,
                  "T6270.a R1 武装当次不附加（粉伤审计槽 0）");
-        CHECK_EQ(ctx.getPet(1).hp, 20000, "T6270.a R1 对手满血（属性技无伤害）");
+        CHECK_EQ(ctx.getPet(1).hp(), 20000, "T6270.a R1 对手满血（属性技无伤害）");
 
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         round_self(b, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 拍打
         CHECK_EQ(stor(ctx, kPanelKey + 0), 500,
                  "T6270.a 面板 = max(物攻1, 特攻500) = 500");
         CHECK_EQ(stor(ctx, kPctKey + 0), 80, "T6270.a pct = 80（载体切片 [3,80]）");
         CHECK_EQ(stor(ctx, kPinkKey + 0), 400, "T6270.a 500×80% = 400 粉伤");
-        const int loss = hp_before - ctx.getPet(1).hp;
+        const int loss = hp_before - ctx.getPet(1).hp();
         CHECK(loss >= 400 && loss <= 406,
               "T6270.a 对手掉血 = 粉400 + 红1~3，实测 " + std::to_string(loss));
     }
@@ -109,12 +109,12 @@ int main() {
         ctx.ability_levels[0][static_cast<int>(NumericalPropertyIndex::SPECIAL_ATTACK)] = 2;
         ctx.ws.view_levels[0][static_cast<int>(NumericalPropertyIndex::SPECIAL_ATTACK)] = 2;
         round_self(b, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 武装
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         round_self(b, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 拍打
         CHECK_EQ(stor(ctx, kPanelKey + 0), 1000,
                  "T6270.b 特攻+2 → 面板 500×2 = 1000");
         CHECK_EQ(stor(ctx, kPinkKey + 0), 800, "T6270.b 1000×80% = 800 粉伤");
-        const int loss = hp_before - ctx.getPet(1).hp;
+        const int loss = hp_before - ctx.getPet(1).hp();
         CHECK(loss >= 800 && loss <= 806,
               "T6270.b 对手掉血 = 粉800 + 红1~3，实测 " + std::to_string(loss));
     }
@@ -126,16 +126,16 @@ int main() {
         BattleContext& ctx = b.ctx();
         round_self(b, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 武装
         for (int r = 2; r <= 4; ++r) {
-            const int before = ctx.getPet(1).hp;
+            const int before = ctx.getPet(1).hp();
             round_self(b, BattleFsm::ActionType::SELECT_SKILL, 1);
-            const int loss = before - ctx.getPet(1).hp;
+            const int loss = before - ctx.getPet(1).hp();
             CHECK(loss >= 400 && loss <= 406,
                   "T6270.c R" + std::to_string(r) + " 窗内触发（实测 " +
                       std::to_string(loss) + "）");
         }
-        const int before_r5 = ctx.getPet(1).hp;
+        const int before_r5 = ctx.getPet(1).hp();
         round_self(b, BattleFsm::ActionType::SELECT_SKILL, 1);   // R5 窗外
-        const int loss_r5 = before_r5 - ctx.getPet(1).hp;
+        const int loss_r5 = before_r5 - ctx.getPet(1).hp();
         CHECK(loss_r5 <= 6,
               "T6270.c R5 窗外不触发（仅红伤 1~3，实测 " + std::to_string(loss_r5) + "）");
     }
@@ -146,13 +146,13 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         round_self(b, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 武装
-        const int before_attr = ctx.getPet(1).hp;
+        const int before_attr = ctx.getPet(1).hp();
         round_self(b, BattleFsm::ActionType::SELECT_SKILL, 2);   // R2 瞪眼（属性技）
-        CHECK_EQ(before_attr - ctx.getPet(1).hp, 0,
+        CHECK_EQ(before_attr - ctx.getPet(1).hp(), 0,
                  "T6270.d 属性技不触发附加粉伤（对手 hp 不变）");
-        const int before_atk = ctx.getPet(1).hp;
+        const int before_atk = ctx.getPet(1).hp();
         round_self(b, BattleFsm::ActionType::SELECT_SKILL, 1);   // R3 拍打
-        const int loss = before_atk - ctx.getPet(1).hp;
+        const int loss = before_atk - ctx.getPet(1).hp();
         CHECK(loss >= 400 && loss <= 406,
               "T6270.d 攻击技仍触发（实测 " + std::to_string(loss) + "）");
     }

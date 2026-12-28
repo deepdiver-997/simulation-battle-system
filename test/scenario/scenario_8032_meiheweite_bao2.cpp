@@ -24,7 +24,7 @@
 // 白盒面说明：8031 已用真实永沐端到端挂曝；本文件无梅赫维特在场，用
 // meiheweite_bao::attach_bao + set_defeat_effects_suppressed 白盒等价面（= 永沐挂曝
 // + ENTER_STAGE 刷新的产物）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <vector>
 
@@ -57,7 +57,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -139,7 +139,7 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 皎明若玉布网
         b.drive();
         CHECK_EQ(read_key(b, k1882PendingBase + 1), -1, "T8032a 前置：未倒地无待决旗");
-        b.ctx().seerRobot[1].elfPets[0].hp = 1;
+        b.ctx().seerRobot[1].elfPets[0].hp() = 1;
         if (with_bao) {
             preset_bao(b, 1);
             CHECK_EQ(b.ctx().is_defeat_effects_suppressed(1), true, "T8032a 前置：压制位武装");
@@ -173,7 +173,7 @@ int main() {
                          {dummy_pet(100), dummy_pet(), dummy_pet(), dummy_pet(), dummy_pet(), dummy_pet()});
         b.start();
         // 对手在场宠：挂曝 + 中毒（309 归因门的"被击败者带异常"前提）。
-        b.ctx().seerRobot[1].elfPets[0].hp = 1;
+        b.ctx().seerRobot[1].elfPets[0].hp() = 1;
         preset_bao(b, 1);
         const ApplyAnomalyResult p = apply_anomaly(&b.ctx(), 1, 1, /*duration=*/3, /*actor=*/0);
         CHECK_EQ(p == ApplyAnomalyResult::SUCCESS, true, "T8032b 前置：对手中毒");
@@ -203,15 +203,15 @@ int main() {
         ic.owner = -1;
         ic.sees_hp_consume = false;
         ic.fn = [](BattleContext* c, int side, int slot, int, DefeatCause) {
-            c->seerRobot[side].elfPets[slot].hp = 500;
+            c->seerRobot[side].elfPets[slot].hp() = 500;
             return true;
         };
         b.ctx().death_interceptors.push_back(ic);
-        b.ctx().seerRobot[1].elfPets[0].hp = 1;
+        b.ctx().seerRobot[1].elfPets[0].hp() = 1;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        CHECK_EQ(b.ctx().seerRobot[1].elfPets[0].hp, 500, "T8032c 免死拦截器照常拦下");
+        CHECK_EQ(b.ctx().seerRobot[1].elfPets[0].hp(), 500, "T8032c 免死拦截器照常拦下");
         CHECK_EQ(b.ctx().pet_death_notified[1][0], false, "T8032c 死亡未登记（拦截成立）");
         CHECK_EQ(meiheweite_bao::has_bao(&b.ctx(), 1, b.ctx().on_stage[1]), true,
                  "T8032c 未死 → 曝保留（消逝只在真死亡）");

@@ -62,16 +62,16 @@ inline int drain_points(BattleContext* ctx, int owner, int opp, int points) {
     if (!g_core || !g_core->fixed_damage || !g_core->heal_amount) {
         return 0;
     }
-    const int before = ctx->getPet(opp).hp;
+    const int before = ctx->getPet(opp).hp();
     (void)g_core->fixed_damage(ctx, opp, points);
-    const int dealt = before - ctx->getPet(opp).hp;
+    const int dealt = before - ctx->getPet(opp).hp();
     if (dealt > 0) {
         (void)g_core->heal_amount(ctx, owner, dealt);
     }
     return dealt;
 }
 
-// 场下全体治疗（1602/1785）：跳过在场、阵亡（不复活）、消逝；直写 hp 钳各自上限。
+// 场下全体治疗（1602/1785）：跳过在场、阵亡、消逝和硬封恢复的槽；直写 hp 钳各自上限。
 // 引擎无场下治疗原语（首例记档，见文件头）。
 inline int heal_off_field_party(BattleContext* ctx, int side, int pts) {
     if (!ctx || pts <= 0) {
@@ -85,11 +85,11 @@ inline int heal_off_field_party(BattleContext* ctx, int side, int pts) {
             continue;   // 在场的不算"不在场精灵"
         }
         ElfPet& p = pets[i];
-        if (p.hp <= 0) {
+        if (p.hp() <= 0) {
             continue;   // 阵亡不复活
         }
-        if (ctx->is_vanished(side, i)) {
-            continue;   // 消逝不可逆
+        if (ctx->is_vanished(side, i) || ctx->is_heal_blocked_all(side, i)) {
+            continue;
         }
         int max_hp = p.numericalBase[NumericalPropertyIndex::HP];
         if (max_hp <= 0) {
@@ -98,9 +98,9 @@ inline int heal_off_field_party(BattleContext* ctx, int side, int pts) {
         if (max_hp <= 0) {
             continue;
         }
-        const int before = p.hp;
-        p.hp = std::min(before + pts, max_hp);
-        total += p.hp - before;
+        const int before = p.hp();
+        p.hp() = std::min(before + pts, max_hp);
+        total += p.hp() - before;
     }
     return total;
 }
@@ -120,7 +120,7 @@ EffectResult effect_791_tick(BattleContext* ctx, const EffectArgs& args) {
     if (base <= 0 || !g_core || !g_core->heal_amount) {
         return EffectResult::kOk;
     }
-    const bool low = ctx->getPet(self).hp < ctx->getPet(opp).hp;
+    const bool low = ctx->getPet(self).hp() < ctx->getPet(opp).hp();
     g_core->heal_amount(ctx, self, low ? base * 2 : base);
     return EffectResult::kOk;
 }
@@ -161,7 +161,7 @@ EffectResult effect_1875_tick(BattleContext* ctx, const EffectArgs& args) {
     if (base <= 0 || !g_core || !g_core->heal_amount) {
         return EffectResult::kOk;
     }
-    const bool low = ctx->getPet(self).hp < max_hp / std::max(1, low_denom);
+    const bool low = ctx->getPet(self).hp() < max_hp / std::max(1, low_denom);
     const int healed = heal_max_hp_fraction(ctx, self, denom)
                            + (low ? heal_max_hp_fraction(ctx, self, denom) : 0);
     if (healed > 0 && g_core && g_core->deal_pink_damage) {
@@ -206,9 +206,9 @@ EffectResult effect_1924_tick(BattleContext* ctx, const EffectArgs& args) {
     if (!g_core || !g_core->heal_amount || points <= 0) {
         return EffectResult::kOk;
     }
-    const int before = ctx->getPet(self).hp;
+    const int before = ctx->getPet(self).hp();
     g_core->heal_amount(ctx, self, points);
-    const int healed = ctx->getPet(self).hp - before;
+    const int healed = ctx->getPet(self).hp() - before;
     if (healed > 0 && g_core->fixed_damage) {
         (void)g_core->fixed_damage(ctx, opp, healed);
     }
@@ -246,7 +246,7 @@ EffectResult effect_1695_tick(BattleContext* ctx, const EffectArgs& args) {
     if (!used_skill_this_round(ctx, self) || !g_core) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(self).hp >= max_hp_of(ctx, self)) {
+    if (ctx->getPet(self).hp() >= max_hp_of(ctx, self)) {
         // 满体力 → 转变：不回血，只附加 1/{2} 粉伤
         const int max_hp = max_hp_of(ctx, self);
         if (max_hp / std::max(1, alt_denom) > 0 && g_core->deal_pink_damage) {
@@ -263,6 +263,10 @@ EffectResult effect_1695_tick(BattleContext* ctx, const EffectArgs& args) {
 }
 
 EffectResult effect_1695_round_heal_full_alt(BattleContext* ctx, const EffectArgs& args) {
+    if (args.int_count == 4 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 4) {
+        return effect_1695_tick(ctx, args);
+    }
     EFFECT_ARG_GUARD(ctx != nullptr, 1695, args, "需要 ctx");
     EFFECT_ARG_GUARD(args.int_args != nullptr && args.int_count >= 5, 1695, args,
                      "1695 布局=[owner,target,回合,分母,转变分母]（int_count>=5）");
@@ -275,10 +279,16 @@ EffectResult effect_1695_round_heal_full_alt(BattleContext* ctx, const EffectArg
                      args, "需要 owner/target ∈ {0,1}");
     EFFECT_ARG_GUARD(rounds > 0 && denom > 0 && alt_denom > 0, 1695, args,
                      "需要 回合/分母 > 0");
+    const EffectWindowKind kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(1695) : EffectWindowKind::InRounds;
+    const int start = ctx->round_effect_start_round(self, rounds, kind);
     for (const State st :
          {State::BATTLE_FIRST_AFTER_ACTION, State::BATTLE_SECOND_AFTER_ACTION}) {
-        register_round_effect(ctx, st, self, 1695, rounds, {self, opp, denom, alt_denom},
-                              &effect_1695_tick);
+        Effect e(1695, 0, self, rounds, EffectArgs({self, opp, denom, alt_denom}, {0}, {4}),
+                 &effect_1695_round_heal_full_alt);
+        ContinuousEffect node(std::move(e), st, self, rounds, start);
+        node.source_id_ = 1695;
+        ctx->register_skill_effect(st, self, std::move(node));
     }
     return EffectResult::kOk;
 }
@@ -294,7 +304,7 @@ EffectResult effect_1602_tick(BattleContext* ctx, const EffectArgs& args) {
     if (!used_skill_this_round(ctx, self)) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(self).hp >= max_hp_of(ctx, self)) {
+    if (ctx->getPet(self).hp() >= max_hp_of(ctx, self)) {
         heal_off_field_party(ctx, self, team_pts);
         return EffectResult::kOk;
     }
@@ -333,7 +343,7 @@ EffectResult effect_1842_tick(BattleContext* ctx, const EffectArgs& args) {
     if (!used_skill_this_round(ctx, self)) {
         return EffectResult::kOk;
     }
-    const bool low = ctx->getPet(self).hp < ctx->getPet(opp).hp;
+    const bool low = ctx->getPet(self).hp() < ctx->getPet(opp).hp();
     (void)drain_points(ctx, self, opp, low ? boosted : points);
     return EffectResult::kOk;
 }
@@ -410,7 +420,7 @@ EffectResult effect_1836_tick(BattleContext* ctx, const EffectArgs& args) {
     if (base <= 0) {
         return EffectResult::kOk;
     }
-    const bool low = ctx->getPet(self).hp < max_hp / std::max(1, low_denom);
+    const bool low = ctx->getPet(self).hp() < max_hp / std::max(1, low_denom);
     if (low) {
         // 转变：不吸取，附加翻倍吸取量的粉伤
         if (g_core && g_core->deal_pink_damage) {
@@ -459,7 +469,7 @@ EffectResult effect_2021_tick(BattleContext* ctx, const EffectArgs& args) {
         return EffectResult::kOk;
     }
     const bool low =
-        ctx->getPet(self).hp < max_hp_of(ctx, self) / std::max(1, low_denom);
+        ctx->getPet(self).hp() < max_hp_of(ctx, self) / std::max(1, low_denom);
     if (low) {
         // 转变：不恢复，吸取对手 alt_points 点
         (void)drain_points(ctx, self, opp, alt_points);
@@ -514,7 +524,7 @@ EffectResult effect_1839_drain_tick(BattleContext* ctx, const EffectArgs& args) 
     const int self = args.int_args[0];
     const int opp = args.int_args[1];
     const int drain_denom = args.int_args[2];
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;   // "若未击败对手"
     }
     if (g_core && g_core->drain_hp) {
@@ -622,7 +632,7 @@ EffectResult effect_1785_tick(BattleContext* ctx, const EffectArgs& args) {
     if (!used_skill_this_round(ctx, self)) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(self).hp >= max_hp_of(ctx, self)) {
+    if (ctx->getPet(self).hp() >= max_hp_of(ctx, self)) {
         heal_off_field_party(ctx, self, team_pts);
         return EffectResult::kOk;   // 转变：不吸取
     }
@@ -658,7 +668,7 @@ EffectResult effect_1785_round_drain_bench(BattleContext* ctx, const EffectArgs&
 SKILL_EFFECT(791, effect_791_round_heal_low)
 SKILL_EFFECT(1875, effect_1875_round_heal_pink)
 SKILL_EFFECT(1924, effect_1924_round_heal_fixed)
-SKILL_EFFECT(1695, effect_1695_round_heal_full_alt)
+SKILL_EFFECT_AUDITED(1695, effect_1695_round_heal_full_alt)
 SKILL_EFFECT(1602, effect_1602_round_heal_bench)
 SKILL_EFFECT(1842, effect_1842_round_drain)
 SKILL_EFFECT(1983, effect_1983_round_drain)

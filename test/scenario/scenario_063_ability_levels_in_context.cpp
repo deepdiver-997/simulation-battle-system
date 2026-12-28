@@ -85,7 +85,8 @@ int main() {
         CHECK_EQ(ctx.ability_levels[0][kAtk], 0, "L2 ★ 换宠应清除等级（切走即失效）");
         CHECK_EQ(ctx.ws.view_levels[0][kAtk], 0, "L2 视图也应归 0");
 
-        // 再切回来：不得"复活"旧等级
+        // 另一方空过收齐本窗口，再在下一窗口切回：不得“复活”旧等级。
+        b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         stat_change(&ctx, 0, kDef, 1);   // 新精灵自己加个别的等级，确认是干净的
         ctx.m_buffer.clear();
         const int buf2[4] = {0, static_cast<int>(BattleFsm::ActionType::CHOOSE_PET), 0, 0};

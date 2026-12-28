@@ -156,23 +156,23 @@ int main() {
         const int max_hp = 166;
 
         // 打残到 100（<1/2=83? 否：100 > 83 → 不翻倍），R1 施放冥府真诰
-        self.hp = 100;
+        self.hp() = 100;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int healed = self.hp - (100 - /*对手普攻伤害，从事件难取，改用对称观测*/ 0);
+        const int healed = self.hp() - (100 - /*对手普攻伤害，从事件难取，改用对称观测*/ 0);
         // 对手也会普攻地王（伤害 d）：断言改为"本次行动后回血恰 +55（166/3）钳到净变化"
         CHECK(healed >= 55, "E1 R1 行动后 1065 回血至少 +55（166/3，另叠加对手伤害的影响已扣除为下限）");
         // 对手被造成等量百分比伤害（回血量的粉伤）
-        CHECK(x.getPet(1).hp < 99999, "E2 等量粉伤已落地（对手不再满血）");
+        CHECK(x.getPet(1).hp() < 99999, "E2 等量粉伤已落地（对手不再满血）");
 
         // R2 再行动（撞击）→ 窗口内再回血
-        const int hp_before_r2 = self.hp;
+        const int hp_before_r2 = self.hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         // 对手普攻伤害 d：hp 变化 = -d + 55（或 +55 钳满）→ 只断言"窗口期每回合有回血动作"
-        CHECK(self.hp > hp_before_r2 - 60,
+        CHECK(self.hp() > hp_before_r2 - 60,
               "E3 R2 行动后仍在 1065 窗口内回血（净变化下限守卫）");
     }
 

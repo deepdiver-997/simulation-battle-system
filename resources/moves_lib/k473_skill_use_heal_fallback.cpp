@@ -170,7 +170,7 @@ inline int k473_pet_max_hp(const ElfPet& pet) {
         max_hp = pet.numericalProperties[NumericalPropertyIndex::HP];
     }
     if (max_hp <= 0) {
-        max_hp = pet.hp;
+        max_hp = pet.hp();
     }
     return max_hp;
 }
@@ -197,7 +197,7 @@ void k473_2230_apply_once(BattleContext* ctx, int self, int opp, int heal_denom,
             return;
         }
         const int amount = k473_pet_max_hp(ctx->getPet(self)) / heal_denom;
-        const int hp_before = ctx->getPet(self).hp;
+        const int hp_before = ctx->getPet(self).hp();
         const HealResult hr = g_core->heal_amount(ctx, self, amount);
         actual = ctx->ws.last_heal_amount[self];
         set_storage_int_local(ctx, audit_key_of(k2230AuditBase, self, 13),
@@ -205,7 +205,7 @@ void k473_2230_apply_once(BattleContext* ctx, int self, int opp, int heal_denom,
         set_storage_int_local(ctx, audit_key_of(k2230AuditBase, self, 0), actual);
         set_storage_int_local(ctx, audit_key_of(k2230AuditBase, self, 14), hp_before);
         set_storage_int_local(ctx, audit_key_of(k2230AuditBase, self, 15),
-                              ctx->getPet(self).hp);
+                              ctx->getPet(self).hp());
     } else {
         // {1}<=0 = 回血子句关闸（在位即消费）：无尝试即"未恢复"→ 回退照掷。
         set_storage_int_local(ctx, audit_key_of(k2230AuditBase, self, 0), 0);

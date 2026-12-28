@@ -79,11 +79,11 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 大刀留缺口
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int hp_r1 = ctx.getPet(1).hp;
+            const int hp_r1 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 小刀（先手+封）
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 对手回血
             b.drive();
-            const int drop = hp_r1 - ctx.getPet(1).hp;
+            const int drop = hp_r1 - ctx.getPet(1).hp();
             CHECK(drop > 0,
                   "T1020.a 1247：先手 → 回血被封（只剩小刀伤 " + std::to_string(drop) +
                       "；若回血落地会恰好填平到 hp_r1）");
@@ -98,7 +98,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 大刀留缺口
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int hp_r1 = ctx.getPet(1).hp;
+            const int hp_r1 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 小刀（我后手出 1247）
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 对手先手回血
             b.drive();
@@ -107,7 +107,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(1).hp, 99999,
+            CHECK_EQ(ctx.getPet(1).hp(), 99999,
                      "T1020.b 1247 对照：后手不封（R2 回血落地、R3 补满到 99999）");
         }
         std::cout << "  [T1020] 1247 先手封回血+对照 通过\n";
@@ -125,23 +125,23 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 我后手开窗
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int hp_after_r1 = ctx.getPet(0).hp;
+            const int hp_after_r1 = ctx.getPet(0).hp();
             const int l1 = 5000 - hp_after_r1;
             CHECK(l1 > 750, "T1021.a R1 未减伤（raw 带 771~907，窗口从下回合起）");
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int l2 = hp_after_r1 - ctx.getPet(0).hp;
+            const int l2 = hp_after_r1 - ctx.getPet(0).hp();
             CHECK(l2 > 0 && l2 < 720, "T1021.a 969：下回合受伤 -200（实测 " +
                                           std::to_string(l2) + "，raw 带 771~907）");
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int l3 = ctx.getPet(0).hp;
+            const int l3 = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int l3_loss = l3 - ctx.getPet(0).hp;
+            const int l3_loss = l3 - ctx.getPet(0).hp();
             CHECK(l3_loss > 750, "T1021.a 969：R3 窗口过期恢复全额（实测 " +
                                      std::to_string(l3_loss) + "）");
         }
@@ -158,11 +158,11 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int hp_r1 = ctx.getPet(0).hp;
+            const int hp_r1 = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int l2 = hp_r1 - ctx.getPet(0).hp;
+            const int l2 = hp_r1 - ctx.getPet(0).hp();
             CHECK(l2 > 750, "T1021.b 969 对照：先手无减伤窗（实测 " +
                                 std::to_string(l2) + "）");
         }
@@ -182,7 +182,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            dA = 99999 - ctx.getPet(1).hp;   // 对手无下降 → 无 amp
+            dA = 99999 - ctx.getPet(1).hp();   // 对手无下降 → 无 amp
         }
         {
             ScenarioBattle b(make_party(self_pet({kYaoShou, kPaiDa, kPaiDa, kPaiDa, kPaiDa},
@@ -195,7 +195,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            dB = 99999 - ctx.getPet(1).hp;   // 对手有下降 → +50%
+            dB = 99999 - ctx.getPet(1).hp();   // 对手有下降 → +50%
         }
         CHECK(dA > 0 && dB > dA, "T1022 前置：两刀都落地且有下降侧更高");
         // 同种子 → 浮动同源同位：dB 恰为 dA 的 1.5 倍（±3 取整容差）。
@@ -223,7 +223,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            dA = 99999 - ctx.getPet(1).hp;   // 克制 ×2 × 本系加成 ×1.5
+            dA = 99999 - ctx.getPet(1).hp();   // 克制 ×2 × 本系加成 ×1.5
             CHECK(ctx.ws.force_involve[0],
                   "T1023.a 1616：克制 → force_involve 置位（047 同口径）");
         }
@@ -238,7 +238,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            dB = 99999 - ctx.getPet(1).hp;   // 基线（克制 1、无加成）
+            dB = 99999 - ctx.getPet(1).hp();   // 基线（克制 1、无加成）
             CHECK(!ctx.ws.force_involve[0],
                   "T1023.b 1616 对照：不克制 → 不置位");
         }

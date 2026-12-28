@@ -24,7 +24,7 @@
 //     跳过；红伤随机浮动只做方向断言（审计槽 exact 免疫红伤方差——SKILL_EFFECT
 //     时点 hp 差在 ATTACK_DAMAGE 之前取样）。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <vector>
 
@@ -55,7 +55,7 @@ constexpr int kAudit1688 = 1016880000;
 int audit_int(BattleContext& ctx, int owner, int slot, int def = -99) {
     const auto it = ctx.plugin_storage.find(kAudit1688 + owner * 16 + slot);
     if (it == ctx.plugin_storage.end()) return def;
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 int a1688(BattleContext& ctx, int o, int s) { return audit_int(ctx, o, s); }
@@ -115,7 +115,7 @@ int main() {
         drive_r1_windows(b, 20261109);
         CHECK(ctx.has_round_effects(0), "T1 前置：自身回合类窗已挂（24567 R1 后）");
         CHECK(ctx.has_round_effects(1), "T1 前置：对手回合类窗已挂（28331 R1 后）");
-        ctx.getPet(0).hp = 1000;   // 压当前体力防回血 clamp（坑集 §4）
+        ctx.getPet(0).hp() = 1000;   // 压当前体力防回血 clamp（坑集 §4）
         drive_cast(b, 20261109);
         CHECK_EQ(a1688(ctx, 0, 0), 3, "T1 行参 denom=3");
         CHECK_EQ(a1688(ctx, 0, 1), 100, "T1 行参 pct=100");
@@ -138,8 +138,8 @@ int main() {
         CHECK(!ctx.has_round_effects(0), "T1 核心：自身回合类窗确实被清");
         CHECK(!ctx.has_round_effects(1), "T1 核心：对手回合类窗确实被清");
         CHECK(ctx.has_active_abnormal_status(1, 2), "T1 核心：100% 烧伤落地");
-        CHECK_EQ(ctx.getPet(0).hp, 201000, "T1 核心：自身 1000+200000=201000");
-        CHECK_EQ(ctx.getPet(1).hp, 325000,
+        CHECK_EQ(ctx.getPet(0).hp(), 201000, "T1 核心：自身 1000+200000=201000");
+        CHECK_EQ(ctx.getPet(1).hp(), 325000,
                  "T1 核心：对手 600000-200000(吸取)-75000(烧伤本回合扣 1/8，坑集 §5 同源)=325000");
         std::cout << "  [T1] 1688 门开全清腿（四清 + 200000 吸取/回血 + 烧伤）通过\n";
     }
@@ -153,7 +153,7 @@ int main() {
         CHECK_EQ(level(ctx, 0, 0), 0, "T2 前置：自身无提升");
         CHECK_EQ(level(ctx, 1, 0), 0, "T2 前置：对手无提升");
         drive_r1_windows(b, 20261109);
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         drive_cast(b, 20261109);
         CHECK_EQ(a1688(ctx, 0, 3), 0, "T2 自身提升清除=0");
         CHECK_EQ(a1688(ctx, 0, 4), 0, "T2 对手提升清除=0");
@@ -163,8 +163,8 @@ int main() {
         CHECK_EQ(a1688(ctx, 0, 10), 200000, "T2 核心：吸取 200000 照发");
         CHECK_EQ(a1688(ctx, 0, 11), 200000, "T2 回血 200000");
         CHECK(ctx.has_active_abnormal_status(1, 2), "T2 核心：异常照发（同一则管辖）");
-        CHECK_EQ(ctx.getPet(0).hp, 201000, "T2 自身 201000");
-        CHECK_EQ(ctx.getPet(1).hp, 325000, "T2 对手 325000（吸取 200000 + 烧伤 tick 75000）");
+        CHECK_EQ(ctx.getPet(0).hp(), 201000, "T2 自身 201000");
+        CHECK_EQ(ctx.getPet(1).hp(), 325000, "T2 对手 325000（吸取 200000 + 烧伤 tick 75000）");
         std::cout << "  [T2] 1688 仅回合类开门腿（1477 差量）通过\n";
     }
 
@@ -174,7 +174,7 @@ int main() {
                          scenario::make_party(foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int self0 = ctx.getPet(0).hp;
+        const int self0 = ctx.getPet(0).hp();
         sbs_srand(20261109);
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
@@ -190,8 +190,8 @@ int main() {
         CHECK_EQ(a1688(ctx, 0, 13), -99, "T3 核心：申报槽未写（门闭未申报——则管辖两段）");
         CHECK_EQ(a1688(ctx, 0, 14), -99, "T3 核心：落地槽未写");
         CHECK(!ctx.has_active_abnormal_status(1, 2), "T3 核心：无异常附加");
-        CHECK_EQ(ctx.getPet(0).hp, self0, "T3 核心：自身血零变化（属性技+无吸取）");
-        CHECK_EQ(ctx.getPet(1).hp, 600000, "T3 对手血零变化");
+        CHECK_EQ(ctx.getPet(0).hp(), self0, "T3 核心：自身血零变化（属性技+无吸取）");
+        CHECK_EQ(ctx.getPet(1).hp(), 600000, "T3 对手血零变化");
         std::cout << "  [T3] 1688 双净门闭腿通过\n";
     }
 
@@ -202,7 +202,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         REQUIRE(stat_change(&ctx, 1, 0, 1) == StatChangeResult::SUCCESS);  // 对手攻击 +1 开门
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         sbs_srand(20261110);
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
@@ -212,7 +212,7 @@ int main() {
         CHECK_EQ(a1688(ctx, 0, 10), 200000, "T4 吸取 200000 精确");
         CHECK(ctx.has_active_abnormal_status(1, 15), "T4 核心：冰封落地");
         CHECK(!ctx.has_active_abnormal_status(1, 2), "T4 核心：非烧伤（{2} 直传锁定）");
-        CHECK_EQ(ctx.getPet(0).hp, 201000, "T4 核心：自身 201000（1576 未注册献祭半段确实没跑）");
+        CHECK_EQ(ctx.getPet(0).hp(), 201000, "T4 核心：自身 201000（1576 未注册献祭半段确实没跑）");
         std::cout << "  [T4] 1688 {2} 变体腿（29111 冰封）通过\n";
     }
 
@@ -223,7 +223,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         REQUIRE(stat_change(&ctx, 1, 4, 1) == StatChangeResult::SUCCESS);  // 对手速度 +1 开门
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         sbs_srand(20261111);
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
@@ -234,8 +234,8 @@ int main() {
         CHECK_EQ(a1688(ctx, 0, 7), 1, "T5 门开（提升源）");
         CHECK_EQ(a1688(ctx, 0, 10), 200000, "T5 核心：混链下吸取 200000 精确");
         CHECK(ctx.has_active_abnormal_status(1, 2), "T5 烧伤落地");
-        CHECK_EQ(ctx.getPet(0).hp, 201000, "T5 回血=200000");
-        CHECK_EQ(ctx.getPet(1).hp, 325000, "T5 对手 325000（吸取 200000 + 烧伤 tick 75000）");
+        CHECK_EQ(ctx.getPet(0).hp(), 201000, "T5 回血=200000");
+        CHECK_EQ(ctx.getPet(1).hp(), 325000, "T5 对手 325000（吸取 200000 + 烧伤 tick 75000）");
         std::cout << "  [T5] 1688 混链腿（27578 链首 1688）通过\n";
     }
 
@@ -246,7 +246,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         REQUIRE(stat_change(&ctx, 1, 3, 1) == StatChangeResult::SUCCESS);  // 对手特防 +1 开门
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         sbs_srand(20261112);
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
@@ -255,8 +255,8 @@ int main() {
         CHECK_EQ(a1688(ctx, 0, 10), 200000, "T6 核心：吸取 200000 精确（SKILL_EFFECT 时点 hp 差，免疫红伤方差）");
         CHECK_EQ(a1688(ctx, 0, 14), 0, "T6 异常落地=SUCCESS");
         CHECK(ctx.has_active_abnormal_status(1, 11), "T6 核心：衰弱落地");
-        CHECK_EQ(ctx.getPet(0).hp, 201000, "T6 回血=200000（对手 NONE 无红伤污染）");
-        CHECK(ctx.getPet(1).hp < 600000, "T6 对手掉血（吸取+红伤，方向断言）");
+        CHECK_EQ(ctx.getPet(0).hp(), 201000, "T6 回血=200000（对手 NONE 无红伤污染）");
+        CHECK(ctx.getPet(1).hp() < 600000, "T6 对手掉血（吸取+红伤，方向断言）");
         std::cout << "  [T6] 1688 混链+变体腿（38450 衰弱）通过\n";
     }
 

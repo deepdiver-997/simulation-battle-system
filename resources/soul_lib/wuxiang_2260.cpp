@@ -73,7 +73,7 @@ WanxiangState& wanxiang_state(BattleContext* ctx, int owner) {
     if (it == storage.end()) {
         it = storage.emplace(key, WanxiangState{}).first;
     }
-    return std::any_cast<WanxiangState&>(it->second);
+    return storage_cast<WanxiangState&>(it->second);
 }
 
 // 第五技能里"带条件"的单元数 = 进度上限（无条件的单元本来就不需要取消）。

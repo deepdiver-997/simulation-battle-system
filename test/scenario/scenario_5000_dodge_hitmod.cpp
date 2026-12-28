@@ -77,7 +77,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         int misses = 0;
         for (int i = 0; i < 30; ++i) {
-            const int hp0 = ctx.getPet(0).hp;
+            const int hp0 = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
@@ -98,7 +98,7 @@ int main() {
                           std::to_string(ctx.ws.damage_reduce_add[0][2]) + "," +
                           std::to_string(ctx.ws.damage_reduce_add[0][3]) + "]）");
             }
-            const long long delta = hp0 - ctx.getPet(0).hp;
+            const long long delta = hp0 - ctx.getPet(0).hp();
             if (delta == 0) {
                 ++misses;   // 零变化 = 闪避
             } else {
@@ -122,11 +122,11 @@ int main() {
         int misses = 0;
         long long ctrl_total = 0;   // 对照累计（T5002 分母素材）
         for (int i = 0; i < 30; ++i) {
-            const int hp0 = ctx.getPet(0).hp;
+            const int hp0 = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const long long delta = hp0 - ctx.getPet(0).hp;
+            const long long delta = hp0 - ctx.getPet(0).hp();
             if (delta == 0) {
                 ++misses;
             } else {

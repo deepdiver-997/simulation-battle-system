@@ -73,11 +73,11 @@ int main() {
         BattleContext& ctx = b.ctx();
         apply_anomaly(&ctx, 1, kBurn, /*duration_rounds=*/9, /*actor=*/0);
         REQUIRE(ctx.has_active_abnormal_status(1, kBurn));
-        ctx.getPet(0).hp = 1000;   // 低体起测（远离 max 钳）
+        ctx.getPet(0).hp() = 1000;   // 低体起测（远离 max 钳）
         idle_round(b);
-        CHECK_EQ(ctx.getPet(0).hp, 1200,
+        CHECK_EQ(ctx.getPet(0).hp(), 1200,
                  "T4340 618：对手烧伤 → 回血恰 200（实测 hp=" +
-                     std::to_string(ctx.getPet(0).hp) + "）");
+                     std::to_string(ctx.getPet(0).hp()) + "）");
         std::cout << "  [T4340] 烧伤门开回血 通过\n";
     }
 
@@ -87,15 +87,15 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp0 = ctx.getPet(0).hp;
-        const int foe0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(0).hp();
+        const int foe0 = ctx.getPet(1).hp();
         idle_round(b);
-        CHECK_EQ(foe0 - ctx.getPet(1).hp, 200,
+        CHECK_EQ(foe0 - ctx.getPet(1).hp(), 200,
                  "T4341 618：对手无烧伤 → 固伤恰 200（实测 -" +
-                     std::to_string(foe0 - ctx.getPet(1).hp) + "）");
-        CHECK_EQ(ctx.getPet(0).hp, hp0,
+                     std::to_string(foe0 - ctx.getPet(1).hp()) + "）");
+        CHECK_EQ(ctx.getPet(0).hp(), hp0,
                  "T4341 618：门闭不回血（实测变化 " +
-                     std::to_string(ctx.getPet(0).hp - hp0) + "）");
+                     std::to_string(ctx.getPet(0).hp() - hp0) + "）");
         std::cout << "  [T4341] 门闭固伤 通过\n";
     }
 

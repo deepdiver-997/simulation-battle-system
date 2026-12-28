@@ -86,7 +86,7 @@ EffectResult soulmark_zhaoxi_operation_rewrite(BattleContext* ctx, const EffectA
         return EffectResult::kOk;
     }
     const ElfPet& target_pet = ctx->seerRobot[owner].elfPets[target_slot];
-    if (target_pet.hp <= 0) {
+    if (target_pet.hp() <= 0) {
         return EffectResult::kOk;
     }
 

@@ -167,7 +167,7 @@ int main() {
             use_fifth_skill(battle);
             CHECK_EQ(deaths, 0, "C) 前 5 次：456 条件为假（体力 90000 > 300）→ 不秒杀");
         }
-        CHECK(ctx.getPet(1).hp > 300, "C) 前 5 次对手仍活着且血远超阈值（秒杀条件是 hp<300）");
+        CHECK(ctx.getPet(1).hp() > 300, "C) 前 5 次对手仍活着且血远超阈值（秒杀条件是 hp<300）");
         use_fifth_skill(battle);   // 第 6 次：注册时进度 = 5 → unit5 放行
         CHECK(deaths >= 1, "C) 第 6 次：进度 5 → unit5(456 秒杀) 无条件触发 → 对手阵亡");
         std::cout << "  [C] 6 次使用后无条件秒杀 通过（deaths=" << deaths << "）\n";

@@ -188,7 +188,7 @@ int storage_int_local(BattleContext* ctx, int key, int def = 0) {
     if (it == ctx->plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -268,7 +268,7 @@ EffectResult effect_846_random_control_anomalies(BattleContext* ctx, const Effec
         return EffectResult::kOk;
     }
     // 生存门（K422 2295 / K435 130 口径）：目标已倒 → 整条跳过。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, key846(owner, 9), 1);
         return EffectResult::kOk;
     }
@@ -298,7 +298,7 @@ EffectResult effect_851_random_named_five(BattleContext* ctx, const EffectArgs& 
         set_storage_int_local(ctx, key851(owner, 9), 2);
         return EffectResult::kOk;
     }
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, key851(owner, 9), 1);
         return EffectResult::kOk;
     }

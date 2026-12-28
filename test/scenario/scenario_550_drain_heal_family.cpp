@@ -74,24 +74,24 @@ int main() {
                                                    kYongheng})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 100;   // 压低血线看回血
+        ctx.getPet(0).hp() = 100;   // 压低血线看回血
 
         run_round(b, 0, 0);   // R1：幻灭击
         const int raw1 = ctx.ws.raw_attack_damage[0];
         CHECK(raw1 > 0, "T1 前提：R1 伤害落地");
-        CHECK_EQ(ctx.getPet(0).hp, 100 + raw1 * 30 / 100,
+        CHECK_EQ(ctx.getPet(0).hp(), 100 + raw1 * 30 / 100,
                  "T1 核心：攻击造成伤害的 30% 恢复体力");
         run_round(b, 1, 0);   // R2：拍打（窗口内）
         const int raw2 = ctx.ws.raw_attack_damage[0];
-        CHECK_EQ(ctx.getPet(0).hp, 100 + raw1 * 30 / 100 + raw2 * 30 / 100,
+        CHECK_EQ(ctx.getPet(0).hp(), 100 + raw1 * 30 / 100 + raw2 * 30 / 100,
                  "T1 核心：窗口第 2 回合任意攻击技照常吸血");
         run_round(b, 1, 0);   // R3：窗口末回合
         const int raw3 = ctx.ws.raw_attack_damage[0];
-        CHECK_EQ(ctx.getPet(0).hp, 100 + (raw1 + raw2 + raw3) * 30 / 100,
+        CHECK_EQ(ctx.getPet(0).hp(), 100 + (raw1 + raw2 + raw3) * 30 / 100,
                  "T1 核心：窗口第 3 回合仍吸血");
         run_round(b, 1, 0);   // R4：窗口过期
-        const int hp_before_r4 = ctx.getPet(0).hp;
-        CHECK_EQ(ctx.getPet(0).hp, hp_before_r4, "T1 核心：窗口过期不再吸血");
+        const int hp_before_r4 = ctx.getPet(0).hp();
+        CHECK_EQ(ctx.getPet(0).hp(), hp_before_r4, "T1 核心：窗口过期不再吸血");
         std::cout << "  [T1] 417 吸血窗口 通过\n";
     }
 
@@ -109,20 +109,20 @@ int main() {
 
         run_round(b, 0, 0);   // R1：灭世万法 + 对手永恒（属性技）→ 惩罚
         const int raw1 = ctx.ws.raw_attack_damage[0];
-        CHECK_EQ(ctx.getPet(1).hp, foe_max - raw1 - foe_max / denom,
+        CHECK_EQ(ctx.getPet(1).hp(), foe_max - raw1 - foe_max / denom,
                  "T1 核心：对手使用属性技能 → 掉 1/4 最大体力");
         run_round(b, 1, 0);   // R2：窗口内仍惩罚
         const int raw2 = ctx.ws.raw_attack_damage[0];
-        CHECK_EQ(ctx.getPet(1).hp, foe_max - raw1 - foe_max / denom - raw2 - foe_max / denom,
+        CHECK_EQ(ctx.getPet(1).hp(), foe_max - raw1 - foe_max / denom - raw2 - foe_max / denom,
                  "T2 核心：窗口第 2 回合照常惩罚");
         run_round(b, 1, 1);   // R3：对手改用拍打（攻击技）→ 不惩罚
         const int raw3 = ctx.ws.raw_attack_damage[0];
-        CHECK_EQ(ctx.getPet(1).hp,
+        CHECK_EQ(ctx.getPet(1).hp(),
                  foe_max - raw1 - raw2 - raw3 - 2 * (foe_max / denom),
                  "T2 核心：对手使用攻击技 → 不惩罚");
         run_round(b, 1, 0);   // R4：窗口已过期（rounds=3 覆盖 R1-R3）
         const int raw4 = ctx.ws.raw_attack_damage[0];
-        CHECK_EQ(ctx.getPet(1).hp,
+        CHECK_EQ(ctx.getPet(1).hp(),
                  foe_max - raw1 - raw2 - raw3 - raw4 - 2 * (foe_max / denom),
                  "T2 核心：窗口过期不再惩罚");
         std::cout << "  [T2] 703 属性技惩罚（触发/反例/过期） 通过\n";
@@ -142,11 +142,11 @@ int main() {
 
         run_round(b, 0, 0);   // R1：寒冬润养（1449 置封 + 597 置吸）
         const int drain1 = foe_max / 3;   // 597：每回合用技吸对手 1/3
-        CHECK_EQ(ctx.getPet(1).hp, foe_max - drain1,
+        CHECK_EQ(ctx.getPet(1).hp(), foe_max - drain1,
                  "T3 前置：R1 仅 597 吸取落地（1449 无即时伤害）");
         run_round(b, 1, 0);   // R2：对手水之瞬狱（43 回复被 1449 封）+ 我方拍打
         const int raw2 = ctx.ws.raw_attack_damage[0];
-        CHECK_EQ(ctx.getPet(1).hp, foe_max - 2 * drain1 - raw2,
+        CHECK_EQ(ctx.getPet(1).hp(), foe_max - 2 * drain1 - raw2,
                  "T3 核心：封回血期间 43 回复无效（hp 只反映吸取与攻击伤害）");
         std::cout << "  [T3-A] 1449 封回血 通过\n";
     }
@@ -166,12 +166,12 @@ int main() {
         CHECK(raw1 > 0, "T3 前提：R1 伤害落地");
         // 对手套装全是水之瞬狱（攻击+自回 max/10）：每回合它都会回 500——对照断言逐回合计入。
         const int heal = foe_max / 10;
-        CHECK_EQ(ctx.getPet(1).hp, 5000 - raw1 + heal,
+        CHECK_EQ(ctx.getPet(1).hp(), 5000 - raw1 + heal,
                  "T3 对照 R1：未封 → 攻击受伤后自回 1/10 最大体力");
-        const int hp_after_r1 = ctx.getPet(1).hp;
+        const int hp_after_r1 = ctx.getPet(1).hp();
         run_round(b, 0, 0);   // R2：我方再打 + 对手水之瞬狱 → 回 1/10
         const int raw2 = ctx.ws.raw_attack_damage[0];
-        CHECK_EQ(ctx.getPet(1).hp, hp_after_r1 - raw2 + heal,
+        CHECK_EQ(ctx.getPet(1).hp(), hp_after_r1 - raw2 + heal,
                  "T3 对照 R2：未封 → 每回合攻击+自回照常（与 A 组被封形成对照）");
         std::cout << "  [T3-B] 43 回复对照（未封） 通过\n";
     }

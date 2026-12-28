@@ -80,7 +80,7 @@ bool armed_this_epoch(BattleContext* ctx, int owner, int storage_key) {
     if (it == pet.soulmark_storage.end()) {
         it = pet.soulmark_storage.emplace(storage_key, int{-1}).first;
     }
-    int* armed_epoch = std::any_cast<int>(&it->second);
+    int* armed_epoch = storage_cast<int>(&it->second);
     if (!armed_epoch) {
         return true;
     }
@@ -246,7 +246,7 @@ EffectResult soulmark_2441_enter(BattleContext* ctx, const EffectArgs& args) {
     if (max_hp <= 0) {
         return EffectResult::kOk;
     }
-    const int segments = self.hp * 10 / (max_hp * 3);   // 每 30% 一段
+    const int segments = self.hp() * 10 / (max_hp * 3);   // 每 30% 一段
     if (segments <= 0) {
         return EffectResult::kOk;
     }
@@ -365,7 +365,7 @@ EffectResult soulmark_4830_enter(BattleContext* ctx, const EffectArgs& args) {
     if (opp_max <= 0 || !g_core || !g_core->apply_anomaly) {
         return EffectResult::kOk;
     }
-    const int segments = opp.hp * 10 / (opp_max * 3);   // 每 30% 一段
+    const int segments = opp.hp() * 10 / (opp_max * 3);   // 每 30% 一段
     if (segments <= 0) {
         return EffectResult::kOk;
     }
@@ -405,7 +405,7 @@ EffectResult soulmark_4830_round_end(BattleContext* ctx, const EffectArgs& args)
     }
     if (g_core && g_core->deal_pink_damage && g_core->heal_amount) {
         const ElfPet& opp = ctx->getPet(foe);
-        const int deal = std::min(amount, std::max(opp.hp, 0));
+        const int deal = std::min(amount, std::max(opp.hp(), 0));
         if (deal > 0) {
             g_core->deal_pink_damage(ctx, foe, deal, DamageKind::FIXED, owner);
             g_core->heal_amount(ctx, owner, deal);

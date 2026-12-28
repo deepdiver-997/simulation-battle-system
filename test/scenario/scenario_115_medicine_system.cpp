@@ -54,11 +54,11 @@ int main() {
     // ── R1 回血钳上限 ──
     {
         robot.medicines = {{kItemHp20, 1}};
-        ctx.getPet(0).hp = max_hp - 5;
+        ctx.getPet(0).hp() = max_hp - 5;
         REQUIRE(robot.use_medicine(&ctx, 0, kItemHp20));
-        CHECK_EQ(ctx.getPet(0).hp, max_hp, "R1) hp=495 嗑 +20 → 钳到 max=500");
+        CHECK_EQ(ctx.getPet(0).hp(), max_hp, "R1) hp=495 嗑 +20 → 钳到 max=500");
         CHECK_EQ(robot.medicines[kItemHp20], 0, "R1) 库存 1→0");
-        std::cout << "  [R1] 回血钳上限通过 (495 -> " << ctx.getPet(0).hp << ")" << std::endl;
+        std::cout << "  [R1] 回血钳上限通过 (495 -> " << ctx.getPet(0).hp() << ")" << std::endl;
     }
 
     // ── R2 封回血不拦嗑药 ──
@@ -66,11 +66,11 @@ int main() {
         robot.medicines = {{kItemHp20, 1}};
         ctx.grant_immunity(/*owner=*/0, ImmunityType::HEAL_BLOCK, coverage_all(),
                            /*anomaly_mask=*/0, /*duration_rounds=*/0, /*source_id=*/990115);
-        ctx.getPet(0).hp = max_hp - 50;
+        ctx.getPet(0).hp() = max_hp - 50;
         REQUIRE(robot.use_medicine(&ctx, 0, kItemHp20));
-        CHECK_EQ(ctx.getPet(0).hp, max_hp - 30, "R2) 封回血活跃仍 +20（嗑药不走恢复原语）");
+        CHECK_EQ(ctx.getPet(0).hp(), max_hp - 30, "R2) 封回血活跃仍 +20（嗑药不走恢复原语）");
         std::cout << "  [R2] 封回血不拦嗑药通过 (" << (max_hp - 50) << " -> "
-                  << ctx.getPet(0).hp << ")" << std::endl;
+                  << ctx.getPet(0).hp() << ")" << std::endl;
     }
 
     // ── R3 药剂反噬（预留票：手工授予，无自然注册者）──
@@ -79,21 +79,21 @@ int main() {
         const int backlash_id = ctx.grant_potion_backlash(
             /*source=*/1, /*source_effect_id=*/990116, /*target=*/0, /*rounds=*/0);
         REQUIRE(ctx.has_potion_backlash(0));
-        ctx.getPet(0).hp = 100;
+        ctx.getPet(0).hp() = 100;
         REQUIRE(robot.use_medicine(&ctx, 0, kItemHp20));
-        CHECK_EQ(ctx.getPet(0).hp, 80, "R3) 反噬命中：+20 回复反转为 -20 扣血");
-        ctx.getPet(0).hp = 10;
+        CHECK_EQ(ctx.getPet(0).hp(), 80, "R3) 反噬命中：+20 回复反转为 -20 扣血");
+        ctx.getPet(0).hp() = 10;
         REQUIRE(robot.use_medicine(&ctx, 0, kItemHp20));
-        CHECK(ctx.getPet(0).hp == 0, "R3) 反噬扣血钳 0（可致死，不触发击败时点）");
+        CHECK(ctx.getPet(0).hp() == 0, "R3) 反噬扣血钳 0（可致死，不触发击败时点）");
         ctx.revoke_potion_backlash(backlash_id);   // 撤票，别泄漏进后续用例
         CHECK(!ctx.has_potion_backlash(0), "R3) 撤销后查不到");
-        std::cout << "  [R3] 药剂反噬通过 (100->80, 10->" << ctx.getPet(0).hp << ")" << std::endl;
+        std::cout << "  [R3] 药剂反噬通过 (100->80, 10->" << ctx.getPet(0).hp() << ")" << std::endl;
     }
 
     // ── R4 单品解异常：只清热槽 ──
     {
         robot.medicines = {{kItemCureBurn, 1}};
-        ctx.getPet(0).hp = 100;   // R3 反噬致死钳 0 → 复位（已死不能嗑）
+        ctx.getPet(0).hp() = 100;   // R3 反噬致死钳 0 → 复位（已死不能嗑）
         ctx.set_abnormal_status_end_round(0, static_cast<int>(AbnormalStatusId::Burn), 99);
         ctx.set_abnormal_status_end_round(0, static_cast<int>(AbnormalStatusId::Poison), 99);
         REQUIRE(robot.use_medicine(&ctx, 0, kItemCureBurn));
@@ -109,14 +109,14 @@ int main() {
         robot.medicines = {{kItemXiu, 1}};
         ctx.set_abnormal_status_end_round(0, static_cast<int>(AbnormalStatusId::Burn), 99);
         ctx.set_abnormal_status_end_round(0, static_cast<int>(AbnormalStatusId::Fear), 99);
-        ctx.getPet(0).hp = 100;
+        ctx.getPet(0).hp() = 100;
         REQUIRE(robot.use_medicine(&ctx, 0, kItemXiu));
-        CHECK_EQ(ctx.getPet(0).hp, 270, "R5) +170 体力直加（无反噬票）");
+        CHECK_EQ(ctx.getPet(0).hp(), 270, "R5) +170 体力直加（无反噬票）");
         CHECK_EQ(ctx.get_abnormal_status_end_round(0, static_cast<int>(AbnormalStatusId::Burn)),
                  0, "R5) 解全异常：烧伤清");
         CHECK_EQ(ctx.get_abnormal_status_end_round(0, static_cast<int>(AbnormalStatusId::Fear)),
                  0, "R5) 解全异常：害怕清");
-        std::cout << "  [R5] 修的神奇药水通过 (100->" << ctx.getPet(0).hp << ", 异常全清)"
+        std::cout << "  [R5] 修的神奇药水通过 (100->" << ctx.getPet(0).hp() << ", 异常全清)"
                   << std::endl;
     }
 
@@ -149,12 +149,12 @@ int main() {
     // ── R8 双回药剂：全能恢复药剂 ──
     {
         robot.medicines = {{kItemAllInOne, 1}};
-        ctx.getPet(0).hp = max_hp - 200;
+        ctx.getPet(0).hp() = max_hp - 200;
         ctx.getPet(0).skills[0].pp = 1;
         REQUIRE(robot.use_medicine(&ctx, 0, kItemAllInOne));
-        CHECK_EQ(ctx.getPet(0).hp, max_hp - 50, "R8) +150 体力");
+        CHECK_EQ(ctx.getPet(0).hp(), max_hp - 50, "R8) +150 体力");
         CHECK_EQ(ctx.getPet(0).skills[0].pp, 4, "R8) +3 PP");
-        std::cout << "  [R8] 全能恢复药剂通过 (hp ->" << ctx.getPet(0).hp << ", pp ->"
+        std::cout << "  [R8] 全能恢复药剂通过 (hp ->" << ctx.getPet(0).hp() << ", pp ->"
                   << ctx.getPet(0).skills[0].pp << ")" << std::endl;
     }
 

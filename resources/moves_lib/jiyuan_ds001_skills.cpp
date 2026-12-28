@@ -164,7 +164,7 @@ EffectResult effect_1679_bleed_flush(BattleContext* ctx, const EffectArgs& args)
         return EffectResult::kOk;   // 已死亡换宠：不把流血错挂到替换宠身上
     }
     ElfPet& target = ctx->seerRobot[opp].elfPets[target_slot];
-    if (target.hp <= 0) {
+    if (target.hp() <= 0) {
         return EffectResult::kOk;   // 真死：存活门拒收（尸体不留标志，引擎偏差记档）
     }
     // chance=100 时短路真、不消耗 rand（100% 流血确定性路径）
@@ -292,7 +292,7 @@ EffectResult effect_2245_shield_hood_per_dead(BattleContext* ctx, const EffectAr
         if (ctx->is_vanished(owner, slot)) {
             continue;
         }
-        if (ctx->seerRobot[owner].elfPets[slot].hp <= 0) {
+        if (ctx->seerRobot[owner].elfPets[slot].hp() <= 0) {
             ++dead;
         }
     }
@@ -322,10 +322,10 @@ EffectResult effect_2303_full_hp_branch(BattleContext* ctx, const EffectArgs& ar
     if (owner < 0 || owner > 1 || opp < 0 || opp > 1 || cost_denom <= 0) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(owner).hp >= max_hp_of(ctx, owner)) {
+    if (ctx->getPet(owner).hp() >= max_hp_of(ctx, owner)) {
         // 满体力：消耗自身最大体力的 1/N + 令对手异常
         ElfPet& self = ctx->getPet(owner);
-        self.hp -= max_hp_of(ctx, owner) / cost_denom;
+        self.hp() -= max_hp_of(ctx, owner) / cost_denom;
         if (g_core->apply_anomaly && anomaly > 0) {
             (void)g_core->apply_anomaly(ctx, opp, anomaly, random_anomaly_duration(), owner);
         }
@@ -360,7 +360,7 @@ EffectResult effect_2321_after_action(BattleContext* ctx, const EffectArgs& args
     if (ctx->ws.raw_attack_damage[owner] >= args.int_args[2]) {
         return EffectResult::kOk;   // "低于{0}"：≥阈值不触发
     }
-    if (ctx->seerRobot[opp].elfPets[ctx->on_stage[opp]].hp <= 0) {
+    if (ctx->seerRobot[opp].elfPets[ctx->on_stage[opp]].hp() <= 0) {
         return EffectResult::kOk;
     }
     g_core->seal_skill(ctx, owner, opp, /*effect_id=*/2321,
@@ -431,9 +431,9 @@ EffectResult effect_2322_dispel_self_nullify_if_restricted(BattleContext* ctx,
         // 写入方）与 int（场景/跨线种子惯用）双读，类型不对齐时 any_cast 指针形式
         // 静默返 null。
         bool restricted = false;
-        if (const bool* v = std::any_cast<bool>(&it->second)) {
+        if (const bool* v = storage_cast<bool>(&it->second)) {
             restricted = *v;
-        } else if (const int* v = std::any_cast<int>(&it->second)) {
+        } else if (const int* v = storage_cast<int>(&it->second)) {
             restricted = *v != 0;
         }
         if (restricted) {
@@ -445,7 +445,7 @@ EffectResult effect_2322_dispel_self_nullify_if_restricted(BattleContext* ctx,
 
 // ── 效果注册（静态自注册：dlopen 时进本 dylib 的表）──
 SKILL_EFFECT(867, effect_867_break_rounds_preempt_down);
-SKILL_EFFECT(1012, effect_1012_drain_boosts_shield);
+SKILL_EFFECT_AUDITED(1012, effect_1012_drain_boosts_shield);
 SKILL_EFFECT(1679, effect_1679_threshold_bleed_or_drain);
 SKILL_EFFECT(1814, effect_1814_submission_window);
 SKILL_EFFECT(2245, effect_2245_shield_hood_per_dead);

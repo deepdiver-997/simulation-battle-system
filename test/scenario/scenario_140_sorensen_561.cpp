@@ -72,7 +72,7 @@ int main() {
         b.drive();
         const int dealt = ctx.ws.raw_attack_damage[1];
         CHECK(dealt > 500, "T1 前提：对手这一击足以打死 500 体力的索伦森");
-        CHECK_EQ(ctx.getPet(0).hp, 500,
+        CHECK_EQ(ctx.getPet(0).hp(), 500,
                  "T1 核心：强制存活并恢复所有体力（体力=最大）");
         CHECK(ctx.on_stage[0] == 0, "T1 仍在场上（没有被死亡补位换下）");
         std::cout << "  [T1] 先手堕世复活 通过（致死伤 " << dealt << " → 满血 500）\n";
@@ -89,9 +89,9 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK(ctx.getPet(0).hp > 0, "T2 前置：弱攻下存活");
+        CHECK(ctx.getPet(0).hp() > 0, "T2 前置：弱攻下存活");
         // 直调死亡漏斗（actor=对手、DAMAGE 因果）：拦截器未武装 → 死亡成立。
-        ctx.getPet(0).hp = 0;
+        ctx.getPet(0).hp() = 0;
         const DefeatResult r = defeat_pet(&ctx, 0, ctx.on_stage[0], /*actor=*/1,
                                           DefeatCause::DAMAGE);
         CHECK_EQ(r, DefeatResult::DEFEATED,
@@ -109,7 +109,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 拍打（非堕世）
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);   // 对手拍打
         b.drive();
-        CHECK(ctx.getPet(0).hp <= 0, "T3 没用堕世：无武装 → 正常死亡");
+        CHECK(ctx.getPet(0).hp() <= 0, "T3 没用堕世：无武装 → 正常死亡");
         std::cout << "  [T3] 未用堕世对照 通过\n";
     }
 
@@ -124,13 +124,13 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);   // 对手用拍打（atk=10 打不死）
         b.drive();
-        CHECK(ctx.getPet(0).hp > 0, "T4 前置：第 1 回合存活（atk=10 打不死 500 血）");
+        CHECK(ctx.getPet(0).hp() > 0, "T4 前置：第 1 回合存活（atk=10 打不死 500 血）");
         // 第 2 回合：没用堕世 → 拦截器应已过期。直调死亡漏斗原语验证（actor=对手、
         // 同为 DAMAGE 因果；若拦截器仍活着会返回 INTERCEPTED）。
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.drive();
-        ctx.getPet(0).hp = 0;
+        ctx.getPet(0).hp() = 0;
         const DefeatResult r = defeat_pet(&ctx, 0, ctx.on_stage[0], /*actor=*/1,
                                           DefeatCause::DAMAGE);
         CHECK_EQ(r, DefeatResult::DEFEATED,

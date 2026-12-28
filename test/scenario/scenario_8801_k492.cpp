@@ -51,7 +51,7 @@ int slot(const BattleContext& ctx, int base, int owner, int idx) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : 0;
 }
 
@@ -73,8 +73,8 @@ ElfPet skill_pet(int id, const char* name, const std::array<int, 5>& skill_ids, 
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -105,8 +105,8 @@ ElfPet override_pet(int id, const char* name, int carrier, int monster_id, int e
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -116,7 +116,7 @@ void run_round(ScenarioBattle& b, BattleFsm::ActionType a0, int i0,
     b.submit_operation(1, a1, i1);
     b.drive();
     while (b.state() == State::CHOOSE_AFTER_DEATH) {
-        const int dead = b.ctx().getPet(0).hp <= 0 ? 0 : 1;
+        const int dead = b.ctx().getPet(0).hp() <= 0 ? 0 : 1;
         b.submit_operation(dead, BattleFsm::ActionType::CHOOSE_PET,
                            dead == 0 ? 1 : 0);
         b.drive();
@@ -178,14 +178,14 @@ int main() {
         CHECK_EQ(slot(ctx, k2306Base, 0, 2), 200, "T8801.a {2} 回显=200");
         CHECK_EQ(slot(ctx, k2306Base, 0, 3), 1, "T8801.a 余票=1（武装面）");
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1, BattleFsm::ActionType::SELECT_SKILL, 0);
-        const int hp_before_r2 = ctx.getPet(1).hp;
+        const int hp_before_r2 = ctx.getPet(1).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1, BattleFsm::ActionType::NONE, 0);
         CHECK_EQ(slot(ctx, k2306Base, 0, 4), 1, "T8801.a 累计触发数=1");
         CHECK_EQ(slot(ctx, k2306Base, 0, 3), 0, "T8801.a 余票=0（响应即扣+耗尽自拆）");
         CHECK_EQ(slot(ctx, k2306Base, 0, 7), 1, "T8801.a 攻击技判定数=1（下限交付）");
         CHECK(ctx.has_active_abnormal_status(1, static_cast<int>(AbnormalStatusId::Crippled)),
               "T8801.a 对手瘫痪(19)落地");
-        CHECK_EQ(ctx.getPet(1).hp, hp_before_r2 - 200,
+        CHECK_EQ(ctx.getPet(1).hp(), hp_before_r2 - 200,
                  "T8801.a 下限 200 粉伤精确落地（无罩直扣）");
         std::cout << "  [T8801.a] 正测 {0}=1 瘫痪+200 通过\n";
     }
@@ -216,8 +216,8 @@ int main() {
         hb[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
         hb[NumericalPropertyIndex::SPEED] = 100;
         hb[NumericalPropertyIndex::HP] = kMaxHp;
-        ElfPet holder(2, "咒主", {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                      CommonTrait{}, hb, /*initial_hp=*/kMaxHp, /*shield=*/0, /*cover=*/0,
+        ElfPet holder(2, "咒主", {0, 0}, Gender::NONE, SoulMark{},
+                      CommonTrait{}, hb, /*initial_hp=*/kMaxHp, /*cover=*/0,
                       /*is_locked=*/false, std::move(holder_skills));
         ScenarioBattle b(make_party(skill_pet(1, "印主", {kLongWei, kPaiDa, kPaiDa, kPaiDa,
                                                           kPaiDa}, 300, 1, kMaxHp)),
@@ -232,27 +232,27 @@ int main() {
         CHECK_EQ(slot(ctx, k2306Base, 1, 3), 2, "T8801.b owner1 余票=2");
         // R1：印主封对手下次技能。（下限粉伤落【印主】——载体在 side1，对手面=side0）
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
-        const int hp1 = ctx.getPet(0).hp;
+        const int hp1 = ctx.getPet(0).hp();
         // R2：对手拍打被封 → 触发#1（印主烧伤 + 下限 400）。
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 1);
         CHECK_EQ(slot(ctx, k2306Base, 1, 4), 1, "T8801.b 第一次触发");
         CHECK_EQ(slot(ctx, k2306Base, 1, 3), 1, "T8801.b 余票 2→1");
         CHECK(ctx.has_active_abnormal_status(0, static_cast<int>(AbnormalStatusId::Burn)),
               "T8801.b 印主烧伤落地（{1}=2 行参面）");
-        CHECK(ctx.getPet(0).hp < hp1, "T8801.b 下限落地（hp 下降——烧伤原生 1/8 tick 同回合并发，"
+        CHECK(ctx.getPet(0).hp() < hp1, "T8801.b 下限落地（hp 下降——烧伤原生 1/8 tick 同回合并发，"
               "数值面由 T8801.a 瘫痪无 tick 面 -200 精确锁定）");
-        CHECK_EQ(ctx.getPet(1).hp, kMaxHp, "T8801.b 载体自身 hp 不变（己触发不伤己）");
+        CHECK_EQ(ctx.getPet(1).hp(), kMaxHp, "T8801.b 载体自身 hp 不变（己触发不伤己）");
         // R3：印主再封。
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
-        const int hp2 = ctx.getPet(0).hp;
+        const int hp2 = ctx.getPet(0).hp();
         // R4：对手拍打被封 → 触发#2（耗尽）。
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 1);
         CHECK_EQ(slot(ctx, k2306Base, 1, 4), 2, "T8801.b 第二次触发（逐次消耗）");
         CHECK_EQ(slot(ctx, k2306Base, 1, 3), 0, "T8801.b 余票=0（耗尽自拆）");
-        CHECK(ctx.getPet(0).hp < hp2, "T8801.b 第二次下限落地（hp 再降）");
+        CHECK(ctx.getPet(0).hp() < hp2, "T8801.b 第二次下限落地（hp 再降）");
         // R5：印主第三封 → R6：对手拍打被封 → 不触发。
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
-        const int hp3 = ctx.getPet(0).hp;
+        const int hp3 = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 1);
         CHECK_EQ(slot(ctx, k2306Base, 1, 4), 2, "T8801.b 第三次不触发（次数耗尽）");
         CHECK_EQ(slot(ctx, k2306Base, 1, 7), 2, "T8801.b 攻击技判定数=2");
@@ -272,13 +272,13 @@ int main() {
         BattleContext& ctx = b.ctx();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1, BattleFsm::ActionType::SELECT_SKILL, 0);
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1, BattleFsm::ActionType::NONE, 0);
         CHECK_EQ(slot(ctx, k2306Base, 0, 4), 1, "T8801.c 属性技无效同样触发（观测面）");
         CHECK_EQ(slot(ctx, k2306Base, 0, 7), 0, "T8801.c 攻击技判定数=0（属性技排除）");
         CHECK(ctx.has_active_abnormal_status(1, static_cast<int>(AbnormalStatusId::Crippled)),
               "T8801.c 瘫痪照常落地");
-        CHECK_EQ(ctx.getPet(1).hp, hp_before, "T8801.c 无下限交付（hp 不变）");
+        CHECK_EQ(ctx.getPet(1).hp(), hp_before, "T8801.c 无下限交付（hp 不变）");
         std::cout << "  [T8801.c] 属性技无效甄别 通过\n";
     }
 
@@ -306,14 +306,14 @@ int main() {
               "T8801.d 对手未瘫痪（负测面）");
         // R3：对手封印主下次技能。
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
-        const int hp1 = ctx.getPet(1).hp;
+        const int hp1 = ctx.getPet(1).hp();
         // R4：印主拍打被封（actor=0）→ 触发。
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1, BattleFsm::ActionType::NONE, 0);
         CHECK_EQ(slot(ctx, k2306Base, 0, 4), 1, "T8801.d 自身无效趟触发=1");
         CHECK_EQ(slot(ctx, k2306Base, 0, 7), 1, "T8801.d 攻击技判定=1");
         CHECK(ctx.has_active_abnormal_status(1, static_cast<int>(AbnormalStatusId::Crippled)),
               "T8801.d 对手瘫痪落地");
-        CHECK_EQ(ctx.getPet(1).hp, hp1 - 200, "T8801.d 下限 200 落地");
+        CHECK_EQ(ctx.getPet(1).hp(), hp1 - 200, "T8801.d 下限 200 落地");
         std::cout << "  [T8801.d] actor 过滤负测（负测先行） 通过\n";
     }
 
@@ -343,13 +343,13 @@ int main() {
                  "T8801.e HIT_INVALID 趟不触发（结构性排除面）");
         // R4：对手扭曲魔咒封印主下次技能（攻击载体；本体伤害被 570 票挡下）。
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 1);
-        CHECK_EQ(ctx.getPet(0).hp, kMaxHp, "T8801.e R4 对手攻击被 570 票挡下（hp 不变）");
+        CHECK_EQ(ctx.getPet(0).hp(), kMaxHp, "T8801.e R4 对手攻击被 570 票挡下（hp 不变）");
         // R5：印主拍打被封 → 触发。
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 2, BattleFsm::ActionType::NONE, 0);
         CHECK_EQ(slot(ctx, k2306Base, 0, 4), 1, "T8801.e R5 封属趟照常触发（watcher 未早死）");
         CHECK(ctx.has_active_abnormal_status(1, static_cast<int>(AbnormalStatusId::Crippled)),
               "T8801.e 瘫痪落地");
-        CHECK_EQ(ctx.getPet(1).hp, kMaxHp - 200, "T8801.e 下限 200 落地（对手全程未受拍打伤）");
+        CHECK_EQ(ctx.getPet(1).hp(), kMaxHp - 200, "T8801.e 下限 200 落地（对手全程未受拍打伤）");
         std::cout << "  [T8801.e] HIT_INVALID 甄别排除 通过\n";
     }
 
@@ -373,12 +373,12 @@ int main() {
         b.drive();
         CHECK_EQ(ctx.on_stage[0], 1, "T8801.f 前置：替补已登场");
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1, BattleFsm::ActionType::SELECT_SKILL, 0);
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
         CHECK_EQ(slot(ctx, k2306Base, 0, 4), 0, "T8801.f 换宠后无效趟不触发（watcher 不继承）");
         CHECK(!ctx.has_active_abnormal_status(1, static_cast<int>(AbnormalStatusId::Crippled)),
               "T8801.f 无瘫痪（离场清理）");
-        CHECK_EQ(ctx.getPet(1).hp, hp_before, "T8801.f 无下限交付");
+        CHECK_EQ(ctx.getPet(1).hp(), hp_before, "T8801.f 无下限交付");
         std::cout << "  [T8801.f] 离场清理 通过\n";
     }
 
@@ -410,8 +410,8 @@ int main() {
             bp[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
             bp[NumericalPropertyIndex::SPEED] = speed;
             bp[NumericalPropertyIndex::HP] = kMaxHp;
-            return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                          CommonTrait{}, bp, /*initial_hp=*/kMaxHp, /*shield=*/0,
+            return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                          CommonTrait{}, bp, /*initial_hp=*/kMaxHp,
                           /*cover=*/0, /*is_locked=*/false, std::move(sk));
         };
         ScenarioBattle b(make_party(make_holder(1, "印主", 300)),
@@ -424,7 +424,7 @@ int main() {
         CHECK_EQ(slot(ctx, k2306Base, 1, 3), 2, "T8801.g owner1 余票=2（镜像武装）");
         // R1：印主封 side1。
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 2, BattleFsm::ActionType::NONE, 0);
-        const int hp0 = ctx.getPet(0).hp;
+        const int hp0 = ctx.getPet(0).hp();
         (void)hp0;
         // R2：side1 拍打被封 → side1 的 2306 触发（印主烧伤 + 400）。
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 1);
@@ -432,19 +432,19 @@ int main() {
         CHECK_EQ(slot(ctx, k2306Base, 0, 4), 0, "T8801.g owner0 不串账（actor=1 过滤）");
         CHECK(ctx.has_active_abnormal_status(0, static_cast<int>(AbnormalStatusId::Burn)),
               "T8801.g 印主被烧伤（owner1 触发后果面）");
-        CHECK(ctx.getPet(0).hp < hp0, "T8801.g 印主 hp 下降（owner1 下限交付——"
+        CHECK(ctx.getPet(0).hp() < hp0, "T8801.g 印主 hp 下降（owner1 下限交付——"
               "烧伤原生 1/8 tick 并发，数值面由 T8801.a 锁定）");
-        CHECK_EQ(ctx.getPet(1).hp, kMaxHp, "T8801.g side1 hp 不变（己触发不伤己）");
+        CHECK_EQ(ctx.getPet(1).hp(), kMaxHp, "T8801.g side1 hp 不变（己触发不伤己）");
         // R3：side1 封印主。
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 2);
-        const int hp0b = ctx.getPet(1).hp;
+        const int hp0b = ctx.getPet(1).hp();
         // R4：印主拍打被封 → 印主的 2306 触发。
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1, BattleFsm::ActionType::NONE, 0);
         CHECK_EQ(slot(ctx, k2306Base, 0, 4), 1, "T8801.g owner0 触发=1");
         CHECK_EQ(slot(ctx, k2306Base, 1, 4), 1, "T8801.g owner1 不串账");
         CHECK(ctx.has_active_abnormal_status(1, static_cast<int>(AbnormalStatusId::Burn)),
               "T8801.g side1 被烧伤（owner0 触发后果面）");
-        CHECK(ctx.getPet(1).hp < hp0b, "T8801.g side1 hp 下降（owner0 下限交付）");
+        CHECK(ctx.getPet(1).hp() < hp0b, "T8801.g side1 hp 下降（owner0 下限交付）");
         CHECK_EQ(slot(ctx, k2306Base, 0, 7), 1, "T8801.g owner0 攻击技判定=1");
         CHECK_EQ(slot(ctx, k2306Base, 1, 7), 1, "T8801.g owner1 攻击技判定=1");
         std::cout << "  [T8801.g] 镜像双 cast + owner 维度隔离 通过\n";

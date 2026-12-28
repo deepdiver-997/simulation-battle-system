@@ -14,16 +14,16 @@ constexpr int kMoniPubBi = 4693100;      // + side
 constexpr int kMoniPubOptUntil = 4693200;// + side：最优系别视图生效至该回合（含）
 constexpr int kMoniPubNz = 4693300;      // + side：自然祝福（旧资源，0..4）
 
-inline int moni_pub_get(const std::map<int, std::any>& store, int key) {
+inline int moni_pub_get(const FlatStorage& store, int key) {
     auto it = store.find(key);
     if (it == store.end()) {
         return 0;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : 0;
 }
 
-inline void moni_pub_set(std::map<int, std::any>& store, int key, int value) {
+inline void moni_pub_set(FlatStorage& store, int key, int value) {
     store[key] = value;
 }
 

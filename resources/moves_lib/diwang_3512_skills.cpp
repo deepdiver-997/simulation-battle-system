@@ -185,10 +185,10 @@ void self_destruct_hp_consume(BattleContext* ctx, int owner, int actor) {
     }
     const int slot = ctx->on_stage[owner];
     ElfPet& self = ctx->seerRobot[owner].elfPets[slot];
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return;   // 已死（反弹/反伤等）——自爆无从谈起
     }
-    self.hp = 0;
+    self.hp() = 0;
     g_core->defeat_pet(ctx, owner, slot, actor, DefeatCause::HP_CONSUME);
 }
 
@@ -216,8 +216,8 @@ EffectResult effect_1275_shouyu_bafang(BattleContext* ctx, const EffectArgs& arg
     ctx->plugin_storage[kVoucherChargesKey + owner] = charges;
     const int slot = ctx->on_stage[owner];
     ElfPet& self = ctx->seerRobot[owner].elfPets[slot];
-    if (self.hp > 0) {
-        self.hp = 0;   // 消耗自身全部体力（体力修正通道——不发预死亡信号）
+    if (self.hp() > 0) {
+        self.hp() = 0;   // 消耗自身全部体力（体力修正通道——不发预死亡信号）
         // 待决死亡印记：SECOND_MOVER_DEATH 死亡检查时点收尾（soul_lib 节点③）。
         ctx->plugin_storage[35120208 + owner] = 1;
     }
@@ -264,12 +264,12 @@ EffectResult effect_1276_soulwing(BattleContext* ctx, const EffectArgs& args) {
     }
     const int slot = ctx->on_stage[owner];
     ElfPet& self = ctx->seerRobot[owner].elfPets[slot];
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return EffectResult::kOk;
     }
     // 消耗值在自爆前捕获；粉伤（PERCENT_VALUE=具体值）→ 自爆死亡收尾。
-    const int consumed = self.hp;
-    self.hp = 0;
+    const int consumed = self.hp();
+    self.hp() = 0;
     if (g_core && g_core->deal_pink_damage) {
         g_core->deal_pink_damage(ctx, target, consumed / denom, DamageKind::PERCENT_VALUE, owner);
     }
@@ -314,21 +314,21 @@ EffectResult effect_1277_shenyu_dizuiqu(BattleContext* ctx, const EffectArgs& ar
     }
     const int slot = ctx->on_stage[owner];
     ElfPet& self = ctx->seerRobot[owner].elfPets[slot];
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return EffectResult::kOk;
     }
     ElfPet& opp = ctx->seerRobot[target].elfPets[ctx->on_stage[target]];
-    if (self.hp > opp.hp) {
+    if (self.hp() > opp.hp()) {
         // 体力大于对手：消耗至残留 1 点 HP（不是死亡，不走漏斗），造成 350~550 点伤害。
-        self.hp = 1;
+        self.hp() = 1;
         if (g_core->fixed_damage) {
             g_core->fixed_damage(ctx, target, choose_skill_range(*ctx, 1277, 0, owner, target, 350, 550));
         }
         return EffectResult::kOk;
     }
     // 体力小于对手：消耗全部体力 → 等量固定伤害 + 瘫痪 2 回合 → 自爆收尾。
-    const int consumed = self.hp;
-    self.hp = 0;
+    const int consumed = self.hp();
+    self.hp() = 0;
     if (g_core->fixed_damage) {
         g_core->fixed_damage(ctx, target, consumed);
     }

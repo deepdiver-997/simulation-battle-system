@@ -71,7 +71,7 @@ void sync_stats_to_incoming(BattleContext* ctx, int side, int sib_slot, int inco
         }
     }
     if (lv >= 2) {   // 2级：体力值同步（在 3级 的上限同步之后取新上限封顶）
-        nxt.hp = std::min(sib.hp, resolve_pet_max_hp(nxt));
+        nxt.hp() = std::min(sib.hp(), resolve_pet_max_hp(nxt));
     }
     if (lv >= 1) {   // 1级：PP值同步（-1 无限制不搬，clamp maxPP）
         for (std::size_t i = 0; i < nxt.skills.size() && i < sib.skills.size(); ++i) {
@@ -145,7 +145,7 @@ EffectResult sibulindi_2197_link_restraint(BattleContext* ctx, const EffectArgs&
             continue;
         }
         const ElfPet& ally = ctx->seerRobot[sib_side].elfPets[slot];
-        if (ally.hp <= 0 || ctx->is_vanished(sib_side, slot)) {
+        if (ally.hp() <= 0 || ctx->is_vanished(sib_side, slot)) {
             continue;
         }
         // 在场那只用 ws 元素视图（吃对局内变系别），场下用面板元素。
@@ -192,13 +192,13 @@ void on_death(BattleContext* wctx, const BattleEvent& ev, int sib_side, int sib_
             }
             future_link_set_level(wctx, sib_side, slot, 0);
             ElfPet& ally = wctx->seerRobot[sib_side].elfPets[slot];
-            if (ally.hp <= 0) {
+            if (ally.hp() <= 0) {
                 continue;   // 阵亡的不回补（回血不复活）
             }
             if (slot == wctx->on_stage[sib_side] && g_core && g_core->heal_amount) {
                 g_core->heal_amount(wctx, sib_side, 300 * lv);
-            } else {
-                ally.hp = std::min(ally.hp + 300 * lv, resolve_pet_max_hp(ally));
+            } else if (!wctx->is_heal_blocked_all(sib_side, slot)) {
+                ally.hp() = std::min(ally.hp() + 300 * lv, resolve_pet_max_hp(ally));
             }
             for (Skills& s : ally.skills) {
                 if (s.pp >= 0) {

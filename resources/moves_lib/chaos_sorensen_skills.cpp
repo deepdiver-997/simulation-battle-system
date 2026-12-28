@@ -104,7 +104,7 @@ EffectResult effect_1216_reverse_boosts_full_restore(BattleContext* ctx, const E
         return EffectResult::kOk;
     }
     ElfPet& pet = ctx->getPet(self);
-    if (pet.hp <= 0) {
+    if (pet.hp() <= 0) {
         return EffectResult::kOk;
     }
     // 恢复**所有**体力：heal_amount 内部钳满（吃封回血与恢复效果修正）。
@@ -283,7 +283,7 @@ EffectResult effect_1215_clear_shield_then_drop(BattleContext* ctx, const Effect
     shields.clear();
     ctx->event_center_.emit(BattleEvent{EventType::EVENT_SHIELD_BROKEN, self, target, removed});
     // "自身体力低于对手时弱化效果翻倍"：比较**当前**体力（同 946/885 的体力比较口径）。
-    const int mult = (ctx->getPet(self).hp < ctx->getPet(target).hp) ? 2 : 1;
+    const int mult = (ctx->getPet(self).hp() < ctx->getPet(target).hp()) ? 2 : 1;
     all_stats_down(ctx, target, delta * mult, args.int_args[0]);
     return EffectResult::kOk;
 }
@@ -300,20 +300,20 @@ EffectResult effect_1130_all_stats_down_hp_lower(BattleContext* ctx, const Effec
     if (self < 0 || self > 1 || target < 0 || target > 1 || delta <= 0) {
         return EffectResult::kOk;
     }
-    const int mult = (ctx->getPet(self).hp < ctx->getPet(target).hp) ? 2 : 1;
+    const int mult = (ctx->getPet(self).hp() < ctx->getPet(target).hp()) ? 2 : 1;
     all_stats_down(ctx, target, delta * mult, args.int_args[0]);
     return EffectResult::kOk;
 }
 
 // ── 效果注册（静态自注册：dlopen 时进本 dylib 的表）──
-    SKILL_EFFECT(1021, effect_1021_boosted_damage_amp);            // 对手无提升→伤害+{0}%
+    SKILL_EFFECT_AUDITED(1021, effect_1021_boosted_damage_amp);            // 对手无提升→伤害+{0}%
     SKILL_EFFECT(1216, effect_1216_reverse_boosts_full_restore);   // 反对手提升成功→回满血+PP
-    SKILL_EFFECT(1131, effect_1131_random_fixed_boosted);          // 随机固伤（有强化提档）
-    SKILL_EFFECT(1129, effect_1129_chance_damage_multiplier);      // {0}%伤害{1}倍（有强化概率翻倍）
+    SKILL_EFFECT_AUDITED(1131, effect_1131_random_fixed_boosted);          // 随机固伤（有强化提档）
+    SKILL_EFFECT_AUDITED(1129, effect_1129_chance_damage_multiplier);      // {0}%伤害{1}倍（有强化概率翻倍）
     SKILL_EFFECT(926, effect_926_reverse_drops_next_priority);     // 反自身下降成功→下N回合先制+N
-    SKILL_EFFECT(928, effect_928_break_then_anomaly_immunity);     // 消回合成功→免下N次异常
-    SKILL_EFFECT(1047, effect_1047_anomaly_or_drain);              // {0}%异常，未触发则吸取1/{2}
-    SKILL_EFFECT(1215, effect_1215_clear_shield_then_drop);        // 消盾成功→对手全属性-{0}
-    SKILL_EFFECT(1130, effect_1130_all_stats_down_hp_lower);       // 对手全属性-{0}（体力低翻倍）
+    SKILL_EFFECT_AUDITED(928, effect_928_break_then_anomaly_immunity);     // 消回合成功→免下N次异常
+    SKILL_EFFECT_AUDITED(1047, effect_1047_anomaly_or_drain);              // {0}%异常，未触发则吸取1/{2}
+    SKILL_EFFECT_AUDITED(1215, effect_1215_clear_shield_then_drop);        // 消盾成功→对手全属性-{0}
+    SKILL_EFFECT_AUDITED(1130, effect_1130_all_stats_down_hp_lower);       // 对手全属性-{0}（体力低翻倍）
 
 }  // namespace

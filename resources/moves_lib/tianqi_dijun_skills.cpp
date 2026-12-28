@@ -58,7 +58,7 @@ inline void for_each_off_field_alive(BattleContext* ctx, int side, bool skip_pro
             continue;   // 不在场限定
         }
         ElfPet& pet = ctx->seerRobot[side].elfPets[slot];
-        if (pet.hp <= 0 || ctx->is_vanished(side, slot)) {
+        if (pet.hp() <= 0 || ctx->is_vanished(side, slot)) {
             continue;
         }
         if (skip_protected && ctx->off_field_stats_protected(side, slot)) {
@@ -75,7 +75,7 @@ inline int pet_max_hp(const ElfPet& pet) {
         max_hp = pet.numericalProperties[NumericalPropertyIndex::HP];
     }
     if (max_hp <= 0) {
-        max_hp = pet.hp;
+        max_hp = pet.hp();
     }
     return max_hp;
 }
@@ -102,7 +102,7 @@ inline void count_alive_dead(BattleContext* ctx, int side, int& alive, int& dead
         if (ctx->is_vanished(side, slot)) {
             continue;
         }
-        ctx->seerRobot[side].elfPets[slot].hp > 0 ? ++alive : ++dead;
+        ctx->seerRobot[side].elfPets[slot].hp() > 0 ? ++alive : ++dead;
     }
 }
 
@@ -158,7 +158,7 @@ EffectResult effect_1298_clear_boost_punish_off_field(BattleContext* ctx,
     ElfPet& pet = ctx->seerRobot[target].elfPets[slot];
     const int dmg = pet_max_hp(pet) / 4;   // 模板明写 1/4（无占位符）
     if (dmg > 0) {
-        pet.hp = std::max(1, pet.hp - dmg);   // "致死时令其残留1点体力"
+        pet.hp() = std::max(1, pet.hp() - dmg);   // "致死时令其残留1点体力"
     }
     return EffectResult::kOk;
 }
@@ -185,7 +185,7 @@ EffectResult effect_1299_attr_heal_tick(BattleContext* ctx, const EffectArgs& ar
         return EffectResult::kOk;
     }
     for_each_off_field_alive(ctx, self, /*skip_protected=*/false, [](int, ElfPet& pet) {
-        pet.hp = std::min(pet_max_hp(pet), pet.hp + 100);   // 明写 100 点
+        pet.hp() = std::min(pet_max_hp(pet), pet.hp() + 100);   // 明写 100 点
     });
     return EffectResult::kOk;
 }
@@ -239,7 +239,7 @@ EffectResult effect_1299_prison_domain(BattleContext* ctx, const EffectArgs& arg
             },
             WatcherScope::TEAM);
     } else {
-        *std::any_cast<std::shared_ptr<Win>>(ctx->plugin_storage[kKey1299Window + self]) = *win;
+        *storage_cast<std::shared_ptr<Win>>(ctx->plugin_storage[kKey1299Window + self]) = *win;
     }
     // 属性技回血 tick：窗口管理交给 ContinuousEffect（register_round_effect 同源去重）
     register_round_effect(ctx, State::BATTLE_ROUND_END, self, 1299, 3,
@@ -271,33 +271,44 @@ EffectResult effect_1300_prison_guard(BattleContext* ctx, const EffectArgs& args
     const auto [it, inserted] = ctx->plugin_storage.try_emplace(key, window);
     if (!inserted) {
         // 重施只刷新窗口，回调沿用首次注册时的参数。
-        std::any_cast<Win&>(it->second) = window;
+        storage_cast<Win&>(it->second) = window;
         return EffectResult::kOk;
     }
     // (a) 受到攻击伤害 -{1}%：REDUCE_PCT 阶段回调（525 窗口判套路）
-    ctx->register_damage_effect(
-        DamagePhase::REDUCE_PCT,
-        self,
-        DamageEffectCategory::MITIGATE,
-        [self, reduce_pct, key](BattleContext* c, int owner) {
-            if (!c || owner != self) {
-                return;
-            }
-            const auto entry = c->plugin_storage.find(key);
-            if (entry == c->plugin_storage.end()) {
-                return;
-            }
-            const auto* win = std::any_cast<Win>(&entry->second);
-            const int rc = c->roundCount;
-            if (!win || rc < win->first || rc >= win->second) {
-                return;
-            }
-            DamageSnapshot& damage = c->resolvedDamage;
-            if (damage.defenderId != self || !damage.isRed || damage.final <= 0) {
-                return;   // 只减"受到的攻击伤害"（红伤）
-            }
-            damage.final = damage.final * (100 - reduce_pct) / 100;
-        }, EffectScope::ON_STAGE, BattleCallbackCopy::Audited);
+    // P2：描述符直注（管线条目 trivially copyable，审计位条目禁止捕获闭包）。
+    // 捕获 {self, reduce_pct, key} 搬进 payload；窗口值仍实时读 plugin_storage。
+    {
+        struct ReducePctWindowPayload {
+            int self;
+            int reduce_pct;
+            int key;
+        };
+        ReducePctWindowPayload rp{self, reduce_pct, key};
+        DamagePayload dp;
+        dp.store(rp);
+        ctx->damage_pipeline_.register_effect(
+            DamagePhase::REDUCE_PCT, self, DamageEffectCategory::MITIGATE,
+            [](BattleContext* c, int owner, DamagePayload& payload) {
+                const auto p = payload.load<ReducePctWindowPayload>();
+                if (!c || owner != p.self) {
+                    return;
+                }
+                const auto entry = c->plugin_storage.find(p.key);
+                if (entry == c->plugin_storage.end()) {
+                    return;
+                }
+                const auto* win = storage_cast<Win>(&entry->second);
+                const int rc = c->roundCount;
+                if (!win || rc < win->first || rc >= win->second) {
+                    return;
+                }
+                DamageSnapshot& damage = c->resolvedDamage;
+                if (damage.defenderId != p.self || !damage.isRed || damage.final <= 0) {
+                    return;   // 只减"受到的攻击伤害"（红伤）
+                }
+                damage.final = damage.final * (100 - p.reduce_pct) / 100;
+            }, dp, ctx->pipeline_valid_id[self], /*team=*/false, BattleCallbackCopy::Audited);
+    }
     // (b) 裸伤 >{2} → 随机 {3} 种异常；一个都没进 → 消对手回合类效果
     ctx->event_center_.register_watcher(
         EventType::EVENT_TAKE_DAMAGE, self, ctx->roundCount, /*duration_rounds=*/0,
@@ -315,7 +326,7 @@ EffectResult effect_1300_prison_guard(BattleContext* ctx, const EffectArgs& args
             if (entry == wctx->plugin_storage.end()) {
                 return;
             }
-            const auto* win = std::any_cast<Win>(&entry->second);
+            const auto* win = storage_cast<Win>(&entry->second);
             const int rc = wctx->roundCount;
             if (!win || rc < win->first || rc >= win->second) {
                 return;
@@ -385,8 +396,8 @@ EffectResult effect_1303_round_drain_tick(BattleContext* ctx, const EffectArgs& 
         return EffectResult::kOk;
     }
     const int max_hp = max_hp_of(ctx, self);
-    const bool was_full = ctx->getPet(self).hp >= max_hp;
-    const bool low = ctx->getPet(self).hp < max_hp / 2;
+    const bool was_full = ctx->getPet(self).hp() >= max_hp;
+    const bool low = ctx->getPet(self).hp() < max_hp / 2;
     g_core->drain_hp(ctx, /*actor=*/self, /*target=*/target, denom);
     if (low) {
         g_core->drain_hp(ctx, self, target, denom);   // "效果翻倍"
@@ -394,7 +405,7 @@ EffectResult effect_1303_round_drain_tick(BattleContext* ctx, const EffectArgs& 
     if (was_full) {
         // "吸取时若自身满体力则"：自身回不动（钳满）→ 转给己方所有不在场存活精灵
         for_each_off_field_alive(ctx, self, /*skip_protected=*/false, [](int, ElfPet& pet) {
-            pet.hp = std::min(pet_max_hp(pet), pet.hp + 100);
+            pet.hp() = std::min(pet_max_hp(pet), pet.hp() + 100);
         });
     }
     return EffectResult::kOk;
@@ -441,6 +452,11 @@ EffectResult effect_1304_ignore_def_tick(BattleContext* ctx, const EffectArgs& a
 }
 
 EffectResult effect_1304_ignore_def(BattleContext* ctx, const EffectArgs& args) {
+    // Tagged ticks keep the registered cast identity across cloning.
+    if (args.int_count == 3 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 3) {
+        return effect_1304_ignore_def_tick(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 4) {
         return EffectResult::kOk;
     }
@@ -451,8 +467,12 @@ EffectResult effect_1304_ignore_def(BattleContext* ctx, const EffectArgs& args) 
     if (self < 0 || self > 1 || target < 0 || target > 1 || rounds <= 0 || pct <= 0) {
         return EffectResult::kOk;
     }
-    register_next_rounds_effect(ctx, State::BATTLE_ROUND_START, self, 1304, rounds,
-                                {self, target, pct}, &effect_1304_ignore_def_tick);
+    const int start = ctx->round_effect_start_round(self, rounds, EffectWindowKind::NextRounds);
+    const auto timing = State::BATTLE_ROUND_START;
+    Effect effect(1304, 0, self, rounds, EffectArgs({self, target, pct}, {0}, {3}), &effect_1304_ignore_def);
+    ContinuousEffect node(std::move(effect), timing, self, rounds, start);
+    node.source_id_ = 1304;
+    ctx->register_skill_effect(timing, self, std::move(node));
     return EffectResult::kOk;
 }
 
@@ -519,11 +539,11 @@ EffectResult effect_1307_no_ko_heal_off_field(BattleContext* ctx, const EffectAr
     if (self < 0 || self > 1 || target < 0 || target > 1) {
         return EffectResult::kOk;
     }
-    if (ctx->seerRobot[target].elfPets[ctx->on_stage[target]].hp <= 0) {
+    if (ctx->seerRobot[target].elfPets[ctx->on_stage[target]].hp() <= 0) {
         return EffectResult::kOk;   // 击败了对手 → 不恢复
     }
     for_each_off_field_alive(ctx, self, /*skip_protected=*/false, [](int, ElfPet& pet) {
-        pet.hp = std::min(pet_max_hp(pet), pet.hp + 100);
+        pet.hp() = std::min(pet_max_hp(pet), pet.hp() + 100);
     });
     return EffectResult::kOk;
 }
@@ -538,7 +558,7 @@ EffectResult effect_1308_ko_no_decay_flag(BattleContext* ctx, const EffectArgs& 
     if (self < 0 || self > 1 || target < 0 || target > 1) {
         return EffectResult::kOk;
     }
-    if (ctx->seerRobot[target].elfPets[ctx->on_stage[target]].hp > 0) {
+    if (ctx->seerRobot[target].elfPets[ctx->on_stage[target]].hp() > 0) {
         return EffectResult::kOk;   // 未击败
     }
     dijun_rt(ctx->getPet(self).soulmark_storage).next_entry_no_decay = true;
@@ -657,15 +677,15 @@ EffectResult effect_1317_second_heal(BattleContext* ctx, const EffectArgs& args)
 // ── 效果注册（静态自注册：dlopen 时进本 dylib 的表）──
 SKILL_EFFECT(505, effect_505_crit_heal);                    // 流风剑道：暴击回血50%
 SKILL_EFFECT(821, effect_821_break_immune);                 // 轮回之狱：回合类免消除
-SKILL_EFFECT(1208, effect_1208_reversal_then_seal);         // 天君启示录：反转→封攻击
-SKILL_EFFECT(1297, effect_1297_break_then_branch);          // 天地尽灭：消回合二分支
+SKILL_EFFECT_AUDITED(1208, effect_1208_reversal_then_seal);         // 天君启示录：反转→封攻击
+SKILL_EFFECT_AUDITED(1297, effect_1297_break_then_branch);  // 天地尽灭：消回合二分支
 SKILL_EFFECT(1298, effect_1298_clear_boost_punish_off_field);  // 天地尽灭：消强扣场下
 SKILL_EFFECT(1299, effect_1299_prison_domain);              // 轮回之狱：场下调剂域
 SKILL_EFFECT(1300, effect_1300_prison_guard);               // 轮回之狱：减伤+阈值异常域
 SKILL_EFFECT(1302, effect_1302_all_up_maybe_double);        // 终焉时刻：全属性+翻倍/吸强
 SKILL_EFFECT(1303, effect_1303_round_drain);                // 终焉时刻：吸取域
-SKILL_EFFECT(1304, effect_1304_ignore_def);                 // 终焉时刻：忽略双防
-SKILL_EFFECT(1305, effect_1305_alive_heal_dead_fixed);      // 天君启示录：存活/阵亡账
+SKILL_EFFECT_AUDITED(1304, effect_1304_ignore_def);                 // 终焉时刻：忽略双防
+SKILL_EFFECT_AUDITED(1305, effect_1305_alive_heal_dead_fixed);      // 天君启示录：存活/阵亡账
 SKILL_EFFECT(1306, effect_1306_low_damage_punish);          // 纵横三千界：低伤扣场下
 SKILL_EFFECT(1307, effect_1307_no_ko_heal_off_field);       // 纵横三千界：未击败回场下
 SKILL_EFFECT(1308, effect_1308_ko_no_decay_flag);           // 纵横三千界：击败→罚赐不削弱

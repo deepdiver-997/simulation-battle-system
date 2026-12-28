@@ -52,7 +52,7 @@ K375Runtime& k375_runtime(BattleContext* ctx, int owner) {
     if (!storage.count(kMarkId)) {
         storage[kMarkId] = K375Runtime{};
     }
-    return std::any_cast<K375Runtime&>(storage[kMarkId]);
+    return storage_cast<K375Runtime&>(storage[kMarkId]);
 }
 
 // ── 宿主行参数（db_at 原序读 owned_int_args——K279/K363 同款）──────────────────
@@ -99,7 +99,7 @@ EffectResult k375_385_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     const int opp = 1 - owner;
-    if (ctx->getPet(owner).hp <= 0) {
+    if (ctx->getPet(owner).hp() <= 0) {
         return EffectResult::kOk;
     }
     const HostRow row = host_row(ctx, a, kMarkId);
@@ -109,7 +109,7 @@ EffectResult k375_385_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
         const int drop_count = db_at(row, 1, 0);
         const int drop_amount = db_at(row, 2, 1);
         if (drop_count > 0 && drop_amount != 0 && g_core && g_core->stat_drop &&
-            ctx->getPet(opp).hp > 0) {
+            ctx->getPet(opp).hp() > 0) {
             int picked[kStatSlotCount] = {};
             int done = 0;
             int guard = 0;

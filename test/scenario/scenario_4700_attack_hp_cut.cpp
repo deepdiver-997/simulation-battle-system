@@ -67,11 +67,11 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({1, 100, 33, 1})), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int foe0 = ctx.getPet(1).hp;
+        const int foe0 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int drop = foe0 - ctx.getPet(1).hp;
+        const int drop = foe0 - ctx.getPet(1).hp();
         CHECK(drop >= 264087 && drop <= 264102,
               "T4700 371：100% → 削 264000+红伤（实测 " + std::to_string(drop) + "）");
         std::cout << "  [T4700] 100% 削现血 通过\n";
@@ -83,11 +83,11 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({1, 0, 33, 1})), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int foe0 = ctx.getPet(1).hp;
+        const int foe0 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int drop = foe0 - ctx.getPet(1).hp;
+        const int drop = foe0 - ctx.getPet(1).hp();
         CHECK(drop >= 87 && drop <= 102,
               "T4701 371：0% 关闸 → 只红伤 [87,102]（实测 " + std::to_string(drop) +
                   "）");
@@ -101,12 +101,12 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         int triggers = 0;
-        for (int i = 0; i < 15 && ctx.getPet(1).hp > 0; ++i) {
-            const int foe0 = ctx.getPet(1).hp;
+        for (int i = 0; i < 15 && ctx.getPet(1).hp() > 0; ++i) {
+            const int foe0 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
             b.drive();
-            if (foe0 - ctx.getPet(1).hp > 1000) {
+            if (foe0 - ctx.getPet(1).hp() > 1000) {
                 ++triggers;   // 红伤 ≤102，触发刀掉血 ≥ 千级
             }
         }
@@ -123,11 +123,11 @@ int main() {
         b.ctx().is_boss_challenge = true;
         b.start();
         BattleContext& ctx = b.ctx();
-        const int foe0 = ctx.getPet(1).hp;
+        const int foe0 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int drop = foe0 - ctx.getPet(1).hp;
+        const int drop = foe0 - ctx.getPet(1).hp();
         CHECK(drop >= 87 && drop <= 102,
               "T4703 371：boss 无效 → 只红伤 [87,102]（实测 " + std::to_string(drop) +
                   "）");

@@ -53,7 +53,7 @@ K363Runtime& k363_runtime(BattleContext* ctx, int owner) {
     if (!storage.count(kMarkId)) {
         storage[kMarkId] = K363Runtime{};
     }
-    return std::any_cast<K363Runtime&>(storage[kMarkId]);
+    return storage_cast<K363Runtime&>(storage[kMarkId]);
 }
 
 // ── 宿主行参数（db_at 原序读 owned_int_args——K279 同款）────────────────────

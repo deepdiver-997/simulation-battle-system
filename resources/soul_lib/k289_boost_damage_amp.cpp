@@ -31,7 +31,7 @@ struct AmpRuntime {
 AmpRuntime* runtime(BattleContext* ctx, int owner) {
     auto& storage = ctx->getPet(owner).on_stage_storage;
     const auto it = storage.find(k659RuntimeKey);
-    return it == storage.end() ? nullptr : std::any_cast<AmpRuntime>(&it->second);
+    return it == storage.end() ? nullptr : storage_cast<AmpRuntime>(&it->second);
 }
 
 int live_amp_pct(BattleContext* ctx, int owner) {
@@ -62,7 +62,7 @@ EffectResult k289_659_arm(BattleContext* ctx, const SoulNodeArgs& a) {
     auto& storage = ctx->getPet(owner).on_stage_storage;
     const auto [it, inserted] = storage.try_emplace(k659RuntimeKey, AmpRuntime{});
     (void)inserted;
-    auto* state = std::any_cast<AmpRuntime>(&it->second);
+    auto* state = storage_cast<AmpRuntime>(&it->second);
     if (!state || state->armed_epoch == ctx->pipeline_valid_id[owner]) {
         return EffectResult::kOk;  // 类型不符按缺失/失效处理，不抛 any_cast
     }

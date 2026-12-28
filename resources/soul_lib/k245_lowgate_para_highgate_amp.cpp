@@ -97,13 +97,13 @@ EffectResult soulmark_798_round_start(BattleContext* ctx, const EffectArgs& args
     }
     const ElfPet& self = ctx->getPet(owner);
     const int max_hp = resolve_pet_max_hp(self);
-    if (max_hp <= 0 || self.hp <= 0) {
+    if (max_hp <= 0 || self.hp() <= 0) {
         ctx->plugin_storage[kLowGateBase + owner] = 0;
         ctx->plugin_storage[kHighGateBase + owner] = 0;
         return EffectResult::kOk;
     }
-    ctx->plugin_storage[kLowGateBase + owner] = self.hp < max_hp / low_denom ? 1 : 0;
-    ctx->plugin_storage[kHighGateBase + owner] = self.hp > max_hp / high_denom ? 1 : 0;
+    ctx->plugin_storage[kLowGateBase + owner] = self.hp() < max_hp / low_denom ? 1 : 0;
+    ctx->plugin_storage[kHighGateBase + owner] = self.hp() > max_hp / high_denom ? 1 : 0;
     return EffectResult::kOk;
 }
 

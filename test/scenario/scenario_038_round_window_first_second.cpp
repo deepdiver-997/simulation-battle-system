@@ -103,11 +103,11 @@ int main() {
         int checked = 0;
         for (const auto& [key, eff] : ctx.skills_effects.at(State::BATTLE_FIRST_MOVE_RIGHT, 0)) {
             (void)key;
-            if (eff->getEffectId() == 843) {
-                CHECK_EQ(eff->getRegisteredRound(), R + 1,
+            if (eff.getEffectId() == 843) {
+                CHECK_EQ(eff.getRegisteredRound(), R + 1,
                          "W2) 「下N回合」：窗口起点应为 R+1（本回合不算）");
-                CHECK(!eff->isExpired(R + 2), "W2) 第 2 个回合仍应生效（R+2）");
-                CHECK(eff->isExpired(R + 3), "W2) 第 3 个回合应已过期（窗口 = R+1..R+2，共 N=2）");
+                CHECK(!eff.isExpired(R + 2), "W2) 第 2 个回合仍应生效（R+2）");
+                CHECK(eff.isExpired(R + 3), "W2) 第 3 个回合应已过期（窗口 = R+1..R+2，共 N=2）");
                 ++checked;
             }
         }

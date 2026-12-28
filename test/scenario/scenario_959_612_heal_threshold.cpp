@@ -63,11 +63,11 @@ int main() {
         BattleContext& ctx = b.ctx();
         sbs_srand(20260916);
         b.start();
-        const int hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+        const int hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp, hp0,
+        CHECK_EQ(ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp(), hp0,
                  "B 受伤>350 → 恢复全部体力（落血被回满抵平）");
     }
     // ══ B2 对照：无魂印同配置 → 落血远超 350（证明 B 的抵平来自回满）═════════
@@ -81,11 +81,11 @@ int main() {
         BattleContext& ctx = b.ctx();
         sbs_srand(20260916);
         b.start();
-        const int hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+        const int hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK(hp0 - ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp > 350,
+        CHECK(hp0 - ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp() > 350,
               "B2 对照：同配置无魂印落血>350（阈值判定真发生了）");
     }
     // ══ C 受伤 ≤ 350 → 不回满 ═══════════════════════════════════════════════
@@ -100,13 +100,13 @@ int main() {
         BattleContext& ctx = b.ctx();
         sbs_srand(20260916);
         b.start();
-        const int hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+        const int hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int loss = hp0 - ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+        const int loss = hp0 - ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
         CHECK(loss > 0 && loss <= 350, "C 前置：落血在阈值内");
-        CHECK(ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp < hp0,
+        CHECK(ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp() < hp0,
               "C 受伤≤350 → 不回满");
     }
 

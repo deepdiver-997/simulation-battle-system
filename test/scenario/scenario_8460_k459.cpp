@@ -24,7 +24,7 @@
 // 时序模型：R1 grant（侧0 先手 speed300）→ R2 起消费/锁活跃；[R+1, R+{0}] 活跃窗；
 //   桥/钉桶按 (state, owner) 配对只跑行动方那条；停泊腿 debug_step_mode 三连
 //   （submit×2 → step_past(ON_SKILL_HIT) 读视图 → drive 收尾）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <iostream>
 
@@ -61,7 +61,7 @@ int stor_int(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : 0;
 }
 
@@ -98,7 +98,7 @@ void arm_stat_removed_counter(BattleContext& ctx) {
         /*once=*/false, [key = kEvCountKey](BattleContext* c, const BattleEvent&) {
             const auto it = c->plugin_storage.find(key);
             const int cur = (it != c->plugin_storage.end())
-                                ? (std::any_cast<int>(&it->second) ? *std::any_cast<int>(&it->second) : 0)
+                                ? (storage_cast<int>(&it->second) ? *storage_cast<int>(&it->second) : 0)
                                 : 0;
             c->plugin_storage[key] = cur + 1;
         },
@@ -224,11 +224,11 @@ int main() {
         scenario::ScenarioBattle b = make_battle(kCarrier2075, /*opp_hp=*/200);
         BattleContext& ctx = b.ctx();
         b.start();
-        CHECK_EQ(ctx.getPet(1).hp, 200, "T8460.c 前置：对手 200 血");
+        CHECK_EQ(ctx.getPet(1).hp(), 200, "T8460.c 前置：对手 200 血");
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 37412（必杀）
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        CHECK(ctx.getPet(1).hp <= 0, "T8460.c 对手被击败（红伤 116-136 + 粉伤 200-400）");
+        CHECK(ctx.getPet(1).hp() <= 0, "T8460.c 对手被击败（红伤 116-136 + 粉伤 200-400）");
         CHECK_EQ(stor_int(ctx, k2075Base + 0 * 16 + 0), 0, "T8460.c 桥判=门关（未击败才授）");
         CHECK_EQ(stor_int(ctx, k2075Base + 0 * 16 + 8), 0, "T8460.c 累计授予=0");
         CHECK(!ctx.is_immune(1, ImmunityType::STAT_DROP_LOCK, ctx.currentState),
@@ -330,11 +330,11 @@ int main() {
         b.drive();
         CHECK_EQ(stor_int(ctx, k1804Base + 0 * 16 + 0), 1, "T8460.g 余票=1");
         CHECK_EQ(stor_int(ctx, k1804Base + 0 * 16 + 8), 1, "T8460.g 累计授予=1");
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 拍打（读面生效）
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int dmg_inv = hp_before - ctx.getPet(1).hp;
+        const int dmg_inv = hp_before - ctx.getPet(1).hp();
         // def +2 读成 -2：def_view 200→50 → 伤害 ≈4 倍基线（拍打 atk100/def100 基线 [15,20]）。
         CHECK(dmg_inv >= 55 && dmg_inv <= 72,
               "T8460.g 读面伤害带 [55,72]（+2 防读成 -2）");
@@ -349,11 +349,11 @@ int main() {
         CHECK_EQ(ev_count(ctx), 0, "T8460.g 不 emit EVENT_STAT_REMOVED");
         CHECK_EQ(stor_int(ctx, k1804Base + 0 * 16 + 13), 0, "T8460.g 还原待决旗已清");
         // 票尽：R3 再拍 → 基线带（读面不生效）。
-        const int hp_before3 = ctx.getPet(1).hp;
+        const int hp_before3 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int dmg_base = hp_before3 - ctx.getPet(1).hp;
+        const int dmg_base = hp_before3 - ctx.getPet(1).hp();
         CHECK(dmg_base >= 15 && dmg_base <= 20, "T8460.g 票尽后基线带 [15,20]");
         CHECK_EQ(stor_int(ctx, k1804Base + 0 * 16 + 3), 1, "T8460.g 消费仍=1（无票不消费）");
         std::cout << "  [T8460.g] 1804 读面正测+非真写三面 通过\n";
@@ -488,11 +488,11 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::CHOOSE_PET, 1);     // R2 施放方换宠
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R3 拍打
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int dmg = hp_before - ctx.getPet(1).hp;
+        const int dmg = hp_before - ctx.getPet(1).hp();
         CHECK(dmg >= 15 && dmg <= 20, "T8460.j 换宠后基线带（读面失效）");
         CHECK_EQ(stor_int(ctx, k1804Base + 0 * 16 + 3), 0, "T8460.j 换宠后零消费");
         // 记档：桶条目本体由 execute_at 的 epoch 现场守卫跳过 + cleanup 惰性移除
@@ -520,13 +520,13 @@ int main() {
         b.drive();
         CHECK_EQ(stor_int(ctx, k1804Base + 0 * 16 + 0), 1, "T8460.k side0 余票");
         CHECK_EQ(stor_int(ctx, k1804Base + 1 * 16 + 0), 1, "T8460.k side1 余票（键位不串）");
-        const int hp0 = ctx.getPet(0).hp;
-        const int hp1 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(0).hp();
+        const int hp1 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 双方拍打
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.drive();
-        const int dmg0 = hp1 - ctx.getPet(1).hp;   // side0 打 side1（side1 def +2 读 -2）
-        const int dmg1 = hp0 - ctx.getPet(0).hp;   // side1 打 side0（side1 自身攻 +2：
+        const int dmg0 = hp1 - ctx.getPet(1).hp();   // side0 打 side1（side1 def +2 读 -2）
+        const int dmg1 = hp0 - ctx.getPet(0).hp();   // side1 打 side0（side1 自身攻 +2：
         // side0 的钳制若残留在 view[1]，side1 的攻击面板会被读成 -2 → 伤害落 [15,20]；
         // 还原正确 → 自身 +2 攻照常放大 → [55,72]。这条同时锁还原次序正确性）。
         CHECK(dmg0 >= 55 && dmg0 <= 72, "T8460.k side0 攻击读面带 [55,72]");

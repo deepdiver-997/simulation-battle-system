@@ -29,7 +29,7 @@
 //   1849：36682 安营扎寨 [1,3]（cat1 纯链主载体，monster 4520）；{0}/{1} 变档腿 =
 //     EffectParamOverride（装配期官方覆盖基建，K453/K458 同款）；属性技不消耗腿 =
 //     玩水 20003（effect 41 未注册 no-op——链上零污染）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <iostream>
 #include <vector>
@@ -72,7 +72,7 @@ int audit_int(BattleContext& ctx, int key, int def) {
     if (it == ctx.plugin_storage.end()) {
         return def;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : def;
 }
 int a1834(BattleContext& ctx, int owner, int slot) {
@@ -98,8 +98,8 @@ ElfPet pet_with(int id, const char* name, const std::array<int, 5>& moves, int s
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{}, CommonTrait{},
-                  base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0, /*is_locked=*/false,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{}, CommonTrait{},
+                  base, /*initial_hp=*/hp, /*cover=*/0, /*is_locked=*/false,
                   std::move(skills));
 }
 
@@ -128,8 +128,8 @@ ElfPet override_pet(int id, const char* name, int carrier, int effect_id, int mo
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{}, CommonTrait{},
-                  base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0, /*is_locked=*/false,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{}, CommonTrait{},
+                  base, /*initial_hp=*/hp, /*cover=*/0, /*is_locked=*/false,
                   std::move(skills));
 }
 
@@ -147,11 +147,11 @@ std::array<ElfPet, 6> two_pet_party(const ElfPet& lead, const ElfPet& sub) {
 }
 
 void set_onstage_hp(ScenarioBattle& b, int side, int v) {
-    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp = v;
+    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp() = v;
 }
 
 int onstage_hp(ScenarioBattle& b, int side) {
-    return b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp;
+    return b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp();
 }
 
 int next_replacement_slot(ScenarioBattle& b, int side) {
@@ -159,7 +159,7 @@ int next_replacement_slot(ScenarioBattle& b, int side) {
         if (slot == b.ctx().on_stage[side]) {
             continue;
         }
-        if (b.ctx().seerRobot[side].elfPets[slot].hp > 0) {
+        if (b.ctx().seerRobot[side].elfPets[slot].hp() > 0) {
             return slot;
         }
     }
@@ -173,7 +173,7 @@ void run_round(ScenarioBattle& b, BattleFsm::ActionType a0, int i0, BattleFsm::A
     b.submit_operation(1, a1, i1);
     b.drive();
     while (b.state() == State::CHOOSE_AFTER_DEATH) {
-        const int dead = b.ctx().getPet(0).hp <= 0 ? 0 : 1;
+        const int dead = b.ctx().getPet(0).hp() <= 0 ? 0 : 1;
         b.submit_operation(dead, BattleFsm::ActionType::CHOOSE_PET,
                            next_replacement_slot(b, dead));
         b.drive();
@@ -460,11 +460,11 @@ int main() {
         const int hp1 = onstage_hp(b, 1);
         const int elem[2] = {1, 0};   // 组件集 {1} vs 对面空集 → 倍率 1.0（公式缺省口径）
         (void)deal_attribute_damage(&ctx, /*target=*/0, /*points=*/5000, elem, /*actor=*/1);
-        CHECK_EQ(hp0 - ctx.getPet(0).hp, 5000,
+        CHECK_EQ(hp0 - ctx.getPet(0).hp(), 5000,
                 "T8530.h 属性伤 5000 全额落地（不封顶——属性伤害≠攻击伤害）");
         CHECK_EQ(a1834(ctx, 0, 0), 1, "T8530.h 票未消耗（属性伤不扣票）");
         CHECK_EQ(a1834(ctx, 0, 6), 0, "T8530.h 累计封顶=0");
-        CHECK_EQ(hp1 - ctx.getPet(1).hp, 0, "T8530.h 无反弹");
+        CHECK_EQ(hp1 - ctx.getPet(1).hp(), 0, "T8530.h 无反弹");
         std::cout << "  [T8530.h] 1834 属性伤害甄别 通过\n";
     }
 
@@ -795,8 +795,8 @@ int main() {
         base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
         base[NumericalPropertyIndex::SPEED] = 300;
         base[NumericalPropertyIndex::HP] = kMaxHp;
-        ElfPet lead(1, "解手双载", {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                    CommonTrait{}, base, /*initial_hp=*/kMaxHp, /*shield=*/0, /*cover=*/0,
+        ElfPet lead(1, "解手双载", {0, 0}, Gender::NONE, SoulMark{},
+                    CommonTrait{}, base, /*initial_hp=*/kMaxHp, /*cover=*/0,
                     /*is_locked=*/false, std::move(skills));
         ScenarioBattle b(make_party(lead),
                          make_party(pet_with(2, "对手", {kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa},

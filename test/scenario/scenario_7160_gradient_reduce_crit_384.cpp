@@ -77,9 +77,9 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({5, 5, 50, 2, 100})),
                          make_party(foe_pet()));
         b.start();
-        const int hp0 = b.ctx().getPet(0).hp;
+        const int hp0 = b.ctx().getPet(0).hp();
         foe_hit(b);
-        const int d = hp0 - b.ctx().getPet(0).hp;
+        const int d = hp0 - b.ctx().getPet(0).hp();
         CHECK(d >= 85 && d <= 104,
               "T7160.a 满血 0 步无减免：伤害 " + std::to_string(d) + " ∈ [85,104]");
         std::cout << "  [T7160.a] 满血对照 通过（d=" << d << "）\n";
@@ -91,10 +91,10 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({5, 5, 50, 2, 100})),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 10000;
-        const int hp0 = b.ctx().getPet(0).hp;
+        b.ctx().getPet(0).hp() = 10000;
+        const int hp0 = b.ctx().getPet(0).hp();
         foe_hit(b);
-        const int d = hp0 - b.ctx().getPet(0).hp;
+        const int d = hp0 - b.ctx().getPet(0).hp();
         CHECK(d >= 39 && d <= 53,
               "T7160.b 减伤钳 50%：伤害 " + std::to_string(d) + " ∈ [39,53]");
         std::cout << "  [T7160.b] cap 减半 通过（d=" << d << "）\n";
@@ -106,10 +106,10 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({5, 5, 50, 2, 100})),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 90000;
-        const int hp0 = b.ctx().getPet(0).hp;
+        b.ctx().getPet(0).hp() = 90000;
+        const int hp0 = b.ctx().getPet(0).hp();
         foe_hit(b);
-        const int d = hp0 - b.ctx().getPet(0).hp;
+        const int d = hp0 - b.ctx().getPet(0).hp();
         CHECK(d >= 72 && d <= 93,
               "T7160.c 2 步 -10%：伤害 " + std::to_string(d) + " ∈ [72,93]");
         std::cout << "  [T7160.c] 2 步梯度 通过（d=" << d << "）\n";
@@ -121,7 +121,7 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({5, 5, 50, 2, 100})),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 1000;
+        b.ctx().getPet(0).hp() = 1000;
         b.ctx().debug_step_mode = true;
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
@@ -141,7 +141,7 @@ int main() {
             ScenarioBattle b(make_party(mark_pet({5, 5, 50, 2, 100})),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 1000;
+            b.ctx().getPet(0).hp() = 1000;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
             b.drive();
@@ -175,7 +175,7 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({5, 5, 50, 2, 100})),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 90000;   // 2 步 → +4 点
+        b.ctx().getPet(0).hp() = 90000;   // 2 步 → +4 点
         b.ctx().debug_step_mode = true;
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
@@ -219,10 +219,10 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({0, 5, 50, 2, 100})),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 10000;   // 若无关闸将是 50% 减免
-        const int hp0 = b.ctx().getPet(0).hp;
+        b.ctx().getPet(0).hp() = 10000;   // 若无关闸将是 50% 减免
+        const int hp0 = b.ctx().getPet(0).hp();
         foe_hit(b);
-        const int d = hp0 - b.ctx().getPet(0).hp;
+        const int d = hp0 - b.ctx().getPet(0).hp();
         CHECK(d >= 85 && d <= 104,
               "T7160.h db[0]=0 关闸：伤害 " + std::to_string(d) + " ∈ [85,104]");
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);

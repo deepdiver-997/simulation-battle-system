@@ -74,7 +74,7 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({2, 2, 1})), make_party(plain_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 30000;   // < 49999
+        ctx.getPet(0).hp() = 30000;   // < 49999
         round_none(b);
         CHECK(ctx.abnormal_status_end_round[1][kFearId] > 0,
               "T3930 826：低体 → 对手害怕落地");
@@ -89,13 +89,13 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({2, 2, 1})), make_party(plain_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 60000;   // > 49999
+        ctx.getPet(0).hp() = 60000;   // > 49999
         round_none(b);              // R1 末：授予（reg=0, rem=1+1）
         CHECK_EQ(ctx.abnormal_status_end_round[1][kFearId], 0,
                  "T3931 826：高体分支对手不害怕");
         round_none(b);              // R2（cur=1）：窗内
         CHECK(anomaly_immune(ctx, 0), "T3931 826：R2 免异常活跃（下1回合）");
-        ctx.getPet(0).hp = 30000;   // 转低体 → R2 末不再重授（走害怕分支）
+        ctx.getPet(0).hp() = 30000;   // 转低体 → R2 末不再重授（走害怕分支）
         round_none(b);              // R2 末：低体分支
         round_none(b);              // R3（cur=2）：R1 票过期且无新授
         CHECK(!anomaly_immune(ctx, 0), "T3931 826：脱离高体后窗过期");
@@ -107,9 +107,9 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({2, 2, 1, 1})), make_party(plain_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 60000;
+        ctx.getPet(0).hp() = 60000;
         round_none(b);   // R1 末：授予（reg=0, rem=2+1）
-        ctx.getPet(0).hp = 30000;   // R2 起转低体（停止重授）
+        ctx.getPet(0).hp() = 30000;   // R2 起转低体（停止重授）
         round_none(b);   // R2 末：低体分支（cur=1）
         CHECK(anomaly_immune(ctx, 0), "T3932 826：R2 免异常活跃");
         // R3 动作期（cur=2）在窗内由 rem=3 算术保证；此处 drive 完成点 cur 已自增

@@ -239,7 +239,7 @@ EffectResult gla_phase_end(BattleContext* ctx, const EffectArgs& args) {
     // 弹控三条先于高低体分支结清（同属"回合结束时"语料，武装消费看当回合行为）。
     gla_traps_round_end(ctx, args);
     const int max_hp = resolve_pet_max_hp(ctx->getPet(owner));
-    const bool high = ctx->getPet(owner).hp > max_hp / 2;
+    const bool high = ctx->getPet(owner).hp() > max_hp / 2;
     if (high) {
         ctx->ws.damage_add_pct[owner] += 50;   // "下次攻击"以本回合加算槽近似（待实测）
     } else if (g_core && g_core->apply_anomaly) {

@@ -38,7 +38,7 @@ EffectResult effect_530_low_hp_full_heal(BattleContext* ctx, const EffectArgs& a
         return EffectResult::kOk;
     }
     const int max_hp = max_hp_of(ctx, owner);
-    const int hp = ctx->getPet(owner).hp;
+    const int hp = ctx->getPet(owner).hp();
     if (hp >= max_hp / denom) {
         return EffectResult::kOk;   // 门：严格低于 1/denom 才恢复
     }

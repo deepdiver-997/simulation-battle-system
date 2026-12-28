@@ -74,13 +74,13 @@ int main() {
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.seerRobot[0].elfPets[0].hp = 6000;
+            ctx.seerRobot[0].elfPets[0].hp() = 6000;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
             const int final = raw0(ctx);
             CHECK(final > 0, "T2320.a 前置：红伤落地");
-            CHECK_EQ(ctx.getPet(0).hp, 6000 + final,
+            CHECK_EQ(ctx.getPet(0).hp(), 6000 + final,
                      "T2320.a 1415：低体 → 100% 回吸（heal=final）");
         }
         {   // (b) 非低体（6000 < 5000 不成立）→ 基础 50%：me = 6000 + final/2
@@ -89,13 +89,13 @@ int main() {
                                                 /*hp=*/5000)));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.seerRobot[0].elfPets[0].hp = 6000;
+            ctx.seerRobot[0].elfPets[0].hp() = 6000;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
             const int final = raw0(ctx);
             CHECK(final > 0 && final < 5000, "T2320.b 前置：红伤落地且对手存活");
-            CHECK_EQ(ctx.getPet(0).hp, 6000 + final / 2,
+            CHECK_EQ(ctx.getPet(0).hp(), 6000 + final / 2,
                      "T2320.b 1415：非低体 → 50% 回吸（整除）");
         }
         std::cout << "  [T2320] 1415 低体提升回吸 通过\n";
@@ -108,26 +108,26 @@ int main() {
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.seerRobot[0].elfPets[0].hp = 5000;
+            ctx.seerRobot[0].elfPets[0].hp() = 5000;
             REQUIRE(try_apply_anomaly(&ctx, 1, kBurn, /*duration=*/3, /*actor=*/0));
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
             const int final = raw0(ctx);
             CHECK(final > 0, "T2321.a 前置：红伤落地");
-            CHECK_EQ(ctx.getPet(0).hp, 5000 + final, "T2321.a 687：对手烧伤 → 100% 回吸");
+            CHECK_EQ(ctx.getPet(0).hp(), 5000 + final, "T2321.a 687：对手烧伤 → 100% 回吸");
         }
         {   // (b) 无烧伤 → 不回
             ScenarioBattle b(make_party(self_pet({kRongYan, kPaDa, kPaDa, kPaDa, kPaDa})),
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.seerRobot[0].elfPets[0].hp = 5000;
+            ctx.seerRobot[0].elfPets[0].hp() = 5000;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
             CHECK(raw0(ctx) > 0, "T2321.b 前置：红伤落地");
-            CHECK_EQ(ctx.getPet(0).hp, 5000, "T2321.b 687：对手无烧伤 → 不回血");
+            CHECK_EQ(ctx.getPet(0).hp(), 5000, "T2321.b 687：对手无烧伤 → 不回血");
         }
         std::cout << "  [T2321] 687 异常门回吸 通过\n";
     }
@@ -146,10 +146,10 @@ int main() {
             b.drive();
             CHECK_EQ(ctx.ability_levels[1][0], -2, "T2322.a 1675：反转成功 → 对手攻 +2 变号 -2");
             // 为封疗与解封探针留足缺口，避免满血钳制造成假绿或假红。
-            ctx.getPet(1).hp = 50000;
-            const int hp_before = ctx.getPet(1).hp;
+            ctx.getPet(1).hp() = 50000;
+            const int hp_before = ctx.getPet(1).hp();
             (void)heal_amount(&ctx, 1, 100);
-            CHECK_EQ(ctx.getPet(1).hp, hp_before, "T2322.a 1675：HEAL_BLOCK 生效（R1 治疗被钳）");
+            CHECK_EQ(ctx.getPet(1).hp(), hp_before, "T2322.a 1675：HEAL_BLOCK 生效（R1 治疗被钳）");
             // 票=绝对窗 register_round=0、duration=2 → 覆盖 roundCount {0,1}（R1、R2
             // 两个驱动回合；R2 驱动完成后 roundCount=2 已过期——窗口判据
             // window_expired: current-register >= duration）。
@@ -158,7 +158,7 @@ int main() {
             both_pass(b);   // R2（窗内最后回合）
             both_pass(b);   // R3 窗外 → 解封
             (void)heal_amount(&ctx, 1, 100);
-            CHECK_EQ(ctx.getPet(1).hp, hp_before + 100, "T2322.a 1675：R3 窗外解封");
+            CHECK_EQ(ctx.getPet(1).hp(), hp_before + 100, "T2322.a 1675：R3 窗外解封");
         }
         {   // (b) 无提升 → 反转失败 → 不封
             ScenarioBattle b(make_party(self_pet({kXunXi, kPaDa, kPaDa, kPaDa, kPaDa},
@@ -169,10 +169,10 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            ctx.seerRobot[1].elfPets[0].hp = 50000;   // 造治疗头寸
-            const int hp_before = ctx.getPet(1).hp;
+            ctx.seerRobot[1].elfPets[0].hp() = 50000;   // 造治疗头寸
+            const int hp_before = ctx.getPet(1).hp();
             (void)heal_amount(&ctx, 1, 500);
-            CHECK_EQ(ctx.getPet(1).hp, hp_before + 500,
+            CHECK_EQ(ctx.getPet(1).hp(), hp_before + 500,
                      "T2322.b 1675：反转失败 → 不封回血");
         }
         std::cout << "  [T2322] 1675 反转封回血 通过\n";

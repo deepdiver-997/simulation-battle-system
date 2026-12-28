@@ -1,21 +1,219 @@
 #include <cstdint>
 #include <entities/pet_factory.h>
 
+#include <db/definition_read_status.h>
 #include <db/type_audit.h>
 #include <effects/effect.h>
 #include <effects/effect_meta.h>
 #include <entities/common_trait.h>
+#include <entities/definition_cache.h>
 #include <entities/elemental-attributes.h>
 #include <entities/soul_mark_manager.h>
 #include <entities/suit_manager.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cstring>
+#include <iterator>
+#include <list>
+#include <mutex>
+#include <unordered_map>
 #include <sstream>
 #include <stdexcept>
 #include <unordered_set>
 
 namespace {
+
+using definition_cache::Access;
+using definition_cache::Kind;
+
+// Only the worker loading a miss touches the repository on this path. Hits
+// do not wait on DB/parse work or hold a lock across materialization.
+std::mutex definition_load_mutex;
+std::atomic<bool> definitions_ready{false};
+std::atomic<std::size_t> definition_capacity{definition_cache::kDefaultCapacity};
+std::atomic<bool> track_definition_ids{false};
+
+template<class T>
+struct LoadedDefinition {
+    std::shared_ptr<const T> value;
+    bool complete;
+};
+
+template<class T>
+class DefinitionCache {
+public:
+    explicit DefinitionCache(Kind kind) : kind_(kind), total_{kind, -1, 0, 0, 0, 0} {}
+
+    // ── 预载快照（read-mostly 无锁快速路）───────────────────────────────
+    // 用途：训练池 / 常用精灵集开局前 prewarm 进来。之后读路径 = 一次 acquire 载入裸指针
+    // + 一次哈希查找，不取锁、不对共享状态做原子 RMW（实测 12 线程装配 ×4.5）。
+    // 安全性：快照发布后只读、不被替换，仅在 clear()（configure / invalidate 的静默点，
+    // 见 include/entities/definition_cache.h 头注）释放——那里没有在飞对局，故不需要
+    // epoch / hazard pointer 回收。未命中快照的 id 退回原带锁 LRU 路径，语义不变。
+    // 快照持有自己的 shared_ptr：即使 LRU 之后淘汰该 id，定义对象仍存活可读。
+    using Snapshot = std::unordered_map<int, std::shared_ptr<const T>>;
+
+    void publish_snapshot() {
+        std::lock_guard lock(mutex_);
+        auto* next = new Snapshot();
+        next->reserve(index_.size() * 2 + 1);
+        for (const auto& [key, it] : index_) next->emplace(key, it->second);
+        delete snapshot_.exchange(next, std::memory_order_acq_rel);
+        published_epoch_.store(epoch_, std::memory_order_release);
+    }
+
+    std::shared_ptr<const T> snapshot_get(int id, std::uint64_t epoch) const {
+        const Snapshot* table = snapshot_.load(std::memory_order_acquire);
+        if (!table || published_epoch_.load(std::memory_order_acquire) != epoch) return {};
+        const auto it = table->find(id);
+        if (it == table->end()) return {};
+        if (track_definition_ids.load(std::memory_order_relaxed)) {
+            snapshot_hits_.fetch_add(1, std::memory_order_relaxed);   // 诊断模式才计数
+        }
+        return it->second;
+    }
+
+    template<class Load>
+    std::shared_ptr<const T> get(int id, Load load) {
+        using Clock = std::chrono::steady_clock;
+        for (;;) {
+            const auto epoch = definition_cache::generation.load(std::memory_order_acquire);
+            const auto capacity = definitions_ready.load(std::memory_order_acquire)
+                ? definition_capacity.load(std::memory_order_relaxed) : 0;
+            if (capacity) {
+                if (auto value = snapshot_get(id, epoch)) return value;   // 无锁快速路
+            }
+            if (capacity) {
+                std::lock_guard lock(mutex_);
+                if (auto value = find_locked(epoch, id)) return value;
+            }
+
+            std::lock_guard load_lock(definition_load_mutex);
+            if (epoch != definition_cache::generation.load(std::memory_order_acquire)) continue;
+            if (capacity) {
+                std::lock_guard lock(mutex_);
+                if (auto value = find_locked(epoch, id)) return value;
+            }
+            const bool track = track_definition_ids.load(std::memory_order_relaxed);
+            const auto start = track ? Clock::now() : Clock::time_point{};
+            const official_data::DefinitionReadStatus reads;
+            auto result = load();
+            const auto elapsed = track ? static_cast<std::uint64_t>(
+                std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - start).count()) : 0;
+
+            std::lock_guard lock(mutex_);
+            if (epoch != definition_cache::generation.load(std::memory_order_acquire)) continue;
+            record_locked(id, &Access::misses, 1);
+            record_locked(id, &Access::load_ns, elapsed);
+            if (capacity && reads.complete() && result.complete && result.value) {
+                // Bounded LRU: eviction releases only the cache's reference.
+                entries_.emplace_front(id, result.value);
+                try {
+                    index_.emplace(id, entries_.begin());
+                } catch (...) {
+                    entries_.pop_front();
+                    throw;
+                }
+                if (entries_.size() > capacity) {
+                    const int victim = entries_.back().first;
+                    index_.erase(victim);
+                    entries_.pop_back();
+                    record_locked(victim, &Access::evictions, 1);
+                }
+            }
+            return result.value;
+        }
+    }
+
+    void clear() {
+        std::lock_guard lock(mutex_);
+        // 静默点释放快照（调用方保证没有在飞对局）。
+        delete snapshot_.exchange(nullptr, std::memory_order_acq_rel);
+        published_epoch_.store(0, std::memory_order_relaxed);
+        snapshot_hits_.store(0, std::memory_order_relaxed);
+        entries_.clear();
+        index_.clear();
+        access_.clear();
+        total_ = {kind_, -1, 0, 0, 0, 0};
+    }
+
+    void append_statistics(std::vector<Access>& out) {
+        std::lock_guard lock(mutex_);
+        out.push_back(total_);
+        out.back().snapshot_hits = snapshot_hits_.load(std::memory_order_relaxed);
+        for (const auto& [_, stats] : access_) out.push_back(stats);
+    }
+
+private:
+    std::shared_ptr<const T> find_locked(std::uint64_t epoch, int id) {
+        if (epoch != epoch_) {
+            entries_.clear();
+            index_.clear();
+            epoch_ = epoch;
+        }
+        const auto it = index_.find(id);
+        if (it == index_.end()) return {};
+        entries_.splice(entries_.begin(), entries_, it->second);
+        record_locked(id, &Access::hits, 1);
+        return it->second->second;
+    }
+
+    void record_locked(int id, std::uint64_t Access::*metric, std::uint64_t value) {
+        if (!value) return;
+        total_.*metric += value;
+        if (!track_definition_ids.load(std::memory_order_relaxed)) return;
+        // Logging distinct input IDs should not create an unbounded side cache.
+        auto it = access_.find(id);
+        if (it == access_.end()) {
+            if (access_.size() >= 16384) return;
+            it = access_.emplace(id, Access{kind_, id, 0, 0, 0, 0}).first;
+        }
+        it->second.*metric += value;
+    }
+
+    using Entries = std::list<std::pair<int, std::shared_ptr<const T>>>;
+    std::mutex mutex_;
+    std::atomic<const Snapshot*> snapshot_{nullptr};
+    mutable std::atomic<std::uint64_t> snapshot_hits_{0};
+    std::atomic<std::uint64_t> published_epoch_{0};
+    Kind kind_;
+    Access total_;
+    std::uint64_t epoch_ = 0;
+    Entries entries_;
+    std::unordered_map<int, typename Entries::iterator> index_;
+    std::unordered_map<int, Access> access_;
+};
+
+// A Skills here is a frozen, unbound factory prototype, never a live slot.
+// Its existing copy constructor shares the definition and copies mutable fields.
+DefinitionCache<Skills> skill_definitions(Kind::Skill);
+struct MonsterDefinition {
+    official_data::MonsterRecord record;
+    bool spirit_king;
+    bool hp_consume_kit;
+};
+DefinitionCache<MonsterDefinition> monster_definitions(Kind::Monster);
+DefinitionCache<official_data::SoulMarkRecord> soul_definitions(Kind::SoulMark);
+DefinitionCache<std::vector<official_data::SoulMarkDisplayRecord>> soul_display_definitions(Kind::SoulDisplay);
+
+// 装备线只读定义（equip / suit / custom_equip_stats 三张表）。此前 resolve_equipment 每局开局直连
+// repository 逐件查库：既慢（带两套套装时开局约 635us），又会与别的线程并发使用同一连接。
+// 接入定义缓存后：命中不碰 DB；未命中在 definition_load_mutex 下查库。不存在的 item 不保留
+//（complete=false），与原先"每次查库得空"的行为一致。
+DefinitionCache<official_data::EquipRecord> equip_definitions(Kind::Equip);
+DefinitionCache<official_data::SuitRecord> suit_definitions(Kind::Suit);
+DefinitionCache<std::vector<official_data::EquipStatRecord>> equip_stat_definitions(Kind::EquipStat);
+// 通用特性定义（new_se 表 stat=1）。此前 create_common_trait_for_pet 每局每只带特性的精灵
+// 都在全局加载锁下直连数据库查一次：整局基准实测，装配 12 只带特性的精灵比不带多花约
+// 76us（装配段 27.4 → 103.8us，整局吞吐 -37%）。接入定义缓存后命中不碰数据库、不抢全局锁。
+DefinitionCache<official_data::CommonTraitRecord> common_trait_definitions(Kind::CommonTrait);
+
+template<class T>
+LoadedDefinition<T> complete_record(std::optional<T> row) {
+    if (!row) return {{}, false};
+    return {std::make_shared<const T>(std::move(*row)), true};
+}
 
 constexpr std::size_t kBattlePartySize = 6;
 constexpr std::size_t kBattlePetIntCount = 13;  // pet_id + 5 skills + 6 base + common_trait_id
@@ -42,6 +240,63 @@ Gender map_gender(int raw_gender) {
 }
 
 } // namespace
+
+void definition_cache::configure(std::size_t capacity, bool track_ids) {
+    std::lock_guard lock(definition_load_mutex);
+    definition_capacity.store(capacity, std::memory_order_relaxed);
+    track_definition_ids.store(track_ids, std::memory_order_relaxed);
+    skill_definitions.clear();
+    monster_definitions.clear();
+    soul_definitions.clear();
+    soul_display_definitions.clear();
+    equip_definitions.clear();
+    suit_definitions.clear();
+    common_trait_definitions.clear();
+    equip_stat_definitions.clear();
+}
+
+std::vector<definition_cache::Access> definition_cache::statistics() {
+    std::vector<Access> result;
+    skill_definitions.append_statistics(result);
+    monster_definitions.append_statistics(result);
+    soul_definitions.append_statistics(result);
+    soul_display_definitions.append_statistics(result);
+    equip_definitions.append_statistics(result);
+    suit_definitions.append_statistics(result);
+    equip_stat_definitions.append_statistics(result);
+    common_trait_definitions.append_statistics(result);
+    return result;
+}
+
+void PetFactory::prewarm_definitions(const std::vector<BattlePetMessage>& pool) {
+    if (!definitions_ready.load(std::memory_order_acquire)) {
+        return;
+    }
+    // 容量必须容得下整个池子，否则发布快照时已有条目被 LRU 淘汰，那部分 id 仍走带锁慢路。
+    // configure() 会清空各缓存与快照，故只应在没有对局在飞时调用（本函数的契约）。
+    const std::size_t needed = pool.size() * 12 + 256;   // 每只最多 5 技能 + 第五/神谕冗余
+    if (definition_capacity.load(std::memory_order_relaxed) < needed) {
+        definition_cache::configure(needed, track_definition_ids.load(std::memory_order_relaxed));
+    }
+    // 直接走真实装配路径（create_pet）：它按什么键查哪些表、有哪些 fail-closed 判定，
+    // 这里自动跟上一遍，不重复实现装载器（抄一份装载器 = 将来必漂移）。
+    for (const auto& message : pool) {
+        try {
+            (void)PetFactory::create_pet(message);
+        } catch (const std::exception&) {
+            continue;   // 池里个别非法精灵不该让整次预载失败（真装配时同样会报错）
+        }
+    }
+    // 把已装载内容导出成只读快照（此后读路径无锁）
+    skill_definitions.publish_snapshot();
+    monster_definitions.publish_snapshot();
+    soul_definitions.publish_snapshot();
+    soul_display_definitions.publish_snapshot();
+    common_trait_definitions.publish_snapshot();
+    equip_definitions.publish_snapshot();
+    suit_definitions.publish_snapshot();
+    equip_stat_definitions.publish_snapshot();
+}
 
 BattleCreateRequest decode_battle_create_request(const std::vector<char>& payload) {
     const std::size_t base_bytes = kBattleCreateRequestIntCount * sizeof(int);
@@ -248,6 +503,7 @@ BattleCreateRequest decode_battle_create_request(const std::vector<char>& payloa
 }
 
 bool PetFactory::initialize_runtime_data(const std::string& db_path) {
+    definitions_ready.store(false, std::memory_order_release);
     std::cout << "Initializing official data store with " << db_path << std::endl;
     if (!official_data::OfficialDataStore::instance().initialize(db_path)) {
         std::cerr << "Failed to initialize official data store" << std::endl;
@@ -301,6 +557,7 @@ bool PetFactory::initialize_runtime_data(const std::string& db_path) {
         std::cerr << "[WARN] [type_audit] 未知属性引用审计（全部已备案，不阻断启动）：\n"
                   << type_audit_report << std::endl;
     }
+    definitions_ready.store(true, std::memory_order_release);
     return true;
 }
 
@@ -308,8 +565,8 @@ ElfPet PetFactory::create_empty_pet() {
     // id 用 -1：0 被大量场景测试宠占用，负数才是无歧义的"非精灵"标记。
     numerical_properties zero{};
     zero[NumericalPropertyIndex::HP] = 0;
-    return ElfPet(-1, "空位", {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, zero, /*initial_hp=*/0, /*shield=*/0, /*cover=*/0,
+    return ElfPet(-1, "空位", {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, zero, /*initial_hp=*/0, /*cover=*/0,
                   /*is_locked=*/false,
                   {Skills{Skills::EmptyPetTag{}}, Skills{Skills::EmptyPetTag{}},
                    Skills{Skills::EmptyPetTag{}}, Skills{Skills::EmptyPetTag{}},
@@ -322,17 +579,34 @@ ElfPet PetFactory::create_pet(const BattlePetMessage& message) {
         return create_empty_pet();
     }
     auto& store = official_data::OfficialDataStore::instance();
-    if (!store.ready() && !store.initialize()) {
-        throw std::runtime_error("failed to initialize official data store");
+    if (!definitions_ready.load(std::memory_order_acquire) || !store.ready()) {
+        std::lock_guard lock(definition_load_mutex);
+        if (!store.ready() && !store.initialize()) {
+            throw std::runtime_error("failed to initialize official data store");
+        }
     }
 
-    const std::optional<official_data::MonsterRecord> monster = store.repository().load_monster(message.pet_id);
-    if (!monster) {
+    const auto definition = monster_definitions.get(message.pet_id, [&]() -> LoadedDefinition<MonsterDefinition> {
+        auto& repository = store.repository();
+        auto row = repository.load_monster(message.pet_id);
+        if (!row) return {{}, false};
+        bool spirit_ok = false, consume_ok = false;
+        const bool spirit = repository.pet_has_move_effect(row->id, 760, &spirit_ok);
+        const bool consume = repository.pet_has_move_effect(row->id, 1551, &consume_ok);
+        return {std::make_shared<const MonsterDefinition>(MonsterDefinition{std::move(*row), spirit, consume}),
+                spirit_ok && consume_ok};
+    });
+    if (!definition) {
         throw std::runtime_error("failed to load monster with id: " + std::to_string(message.pet_id));
     }
 
+    const auto* monster = &definition->record;
     const CultivateConfig& cultivate = message.cultivate_cfg;
-    const numerical_properties numerical_base = create_numerical_base(*monster, message.numerical_base, cultivate);
+    const auto numerical_base = [&] {
+        std::unique_lock lock(definition_load_mutex, std::defer_lock);
+        if (cultivate.cultivate) lock.lock();
+        return create_numerical_base(*monster, message.numerical_base, cultivate);
+    }();
     const int hp = numerical_base[NumericalPropertyIndex::HP];
     const std::array<int, 2> element = {monster->type, monster->secondary_type};
 
@@ -340,13 +614,11 @@ ElfPet PetFactory::create_pet(const BattlePetMessage& message) {
         monster->id,
         monster->name,
         element,
-        monster->soul_mark_id,
         map_gender(monster->gender),
         create_soul_mark_for_pet(*monster, message.oracle_on, message.disabled_effects),
         create_common_trait_for_pet(message.common_trait_id),
         numerical_base,
         hp,
-        0,
         0,
         false,
         create_skills_for_pet(*monster, message.chosen_skills_id, message.oracle_on,
@@ -356,11 +628,11 @@ ElfPet PetFactory::create_pet(const BattlePetMessage& message) {
     apply_resist_config(pet, cultivate.resist);
     // 精灵王谓词（K5）：官方判据 = 技能全集含效果 760（"攻击不出现微弱"）。
     // 装配期预计算一次，战斗中 CoreApi::is_spirit_king 只读 flag（圣光·格劳瑞用）。
-    if (store.repository().pet_has_move_effect(monster->id, 760)) {
-        pet.is_spirit_king = true;
+    if (definition->spirit_king) {
+        pet.soulmark_storage[pet_storage::kSpiritKingFlag] = 1;
     }
-    if (store.repository().pet_has_move_effect(monster->id, 1551)) {
-        pet.has_hp_consume_kit = true;
+    if (definition->hp_consume_kit) {
+        pet.soulmark_storage[pet_storage::kHpConsumeKit] = 1;
     }
     return pet;
 }
@@ -370,6 +642,7 @@ bool PetFactory::pet_is_spirit_king(int pet_id) {
     if (!store.ready() || pet_id <= 0) {
         return false;
     }
+    std::lock_guard lock(definition_load_mutex);
     return store.repository().pet_has_move_effect(pet_id, 760);
 }
 
@@ -378,6 +651,7 @@ bool PetFactory::pet_has_hp_consume_kit(int pet_id) {
     if (!store.ready() || pet_id <= 0) {
         return false;
     }
+    std::lock_guard lock(definition_load_mutex);
     return store.repository().pet_has_move_effect(pet_id, 1551);
 }
 
@@ -487,13 +761,27 @@ std::array<Skills, 5> PetFactory::create_skills_for_pet(
             }
         }
     }
-    return {
-        Skills(chosen_skill_ids[0], effective, std::move(slot_overrides[0]), disabled),
-        Skills(chosen_skill_ids[1], effective, std::move(slot_overrides[1]), disabled),
-        Skills(chosen_skill_ids[2], effective, std::move(slot_overrides[2]), disabled),
-        Skills(chosen_skill_ids[3], effective, std::move(slot_overrides[3]), disabled),
-        Skills(chosen_skill_ids[4], effective, std::move(slot_overrides[4]), disabled),
+    const auto load_slot = [&](std::size_t slot) -> Skills {
+        const int id = chosen_skill_ids[slot];
+        if (!slot_overrides[slot].empty() || !disabled.empty()) {
+            std::lock_guard lock(definition_load_mutex);
+            return Skills(id, effective, std::move(slot_overrides[slot]), disabled);
+        }
+        return *skill_definitions.get(id, [&] {
+            auto skill = std::make_shared<const Skills>(id, effective);
+            const auto owns_payload = [](const auto& nodes) {
+                return std::all_of(nodes.begin(), nodes.end(), [](const auto& node) {
+                    return node.effect.args.extra == nullptr;
+                });
+            };
+            const bool shareable = owns_payload(skill->selection_effects()) &&
+                std::all_of(skill->effectBranches().begin(), skill->effectBranches().end(), [&](const auto& branch) {
+                    return owns_payload(branch.second);
+                });
+            return LoadedDefinition<Skills>{std::move(skill), shareable};
+        });
     };
+    return {load_slot(0), load_slot(1), load_slot(2), load_slot(3), load_slot(4)};
 }
 
 SoulMark PetFactory::create_soul_mark_for_pet(const official_data::MonsterRecord& monster,
@@ -504,8 +792,9 @@ SoulMark PetFactory::create_soul_mark_for_pet(const official_data::MonsterRecord
     // 老链路：monsters.soul_mark_id → new_se（老精灵）。unity 库该列全 0，
     // 现代精灵走下方 effect_icon 链路。
     if (monster.soul_mark_id > 0) {
-        const std::optional<official_data::SoulMarkRecord> record =
-            repository.load_soul_mark(monster.soul_mark_id);
+        const auto record = soul_definitions.get(monster.soul_mark_id, [&] {
+            return complete_record(repository.load_soul_mark(monster.soul_mark_id));
+        });
         if (!record) {
             return SoulMark(monster.soul_mark_id, "SoulMark#" + std::to_string(monster.soul_mark_id), "");
         }
@@ -530,8 +819,13 @@ SoulMark PetFactory::create_soul_mark_for_pet(const official_data::MonsterRecord
     //   未神谕 → **低行**（神谕前文本 + 神谕前程序注册键）
     //   已神谕 → **高行**（神谕文本 + 神谕程序注册键，如 3740→2343 / 3516→2411 / 4125→2470）
     // 非神谕波次精灵只有一行 → 开关无效果，行为同旧。
-    const std::vector<official_data::SoulMarkDisplayRecord> displays =
-        repository.load_soul_mark_displays_by_monster(monster.id);
+    using Displays = std::vector<official_data::SoulMarkDisplayRecord>;
+    const auto rows = soul_display_definitions.get(monster.id, [&] {
+        bool complete = false;
+        auto displays = repository.load_soul_mark_displays_by_monster(monster.id, &complete);
+        return LoadedDefinition<Displays>{std::make_shared<const Displays>(std::move(displays)), complete};
+    });
+    const auto& displays = *rows;
     if (displays.empty()) {
         return SoulMark{};
     }
@@ -563,8 +857,15 @@ CommonTrait PetFactory::create_common_trait_for_pet(int common_trait_id) {
         return CommonTrait{};
     }
 
-    auto& repository = official_data::OfficialDataStore::instance().repository();
-    const std::optional<official_data::CommonTraitRecord> record = repository.load_common_trait(common_trait_id);
+    // 走定义缓存：命中不碰数据库也不抢全局锁；未命中在 definition_load_mutex 下查库
+    //（锁在缓存内部）。查不到的 id 不保留（complete=false），与原先"每次查库得空"一致。
+    // 注意：返回的 CommonTrait 仍按宠物逐个构造（两个字符串 + 一个小向量），缓存省掉的是
+    // 数据库那一趟，不是这份拷贝。
+    const std::shared_ptr<const official_data::CommonTraitRecord> record = common_trait_definitions.get(
+        common_trait_id, [&] {
+            return complete_record(
+                official_data::OfficialDataStore::instance().repository().load_common_trait(common_trait_id));
+        });
     if (!record) {
         return CommonTrait{};
     }
@@ -787,3 +1088,40 @@ SeerRobot SeerRobotFactory::create_robot(
     robot.equip_item_ids = equip_item_ids;
     return robot;
 }
+
+// 供 BattleContext::resolve_equipment 使用（定义缓存句柄在匿名命名空间内，经这里对外）。
+namespace equipment_definitions {
+
+std::shared_ptr<const official_data::EquipRecord> equip(int item_id) {
+    return equip_definitions.get(item_id, [&] {
+        LoadedDefinition<official_data::EquipRecord> result{};
+        if (auto record = official_data::OfficialDataStore::instance().repository().load_equip(item_id)) {
+            result.value = std::make_shared<const official_data::EquipRecord>(std::move(*record));
+            result.complete = true;
+        }
+        return result;
+    });
+}
+
+std::shared_ptr<const official_data::SuitRecord> suit(int suit_id) {
+    return suit_definitions.get(suit_id, [&] {
+        LoadedDefinition<official_data::SuitRecord> result{};
+        if (auto record = official_data::OfficialDataStore::instance().repository().load_suit(suit_id)) {
+            result.value = std::make_shared<const official_data::SuitRecord>(std::move(*record));
+            result.complete = true;
+        }
+        return result;
+    });
+}
+
+std::shared_ptr<const std::vector<official_data::EquipStatRecord>> stats(int item_id) {
+    return equip_stat_definitions.get(item_id, [&] {
+        // 空结果也是完整的读（多数散件没有数值行），照常保留。
+        return LoadedDefinition<std::vector<official_data::EquipStatRecord>>{
+            std::make_shared<const std::vector<official_data::EquipStatRecord>>(
+                official_data::OfficialDataStore::instance().repository().load_equip_stats(item_id)),
+            true};
+    });
+}
+
+}  // namespace equipment_definitions

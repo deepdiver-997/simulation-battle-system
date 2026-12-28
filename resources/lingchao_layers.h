@@ -15,7 +15,7 @@
 //   · 层数存 **pet.soulmark_storage**（下场保留）。
 // ═══════════════════════════════════════════════════════════════════════════
 
-#include <any>
+#include <utils/flat_storage.h>
 #include <map>
 
 #include <fsm/battleContext.h>
@@ -33,7 +33,7 @@ inline int lingchao_layers(BattleContext* ctx, int side, int slot, int which_key
     }
     auto& storage = ctx->seerRobot[side].elfPets[slot].soulmark_storage;
     auto it = storage.find(which_key);
-    return it == storage.end() ? 0 : std::any_cast<int>(it->second);
+    return it == storage.end() ? 0 : storage_cast<int>(it->second);
 }
 
 // 写层数（直接落账，不加和约束——调用方负责镜像另一项）。

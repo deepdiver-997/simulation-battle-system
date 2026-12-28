@@ -146,7 +146,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            loss_pos = 99999 - ctx.getPet(1).hp;
+            loss_pos = 99999 - ctx.getPet(1).hp();
         }
         CHECK(loss_pos >= 300 && loss_pos <= 306,
               "T935.b 955：反转成功吸取 300 点（实测掉 " + std::to_string(loss_pos) + "）");
@@ -158,7 +158,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            loss_neg = 99999 - ctx.getPet(1).hp;
+            loss_neg = 99999 - ctx.getPet(1).hp();
         }
         CHECK(loss_neg <= 3, "T935.b 955 门槛：无下降不吸取（仅载体蹭伤）");
         std::cout << "  [T935.b] 955 反转吸取 通过 (+" << loss_pos << "/门槛 " << loss_neg
@@ -178,12 +178,12 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 99999,
+            CHECK_EQ(ctx.getPet(0).hp(), 99999,
                      "T936.a 1043：R1 受击 1:1 转化为体力（净 0）");
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK(ctx.getPet(0).hp < 99999, "T936.a 1043：R2 窗口过期正常掉血");
+            CHECK(ctx.getPet(0).hp() < 99999, "T936.a 1043：R2 窗口过期正常掉血");
         }
         // 1069（幽侵洪荒决 [3]）：R1-R3 全躲避，R4 落地
         {
@@ -201,11 +201,11 @@ int main() {
                 b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
                 b.drive();
             }
-            CHECK_EQ(ctx.getPet(0).hp, 99999, "T936.b 1069：R1-R3 躲避所有攻击");
+            CHECK_EQ(ctx.getPet(0).hp(), 99999, "T936.b 1069：R1-R3 躲避所有攻击");
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK(ctx.getPet(0).hp < 99999, "T936.b 1069：R4 窗口过期落地");
+            CHECK(ctx.getPet(0).hp() < 99999, "T936.b 1069：R4 窗口过期落地");
         }
         // 1350（异星共振 [1]）：对手 R2 攻击技无效，R3 恢复
         {
@@ -220,15 +220,15 @@ int main() {
             b.drive();
             // ⚠️ 2390 计账（rounds+2/register+1）可能连授予回合一并覆盖（890 T16 未断言
             //    R1 时点）——这里锚定"R2 白板、R3 恢复"，不设 R1 时点断言。
-            const int hp_r1 = ctx.getPet(0).hp;
+            const int hp_r1 = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, hp_r1, "T936.c 1350：R2 对手攻击技无效");
+            CHECK_EQ(ctx.getPet(0).hp(), hp_r1, "T936.c 1350：R2 对手攻击技无效");
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK(ctx.getPet(0).hp < hp_r1, "T936.c 1350：R3 窗过期恢复");
+            CHECK(ctx.getPet(0).hp() < hp_r1, "T936.c 1350：R3 窗过期恢复");
         }
         // 2568（极度·寒魄 [1]）：对手 R2 属性技无效（神经修复被封），R3 恢复
         {
@@ -246,16 +246,16 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int foe_hp_r1 = ctx.getPet(1).hp;
+            const int foe_hp_r1 = ctx.getPet(1).hp();
             CHECK(foe_hp_r1 < 99999, "T936.d 前置：对手被蹭伤（回血可观测）");
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 神经修复
             b.drive();
-            CHECK_EQ(ctx.getPet(1).hp, foe_hp_r1, "T936.d 2568：R2 对手属性技无效（未回血）");
+            CHECK_EQ(ctx.getPet(1).hp(), foe_hp_r1, "T936.d 2568：R2 对手属性技无效（未回血）");
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R3 再修
             b.drive();
-            CHECK(ctx.getPet(1).hp > foe_hp_r1, "T936.d 2568：R3 次数耗尽回血落地");
+            CHECK(ctx.getPet(1).hp() > foe_hp_r1, "T936.d 2568：R3 次数耗尽回血落地");
         }
         std::cout << "  [T936] 1043/1069/1350/2568 反转窗口族 通过\n";
     }
@@ -350,16 +350,16 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 用技（窗=R2）
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int d_r1 = 99999 - ctx.getPet(0).hp;
+            const int d_r1 = 99999 - ctx.getPet(0).hp();
             CHECK(d_r1 > 400, "T938.a 前置：R1 全价掉血（拿到尺度）");
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int hp_after_r2 = ctx.getPet(0).hp;
+            const int hp_after_r2 = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int hp_after_r3 = ctx.getPet(0).hp;
+            const int hp_after_r3 = ctx.getPet(0).hp();
             const int taken_r2 = (99999 - d_r1) - hp_after_r2;   // R2 掉血
             const int taken_r3 = hp_after_r2 - hp_after_r3;      // R3 掉血（窗已过）
             // 85%~100% 浮动下 R1/R2 两刀差 ∈ 300 ± 0.15X；带 ±0.2X（X 以 R1 实测标定）
@@ -381,17 +381,17 @@ int main() {
             b.drive();
             int boosted = 0;
             for (int r = 0; r < 2; ++r) {   // R2/R3 窗内拍打
-                const int hp0 = ctx.getPet(1).hp;
+                const int hp0 = ctx.getPet(1).hp();
                 b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
                 b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
                 b.drive();
-                boosted += hp0 - ctx.getPet(1).hp;
+                boosted += hp0 - ctx.getPet(1).hp();
             }
-            const int hp0 = ctx.getPet(1).hp;
+            const int hp0 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R4 窗已过
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int baseline = hp0 - ctx.getPet(1).hp;
+            const int baseline = hp0 - ctx.getPet(1).hp();
             CHECK(baseline > 0, "T938.b 前置：拍打出正伤");
             const int ratio_x100 = boosted * 100 / (baseline * 2);   // 两刀对一刀
             CHECK(ratio_x100 > 200 && ratio_x100 < 320,
@@ -412,11 +412,11 @@ int main() {
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
             CHECK_EQ(ctx.getPet(1).skills[0].pp, 35, "T938.c 前置：R1 对手未行动（NONE）");
-            ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp = 1;   // 斩杀线
+            ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp() = 1;   // 斩杀线
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 我拍打
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK(ctx.getPet(1).hp <= 0, "T938.c 前置：对手被击倒");
+            CHECK(ctx.getPet(1).hp() <= 0, "T938.c 前置：对手被击倒");
             CHECK_EQ(ctx.getPet(1).skills[0].pp, 35,
                      "T938.c 1312：下回合先制+2 抢先手（对手死在行动前，PP 未消耗）");
         }
@@ -452,11 +452,11 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int hp_r1 = ctx.getPet(0).hp;
+            const int hp_r1 = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK(ctx.getPet(0).hp < hp_r1,
+            CHECK(ctx.getPet(0).hp() < hp_r1,
                   "T939 1350 门槛：无下降 → R2 攻击不白板");
         }
         {
@@ -468,7 +468,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK(ctx.getPet(0).hp < 99999, "T939 1069 门槛：无下降 → R1 攻击落地");
+            CHECK(ctx.getPet(0).hp() < 99999, "T939 1069 门槛：无下降 → R1 攻击落地");
         }
         {
             ElfPet me = self_pet({kLongQi, kPaiDa, kPaiDa, kPaiDa, kPaiDa});

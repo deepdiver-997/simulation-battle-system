@@ -84,6 +84,11 @@ EffectResult encarlos_433_round_stats(BattleContext* ctx, const EffectArgs& args
 }
 
 EffectResult effect_433_round_stat_window(BattleContext* ctx, const EffectArgs& args) {
+    // Tagged ticks keep the registered cast identity across cloning.
+    if (args.int_count == 8 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 8) {
+        return encarlos_433_round_stats(ctx, args);
+    }
     if (!ctx || args.int_count < 9) {
         return EffectResult::kOk;
     }
@@ -101,8 +106,13 @@ EffectResult effect_433_round_stat_window(BattleContext* ctx, const EffectArgs& 
     // （register_next_rounds_effect：起点显式 current+1，本回合不算）。
     encarlos_433_round_stats(ctx, EffectArgs(payload));
     if (rounds > 1) {
-        register_next_rounds_effect(ctx, State::BATTLE_ROUND_START, self, 433, rounds - 1,
-                                    payload, &encarlos_433_round_stats);
+        const auto timing = State::BATTLE_ROUND_START;
+        const int duration = rounds - 1;
+        const int start = ctx->round_effect_start_round(self, duration, EffectWindowKind::NextRounds);
+        Effect effect(433, 0, self, duration, EffectArgs(payload, {0}, {8}), &effect_433_round_stat_window);
+        ContinuousEffect node(std::move(effect), timing, self, duration, start);
+        node.source_id_ = 433;
+        ctx->register_skill_effect(timing, self, std::move(node));
     }
     return EffectResult::kOk;
 }
@@ -123,7 +133,7 @@ EffectResult effect_511_chance_power_double(BattleContext* ctx, const EffectArgs
     if (denom > 0) {
         const ElfPet& pet = ctx->getPet(self);
         const int max_hp = pet.numericalBase[NumericalPropertyIndex::HP];
-        if (max_hp > 0 && pet.hp * denom < max_hp) {
+        if (max_hp > 0 && pet.hp() * denom < max_hp) {
             chance += extra;
         }
     }
@@ -170,7 +180,7 @@ EffectResult encarlos_1040_at_action_end(BattleContext* ctx, const EffectArgs& a
         return EffectResult::kOk;
     }
     const int foe = 1 - self;
-    if (ctx->getPet(foe).hp <= 0) {
+    if (ctx->getPet(foe).hp() <= 0) {
         return EffectResult::kOk;   // 已击败：整段不结算
     }
     const int pct = args.int_args[4];
@@ -215,6 +225,11 @@ EffectResult effect_1040_defer_to_action_end(BattleContext* ctx, const EffectArg
 
 // ── 1044 吸取对手能力提升；成功 → 下{0}回合伤害翻倍（复用 776 通用增伤通道）──
 EffectResult effect_1044_drain_boosts_double(BattleContext* ctx, const EffectArgs& args) {
+    // Tagged ticks keep the registered cast identity across cloning.
+    if (args.int_count == 3 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 3) {
+        return effect_set_damage_amp(ctx, args);
+    }
     if (!ctx || args.int_count < 3 || !g_core) {
         return EffectResult::kOk;
     }
@@ -226,8 +241,15 @@ EffectResult effect_1044_drain_boosts_double(BattleContext* ctx, const EffectArg
     if (g_core->transfer_stat_boosts(ctx, 1 - self, self) <= 0) {
         return EffectResult::kOk;   // 吸取不成功 → 无后续
     }
-    register_round_effect(ctx, State::BATTLE_ROUND_START, self, 1044, rounds,
-                          {self, 1 - self, /*pct=*/100}, &effect_set_damage_amp);
+    const auto kind = g_core->effect_window_kind
+        ? g_core->effect_window_kind(1044) : EffectWindowKind::InRounds;
+    const int start = ctx->round_effect_start_round(self, rounds, kind);
+    const auto timing = State::BATTLE_ROUND_START;
+    Effect effect(1044, 0, self, rounds, EffectArgs({self, 1 - self, 100}, {0}, {3}),
+                  &effect_1044_drain_boosts_double);
+    ContinuousEffect node(std::move(effect), timing, self, rounds, start);
+    node.source_id_ = 1044;
+    ctx->register_skill_effect(timing, self, std::move(node));
     return EffectResult::kOk;
 }
 
@@ -253,6 +275,11 @@ EffectResult encarlos_1188_expiry_check(BattleContext* ctx, const EffectArgs& ar
 }
 
 EffectResult effect_1188_hit_anomaly_window(BattleContext* ctx, const EffectArgs& args) {
+    // The owned shape tag distinguishes the original six-int expiry payload from the cast.
+    if (args.int_count == 6 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 6) {
+        return encarlos_1188_expiry_check(ctx, args);
+    }
     if (!ctx || args.int_count < 5 || !g_core) {
         return EffectResult::kOk;
     }
@@ -284,7 +311,7 @@ EffectResult effect_1188_hit_anomaly_window(BattleContext* ctx, const EffectArgs
                 c->plugin_storage[990118801 + self] = 1;
             }
         },
-        WatcherScope::TEAM);
+        WatcherScope::TEAM, 0, 0, BattleCallbackCopy::Audited);
     // 窗口末检查：round_effect_start_round 起算 R..R+N-1，过期点 = 起点+N（下回合开始时）。
     const EffectWindowKind kind = (g_core && g_core->effect_window_kind)
         ? g_core->effect_window_kind(1188)
@@ -292,7 +319,7 @@ EffectResult effect_1188_hit_anomaly_window(BattleContext* ctx, const EffectArgs
     const int start = ctx->round_effect_start_round(self, rounds, kind);
     const std::vector<int> payload{self, 1 - self, 0, start + rounds, 0, args.int_args[4]};
     {
-        Effect e(1188, 0, self, -1, EffectArgs(payload), &encarlos_1188_expiry_check);
+        Effect e(1188, 0, self, -1, EffectArgs(payload, {0}, {6}), &effect_1188_hit_anomaly_window);
         auto ce = std::make_unique<ContinuousEffect>(e, State::BATTLE_ROUND_START, self,
                                                      /*duration=*/-1, ctx->roundCount);
         ce->source_id_ = 1188;
@@ -322,7 +349,7 @@ EffectResult encarlos_1255_round_settle(BattleContext* ctx, const EffectArgs& ar
     }
     ctx->plugin_storage[990125501 + self] = -1;   // 结算完清账，防重复附加
     const ElfPet& foe = ctx->getPet(1 - self);
-    if (foe.hp > 0 && g_core->deal_pink_damage) {
+    if (foe.hp() > 0 && g_core->deal_pink_damage) {
         const int max_hp = foe.numericalBase[NumericalPropertyIndex::HP];
         g_core->deal_pink_damage(ctx, 1 - self, max_hp / args.int_args[6],
                                  DamageKind::PERCENT_VALUE, self);
@@ -331,6 +358,11 @@ EffectResult encarlos_1255_round_settle(BattleContext* ctx, const EffectArgs& ar
 }
 
 EffectResult effect_1255_per_round_anomaly_window(BattleContext* ctx, const EffectArgs& args) {
+    // Grouped round-end payload preserves ownership and the original dispatcher.
+    if (args.int_count == 7 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 7) {
+        return encarlos_1255_round_settle(ctx, args);
+    }
     if (!ctx || args.int_count < 6 || !g_core) {
         return EffectResult::kOk;
     }
@@ -369,10 +401,10 @@ EffectResult effect_1255_per_round_anomaly_window(BattleContext* ctx, const Effe
                     ? 1
                     : 0;
         },
-        WatcherScope::TEAM);
+        WatcherScope::TEAM, 0, 0, BattleCallbackCopy::Audited);
     // 每回合回合结束结算未触发补偿（窗口内）。
     const std::vector<int> payload{self, 1 - self, 0, start + rounds, 0, 0, args.int_args[5]};
-    Effect e(1255, 0, self, -1, EffectArgs(payload), &encarlos_1255_round_settle);
+    Effect e(1255, 0, self, -1, EffectArgs(payload, {0}, {7}), &effect_1255_per_round_anomaly_window);
     auto ce = std::make_unique<ContinuousEffect>(e, State::BATTLE_ROUND_END, self,
                                                  /*duration=*/-1, ctx->roundCount);
     ce->source_id_ = 1255;
@@ -405,6 +437,12 @@ EffectResult encarlos_1258_at_action_end(BattleContext* ctx, const EffectArgs& a
 }
 
 EffectResult effect_1258_high_damage_anomaly_immune(BattleContext* ctx, const EffectArgs& args) {
+    // The native cast has four flat ints. The two legacy END nodes carry a
+    // distinct owned group and use the same audited registry identity.
+    if (args.int_count == 6 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 6) {
+        return encarlos_1258_at_action_end(ctx, args);
+    }
     if (!ctx || args.int_count < 4) {
         return EffectResult::kOk;
     }
@@ -415,7 +453,7 @@ EffectResult effect_1258_high_damage_anomaly_immune(BattleContext* ctx, const Ef
     const std::vector<int> payload{self, 1 - self, 0, ctx->roundCount,
                                    args.int_args[2], args.int_args[3]};
     for (const State st : {State::BATTLE_FIRST_ACTION_END, State::BATTLE_SECOND_ACTION_END}) {
-        Effect e(1258, 0, self, -1, EffectArgs(payload), &encarlos_1258_at_action_end);
+        Effect e(1258, 0, self, -1, EffectArgs(payload, {0}, {6}), &effect_1258_high_damage_anomaly_immune);
         auto ce = std::make_unique<ContinuousEffect>(e, st, self, /*duration=*/-1,
                                                      ctx->roundCount);
         ce->source_id_ = 1258;
@@ -426,11 +464,11 @@ EffectResult effect_1258_high_damage_anomaly_immune(BattleContext* ctx, const Ef
 
 }  // namespace
 
-SKILL_EFFECT(433, effect_433_round_stat_window);            // 无始源光：2回合每回合攻+1速+1
-SKILL_EFFECT(511, effect_511_chance_power_double);          // 幻影双刃：20%威力翻倍（低体+40%）
-SKILL_EFFECT(769, effect_769_no_anomaly_damage_up);         // 天河圣芒斩：对手无异常伤害+50%
+SKILL_EFFECT_AUDITED(433, effect_433_round_stat_window);            // 无始源光：2回合每回合攻+1速+1
+SKILL_EFFECT_AUDITED(511, effect_511_chance_power_double);          // 幻影双刃：20%威力翻倍（低体+40%）
+SKILL_EFFECT_AUDITED(769, effect_769_no_anomaly_damage_up);         // 天河圣芒斩：对手无异常伤害+50%
 SKILL_EFFECT(1040, effect_1040_defer_to_action_end);        // 光·断罪裁决：未击败80%疲惫/全属性+1
-SKILL_EFFECT(1044, effect_1044_drain_boosts_double);        // 碎梦袭：吸强成功下2回合伤害翻倍
-SKILL_EFFECT(1188, effect_1188_hit_anomaly_window);         // 光之惩戒：受击反制疲惫/窗口末吸取
-SKILL_EFFECT(1255, effect_1255_per_round_anomaly_window);   // 光之惩戒：每回合用技失明/1/3补偿
-SKILL_EFFECT(1258, effect_1258_high_damage_anomaly_immune); // 天河圣芒斩：>280 免疫下1次异常
+SKILL_EFFECT_AUDITED(1044, effect_1044_drain_boosts_double);        // 碎梦袭：吸强成功下2回合伤害翻倍
+SKILL_EFFECT_AUDITED(1188, effect_1188_hit_anomaly_window);         // 光之惩戒：受击反制疲惫/窗口末吸取
+SKILL_EFFECT_AUDITED(1255, effect_1255_per_round_anomaly_window);   // 光之惩戒：每回合用技失明/1/3补偿
+SKILL_EFFECT_AUDITED(1258, effect_1258_high_damage_anomaly_immune); // 天河圣芒斩：>280 免疫下1次异常

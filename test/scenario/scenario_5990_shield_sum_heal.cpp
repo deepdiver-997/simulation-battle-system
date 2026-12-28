@@ -6,7 +6,7 @@
 //   - n = 自身 shield_bank_.total() + 对手 total()；恢复走 heal_amount（半血构造可观测）。
 //   - T5990.c 的对手盾 2500 > 本次红伤（≈1300）→ 恢复 2500 证明读的是**攻击消耗前**的盾。
 //   - 满血封顶块：名义 3000、实际只落地 99（审计 nominal/healed 双槽）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <entities/pet_factory.h>
@@ -32,7 +32,7 @@ int storage_int(BattleContext& ctx, int key, int fallback) {
     if (it == ctx.plugin_storage.end()) {
         return fallback;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : fallback;
 }
 
@@ -81,7 +81,7 @@ int main() {
         ScenarioBattle b(make_party(self_pet()), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         add_shield(ctx, 0, 1000);
         add_shield(ctx, 1, 2000);
         self_skill(b);
@@ -89,7 +89,7 @@ int main() {
                  "T5990.a 1497：名义 n=双方盾总和 3000");
         CHECK_EQ(storage_int(ctx, kAuditHealed + 0, -1), 3000,
                  "T5990.a 1497：实际恢复 3000");
-        CHECK_EQ(ctx.getPet(0).hp, 1000 + 3000, "T5990.a 1497：体力 1000→4000");
+        CHECK_EQ(ctx.getPet(0).hp(), 1000 + 3000, "T5990.a 1497：体力 1000→4000");
         std::cout << "  [T5990.a] 1497 双方盾 通过\n";
     }
 
@@ -98,11 +98,11 @@ int main() {
         ScenarioBattle b(make_party(self_pet()), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         self_skill(b);
         CHECK_EQ(storage_int(ctx, kAuditNominal + 0, -1), 0, "T5990.b 1497：无盾 n=0");
         CHECK_EQ(storage_int(ctx, kAuditHealed + 0, -1), 0, "T5990.b 1497：不恢复");
-        CHECK_EQ(ctx.getPet(0).hp, 1000, "T5990.b 1497：体力不变");
+        CHECK_EQ(ctx.getPet(0).hp(), 1000, "T5990.b 1497：体力不变");
         std::cout << "  [T5990.b] 1497 无盾 通过\n";
     }
 
@@ -111,13 +111,13 @@ int main() {
         ScenarioBattle b(make_party(self_pet()), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         add_shield(ctx, 1, 2500);
         self_skill(b);
         CHECK(ctx.ws.raw_attack_damage[0] > 0, "T5990.c 前置：红伤落地");
         CHECK_EQ(storage_int(ctx, kAuditNominal + 0, -1), 2500,
                  "T5990.c 1497：读攻击前对手盾 2500");
-        CHECK_EQ(ctx.getPet(0).hp, 1000 + 2500, "T5990.c 1497：体力 1000→3500");
+        CHECK_EQ(ctx.getPet(0).hp(), 1000 + 2500, "T5990.c 1497：体力 1000→3500");
         std::cout << "  [T5990.c] 1497 仅对手盾 通过\n";
     }
 
@@ -126,7 +126,7 @@ int main() {
         ScenarioBattle b(make_party(self_pet()), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 99900;
+        ctx.getPet(0).hp() = 99900;
         add_shield(ctx, 0, 1000);
         add_shield(ctx, 1, 2000);
         self_skill(b);
@@ -134,7 +134,7 @@ int main() {
                  "T5990.d 1497：名义 n=3000");
         CHECK_EQ(storage_int(ctx, kAuditHealed + 0, -1), 99,
                  "T5990.d 1497：实际恢复 99（封顶审计）");
-        CHECK_EQ(ctx.getPet(0).hp, 99999, "T5990.d 1497：体力封顶 99999");
+        CHECK_EQ(ctx.getPet(0).hp(), 99999, "T5990.d 1497：体力封顶 99999");
         std::cout << "  [T5990.d] 1497 恢复封顶 通过\n";
     }
 

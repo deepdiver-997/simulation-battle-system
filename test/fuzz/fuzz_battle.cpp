@@ -126,7 +126,7 @@ std::uint64_t battle_signature(const BattleContext& ctx, const SbsRng& driver_rn
         for (int slot = 0; slot < 6; ++slot) {
             const ElfPet& pet = ctx.seerRobot[side].elfPets[slot];
             h = fnv1a(h, static_cast<std::uint64_t>(pet.id));
-            h = fnv1a(h, static_cast<std::uint64_t>(pet.hp));
+            h = fnv1a(h, static_cast<std::uint64_t>(pet.hp()));
             h = fnv1a(h, static_cast<std::uint64_t>(pet.numericalBase[NumericalPropertyIndex::HP]));
             for (int s = 0; s < 5; ++s) {
                 h = fnv1a(h, static_cast<std::uint64_t>(pet.skills[s].id));
@@ -157,7 +157,7 @@ void check_invariants(const BattleContext& ctx, unsigned long long seed) {
                 std::cerr << "SBS_FUZZ_FAIL seed=" << seed
                           << " reason=invariant_empty_pet_on_stage side=" << side
                           << " slot=" << on_stage << " pet_id=" << on.id
-                          << " hp=" << on.hp << std::endl;
+                          << " hp=" << on.hp() << std::endl;
             }
             CHECK(on.id >= 0, "seed=" << seed << " side=" << side
                               << " slot=" << on_stage << " pet_id=" << on.id);
@@ -180,16 +180,16 @@ void check_invariants(const BattleContext& ctx, unsigned long long seed) {
             }
             // 死亡裁定权威 oracle（2026-10-02）：已登记死亡的槽位 hp 必须 ≤0——
             // 抓一切绕过 revive_pet 的野路子复活（直写 hp / 互换等）。
-            if (ctx.is_death_registered(side, slot) && pet.hp > 0) {
+            if (ctx.is_death_registered(side, slot) && pet.hp() > 0) {
                 std::cerr << "SBS_FUZZ_FAIL seed=" << seed
                           << " reason=invariant_dead_registered_but_hp_positive side=" << side
-                          << " slot=" << slot << " pet_id=" << pet.id << " hp=" << pet.hp
+                          << " slot=" << slot << " pet_id=" << pet.id << " hp=" << pet.hp()
                           << " max_hp=" << pet.numericalBase[NumericalPropertyIndex::HP]
                           << std::endl;
             }
-            CHECK(!ctx.is_death_registered(side, slot) || pet.hp <= 0,
+            CHECK(!ctx.is_death_registered(side, slot) || pet.hp() <= 0,
                   "seed=" << seed << " side=" << side << " slot=" << slot
-                          << " pet_id=" << pet.id << " hp=" << pet.hp);
+                          << " pet_id=" << pet.id << " hp=" << pet.hp());
             const int max_hp = pet.numericalBase[NumericalPropertyIndex::HP];
             if (max_hp < 0) {
                 std::cerr << "SBS_FUZZ_FAIL seed=" << seed
@@ -197,13 +197,13 @@ void check_invariants(const BattleContext& ctx, unsigned long long seed) {
                           << " pet_id=" << pet.id << " max_hp=" << max_hp << std::endl;
             }
             CHECK(max_hp >= 0, "seed=" << seed << " side=" << side << " slot=" << slot);
-            if (pet.hp > max_hp) {
+            if (pet.hp() > max_hp) {
                 std::cerr << "SBS_FUZZ_FAIL seed=" << seed
                           << " reason=invariant_hp_above_max side=" << side << " slot=" << slot
-                          << " pet_id=" << pet.id << " hp=" << pet.hp << " max_hp=" << max_hp
+                          << " pet_id=" << pet.id << " hp=" << pet.hp() << " max_hp=" << max_hp
                           << std::endl;
             }
-            CHECK(pet.hp <= max_hp,
+            CHECK(pet.hp() <= max_hp,
                   "seed=" << seed << " side=" << side << " slot=" << slot << " pet_id=" << pet.id);
             for (int s = 0; s < 5; ++s) {
                 if (pet.skills[s].pp < 0) {

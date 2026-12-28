@@ -52,14 +52,14 @@ int self_hp_after_cast(int self_hp, int foe_hp) {
     ScenarioBattle b(make_party(mk_self()), make_party(mk_foe()));
     b.start();
     BattleContext& ctx = b.ctx();
-    ctx.getPet(0).hp = self_hp;
-    ctx.getPet(1).hp = foe_hp;
+    ctx.getPet(0).hp() = self_hp;
+    ctx.getPet(1).hp() = foe_hp;
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     ctx.debug_step_mode = true;
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.step_past(State::BATTLE_FIRST_SKILL_EFFECT);
     ctx.debug_step_mode = false;
-    return ctx.getPet(0).hp;
+    return ctx.getPet(0).hp();
 }
 
 }  // namespace

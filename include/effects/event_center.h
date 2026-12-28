@@ -6,10 +6,12 @@
 #include <functional>
 #include <iostream>
 #include <string>
+#include <tuple>
 #include <unordered_map>
 #include <vector>
 
 #include <effects/battle_callback_copy.h>
+#include <effects/spirit_lifecycle.h>
 
 class BattleContext;
 
@@ -189,7 +191,15 @@ enum class EventType {
     //    DeathInterceptor）是否响应 viewed **口径待实测**，本事件先只服务 watcher 族。
     // 载荷：actor = 伤害来源（视为致死方）、target = 受击方、amount = 本次伤害量。
     EVENT_LETHAL_DAMAGE_TAKEN,
+    // 已进入同一击结算、但未再扣血的伤害包。只入 tape，不投递给战斗监听。
+    EVENT_DAMAGE_PACKET,
+};
 
+struct EventStageIdentity {
+    int slot = -1;
+    int epoch = -1;
+
+    bool operator==(const EventStageIdentity&) const = default;
 };
 
 /**
@@ -259,6 +269,12 @@ struct BattleEvent {
     // "发生了主动切换"（驱逐/死亡路径均不 emit，battleFsm.cpp 口径注释），天然过滤。
     // 非换宠事件为 -1。
     int switch_cause = -1;
+    // 正式 EVENT_DEATH 入队时固定，不受随后复活/死切影响。
+    DefeatReactionPolicy defeat_reactions = DefeatReactionPolicy::Normal;
+    // 普通红伤在落血时固定双方身份，晚投递时不能追到替补。
+    EventStageIdentity actor_stage;
+    EventStageIdentity target_stage;
+    int nominal_amount = 0;  // EVENT_DAMAGE_PACKET 专用；amount 仍为实扣 0。
     static constexpr int kNoEventState = -999;
 
     bool operator==(const BattleEvent&) const = default;
@@ -291,8 +307,18 @@ struct EventWatcher {
     WatcherScope scope_ = WatcherScope::ON_STAGE;
     int valid_id_ = 0;   // 注册时从 BattleContext::watcher_valid_id[owner] 复制，切换作废用
     int source_effect_id = 0;   // 登记效果 id（效果显示 G4 债务 #8：0 = 未归属/内核机械）
-    std::function<void(BattleContext*, const BattleEvent&)> fn;
+    // 回调存储用 shared_ptr<const std::function> 而非裸 std::function：
+    //   投递时必须"先拿到一份不会被析构的回调"再调用（回调里自删是"下一只/下一次"族
+    //   的推荐写法，2026-09-14 曾因 erase 掉正在执行的闭包读到已释放内存）。裸 function
+    //   的做法是每次投递**拷贝一份闭包**（每次一次堆分配）；这里改成拷贝 shared_ptr，
+    //   闭包本体在注册时分配一次、按引用计数共享——任何 erase 路径（自删 / cleanup /
+    //   断回合 / 切换作废）都只会减引用计数，正在执行的闭包依然存活。
+    // ⚠️ 本字段类型变更 = 插件可见布局变更（register_watcher 在本头内联）：
+    //    kPluginAbiVersion 同步升到 18，插件必须全量重编。
+    std::shared_ptr<const std::function<void(BattleContext*, const BattleEvent&)>> fn;
     bool clone_copyable = false;
+    bool death_cleanup = false;
+    int delivery_group = 0;  // 0 = 独立投递；非零组内回调必须等价且不是 once。
 };
 
 /**
@@ -307,6 +333,64 @@ struct EventWatcher {
  * 说明 watcher 无条件互相 emit 形成反馈环 —— 打印响亮警告并丢弃剩余事件
  * （不静默，便于定位）。不会死锁：波次上限保证有界。
  */
+namespace detail {
+
+// 派发期缓冲池（线程内复用，嵌套安全）。
+// 为什么需要：drain/deliver 每回合被调用几十次，原先每次都新建一个 deque 波次缓冲和
+// 一个 watcher id 快照 vector——按采样归因，事件中心 + 事件队列块合计约占高阶对局
+// 每回合 62.7 次堆分配里的 17.8 次。缓冲复用后稳态零分配；语义完全不变（快照迭代 +
+// 波次上限 + 抄送顺序都照旧）。
+// 嵌套（watcher 回调里再触发 drain/deliver）时退回调用者自己的局部缓冲，不共享。
+inline std::deque<BattleEvent>& wave_scratch() {
+    static thread_local std::deque<BattleEvent> buffer;
+    return buffer;
+}
+// 线程级 drain 深度：判定"本线程是否已有 drain 在用那块波次缓冲"。
+// ⚠️ 不能用 EventCenter 自己的 draining_ 判——同线程上两个上下文交叉 drain
+//（例如克隆分支在父对局投递期间推进）会共用同一块缓冲。
+inline int& wave_depth() {
+    static thread_local int depth = 0;
+    return depth;
+}
+inline std::vector<std::vector<int>>& ids_scratch_pool() {
+    static thread_local std::vector<std::vector<int>> pool;
+    return pool;
+}
+
+// 从池里取一个 id 快照缓冲；池空则用调用者的局部 vector（不分配额外对象）。
+class IdsScratch {
+public:
+    explicit IdsScratch(const std::vector<int>& ids) {
+        auto& pool = ids_scratch_pool();
+        if (!pool.empty()) {
+            owned_ = std::move(pool.back());
+            pool.pop_back();
+            owned_ = ids;
+            ptr_ = &owned_;
+            return;
+        }
+        local_ = ids;
+        ptr_ = &local_;
+        from_pool_ = false;
+    }
+    ~IdsScratch() {
+        // 两条路径都还池：池是从这里长出来的（第一次派发时池为空 → 用局部缓冲 → 还池），
+        // 否则池永远空、每次派发仍旧分配。
+        ids_scratch_pool().push_back(std::move(from_pool_ ? owned_ : local_));
+    }
+    IdsScratch(const IdsScratch&) = delete;
+    IdsScratch& operator=(const IdsScratch&) = delete;
+    const std::vector<int>& get() const { return *ptr_; }
+
+private:
+    std::vector<int> owned_;
+    std::vector<int> local_;
+    const std::vector<int>* ptr_ = nullptr;
+    bool from_pool_ = true;
+};
+
+}  // namespace detail
+
 class EventCenter {
 public:
     EventCenter() = default;
@@ -320,18 +404,39 @@ public:
      * @param duration_rounds 0 = 永久; >0 = 窗口
      * @param once            触发一次后自动移除
      * @param copy            审计过的回调可随对局复制；跨事件状态应存入 ctx
+     * @param delivery_group  非零时，同 type/owner/scope/valid_id 的组成员仅首个有效回调执行
      * @return watcher_id     用于 remove_watcher 手动注销
      */
     int register_watcher(EventType type, int owner, int register_round, int duration_rounds,
                          bool once, std::function<void(BattleContext*, const BattleEvent&)> fn,
                          WatcherScope scope = WatcherScope::ON_STAGE,
                          int valid_id = 0, int source_effect_id = 0,
-                         BattleCallbackCopy copy = BattleCallbackCopy::Unverified) {
+                         BattleCallbackCopy copy = BattleCallbackCopy::Unverified,
+                         int delivery_group = 0) {
         const int id = next_id_++;
+        // 闭包在此分配一次，之后投递只拷 shared_ptr（见 EventWatcher::fn 注）。
         watchers_.emplace(id, EventWatcher{type, owner, register_round, duration_rounds,
                                            once, scope, valid_id, source_effect_id,
-                                           std::move(fn), copy == BattleCallbackCopy::Audited});
+                                           fn ? std::make_shared<
+                                                const std::function<void(BattleContext*, const BattleEvent&)>>(
+                                                    std::move(fn))
+                                              : std::shared_ptr<
+                                                const std::function<void(BattleContext*, const BattleEvent&)>>{},
+                                           copy == BattleCallbackCopy::Audited,
+                                           /*death_cleanup=*/false, once ? 0 : delivery_group});
         by_type_[type].push_back(id);
+        return id;
+    }
+
+    // 只用于维护死亡后的场域/生命周期，不用于亡语收益。仍按原注册序投递。
+    int register_death_cleanup_watcher(int owner, int register_round, int duration_rounds,
+                                       bool once, std::function<void(BattleContext*, const BattleEvent&)> fn,
+                                       WatcherScope scope = WatcherScope::ON_STAGE,
+                                       int valid_id = 0, int source_effect_id = 0,
+                                       BattleCallbackCopy copy = BattleCallbackCopy::Unverified) {
+        const int id = register_watcher(EventType::EVENT_DEATH, owner, register_round, duration_rounds,
+                                        once, std::move(fn), scope, valid_id, source_effect_id, copy);
+        watchers_.at(id).death_cleanup = true;
         return id;
     }
 
@@ -383,21 +488,31 @@ public:
         if (pending_.empty()) {
             return;
         }
+        const bool nested = detail::wave_depth()++ > 0;   // 本线程已有 drain 在跑 → 用局部缓冲
+        std::deque<BattleEvent> local_wave;
+        std::deque<BattleEvent>& wave = nested ? local_wave : detail::wave_scratch();
         draining_ = true;
         constexpr int kMaxWaves = 8;   // 一次级联链（断→击杀→死亡）合理上限
         int waves = 0;
         while (!pending_.empty() && waves++ < kMaxWaves) {
-            // 取当前波次；投递中 watcher 新 emit 的事件进入 pending_，形成下一波
-            std::deque<BattleEvent> wave = std::move(pending_);
-            pending_.clear();
+            // 取当前波次；投递中 watcher 新 emit 的事件进入 pending_，形成下一波。
+            // swap 而非 move+新建：pending_ 拿回空缓冲（连同块容量），下一波 emit 不再分配。
+            wave.swap(pending_);
             for (const BattleEvent& event : wave) {
                 if (sink_ != nullptr) {
                     sink_->push_back(event);
                 }
-                deliver(ctx, current_round, event, watcher_valid_id);
+                if (event.type != EventType::EVENT_DAMAGE_PACKET) {
+                    deliver(ctx, current_round, event, watcher_valid_id);
+                }
             }
+            wave.clear();   // 保留块容量供下一波复用
         }
         draining_ = false;
+        if (!nested) {
+            pending_.swap(wave);   // 把空缓冲（含块容量）还回 pending_，稳态零分配
+        }
+        --detail::wave_depth();
         if (!pending_.empty()) {
             // 波次上限被突破 → watcher 无条件互相 emit 形成反馈环。响亮报告，不静默丢弃。
             std::cerr << "[EventCenter] drain 超过 " << kMaxWaves
@@ -476,9 +591,12 @@ private:
         if (it == by_type_.end()) {
             return;
         }
-        // 复制 id 列表：投递过程中 watcher 可能增删
-        const std::vector<int> ids = it->second;
-        for (int wid : ids) {
+        // 快照 id 列表：投递过程中 watcher 可能增删（缓冲复用，见 detail::IdsScratch）
+        const detail::IdsScratch ids_snapshot(it->second);
+        // 共组认领只活在本次投递；等值的下一条事件/嵌套 drain 有自己的组。
+        using Group = std::tuple<int, int, WatcherScope, int>;
+        std::vector<Group> delivered_groups;
+        for (int wid : ids_snapshot.get()) {
             auto eit = watchers_.find(wid);
             if (eit == watchers_.end()) {
                 continue;
@@ -506,18 +624,33 @@ private:
                 && watcher.owner == event.target) {
                 continue;
             }
+            if (event.type == EventType::EVENT_DEATH
+                && event.defeat_reactions == DefeatReactionPolicy::CleanupOnly
+                && !watcher.death_cleanup) {
+                continue;
+            }
             // ⚠️ once 提前拷贝：fn 内部可能自删（remove_watcher 自身 id）——删除后
             //    watcher 引用悬垂，不能再读其成员。"回调内自删"是"下一只/下一次"类
             //    监控的推荐写法（once=true 无法做"过滤后才算触发"）。
             const bool once = watcher.once;
-            // ⚠️⚠️ **必须拷贝 fn 再调**：回调内自删会 erase 掉 watchers_ 里的条目，
-            //    那个 std::function（连同它的**闭包存储**）当场被析构——而它正在执行。
-            //    之后回调里再读任何捕获变量都是在读**已释放内存**（表现为捕获值与注册时
-            //    不一致、行为随机）。拷贝一份再调，闭包就有了独立存储，自删才真的安全。
-            //    （2026-09-14 踩到：effect 2006 的"盔生效→对手全属性+1"里 self/opp 读成垃圾。）
-            std::function<void(BattleContext*, const BattleEvent&)> fn = watcher.fn;
-            if (fn) {
-                fn(ctx, event);
+            // ⚠️⚠️ **必须先把回调抓在自己手里再调**：回调内自删会 erase 掉 watchers_ 的条目，
+            //    若直接引用表内对象，闭包存储会在执行中被析构——之后读任何捕获变量都是读
+            //    已释放内存（表现为捕获值与注册时不一致、行为随机；2026-09-14 踩过：effect
+            //    2006 的"盔生效→对手全属性+1"里 self/opp 读成垃圾）。
+            //    现在 watcher.fn 是 shared_ptr<const std::function>：这里只拷一次引用计数，
+            //    闭包本体不会被任何 erase 路径在执行中销毁，投递路径零堆分配。
+            // 共组投递：同一条事件、同一 owner/scope/valid_id 只调用一次组回调
+            //（组成员回调必须等价且非 once；注册入口已对 once 强制退化为独立投递）。
+            if (watcher.fn && *watcher.fn && watcher.delivery_group != 0) {
+                const Group group{watcher.delivery_group, watcher.owner, watcher.scope_, watcher.valid_id_};
+                if (std::find(delivered_groups.begin(), delivered_groups.end(), group) != delivered_groups.end()) {
+                    continue;
+                }
+                delivered_groups.push_back(group);
+            }
+            const auto fn = watcher.fn;
+            if (fn && *fn) {
+                (*fn)(ctx, event);
             }
             if (once) {
                 remove_watcher(wid);

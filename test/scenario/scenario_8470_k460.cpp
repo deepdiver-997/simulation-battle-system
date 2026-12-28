@@ -41,7 +41,7 @@
 //   16770 混沌创世决（156=[4]；521 无下降可反转=no-op）/ 28576 天脉轮转
 //   （156=[3]；兄弟 1102 未触发减 1/3 体力——该腿无 HP 断言，可容忍）/
 //   28105 地之禁锢 [5] / 28883 时之弦 [3] / 29498 四象帷 [3]（T-pre 锁切片）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <vector>
 
@@ -86,7 +86,7 @@ int stor_int(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : 0;
 }
 int audit2355(const BattleContext& ctx, int owner, int slot) {
@@ -114,8 +114,8 @@ ElfPet carrier_pet(int id, const std::string& name, const std::array<int, 5>& mo
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -131,7 +131,7 @@ int next_replacement_slot(ScenarioBattle& b, int side) {
         if (slot == b.ctx().on_stage[side]) {
             continue;
         }
-        if (b.ctx().seerRobot[side].elfPets[slot].hp > 0) {
+        if (b.ctx().seerRobot[side].elfPets[slot].hp() > 0) {
             return slot;
         }
     }
@@ -145,7 +145,7 @@ void run_round(ScenarioBattle& b, BattleFsm::ActionType a0, int i0,
     b.submit_operation(1, a1, i1);
     b.drive();
     while (b.state() == State::CHOOSE_AFTER_DEATH) {
-        const int dead = b.ctx().getPet(0).hp <= 0 ? 0 : 1;
+        const int dead = b.ctx().getPet(0).hp() <= 0 ? 0 : 1;
         b.submit_operation(dead, BattleFsm::ActionType::CHOOSE_PET,
                            next_replacement_slot(b, dead));
         b.drive();
@@ -594,19 +594,19 @@ int main() {
                                                     100, 200, kMaxHp)));
             c.start();
             for (int r = 0; r < 3; ++r) {
-                const int hp0 = c.ctx().getPet(0).hp;
+                const int hp0 = c.ctx().getPet(0).hp();
                 run_round(c, BattleFsm::ActionType::NONE, 0,
                           BattleFsm::ActionType::SELECT_SKILL, 0);
-                const int d = hp0 - c.ctx().getPet(0).hp;
+                const int d = hp0 - c.ctx().getPet(0).hp();
                 base_min = base_min < d ? base_min : d;
                 base_max = base_max > d ? base_max : d;
             }
             boost_all_six(c.ctx(), 1, 6);
             for (int r = 0; r < 3; ++r) {
-                const int hp0 = c.ctx().getPet(0).hp;
+                const int hp0 = c.ctx().getPet(0).hp();
                 run_round(c, BattleFsm::ActionType::NONE, 0,
                           BattleFsm::ActionType::SELECT_SKILL, 0);
-                const int d = hp0 - c.ctx().getPet(0).hp;
+                const int d = hp0 - c.ctx().getPet(0).hp();
                 boost_min = boost_min < d ? boost_min : d;
                 boost_max = boost_max > d ? boost_max : d;
             }
@@ -626,10 +626,10 @@ int main() {
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
         CHECK_EQ(view_sum_positive(ctx, 1), 0, "T8471.b 首跳后读面无正槽");
         for (int r = 2; r <= 5; ++r) {
-            const int hp0 = ctx.getPet(0).hp;
+            const int hp0 = ctx.getPet(0).hp();
             run_round(b, BattleFsm::ActionType::NONE, 0,
                       BattleFsm::ActionType::SELECT_SKILL, 0);
-            const int d = hp0 - ctx.getPet(0).hp;
+            const int d = hp0 - ctx.getPet(0).hp();
             CHECK(d <= base_max, "T8471.b R" + std::to_string(r) +
                                      " 窗内刀落未强化带（≤对照最大刀 " +
                                      std::to_string(base_max) + "，实测 " +
@@ -643,9 +643,9 @@ int main() {
         // R7：过期后一刀 = 强化带（读面已恢复 → 公式读强化值）。断言取"严格高于
         // 未强化带"（对照局采样 min 可能高于真实 85% 下限，>= boost_min 过强；
         // 带分离前提已证强化倍率远大于浮动 → 强化刀必 > base_max）
-        const int hp0 = ctx.getPet(0).hp;
+        const int hp0 = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
-        const int d7 = hp0 - ctx.getPet(0).hp;
+        const int d7 = hp0 - ctx.getPet(0).hp();
         CHECK(d7 > base_max, "T8471.b R7 过期刀回强化带（> 未强化最大刀 " +
                                  std::to_string(base_max) + "，实测 " +
                                  std::to_string(d7) + "）");

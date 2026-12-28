@@ -100,14 +100,14 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            ctx.getPet(1).hp = 4000;   // 主伤后重置，隔离减疗观测
+            ctx.getPet(1).hp() = 4000;   // 主伤后重置，隔离减疗观测
             (void)heal_amount(&ctx, /*target=*/1, /*amount=*/100);
-            const int healed = ctx.getPet(1).hp - 4000;
+            const int healed = ctx.getPet(1).hp() - 4000;
             CHECK_EQ(healed, 50,
                      "T5160.c 2116：回血 100 被压到 50（实测 " + std::to_string(healed) + "）");
-            CHECK_EQ(ctx.getPet(1).hp, 4050,
+            CHECK_EQ(ctx.getPet(1).hp(), 4050,
                      "T5160.c 2116：对手 hp 4000→4050（实测 " +
-                         std::to_string(ctx.getPet(1).hp) + "）");
+                         std::to_string(ctx.getPet(1).hp()) + "）");
         }
         {   // (b) 对照：不施放 → heal 100 全额
             ScenarioBattle b(make_party(mk_self(kChenMian)), make_party(mk_foe()));
@@ -116,9 +116,9 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            ctx.getPet(1).hp = 4000;
+            ctx.getPet(1).hp() = 4000;
             (void)heal_amount(&ctx, /*target=*/1, /*amount=*/100);
-            const int healed = ctx.getPet(1).hp - 4000;
+            const int healed = ctx.getPet(1).hp() - 4000;
             CHECK_EQ(healed, 100,
                      "T5160.d 2116 对照：未施放 → heal 100 全额（实测 " +
                          std::to_string(healed) + "）");

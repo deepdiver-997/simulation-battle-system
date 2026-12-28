@@ -95,7 +95,7 @@ int storage_int_local(BattleContext* ctx, int key, int def = 0) {
     if (it == ctx->plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -149,7 +149,7 @@ EffectResult effect_1468_purge_both_fixed_pp(BattleContext* ctx, const EffectArg
     set_storage_int_local(ctx, audit_key(owner, 1), pp_slots);
     // 生存门：对手已倒 → 整条跳过（K422/K440/K441/K443 口径——37973 链上 929 弹回
     // 可能先手击倒对手，1468 链后半不再追发；记档与家族一致）。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key(owner, 9), 2);
         return EffectResult::kOk;
     }

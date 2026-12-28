@@ -145,7 +145,7 @@ int main() {
         b.drive();
         const int dealt = ctx.ws.raw_attack_damage[0];
         CHECK(dealt > 400, "T2 前提：荡世伤害高于 400 阈值");
-        CHECK_EQ(ctx.getPet(1).hp, 1, "T2 顽强免死：致死打穿后残留 1 点（免死检测已跑）");
+        CHECK_EQ(ctx.getPet(1).hp(), 1, "T2 顽强免死：致死打穿后残留 1 点（免死检测已跑）");
         CHECK(ctx.has_active_abnormal_status(1, kBleed),
               "T2 核心：流血落在免死检测之后——免死存活者带流血"
               "（若提前施加，hp≤0 存活门会拒收，本断言即失败）");
@@ -161,7 +161,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();   // 致死 → FIRST_MOVER_DEATH 漏斗 → 跳 OLD_ROUND_END_1（流血延迟器在此跑、被拒收）
-        CHECK(ctx.getPet(1).hp <= 0, "T3 无免死对手被击杀");
+        CHECK(ctx.getPet(1).hp() <= 0, "T3 无免死对手被击杀");
         CHECK(!ctx.has_active_abnormal_status(1, kBleed),
               "T3 真死不挂流血：引擎存活门拒收（游戏尸体会挂标志，表现差异记档）");
         std::cout << "  [T3] 真死分支 通过\n";
@@ -173,15 +173,15 @@ int main() {
                          scenario::make_party(buff_pet(/*hp=*/2000)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 2000;   // 预留受伤空间，让吸取回血可见
+        ctx.getPet(0).hp() = 2000;   // 预留受伤空间，让吸取回血可见
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         const int dealt = ctx.ws.raw_attack_damage[0];
         CHECK(dealt <= 400, "T4 前提：伤害未过阈值（atk=50）");
-        CHECK_EQ(ctx.getPet(1).hp, 2000 - dealt - 2000 / 3,
+        CHECK_EQ(ctx.getPet(1).hp(), 2000 - dealt - 2000 / 3,
                  "T4 未触发→吸取：目标掉 红伤+最大体力1/3");
-        CHECK_EQ(ctx.getPet(0).hp, 2000 + 2000 / 3, "T4 吸取回血：自身恢复等量（clamp 前）");
+        CHECK_EQ(ctx.getPet(0).hp(), 2000 + 2000 / 3, "T4 吸取回血：自身恢复等量（clamp 前）");
         CHECK(!ctx.has_active_abnormal_status(1, kBleed), "T4 未过阈值不流血");
         std::cout << "  [T4] 阈值未到吸取分支 通过\n";
     }
@@ -236,7 +236,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 1500, "T6a 满体力：消耗自身最大体力 1/2");
+        CHECK_EQ(ctx.getPet(0).hp(), 1500, "T6a 满体力：消耗自身最大体力 1/2");
         CHECK(ctx.has_active_abnormal_status(1, kBleed), "T6a 满体力：令对手流血");
         CHECK(ctx.rule_center_.has_round_type(0), "T6a 191 免疫反弹（回合类）在身");
         std::cout << "  [T6a] 凋尸满体力分支 通过\n";
@@ -248,8 +248,8 @@ int main() {
                          scenario::make_party(buff_pet(2000)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[1].hp = 0;   // 板凳阵亡一名（funnel 只扫在场，安全）
-        ctx.seerRobot[0].elfPets[2].hp = 0;   // 两名 → 250/250
+        ctx.seerRobot[0].elfPets[1].hp() = 0;   // 板凳阵亡一名（funnel 只扫在场，安全）
+        ctx.seerRobot[0].elfPets[2].hp() = 0;   // 两名 → 250/250
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
@@ -264,13 +264,13 @@ int main() {
                          scenario::make_party(buff_pet(2000)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1500;   // 非满体力
+        ctx.getPet(0).hp() = 1500;   // 非满体力
         const int foe_pp_before = ctx.getPet(1).skills[1].pp;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(1).hp, 2000 - 2000 / 3, "T6c 非满体力：吸取对手最大体力 1/3（属性技无红伤）");
-        CHECK_EQ(ctx.getPet(0).hp, 1500 + 2000 / 3, "T6c 吸取回血");
+        CHECK_EQ(ctx.getPet(1).hp(), 2000 - 2000 / 3, "T6c 非满体力：吸取对手最大体力 1/3（属性技无红伤）");
+        CHECK_EQ(ctx.getPet(0).hp(), 1500 + 2000 / 3, "T6c 吸取回血");
         CHECK_EQ(ctx.getPet(1).skills[1].pp, foe_pp_before - 2,
                  "T6c 对手未选用槽 PP-2（所有技能 PP 值-2）");
         std::cout << "  [T6c] 凋尸非满体力分支 通过\n";
@@ -286,15 +286,15 @@ int main() {
         // 跨 dylib 的 std::any 惯例只走 int（kongyuan_runtime.h），种 1 而非 bool。
         ctx.getPet(0).on_stage_storage[kSuanliRestrictedKey] = 1;
         REQUIRE(apply_anomaly(&ctx, 0, kBleed, 2, 1) == ApplyAnomalyResult::SUCCESS);
-        ctx.getPet(0).hp = 2200;   // 留出 43 满回复的可见空间
+        ctx.getPet(0).hp() = 2200;   // 留出 43 满回复的可见空间
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         CHECK(!ctx.has_active_abnormal_status(0, kBleed), "T7a 使用时解除自身异常（无条件半支）");
         // 白板标记的归零点在伤害管线之后 → 裸伤台账仍记公式值（与"台账=公式值、
         // 挡伤改不了"的既有口径一致），可观察口径是目标不掉血。
-        CHECK_EQ(ctx.getPet(1).hp, 2000, "T7a 算力限制：目标不掉血（红伤归零）");
-        CHECK_EQ(ctx.getPet(0).hp, 3000, "T7a 43 恢复 1/1 照常（效果不失效口径）");
+        CHECK_EQ(ctx.getPet(1).hp(), 2000, "T7a 算力限制：目标不掉血（红伤归零）");
+        CHECK_EQ(ctx.getPet(0).hp(), 3000, "T7a 43 恢复 1/1 照常（效果不失效口径）");
         CHECK_EQ(ctx.getPet(1).skills[1].pp, 0, "T7a 1237 双方 PP 归零照常");
         CHECK(ctx.has_active_abnormal_status(1, kSubmission),
               "T7a 1814 窗口首回合照常：100% 令对手臣服");
@@ -311,7 +311,7 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         CHECK(ctx.ws.raw_attack_damage[0] > 0, "T7b 无限制：300 威力红伤照常");
-        CHECK(ctx.getPet(1).hp < 2000, "T7b 目标掉血");
+        CHECK(ctx.getPet(1).hp() < 2000, "T7b 目标掉血");
         std::cout << "  [T7b] 渎神无限制对照 通过\n";
     }
 

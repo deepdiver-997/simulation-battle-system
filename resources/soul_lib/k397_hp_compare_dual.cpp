@@ -142,13 +142,13 @@ int flag_of(BattleContext* ctx, int key) {
 int hp_branch(BattleContext* ctx, int owner) {
     const ElfPet& self = ctx->getPet(owner);
     const ElfPet& foe = ctx->getPet(1 - owner);
-    if (self.hp <= 0 || foe.hp <= 0) {
+    if (self.hp() <= 0 || foe.hp() <= 0) {
         return 0;
     }
-    if (self.hp > foe.hp) {
+    if (self.hp() > foe.hp()) {
         return 1;
     }
-    if (self.hp < foe.hp) {
+    if (self.hp() < foe.hp()) {
         return 2;
     }
     return 0;
@@ -186,7 +186,7 @@ EffectResult k397_1139_death(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     const int slot = ctx->on_stage[a.owner];
-    if (ctx->seerRobot[a.owner].elfPets[slot].hp > 0) {
+    if (ctx->seerRobot[a.owner].elfPets[slot].hp() > 0) {
         return EffectResult::kOk;   // 宿主未倒（对手侧死亡时本侧桶空跑）
     }
     const int opp = 1 - a.owner;

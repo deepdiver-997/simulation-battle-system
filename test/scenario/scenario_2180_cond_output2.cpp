@@ -60,11 +60,11 @@ int probe(int carrier, int atk, int foe_hp = kMaxHp) {
     ScenarioBattle b(make_party(self_pet(carrier, atk)), make_party(foe_pet(foe_hp)));
     b.start();
     BattleContext& ctx = b.ctx();
-    const int hp0 = ctx.getPet(1).hp;
+    const int hp0 = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
-    return hp0 - ctx.getPet(1).hp;
+    return hp0 - ctx.getPet(1).hp();
 }
 
 }  // namespace
@@ -88,7 +88,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
             b.drive();
-            d_boost = kMaxHp - ctx.getPet(1).hp;
+            d_boost = kMaxHp - ctx.getPet(1).hp();
         }
         const int ratio_x100 = d_boost * 100 / d_norm;
         CHECK(ratio_x100 >= 170 && ratio_x100 <= 235,
@@ -108,7 +108,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
             b.drive();
-            d_neg = kMaxHp - ctx.getPet(1).hp;
+            d_neg = kMaxHp - ctx.getPet(1).hp();
         }
         CHECK(d_neg < d_norm,
               "T2180.b 890：仅负槽不翻倍（负槽局 " + std::to_string(d_neg) + " < 无提升局 " +
@@ -140,7 +140,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int loss_total = kMaxHp - ctx.getPet(1).hp;
+        const int loss_total = kMaxHp - ctx.getPet(1).hp();
         const int hit = loss_total - kMaxHp / 8;   // 减去烧伤 tick（=100000）
         CHECK(hit >= 401 && hit <= 403,
               "T2180.e 987：烧伤局附加翻倍 400（扣 tick 后实测 " + std::to_string(hit) + "）");

@@ -84,11 +84,11 @@ void holder_attack(ScenarioBattle& b) {
 }
 
 int foe_attack(ScenarioBattle& b) {
-    const int hp0 = b.ctx().getPet(0).hp;
+    const int hp0 = b.ctx().getPet(0).hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    return hp0 - b.ctx().getPet(0).hp;   // 掉血 0 = 被闪避
+    return hp0 - b.ctx().getPet(0).hp();   // 掉血 0 = 被闪避
 }
 
 // 对手出一记属性技（高速移动）→ 返回对手速度等级（4670 同款观测）。
@@ -121,22 +121,22 @@ int main() {
             ScenarioBattle b(make_party(mark_pet(1139, 3551, {50, 50, 3, 1})),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 50000;   // 等号档：无分支（对照）
-            b.ctx().getPet(1).hp = 50000;
-            const int hp0 = b.ctx().getPet(1).hp;
+            b.ctx().getPet(0).hp() = 50000;   // 等号档：无分支（对照）
+            b.ctx().getPet(1).hp() = 50000;
+            const int hp0 = b.ctx().getPet(1).hp();
             holder_attack(b);
-            d0 = hp0 - b.ctx().getPet(1).hp;
+            d0 = hp0 - b.ctx().getPet(1).hp();
         }
         {
             sbs_srand(7510);
             ScenarioBattle b(make_party(mark_pet(1139, 3551, {50, 50, 3, 1})),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 90000;   // 高体档：增伤 +50%
-            b.ctx().getPet(1).hp = 50000;
-            const int hp0 = b.ctx().getPet(1).hp;
+            b.ctx().getPet(0).hp() = 90000;   // 高体档：增伤 +50%
+            b.ctx().getPet(1).hp() = 50000;
+            const int hp0 = b.ctx().getPet(1).hp();
             holder_attack(b);
-            d1 = hp0 - b.ctx().getPet(1).hp;
+            d1 = hp0 - b.ctx().getPet(1).hp();
         }
         CHECK(d0 >= 85 && d0 <= 104, "T7510.a 对照局 raw 带 [85,104]（实测 " +
                                          std::to_string(d0) + "）");
@@ -155,8 +155,8 @@ int main() {
             ScenarioBattle b(make_party(mark_pet(1139, 3551, {50, 50, 3, 1})),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 50000;   // 等号档对照
-            b.ctx().getPet(1).hp = 50000;
+            b.ctx().getPet(0).hp() = 50000;   // 等号档对照
+            b.ctx().getPet(1).hp() = 50000;
             d0 = foe_attack(b);
         }
         {
@@ -164,8 +164,8 @@ int main() {
             ScenarioBattle b(make_party(mark_pet(1139, 3551, {50, 50, 3, 1})),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 1000;    // 低体档：受攻 -50%
-            b.ctx().getPet(1).hp = 50000;
+            b.ctx().getPet(0).hp() = 1000;    // 低体档：受攻 -50%
+            b.ctx().getPet(1).hp() = 50000;
             d_low = foe_attack(b);
         }
         CHECK(d0 >= 85 && d0 <= 104, "T7510.b 对照局 raw 带 [85,104]（实测 " +
@@ -194,7 +194,7 @@ int main() {
         ScenarioBattle b(own, make_party(foe_pet()));
         b.start();
         BattleContext& x = b.ctx();
-        x.getPet(0).hp = 1;              // 持印者速 100 后手 → 被速 300 对手先手拍死
+        x.getPet(0).hp() = 1;              // 持印者速 100 后手 → 被速 300 对手先手拍死
         core_api().stat_change(&x, 1, /*stat=*/0, /*delta=*/2);   // 对手攻击 +2
         for (Skills& s : x.getPet(1).skills) {
             s.pp = 5;                    // 对手全技 PP 置 5（可归零）
@@ -233,7 +233,7 @@ int main() {
         b.ctx().is_boss_challenge = true;
         b.start();
         BattleContext& x = b.ctx();
-        x.getPet(0).hp = 1;
+        x.getPet(0).hp() = 1;
         core_api().stat_change(&x, 1, 0, 2);
         for (Skills& s : x.getPet(1).skills) {
             s.pp = 5;
@@ -257,8 +257,8 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(897, 3283, {50, 1})),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 1000;     // 低体
-        b.ctx().getPet(1).hp = 50000;
+        b.ctx().getPet(0).hp() = 1000;     // 低体
+        b.ctx().getPet(1).hp() = 50000;
         b.ctx().debug_step_mode = true;
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
@@ -276,8 +276,8 @@ int main() {
             ScenarioBattle b(make_party(mark_pet(897, 3283, {50, 1})),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 1000;
-            b.ctx().getPet(1).hp = 50000;
+            b.ctx().getPet(0).hp() = 1000;
+            b.ctx().getPet(1).hp() = 50000;
             const int d = foe_attack(b);
             if (d > 0 && hit_seed < 0) {
                 hit_seed = s;
@@ -301,15 +301,15 @@ int main() {
                          make_party(foe_pet(/*use_gaoshu=*/true)));
         b.start();
         BattleContext& x = b.ctx();
-        x.getPet(0).hp = 90000;          // 高体
-        x.getPet(1).hp = 1000;
+        x.getPet(0).hp() = 90000;          // 高体
+        x.getPet(1).hp() = 1000;
         const int s1 = foe_uses_attr_skill(b);
         CHECK_EQ(s1, 0, "T7511.b 897 高体 R1：对手属性技能无效（高速移动速度等级实测 " +
                             std::to_string(s1) + "）");
         const int s2 = foe_uses_attr_skill(b);
         CHECK_EQ(s2, 0, "T7511.b 897 高体 R2：条件持续每回合重授（速度等级实测 " +
                             std::to_string(s2) + "）");
-        x.getPet(0).hp = 1000;           // 转低体 → 不再封
+        x.getPet(0).hp() = 1000;           // 转低体 → 不再封
         const int s3 = foe_uses_attr_skill(b);
         CHECK(s3 > 0, "T7511.b 897 转低体：封属解除属性技恢复生效（速度等级实测 " +
                           std::to_string(s3) + "）");
@@ -322,8 +322,8 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(897, 3283, {50, 1})),
                          make_party(foe_pet(/*use_gaoshu=*/true)));
         b.start();
-        b.ctx().getPet(0).hp = 1000;     // 低体 → 闪避支，不封属
-        b.ctx().getPet(1).hp = 50000;
+        b.ctx().getPet(0).hp() = 1000;     // 低体 → 闪避支，不封属
+        b.ctx().getPet(1).hp() = 50000;
         const int s_low = foe_uses_attr_skill(b);
         CHECK(s_low > 0, "T7511.c 897 低体：属性技正常生效（速度等级实测 " +
                              std::to_string(s_low) + "）");
@@ -331,8 +331,8 @@ int main() {
         ScenarioBattle b2(make_party(mark_pet(897, 3283, {50, 1})),
                           make_party(foe_pet(/*use_gaoshu=*/true)));
         b2.start();
-        b2.ctx().getPet(0).hp = 50000;   // 等号档：无分支
-        b2.ctx().getPet(1).hp = 50000;
+        b2.ctx().getPet(0).hp() = 50000;   // 等号档：无分支
+        b2.ctx().getPet(1).hp() = 50000;
         const int s_eq = foe_uses_attr_skill(b2);
         CHECK(s_eq > 0, "T7511.c 897 等号：无分支属性技正常生效（速度等级实测 " +
                             std::to_string(s_eq) + "）");
@@ -346,8 +346,8 @@ int main() {
                          make_party(foe_pet(/*use_gaoshu=*/true)));
         b.ctx().is_boss_challenge = true;
         b.start();
-        b.ctx().getPet(0).hp = 90000;
-        b.ctx().getPet(1).hp = 1000;
+        b.ctx().getPet(0).hp() = 90000;
+        b.ctx().getPet(1).hp() = 1000;
         const int s = foe_uses_attr_skill(b);
         CHECK(s > 0, "T7511.d 897 boss：封属节点跳过属性技正常生效（速度等级实测 " +
                          std::to_string(s) + "）");
@@ -362,22 +362,22 @@ int main() {
             ScenarioBattle b(make_party(mark_pet(947, 3341, {100, 1})),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 50000;   // 等号档对照
-            b.ctx().getPet(1).hp = 50000;
-            const int hp0 = b.ctx().getPet(1).hp;
+            b.ctx().getPet(0).hp() = 50000;   // 等号档对照
+            b.ctx().getPet(1).hp() = 50000;
+            const int hp0 = b.ctx().getPet(1).hp();
             holder_attack(b);
-            d0 = hp0 - b.ctx().getPet(1).hp;
+            d0 = hp0 - b.ctx().getPet(1).hp();
         }
         {
             sbs_srand(7510);
             ScenarioBattle b(make_party(mark_pet(947, 3341, {100, 1})),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 90000;   // 高体档：伤害翻倍（db[0]=100）
-            b.ctx().getPet(1).hp = 50000;
-            const int hp0 = b.ctx().getPet(1).hp;
+            b.ctx().getPet(0).hp() = 90000;   // 高体档：伤害翻倍（db[0]=100）
+            b.ctx().getPet(1).hp() = 50000;
+            const int hp0 = b.ctx().getPet(1).hp();
             holder_attack(b);
-            d2 = hp0 - b.ctx().getPet(1).hp;
+            d2 = hp0 - b.ctx().getPet(1).hp();
         }
         CHECK(d0 >= 85 && d0 <= 104, "T7512.a 对照局 raw 带 [85,104]（实测 " +
                                          std::to_string(d0) + "）");
@@ -395,8 +395,8 @@ int main() {
                          make_party(foe_pet()));
         b.start();
         BattleContext& x = b.ctx();
-        x.getPet(0).hp = 1000;           // 低体贯穿 R1 → R1 战阶末挂免疫
-        x.getPet(1).hp = 50000;
+        x.getPet(0).hp() = 1000;           // 低体贯穿 R1 → R1 战阶末挂免疫
+        x.getPet(1).hp() = 50000;
         pass_round(b);                   // R1：无人出手，战阶末低体 → 免疫票
         const ApplyAnomalyResult r2 = apply_anomaly(&x, 0, kBurn,
                                                     /*duration_rounds=*/9, /*actor=*/1,
@@ -404,7 +404,7 @@ int main() {
         CHECK(!x.has_active_abnormal_status(0, kBurn),
               "T7512.b 947 R2：下回合免疫所有异常（烧伤施加被挡，result=" +
                   std::to_string(static_cast<int>(r2)) + "）");
-        x.getPet(0).hp = 90000;          // 转高体 → R2 战阶末不再重授
+        x.getPet(0).hp() = 90000;          // 转高体 → R2 战阶末不再重授
         pass_round(b);                   // R2
         const ApplyAnomalyResult r3 = apply_anomaly(&x, 0, kBurn, 9, 1, 100);
         CHECK(x.has_active_abnormal_status(0, kBurn),
@@ -420,8 +420,8 @@ int main() {
                          make_party(foe_pet()));
         b.start();
         BattleContext& x = b.ctx();
-        x.getPet(0).hp = 90000;          // 高体贯穿 R1 → 战阶末不挂
-        x.getPet(1).hp = 1000;
+        x.getPet(0).hp() = 90000;          // 高体贯穿 R1 → 战阶末不挂
+        x.getPet(1).hp() = 1000;
         pass_round(b);
         apply_anomaly(&x, 0, kBurn, 9, 1, 100);
         CHECK(x.has_active_abnormal_status(0, kBurn),
@@ -435,8 +435,8 @@ int main() {
         b.ctx().is_boss_challenge = true;
         b.start();
         BattleContext& x = b.ctx();
-        x.getPet(0).hp = 1000;
-        x.getPet(1).hp = 50000;
+        x.getPet(0).hp() = 1000;
+        x.getPet(1).hp() = 50000;
         pass_round(b);
         apply_anomaly(&x, 0, kBurn, 9, 1, 100);
         CHECK(x.has_active_abnormal_status(0, kBurn),
@@ -450,8 +450,8 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(1149, 3559, {40, 60, 50, 1})),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 90000;    // 高体
-        b.ctx().getPet(1).hp = 1000;
+        b.ctx().getPet(0).hp() = 90000;    // 高体
+        b.ctx().getPet(1).hp() = 1000;
         b.ctx().debug_step_mode = true;
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
@@ -464,8 +464,8 @@ int main() {
         ScenarioBattle b2(make_party(mark_pet(1149, 3559, {40, 60, 50, 1})),
                           make_party(foe_pet()));
         b2.start();
-        b2.ctx().getPet(0).hp = 1000;    // 低体
-        b2.ctx().getPet(1).hp = 50000;
+        b2.ctx().getPet(0).hp() = 1000;    // 低体
+        b2.ctx().getPet(1).hp() = 50000;
         b2.ctx().debug_step_mode = true;
         b2.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b2.submit_operation(1, BattleFsm::ActionType::NONE, -1);
@@ -485,8 +485,8 @@ int main() {
             ScenarioBattle b(make_party(mark_pet(1149, 3559, {40, 60, 50, 1})),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 1000;   // 低体（害怕子句无体力门）
-            b.ctx().getPet(1).hp = 50000;
+            b.ctx().getPet(0).hp() = 1000;   // 低体（害怕子句无体力门）
+            b.ctx().getPet(1).hp() = 50000;
             holder_attack(b);
             if (b.ctx().has_active_abnormal_status(1, kFear)) {
                 if (fear_seed < 0) {
@@ -505,8 +505,8 @@ int main() {
         ScenarioBattle b2(make_party(mark_pet(1149, 3559, {40, 60, 50, 1})),
                           make_party(foe_pet()));
         b2.start();
-        b2.ctx().getPet(0).hp = 50000;
-        b2.ctx().getPet(1).hp = 50000;
+        b2.ctx().getPet(0).hp() = 50000;
+        b2.ctx().getPet(1).hp() = 50000;
         holder_attack(b2);
         CHECK(b2.ctx().has_active_abnormal_status(1, kFear),
               "T7513.b 1149 等号：害怕子句无条件（同 seed " +
@@ -523,8 +523,8 @@ int main() {
             ScenarioBattle b(make_party(mark_pet(1149, 3559, {40, 60, 50, 1})),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 1000;
-            b.ctx().getPet(1).hp = 50000;
+            b.ctx().getPet(0).hp() = 1000;
+            b.ctx().getPet(1).hp() = 50000;
             holder_attack(b);
             if (b.ctx().has_active_abnormal_status(1, kFear)) {
                 ++landed;
@@ -544,8 +544,8 @@ int main() {
             ScenarioBattle b(make_party(mark_pet(1149, 3559, {40, 60, 50, 1})),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 1000;
-            b.ctx().getPet(1).hp = 50000;
+            b.ctx().getPet(0).hp() = 1000;
+            b.ctx().getPet(1).hp() = 50000;
             holder_attack(b);
             if (b.ctx().has_active_abnormal_status(1, kFear)) {
                 fear_seed = s;
@@ -556,8 +556,8 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(1149, 3559, {40, 60, 50, 1})),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 50000;    // 等号档
-        b.ctx().getPet(1).hp = 50000;
+        b.ctx().getPet(0).hp() = 50000;    // 等号档
+        b.ctx().getPet(1).hp() = 50000;
         b.ctx().debug_step_mode = true;
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
@@ -571,8 +571,8 @@ int main() {
                           make_party(foe_pet()));
         b2.ctx().is_boss_challenge = true;
         b2.start();
-        b2.ctx().getPet(0).hp = 1000;
-        b2.ctx().getPet(1).hp = 50000;
+        b2.ctx().getPet(0).hp() = 1000;
+        b2.ctx().getPet(1).hp() = 50000;
         holder_attack(b2);
         CHECK(b2.ctx().ws.dodge_rate[0] == 0.0f, "T7514.a 1149 boss：无闪避档");
         CHECK(!b2.ctx().has_active_abnormal_status(1, kFear),

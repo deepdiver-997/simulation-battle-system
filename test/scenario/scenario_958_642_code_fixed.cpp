@@ -40,12 +40,12 @@ RoundResult probe_round(const SoulMark& mark) {
     BattleContext& ctx = b.ctx();
     sbs_srand(20260916);
     b.start();
-    const int hp1 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+    const int hp1 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
     RoundResult r;
-    r.foe_loss = hp1 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+    r.foe_loss = hp1 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
     for (int i = 0; i < 6; ++i) {
         r.levels[i] = ctx.ability_levels[0][i];
     }

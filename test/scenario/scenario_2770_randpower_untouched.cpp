@@ -58,13 +58,13 @@ int main() {
             make_party(mk_pet(2, "对手", {kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa}, 100, 1)));
         b.start();
         BattleContext& ctx = b.ctx();
-        int prev = ctx.getPet(1).hp;
+        int prev = ctx.getPet(1).hp();
         int mn = 1 << 30, mx = 0;
         for (int r = 0; r < 5; ++r) {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int now = ctx.getPet(1).hp;
+            const int now = ctx.getPet(1).hp();
             const int loss = prev - now;
             mn = std::min(mn, loss);
             mx = std::max(mx, loss);
@@ -85,9 +85,9 @@ int main() {
             make_party(mk_pet(2, "对手", {kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa}, 100, 1)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int foe_hp0 = ctx.getPet(1).hp;
-        ctx.getPet(0).hp = 2000;   // 压低血线让回吸可见
-        const int self_hp0 = ctx.getPet(0).hp;
+        const int foe_hp0 = ctx.getPet(1).hp();
+        ctx.getPet(0).hp() = 2000;   // 压低血线让回吸可见
+        const int self_hp0 = ctx.getPet(0).hp();
         // R1：self 先手（speed 300 vs 100），对手 NONE → 本回合未受击 → 粉+回吸
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
@@ -95,8 +95,8 @@ int main() {
         // ⚠️ battle_attrs 在首回合 ROUND_START 同步——期望值在 drive 后读
         const int self_spd = ctx.ws.battle_attrs[0][NumericalPropertyIndex::SPEED];
         const int pink_expect = self_spd * 50 / 100;
-        const int foe_loss = foe_hp0 - ctx.getPet(1).hp;
-        const int self_heal = ctx.getPet(0).hp - self_hp0;
+        const int foe_loss = foe_hp0 - ctx.getPet(1).hp();
+        const int self_heal = ctx.getPet(0).hp() - self_hp0;
         CHECK(foe_loss >= pink_expect + 1 && foe_loss <= pink_expect + 3,
               "T2771.a 819：粉=速度面板×50% + 载体红伤带（期望 " +
                   std::to_string(pink_expect) + "+[1,3]，实测 " +

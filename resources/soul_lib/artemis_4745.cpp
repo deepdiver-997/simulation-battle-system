@@ -69,7 +69,7 @@ void purge_acquired_copies(BattleContext* ctx, int owner) {
     for (const State st : kill_states) {
         auto& bucket = ctx->soul_mark_effects.at(st, owner);
         for (auto it = bucket.begin(); it != bucket.end();) {
-            if (it->second->source_id_ >= kAcquiredSourceBase) {
+            if (it->second.source_id_ >= kAcquiredSourceBase) {
                 it = bucket.erase(it);
             } else {
                 ++it;
@@ -102,7 +102,7 @@ int marked_slot_of(BattleContext* ctx, int owner, int* mark_side_out = nullptr) 
         return -1;
     }
     ElfPet& pet = ctx->seerRobot[mark_side].elfPets[mark_slot];
-    if (pet.hp <= 0 || ctx->is_vanished(mark_side, mark_slot)) {
+    if (pet.hp() <= 0 || ctx->is_vanished(mark_side, mark_slot)) {
         return -1;   // 标记物死亡/消逝 → 视为不存在
     }
     if (mark_side_out) {
@@ -127,14 +127,14 @@ void apply_hunt_mark(BattleContext* ctx, int owner, int mark_side, int mark_slot
             std::vector<MaxHpRestore> list;
             auto it = her.find(kRestoreListKey);
             if (it != her.end()) {
-                list = std::any_cast<std::vector<MaxHpRestore>>(it->second);
+                list = storage_cast<std::vector<MaxHpRestore>>(it->second);
             }
             list.push_back(MaxHpRestore{mark_side, mark_slot, before - after});
             her[kRestoreListKey] = list;
         }
     }
     ElfPet& marked = ctx->seerRobot[mark_side].elfPets[mark_slot];
-    const int hp_value = marked.hp;
+    const int hp_value = marked.hp();
     marked.shield_bank_.add(ShieldBank::kSoulShieldPriority, hp_value, kMarkShieldSource,
                             /*duration=*/0);
     marked.hood_bank_.add(ShieldBank::kSoulShieldPriority, hp_value, kMarkHoodSource,
@@ -249,14 +249,14 @@ EffectResult soulmark_4745_entrance_acquire(BattleContext* ctx, const EffectArgs
             std::fprintf(stderr, "%d ", k);
         }
         std::fprintf(stderr, "| foe0hp=%d max=%d\n",
-                     ctx->seerRobot[1].elfPets[0].hp,
+                     ctx->seerRobot[1].elfPets[0].hp(),
                      ctx->seerRobot[1].elfPets[0].numericalBase[NumericalPropertyIndex::HP]);
     }
     if (marked_slot_of(ctx, owner) < 0) {
         const int foe = 1 - owner;
         const int foe_slot = ctx->on_stage[foe];
         ElfPet& target = ctx->seerRobot[foe].elfPets[foe_slot];
-        if (target.hp > 0 && !ctx->is_vanished(foe, foe_slot)) {
+        if (target.hp() > 0 && !ctx->is_vanished(foe, foe_slot)) {
             apply_hunt_mark(ctx, owner, foe, foe_slot);
         }
     }
@@ -428,8 +428,8 @@ EffectResult soulmark_4745_round_judge(BattleContext* ctx, const EffectArgs& arg
         return EffectResult::kOk;   // 没有存活的狩杀之的可比
     }
     const int foe = 1 - owner;
-    const int opp_hp = ctx->seerRobot[foe].elfPets[ctx->on_stage[foe]].hp;
-    const int mark_hp = ctx->seerRobot[mark_side].elfPets[mark_slot].hp;
+    const int opp_hp = ctx->seerRobot[foe].elfPets[ctx->on_stage[foe]].hp();
+    const int mark_hp = ctx->seerRobot[mark_side].elfPets[mark_slot].hp();
     // 不低于 → 真伤分支；不高于 → 粉增伤分支；相等（含标记宠就是在场对手）→ 双开不消耗。
     if (opp_hp >= mark_hp) {
         storage[kRoundTrueKey] = 1;
@@ -459,7 +459,7 @@ EffectResult soulmark_4745_restore_max_hp(BattleContext* ctx, const EffectArgs& 
         if (it == storage.end()) {
             continue;
         }
-        auto list = std::any_cast<std::vector<MaxHpRestore>>(it->second);
+        auto list = storage_cast<std::vector<MaxHpRestore>>(it->second);
         storage.erase(it);
         if (g_core && g_core->raise_max_hp_flat) {
             for (const MaxHpRestore& r : list) {

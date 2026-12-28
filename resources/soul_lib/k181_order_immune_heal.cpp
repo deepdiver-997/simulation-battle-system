@@ -77,7 +77,7 @@ EffectResult soulmark_617_first_mover(BattleContext* ctx, const EffectArgs& args
         return EffectResult::kOk;
     }
     ElfPet& host = ctx->seerRobot[owner].elfPets[ctx->on_stage[owner]];
-    if (host.hp <= 0) {
+    if (host.hp() <= 0) {
         return EffectResult::kOk;
     }
     const HostRow row = host_row(ctx, args, 617);
@@ -107,7 +107,7 @@ EffectResult soulmark_617_second_mover(BattleContext* ctx, const EffectArgs& arg
         return EffectResult::kOk;
     }
     ElfPet& host = ctx->seerRobot[owner].elfPets[ctx->on_stage[owner]];
-    if (host.hp <= 0) {
+    if (host.hp() <= 0) {
         return EffectResult::kOk;
     }
     const HostRow row = host_row(ctx, args, 617);

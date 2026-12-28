@@ -77,7 +77,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         drive_round(b, 0, 0);
         const int raw = ctx.ws.raw_attack_damage[0];
-        const int loss = 9999 - ctx.getPet(1).hp;
+        const int loss = 9999 - ctx.getPet(1).hp();
         CHECK(ctx.crit_happened[0], "TA 核心：先手使用 → 暴击旗标置位");
         CHECK(loss == 2 * raw + kDrain3333,
               "TA 核心：暴击落地（掉血=2×裸伤）+ 1709 吸取 3333");
@@ -93,7 +93,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         drive_round(b, 0, 0);
         const int raw = ctx.ws.raw_attack_damage[0];
-        const int loss = 9999 - ctx.getPet(1).hp;
+        const int loss = 9999 - ctx.getPet(1).hp();
         CHECK(!ctx.crit_happened[0], "TB 核心：后手 → 不暴击");
         CHECK(loss == raw + kDrain3333, "TB：无暴击加成（掉血=裸伤+吸取 3333）");
         std::cout << "  [TB] 后手不暴对照 通过\n";
@@ -128,17 +128,17 @@ int main() {
                          scenario::make_party(foe(/*speed=*/100)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 5000;   // 预留回血空间
+        ctx.getPet(0).hp() = 5000;   // 预留回血空间
         drive_round(b, 0, 0);
         const int raw = ctx.ws.raw_attack_damage[0];   // 裸伤=暴击前口径（暴击在管线 ×2）
         const int foe_hit1 = ctx.ws.raw_attack_damage[1];
-        CHECK_EQ(ctx.getPet(1).hp, 9999 - 2 * raw - kDrain3333,
+        CHECK_EQ(ctx.getPet(1).hp(), 9999 - 2 * raw - kDrain3333,
                  "TD 核心：暴击翻倍（2×裸伤）+ 附加 1/3 最大体力粉伤（3333）");
-        CHECK_EQ(ctx.getPet(0).hp, 5000 + kDrain3333 - foe_hit1,
+        CHECK_EQ(ctx.getPet(0).hp(), 5000 + kDrain3333 - foe_hit1,
                  "TD 核心：未击败 → 等量回复自身");
         drive_round(b, 1, 0);
         const int foe_hit2 = ctx.ws.raw_attack_damage[1];
-        CHECK_EQ(ctx.getPet(0).hp, 5000 + kDrain3333 - foe_hit1 - foe_hit2,
+        CHECK_EQ(ctx.getPet(0).hp(), 5000 + kDrain3333 - foe_hit1 - foe_hit2,
                  "TD：两回合血量账本吻合");
         std::cout << "  [TD] 附加+等量回复 通过（吸 " << kDrain3333 << "）\n";
     }
@@ -151,7 +151,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         drive_round(b, 0, 0);   // 一击击败
-        CHECK(ctx.getPet(1).hp <= 0, "TE 前提：对手已被击败");
+        CHECK(ctx.getPet(1).hp() <= 0, "TE 前提：对手已被击败");
         // 行为断言：施加烧伤两次均被免疫（不落），第三次照常落
         for (int i = 0; i < 2; ++i) {
             REQUIRE(apply_anomaly(&ctx, 0, static_cast<int>(AbnormalStatusId::Burn),

@@ -98,7 +98,7 @@ EffectResult k171_285_grant(BattleContext* ctx, const SoulNodeArgs& a) {
             return false;   // 换下场即失去"在场满体力"前提
         }
         const ElfPet& pet = c->seerRobot[owner].elfPets[slot];
-        return pet.hp > 0 && pet.hp >= pet.numericalBase[NumericalPropertyIndex::HP]
+        return pet.hp() > 0 && pet.hp() >= pet.numericalBase[NumericalPropertyIndex::HP]
             && roll_soul_percent(*c, 285, subsite, owner, owner, pct);
     };
     if (anomaly_pct > 0) {

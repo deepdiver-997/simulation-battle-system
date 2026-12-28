@@ -15,7 +15,7 @@
 //   - 封属观测 = 高速移动 20017（属性技，生效则速度+1；被封则等级不变，4670 同款）；
 //   - 红伤带 [87,102]（atk300/def100）；全部 submit_operation + drive() 有限回合。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 #include <vector>
@@ -100,7 +100,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -165,7 +165,7 @@ int main() {
             idle_round(b);
             CHECK_EQ(b.ctx().ability_levels[1][0], 0, "T7543a 未触发支消强照常");
             CHECK(!b.ctx().has_active_abnormal_status(1, kIncinerate), "T7543a 未触发无焚烬");
-            CHECK_EQ(b.ctx().getPet(1).hp, kMaxHp, "T7543a 焚烬支无未触发补偿（行文无）");
+            CHECK_EQ(b.ctx().getPet(1).hp(), kMaxHp, "T7543a 焚烬支无未触发补偿（行文无）");
         }
         std::cout << "  [T7543a] 消强+焚烬双分支 通过\n";
     }
@@ -219,13 +219,13 @@ int main() {
             ScenarioBattle b(make_party(mark_pet(kRowBase)), make_party(foe_pet()));
             b.start();
             b.ctx().seed_rng(s_hit);
-            const int hp0 = b.ctx().getPet(1).hp;
+            const int hp0 = b.ctx().getPet(1).hp();
             own_hit_round(b);
             const int din = read_key(b, kDblIn);
             const int dout = read_key(b, kDblOut);
             CHECK(din >= 87 && din <= 102, "T7543d 增幅前 final 落红伤带 [87,102]");
             CHECK_EQ(dout, din * 200 / 100, "T7543d 本体翻倍=前×2（精确）");
-            CHECK_EQ(hp0 - b.ctx().getPet(1).hp, dout, "T7543d 对手掉血=增幅后 final");
+            CHECK_EQ(hp0 - b.ctx().getPet(1).hp(), dout, "T7543d 对手掉血=增幅后 final");
             CHECK_EQ(read_key(b, kDblFlag), -1, "T7543d 旗消费清账");
             CHECK_EQ(read_key(b, kAuditDbl), 40, "T7543d 增幅申报审计=40");
         }
@@ -314,10 +314,10 @@ int main() {
         CHECK_EQ(read_key(b, kAuditInc), -1, "T7543h boss：无焚烬申报");
         CHECK(!b.ctx().has_active_abnormal_status(1, kIncinerate), "T7543h boss：无焚烬");
         CHECK_EQ(b.ctx().ws.preemptive_level[0], 0, "T7543h boss：无先制加成");
-        const int hp0 = b.ctx().getPet(1).hp;
+        const int hp0 = b.ctx().getPet(1).hp();
         own_hit_round(b);
         CHECK_EQ(read_key(b, kDblOut), -1, "T7543h boss：无增幅");
-        const int drop = hp0 - b.ctx().getPet(1).hp;
+        const int drop = hp0 - b.ctx().getPet(1).hp();
         CHECK(drop >= 87 && drop <= 102, "T7543h boss：掉血落未增幅带");
         const int spd = foe_attr_round(b);
         CHECK_EQ(spd, 2, "T7543h boss：无封属（属性技生效，实测每次+2）");

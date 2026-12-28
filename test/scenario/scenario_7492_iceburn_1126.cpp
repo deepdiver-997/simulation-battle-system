@@ -10,7 +10,7 @@
 //   - args 变体（10/20/50 非 DB 行）→ 10→30→50 封顶，证明 args 驱动；
 //   - 统计带：40 回合（爬坡活跃）落地带 [6,24]。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 #include <vector>
@@ -78,7 +78,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -212,7 +212,7 @@ int main() {
         b.start();
         b.ctx().seed_rng(7499);
         for (int r = 0; r < 40; ++r) {
-            b.ctx().getPet(1).hp = kMaxHp;   // 冻伤 DOT 防打死
+            b.ctx().getPet(1).hp() = kMaxHp;   // 冻伤 DOT 防打死
             own_hit_round(b);
         }
         const int lands = read_key(b, 993953020);

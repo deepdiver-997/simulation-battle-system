@@ -65,8 +65,6 @@
 
 #include "../gaia_wudao_runtime.h"
 
-#include <memory>
-
 namespace {
 
 // ── 键段（2026-11-10 K449 迁槽）：五键族宿主 getPet(side).on_stage_storage
@@ -74,6 +72,8 @@ namespace {
 // 共享姿态槽；本文件不再直接索引存储）。例外见下：2300 watcher 句柄留
 // plugin_storage（TEAM watcher 切换保留，句柄随槽清会丢旧句柄无法换绑）。──
 constexpr int kWatcher2300 = kGaiaW2300HandleKey;   // plugin_storage 句柄槽（换绑用）
+// CAP→BLOCK 单次伤害临时快照，非驻留显示态；在场槽随换宠清除，复制对局时按值复制。
+constexpr int kGaiaPendingKey = 990112983;
 
 // storage 整数读写：on_stage_storage per-pet 槽（gaia_pet_int 集中在共享头；
 // 类型不符按缺失回退，绝不抛——any_cast 治理纪律同旧 j11_stor）。
@@ -93,35 +93,34 @@ void j11_ensure_accounting(BattleContext* ctx, int self) {
         return;
     }
     gaia_pet_set(ctx, self, kGaiaArmedKey, 1);
-    auto pending = std::make_shared<int>(0);
     // CAP 相位观察者：默认锁伤票（init 安装，先跑）之后注册 → 快照 = 进入 BLOCK 前的值。
     // 属性直伤（skip_routine_block）与粉伤（不走本管线）不入账。
     ctx->register_damage_effect(
         DamagePhase::CAP, self, DamageEffectCategory::AMP,
-        [self, pending](BattleContext* c, int bucket_owner) {
+        [self](BattleContext* c, int bucket_owner) {
             if (!c || bucket_owner != self) {
                 return;
             }
             const DamageSnapshot& d = c->resolvedDamage;
-            *pending = (d.defenderId == self && d.isRed && !d.skip_routine_block
-                        && d.final > 0)
-                           ? d.final
-                           : 0;
+            gaia_pet_set(c, self, kGaiaPendingKey,
+                         (d.defenderId == self && d.isRed && !d.skip_routine_block
+                          && d.final > 0) ? d.final : 0);
         });
     // BLOCK 相位确认：默认挡票归零后跑 → final<=0 且进门前 >0 ⇒ 这一下被"抵挡"了。
     ctx->register_damage_effect(
         DamagePhase::BLOCK, self, DamageEffectCategory::AMP,
-        [self, pending](BattleContext* c, int bucket_owner) {
+        [self](BattleContext* c, int bucket_owner) {
             if (!c || bucket_owner != self) {
                 return;
             }
             const DamageSnapshot& d = c->resolvedDamage;
-            if (d.defenderId == self && d.isRed && !d.skip_routine_block && *pending > 0
+            const int pending = j11_stor(c, self, kGaiaPendingKey);
+            if (d.defenderId == self && d.isRed && !d.skip_routine_block && pending > 0
                 && d.final <= 0 && j11_stance(c, self) == 0) {
                 gaia_pet_set(c, self, kGaiaAccountKey,
-                             j11_stor(c, self, kGaiaAccountKey) + *pending);  // 正转期间入账
+                             j11_stor(c, self, kGaiaAccountKey) + pending);  // 正转期间入账
             }
-            *pending = 0;
+            c->getPet(self).on_stage_storage.erase(kGaiaPendingKey);
         });
 }
 

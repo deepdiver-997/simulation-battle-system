@@ -105,7 +105,7 @@ EffectResult effect_1962_break_tick(BattleContext* ctx, const EffectArgs& args) 
     if (owner < 0 || owner > 1 || target < 0 || target > 1) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(target).hp <= 0) {
+    if (ctx->getPet(target).hp() <= 0) {
         return EffectResult::kOk;   // 已击败对手：不消除
     }
     g_core->break_round_effects(ctx, target);
@@ -122,7 +122,7 @@ EffectResult effect_1963_clear_tick(BattleContext* ctx, const EffectArgs& args) 
     if (owner < 0 || owner > 1 || target < 0 || target > 1) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(target).hp <= 0) {
+    if (ctx->getPet(target).hp() <= 0) {
         return EffectResult::kOk;   // 已击败对手：不消除
     }
     (void)g_core->clear_stat_boosts(ctx, target);

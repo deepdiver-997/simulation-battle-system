@@ -70,7 +70,7 @@ int sample_604_damage(int preseed_uses, unsigned seed) {
         ctx.plugin_storage[k604UsesKeyBase] = preseed_uses;
     }
     run_round(b, 0, 0);
-    return 1000000 - ctx.getPet(1).hp;
+    return 1000000 - ctx.getPet(1).hp();
 }
 
 }  // namespace
@@ -90,13 +90,13 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         run_round(b, 0, 0);
-        const int dmg = 1000000 - ctx.getPet(1).hp;
+        const int dmg = 1000000 - ctx.getPet(1).hp();
         // 威力若为 0，atk=1000 的红伤只会是个位数；威力 ≥150（下限）时按伤害公式量级远超 300。
         // 实测（S=7，r=150 档）：dmg=~xxx —— 下限取"最小随机威力 × 最小浮动"仍远高于威力 0 档。
         CHECK(dmg >= 300, "T1 核心：604 提供随机威力（≥lo=150），伤害远超威力 0 档");
         const auto it = ctx.plugin_storage.find(k604UsesKeyBase);
         REQUIRE(it != ctx.plugin_storage.end());
-        CHECK_EQ(std::any_cast<int>(it->second), 1, "T1 核心：每用计数 0→1");
+        CHECK_EQ(storage_cast<int>(it->second), 1, "T1 核心：每用计数 0→1");
         std::cout << "  [T1] 604 提供威力 + 计数 通过（dmg=" << dmg << "）\n";
     }
 
@@ -131,7 +131,7 @@ int main() {
         run_round(b, 0, 0);
         const auto it = ctx.plugin_storage.find(k604UsesKeyBase);
         REQUIRE(it != ctx.plugin_storage.end());
-        CHECK_EQ(std::any_cast<int>(it->second), 3, "T3 核心：三连用 → 计数 3（递增档 +60）");
+        CHECK_EQ(storage_cast<int>(it->second), 3, "T3 核心：三连用 → 计数 3（递增档 +60）");
         std::cout << "  [T3] 604 计数每用递增 通过\n";
     }
 

@@ -115,6 +115,11 @@ EffectResult effect_944_foeattack_def_pink(BattleContext* ctx, const EffectArgs&
 // ── 924 —— 下{0}回合攻击技能吸取对手1/{1}最大体力值 ──
 // int_args = [owner, target, rounds, denom]（args_num=2）。
 EffectResult effect_924_attack_drain_window(BattleContext* ctx, const EffectArgs& args) {
+    // Tagged ticks keep the registered cast identity across cloning.
+    if (args.int_count >= 5 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == args.int_count) {
+        return j109_drain_tick(ctx, args);
+    }
     EFFECT_ARG_GUARD(ctx != nullptr, 924, args, "需要 ctx");
     EFFECT_ARG_GUARD(args.int_args != nullptr && args.int_count >= 4, 924, args,
                      "924 布局=[owner,target,rounds,denom]");
@@ -126,13 +131,16 @@ EffectResult effect_924_attack_drain_window(BattleContext* ctx, const EffectArgs
     EFFECT_ARG_GUARD(rounds > 0 && denom > 0, 924, args, "需要 回合/分母 > 0");
     std::vector<int> payload(args.int_args, args.int_args + args.int_count);
     payload.push_back(ctx->roundCount);   // arm_round 守卫（J61/J70 同款）
-    for (const State st :
-         {State::BATTLE_FIRST_AFTER_ACTION, State::BATTLE_SECOND_AFTER_ACTION}) {
-        register_next_rounds_effect(ctx, st, owner, 924, rounds, payload,
-                                    &j109_drain_tick);
+    const int start = ctx->round_effect_start_round(owner, rounds, EffectWindowKind::NextRounds);
+    const int size = static_cast<int>(payload.size());
+    for (State timing : {State::BATTLE_FIRST_AFTER_ACTION, State::BATTLE_SECOND_AFTER_ACTION}) {
+        Effect effect(924, 0, owner, rounds, EffectArgs(payload, {0}, {size}), &effect_924_attack_drain_window);
+        ContinuousEffect node(std::move(effect), timing, owner, rounds, start);
+        node.source_id_ = 924;
+        ctx->register_skill_effect(timing, owner, std::move(node));
     }
     return EffectResult::kOk;
 }
 
 SKILL_EFFECT(944, effect_944_foeattack_def_pink)
-SKILL_EFFECT(924, effect_924_attack_drain_window)
+SKILL_EFFECT_AUDITED(924, effect_924_attack_drain_window)

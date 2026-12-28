@@ -84,6 +84,10 @@ EffectResult j67_1053_tick(BattleContext* ctx, const EffectArgs& args) {
 // ── 1053 —— {0}回合内对手使用攻击技能后使对手{1}，未触发则自身恢复最大体力的1/{2} ──
 // int_args = [owner, target, rounds, anomaly, denom]（args_num=3）。
 EffectResult effect_1053_foe_attack_watch(BattleContext* ctx, const EffectArgs& args) {
+    if (args.int_count == 4 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 4) {
+        return j67_1053_tick(ctx, args);
+    }
     EFFECT_ARG_GUARD(ctx != nullptr, 1053, args, "需要 ctx");
     EFFECT_ARG_GUARD(args.int_args != nullptr && args.int_count >= 5, 1053, args,
                      "1053 布局=[owner,target,回合,异常码,分母]");
@@ -98,8 +102,15 @@ EffectResult effect_1053_foe_attack_watch(BattleContext* ctx, const EffectArgs& 
                      args, "需要 回合/分母>0 且合法异常码");
     // 基线 = 施放时对手 seq（对手先于施放的行动不计入窗口；last_seen 由 tick 逐回合推进）
     ctx->plugin_storage[k1053LastSeqBase + owner] = ctx->skill_use_seq[opp];
-    register_round_effect(ctx, State::BATTLE_ROUND_END, owner, 1053, rounds,
-                          {owner, opp, anomaly, denom}, &j67_1053_tick);
+    constexpr State trigger = State::BATTLE_ROUND_END;
+    const EffectWindowKind kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(1053) : EffectWindowKind::InRounds;
+    const int start = ctx->round_effect_start_round(owner, rounds, kind);
+    Effect e(1053, 0, owner, rounds, EffectArgs({owner, opp, anomaly, denom}, {0}, {4}),
+             &effect_1053_foe_attack_watch);
+    ContinuousEffect node(std::move(e), trigger, owner, rounds, start);
+    node.source_id_ = 1053;
+    ctx->register_skill_effect(trigger, owner, std::move(node));
     return EffectResult::kOk;
 }
 
@@ -121,11 +132,11 @@ EffectResult j67_1226_round_end_tick(BattleContext* ctx, const EffectArgs& args)
         return EffectResult::kOk;   // 窗口界
     }
     const int hit_key = k1226HitKeyBase + owner;
-    if (j67_stor(ctx, hit_key) == 0 && ctx->getPet(target).hp > 0) {
+    if (j67_stor(ctx, hit_key) == 0 && ctx->getPet(target).hp() > 0) {
         // "吸取"（drain_hp_amount 未暴露）：固伤落地后按实际扣血回（canglan 先例）
-        const int before = ctx->getPet(target).hp;
+        const int before = ctx->getPet(target).hp();
         g_core->fixed_damage(ctx, target, drain);
-        const int dealt = before - ctx->getPet(target).hp;
+        const int dealt = before - ctx->getPet(target).hp();
         if (dealt > 0) {
             (void)g_core->heal_amount(ctx, owner, dealt);
         }
@@ -137,6 +148,11 @@ EffectResult j67_1226_round_end_tick(BattleContext* ctx, const EffectArgs& args)
 // ── 1226 —— {0}回合内受到攻击伤害降低{1}点，回合末未受击→吸取对手{2}点 ──
 // int_args = [owner, target, rounds, flat, drain]（args_num=3）。
 EffectResult effect_1226_flat_reduce_not_hit_drain(BattleContext* ctx, const EffectArgs& args) {
+    // Only the owned ROUND_END payload has this vector tag; retain the audited cast identity.
+    if (args.int_count == 5 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 5) {
+        return j67_1226_round_end_tick(ctx, args);
+    }
     EFFECT_ARG_GUARD(ctx != nullptr, 1226, args, "需要 ctx");
     EFFECT_ARG_GUARD(args.int_args != nullptr && args.int_count >= 5, 1226, args,
                      "1226 布局=[owner,target,回合,减量,吸取点]");
@@ -172,14 +188,21 @@ EffectResult effect_1226_flat_reduce_not_hit_drain(BattleContext* ctx, const Eff
                 c->plugin_storage[k1226HitKeyBase + owner] = 1;   // 受击旗标
             }
             d.final = std::max(0, d.final - flat);
-        });
-    // 回合末未受击检测（State::BATTLE_ROUND_END 双侧执行，本人名下每回合一次）
-    register_round_effect(ctx, State::BATTLE_ROUND_END, owner, 1226, rounds,
-                          {owner, target, drain, r0, rounds}, &j67_1226_round_end_tick);
+        }, EffectScope::ON_STAGE, BattleCallbackCopy::Audited); // four ints by value; all writes use c
+    // Preserve both the helper's bucket start and the tick's cast-anchored window.
+    constexpr auto timing = State::BATTLE_ROUND_END;
+    const auto kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(1226) : EffectWindowKind::InRounds;
+    const int start = ctx->round_effect_start_round(owner, rounds, kind);
+    Effect tick(1226, 0, owner, rounds, EffectArgs({owner, target, drain, r0, rounds}, {0}, {5}),
+                &effect_1226_flat_reduce_not_hit_drain);
+    ContinuousEffect node(std::move(tick), timing, owner, rounds, start);
+    node.source_id_ = 1226;
+    ctx->register_skill_effect(timing, owner, std::move(node));
     return EffectResult::kOk;
 }
 
 }  // namespace
 
-SKILL_EFFECT(1053, effect_1053_foe_attack_watch)
-SKILL_EFFECT(1226, effect_1226_flat_reduce_not_hit_drain)
+SKILL_EFFECT_AUDITED(1053, effect_1053_foe_attack_watch)
+SKILL_EFFECT_AUDITED(1226, effect_1226_flat_reduce_not_hit_drain)

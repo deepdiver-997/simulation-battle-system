@@ -174,10 +174,10 @@ int main() {
         BattleContext& ctx = b.ctx();
         ctx.getPet(1).shield_bank_.add(/*priority=*/1, /*quantity=*/999999, /*source_id=*/1,
                                        /*duration=*/9);
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         apply_anomaly(&ctx, 1, kPoison, /*duration_rounds=*/2, /*actor=*/0);
         run_round(b);
-        CHECK_EQ(hp0 - ctx.getPet(1).hp, kHp / 8, "A1 中毒应扣 max_hp/8");
+        CHECK_EQ(hp0 - ctx.getPet(1).hp(), kHp / 8, "A1 中毒应扣 max_hp/8");
         CHECK_EQ(ctx.getPet(1).shield_bank_.total(), 999999,
                  "A1 真实伤害不应消耗护盾（idx=266 真伤无视护盾）");
         std::cout << "A1 PASS 中毒真伤扣 max_hp/8=" << kHp / 8 << "，护盾未被消耗\n";
@@ -188,10 +188,10 @@ int main() {
         auto b = make_battle();
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         apply_anomaly(&ctx, 1, kBleed, 2, 0);
         run_round(b);
-        CHECK_EQ(hp0 - ctx.getPet(1).hp, 80, "A2 流血应扣固定 80");
+        CHECK_EQ(hp0 - ctx.getPet(1).hp(), 80, "A2 流血应扣固定 80");
         std::cout << "A2 PASS 流血固定 80 点\n";
     }
 
@@ -202,21 +202,21 @@ int main() {
         Driver d(scenario::make_party(attacker(all_gaosu())),
                  scenario::make_party(defender(all_gaosu())));
         d.to_choose();
-        const int hp0 = d.ctx.getPet(1).hp;
+        const int hp0 = d.ctx.getPet(1).hp();
         apply_anomaly(&d.ctx, 1, kSilence, 2, 0);
         d.submit_step(0, 0);
         d.submit_step(1, 0);
         CHECK(d.step_to(State::BATTLE_ROUND_END), "A3 应能步进到回合结束");
         // 到 ROUND_END 时两个行动开始（含 ACTION_START 桶）都已跑完 → 沉默一点没扣
-        CHECK_EQ(hp0 - d.ctx.getPet(1).hp, 0, "A3 行动开始时沉默不应扣血");
+        CHECK_EQ(hp0 - d.ctx.getPet(1).hp(), 0, "A3 行动开始时沉默不应扣血");
         // 回合结束之后、扣减点之前的每个状态都不该扣（钉死"不是回合结束时"）
         CHECK(d.step_to(State::BATTLE_OLD_ROUND_END_1), "A3 应能步进到回合结束 1");
-        CHECK_EQ(hp0 - d.ctx.getPet(1).hp, 0, "A3 回合结束时沉默不应扣血");
+        CHECK_EQ(hp0 - d.ctx.getPet(1).hp(), 0, "A3 回合结束时沉默不应扣血");
         CHECK(d.step_to(State::BATTLE_ROUND_REDUCTION_ALL_ROUND_MINUS),
               "A3 应能步进到回合扣减点");
-        CHECK_EQ(hp0 - d.ctx.getPet(1).hp, 0, "A3 到达回合扣减点时（处理器未跑）仍未扣");
+        CHECK_EQ(hp0 - d.ctx.getPet(1).hp(), 0, "A3 到达回合扣减点时（处理器未跑）仍未扣");
         CHECK(d.step_once(), "A3 应能执行回合扣减点处理器");
-        CHECK_EQ(hp0 - d.ctx.getPet(1).hp, kHp / 8,
+        CHECK_EQ(hp0 - d.ctx.getPet(1).hp(), kHp / 8,
                  "A3 沉默应在**回合扣减点**扣 max_hp/8（语料 idx=429）");
         std::cout << "A3 PASS 沉默百分比伤害只在回合扣减点结算\n";
     }
@@ -228,11 +228,11 @@ int main() {
         BattleContext& ctx = b.ctx();
         ctx.getPet(1).hood_bank_.add(/*priority=*/1, /*quantity=*/999999, /*source_id=*/1,
                                      /*duration=*/9);
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         const int hood0 = ctx.getPet(1).hood_bank_.total();
         apply_anomaly(&ctx, 1, kSilence, 2, 0);
         run_round(b);
-        CHECK_EQ(hp0 - ctx.getPet(1).hp, 0, "A4 百分比伤害应被护罩完全吸收");
+        CHECK_EQ(hp0 - ctx.getPet(1).hp(), 0, "A4 百分比伤害应被护罩完全吸收");
         CHECK_EQ(hood0 - ctx.getPet(1).hood_bank_.total(), kHp / 8,
                  "A4 护罩应吸掉 max_hp/8（与 A1 真伤形成分档对照）");
         std::cout << "A4 PASS 百分比伤害吃护罩（真伤/百分比分档生效）\n";

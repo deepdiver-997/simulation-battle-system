@@ -2,8 +2,8 @@
 # -*- coding: utf-8 -*-
 """check_wiki_citations.py — 百科机校脚本第一版（看板单 S7，2026-11-03）。
 
-对 docs_local/docs/10-游戏百科/*.md 做四项自动校验（S6 试点结论的脚本化，
-规范源：docs_local/docs/10-游戏百科/00-编写规范与导航.md §三「机校清单」）：
+对 private/docs_local/docs/10-游戏百科/*.md 做四项自动校验（S6 试点结论的脚本化，
+规范源：private/docs_local/docs/10-游戏百科/00-编写规范与导航.md §三「机校清单」）：
 
   1.〔源: …〕引注校验
      - 「路径:行」类（.h/.cpp/.md/…）：文件存在 + 行号不越界（支持单行 / a-b 区间 /
@@ -23,14 +23,14 @@
      汇总输出（供人类只扫清单、不通读全文）。
 
 用法：
-  python3 tools/check_wiki_citations.py            # 校验 <root>/docs_local/docs/10-游戏百科/*.md
+  python3 tools/check_wiki_citations.py            # 校验 <root>/private/docs_local/docs/10-游戏百科/*.md
   python3 tools/check_wiki_citations.py --quiet    # gate 接入：只出错误/警告/汇总行
   python3 tools/check_wiki_citations.py --root /path/to/checkout
       # 在 worktree 里跑、而 build/registry.json、sqlite、reference/ 等数据在另一 checkout 时
       # （worktree 常缺 reference/（不入库）与 build/registry.json（需构建 dump））
 
 参数（默认均相对 --root 解析，--root 默认 = 本脚本所在仓库根）：
-  --wiki-dir    百科目录      docs_local/docs/10-游戏百科
+  --wiki-dir    百科目录      private/docs_local/docs/10-游戏百科
   --registry    registry dump build/registry.json
   --db          官方库        scripts/data/processed/seer_unity.sqlite
   --jsonl       官方原文抓取  reference/scrape/out/all_posts_final.jsonl
@@ -41,7 +41,7 @@
 
 接入说明（是否挂 gate.sh 尾部由编排白班裁决，本次交付为独立可跑）：
     # gate.sh 尾部可选：
-    if ls docs_local/docs/10-游戏百科/*.md >/dev/null 2>&1; then
+    if ls private/docs_local/docs/10-游戏百科/*.md >/dev/null 2>&1; then
         python3 tools/check_wiki_citations.py --quiet || exit 1
     fi
   「仅百科目录有改动时才校验」的细化判断由接入方负责；night-regression-fails.txt
@@ -253,7 +253,7 @@ class WikiChecker:
         return hits[0] if hits else None
 
     def find_doc(self, pattern: str) -> list[Path]:
-        return sorted(self.root.glob(f"docs_local/docs/**/{pattern}"))
+        return sorted(self.root.glob(f"private/docs_local/docs/**/{pattern}"))
 
     def section_exists(self, path: Path, sec: str) -> bool:
         """节标题软定位：标题文本（去 # 后）以 sec 开头即算命中（§22.1/§五/§四点五）。"""
@@ -351,7 +351,7 @@ class WikiChecker:
                 name = m.group("name")
                 hits = self.find_doc(f"夜跑晨报-{name}*.md")
                 if not hits:
-                    self.rep.err(where, f"晨报文件 夜跑晨报-{name}*.md 在 docs_local/docs 下不存在")
+                    self.rep.err(where, f"晨报文件 夜跑晨报-{name}*.md 在 private/docs_local/docs 下不存在")
                 elif m.group("sec") and not self.section_exists(hits[0], m.group("sec")):
                     self.rep.warn(where, f"晨报 {hits[0].name} 中未定位到节「{m.group('sec')}」"
                                          "（软校验：标题写法可能不同）")
@@ -365,7 +365,7 @@ class WikiChecker:
                 name, sec = m.group("name"), m.group("sec")
                 hits = self.find_doc(f"*{name}*.md")
                 if not hits:
-                    self.rep.err(where, f"库内文档短名「{name}」未匹配到 docs_local/docs 下的任何 .md")
+                    self.rep.err(where, f"库内文档短名「{name}」未匹配到 private/docs_local/docs 下的任何 .md")
                 else:
                     if len(hits) > 1:
                         self.rep.warn(where, f"短名「{name}」匹配到 {len(hits)} 个文件，按第一个"
@@ -410,7 +410,7 @@ class WikiChecker:
         for g in globs:
             hits.extend(self.find_doc(g))
         if not hits:
-            self.rep.err(where, f"{label} 对应文件（{'/'.join(globs)}）在 docs_local/docs 下不存在")
+            self.rep.err(where, f"{label} 对应文件（{'/'.join(globs)}）在 private/docs_local/docs 下不存在")
             return
         if prefer and len(hits) > 1:
             pref = [h for h in hits if any(k in h.name for k in prefer)]
@@ -617,12 +617,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     ap.add_argument("--root", default=str(Path(__file__).resolve().parent.parent),
                     help="仓库根（默认 = 本脚本所在仓库）")
-    ap.add_argument("--wiki-dir", default=None, help="百科目录（默认 <root>/docs_local/docs/10-游戏百科）")
+    ap.add_argument("--wiki-dir", default=None, help="百科目录（默认 <root>/private/docs_local/docs/10-游戏百科）")
     ap.add_argument("--registry", default=None, help="registry.json（默认 <root>/build/registry.json）")
     ap.add_argument("--db", default=None,
                     help="官方 sqlite（默认 <root>/scripts/data/processed/seer_unity.sqlite）")
     ap.add_argument("--jsonl", default=None,
-                    help="官方原文 jsonl（默认 <root>/reference/scrape/out/all_posts_final.jsonl）")
+                    help="官方原文 jsonl（默认 <root>/private/reference/scrape/out/all_posts_final.jsonl）")
     ap.add_argument("--scenario-dir", default=None, help="场景目录（默认 <root>/test/scenario）")
     ap.add_argument("--fails", default=None,
                     help="回归失败清单（默认 <root>/build/night-regression-fails.txt，缺则跳过）")
@@ -630,12 +630,12 @@ def main(argv: list[str] | None = None) -> int:
     opt = ap.parse_args(argv)
 
     root = Path(opt.root).resolve()
-    opt.wiki_dir = Path(opt.wiki_dir) if opt.wiki_dir else root / "docs_local/docs/10-游戏百科"
+    opt.wiki_dir = Path(opt.wiki_dir) if opt.wiki_dir else root / "private/docs_local/docs/10-游戏百科"
     opt.registry = Path(opt.registry) if opt.registry else root / "build/registry.json"
     opt.db = (Path(opt.db) if opt.db else
               root / "scripts/data/processed/seer_unity.sqlite")
     opt.jsonl = (Path(opt.jsonl) if opt.jsonl else
-                 root / "reference/scrape/out/all_posts_final.jsonl")
+                 root / "private/reference/scrape/out/all_posts_final.jsonl")
     opt.scenario_dir = Path(opt.scenario_dir) if opt.scenario_dir else root / "test/scenario"
     opt.fails = Path(opt.fails) if opt.fails else root / "build/night-regression-fails.txt"
     return WikiChecker(opt).run()

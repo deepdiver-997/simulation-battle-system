@@ -8,7 +8,7 @@
 //     n 种异常 → 伤害 = 基线 × (100 + n×50)/100（±3 取整余量）。
 //   - 异常用 apply_anomaly 直施加（害怕 6 / 疲惫 7，均为控制类无回合末扣血）。
 //   - 审计槽 991207300+owner = n×50（0=对手无异常）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 
@@ -42,7 +42,7 @@ int audit_value(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -1;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 

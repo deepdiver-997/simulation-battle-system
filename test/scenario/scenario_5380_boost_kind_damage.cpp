@@ -50,11 +50,11 @@ int attack(bool marked) {
     auto& ctx=b.ctx();
     ctx.ability_levels[0][2]=1;  // 防御和速度不抬高本次攻击本体面板
     ctx.ability_levels[0][4]=1;
-    const int before=ctx.getPet(1).hp;
+    const int before=ctx.getPet(1).hp();
     b.submit_operation(0,BattleFsm::ActionType::SELECT_SKILL,0);
     b.submit_operation(1,BattleFsm::ActionType::NONE,-1);
     b.drive();
-    return before-ctx.getPet(1).hp;
+    return before-ctx.getPet(1).hp();
 }
 }  // namespace
 int main() {

@@ -85,9 +85,9 @@ int main() {
     {
         ScenarioBattle b = make_battle(attacker(k450), quiet_defender());
         b.start();
-        b.pet(0).hp = 1000;
+        b.pet(0).hp() = 1000;
         round_of(b);
-        const int healed = b.pet(0).hp - 1000;
+        const int healed = b.pet(0).hp() - 1000;
         CHECK(healed >= 100 && healed <= 500,
               "H1) 回血应落在 [100,500]（实际 " + std::to_string(healed) + "）");
         std::cout << "H1a PASS 450 区间回血（回 " << healed << "）\n";
@@ -95,9 +95,9 @@ int main() {
         // 残血 3900（缺口 100）→ 任何掷点都被钳满
         ScenarioBattle b2 = make_battle(attacker(k450), quiet_defender());
         b2.start();
-        b2.pet(0).hp = 3900;
+        b2.pet(0).hp() = 3900;
         round_of(b2);
-        CHECK_EQ(b2.pet(0).hp, 4000, "H1) 缺口小于最小回血时应钳满");
+        CHECK_EQ(b2.pet(0).hp(), 4000, "H1) 缺口小于最小回血时应钳满");
         std::cout << "H1b PASS 缺口不足时钳满\n";
     }
 

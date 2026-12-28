@@ -128,7 +128,7 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(100)), make_party(plain_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = kMaxHp / 4;
+        ctx.getPet(0).hp() = kMaxHp / 4;
         const int pp0 = ctx.getPet(1).skills[0].pp;
         both_none(b);
         check_all_pp(ctx, 1, pp0 - 2, "T7150.c");
@@ -140,7 +140,7 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(100)), make_party(plain_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = kMaxHp / 2;
+        ctx.getPet(0).hp() = kMaxHp / 2;
         const int pp0 = ctx.getPet(1).skills[0].pp;
         both_none(b);
         check_all_pp(ctx, 1, pp0, "T7150.d");

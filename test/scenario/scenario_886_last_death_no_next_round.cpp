@@ -58,7 +58,7 @@ ElfPet killer_pet(int id) {
 
 void zero_bench(BattleContext& ctx, int side) {
     for (int i = 1; i < 6; ++i) {
-        ctx.seerRobot[side].elfPets[i].hp = 0;
+        ctx.seerRobot[side].elfPets[i].hp() = 0;
     }
 }
 

@@ -9,7 +9,7 @@
 //     · (c) 对照：R1 用填充刀 → 无捕获、R2 无粉伤、审计缺席。
 //   - 用 NONE 空过回合，排除主伤污染；只测回合末差值。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/pet_factory.h>
 #include <entities/numerical-properties.h>
@@ -55,7 +55,7 @@ int audit(BattleContext& ctx) {
     if (it == ctx.plugin_storage.end()) {
         return -1;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -1;
@@ -71,9 +71,9 @@ void play(ScenarioBattle& b, bool owner_skill) {
 
 int round_loss(ScenarioBattle& b, bool owner_skill) {
     BattleContext& ctx = b.ctx();
-    const int before = ctx.getPet(1).hp;
+    const int before = ctx.getPet(1).hp();
     play(b, owner_skill);
-    return before - ctx.getPet(1).hp;
+    return before - ctx.getPet(1).hp();
 }
 
 }  // namespace
@@ -114,9 +114,9 @@ int main() {
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             {
                 // R2 施放；同时 R2 回合末第一条已开始结算——用 R3 空过观测叠加。
-                const int before_r2 = ctx.getPet(1).hp;
+                const int before_r2 = ctx.getPet(1).hp();
                 b.drive();
-                const int r2_loss = before_r2 - ctx.getPet(1).hp;
+                const int r2_loss = before_r2 - ctx.getPet(1).hp();
                 (void)r2_loss;   // R2 含主伤 + 第一条 tick，不作断言
             }
             const int amount2 = audit(ctx);

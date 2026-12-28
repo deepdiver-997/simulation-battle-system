@@ -54,11 +54,11 @@ ElfPet foe_pet() {
 
 int slap_round(ScenarioBattle& b) {
     BattleContext& ctx = b.ctx();
-    const int foe0 = ctx.getPet(1).hp;
+    const int foe0 = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
-    return foe0 - ctx.getPet(1).hp;
+    return foe0 - ctx.getPet(1).hp();
 }
 
 }  // namespace
@@ -74,7 +74,7 @@ int main() {
         sbs_srand(4840);
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(1).hp = 400000;   // 已损 400000 → 30% = 120000
+        b.ctx().getPet(1).hp() = 400000;   // 已损 400000 → 30% = 120000
         const int drop = slap_round(b);
         CHECK(drop >= 120087 && drop <= 120102,
               "T4840 960：半血 → 固伤 120000+红伤（实测 " + std::to_string(drop) +
@@ -100,7 +100,7 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.ctx().is_boss_challenge = true;
         b.start();
-        b.ctx().getPet(1).hp = 400000;
+        b.ctx().getPet(1).hp() = 400000;
         const int drop = slap_round(b);
         CHECK(drop >= 87 && drop <= 102,
               "T4842 960：boss 无效 → 只红伤 [87,102]（实测 " + std::to_string(drop) +

@@ -170,14 +170,14 @@ int main() {
         CHECK(ctx.has_active_abnormal_status(1, abnormal_status_id(AbnormalStatusId::Fear)),
               "TB 核心：对手异常转化为害怕");
         CHECK_EQ(ctx.heal_mod_pct[1], -99, "TB 核心：当回合恢复效果 -99%");
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         heal_amount(&ctx, 1, 1000);
-        CHECK_EQ(ctx.getPet(1).hp - hp_before, 10, "TB 行为：回血 1000 实回 10（-99%）");
+        CHECK_EQ(ctx.getPet(1).hp() - hp_before, 10, "TB 行为：回血 1000 实回 10（-99%）");
         drive_round(b, 1, 0);   // R5：ROUND_START tick 复原
         CHECK_EQ(ctx.heal_mod_pct[1], 0, "TB 核心：下回合恢复修正复原");
-        const int hp2 = ctx.getPet(1).hp;
+        const int hp2 = ctx.getPet(1).hp();
         heal_amount(&ctx, 1, 500);   // 对手血线接近上限，取小额验证避免满血钳制
-        CHECK_EQ(ctx.getPet(1).hp - hp2, 500, "TB 行为：复原后回血 500 实回 500");
+        CHECK_EQ(ctx.getPet(1).hp() - hp2, 500, "TB 行为：复原后回血 500 实回 500");
         std::cout << "  [TB] 怒威态转化+恢复减少 通过\n";
     }
 
@@ -218,9 +218,9 @@ int main() {
         drive_round(b, 0, 0);   // R2：38275 打盔 → SKILL_INVALID → 补偿（对手缩头，不消耗新盔）
         CHECK(!ctx.rule_center_.has_round_type(1), "TD 核心：技能无效 → 消除对手回合类效果");
         CHECK(has_2269_armor(ctx), "TD 核心：获得免疫下次攻击的盔（effect_id=2269）");
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         drive_round(b, 1, 1);   // R3：对手拍打（atk 3000）→ 被 2269 盔拦
-        CHECK_EQ(ctx.getPet(0).hp, hp_before,
+        CHECK_EQ(ctx.getPet(0).hp(), hp_before,
                  "TD 核心：对手下次攻击被免疫（高攻拍打零掉血）");
         CHECK(has_2269_armor(ctx) == false, "TD 附加：拦截后次数盔消耗");
         std::cout << "  [TD] 打盔补偿+免疫盔 通过\n";
@@ -252,7 +252,7 @@ int main() {
         give_foe_round_ticket(ctx);
         ctx.ability_levels[1][0] = 2;
         drive_round(b, 0, 0);   // R1：38275 命中未击败（对手 9999 血）→ D19 桥生效
-        CHECK(ctx.getPet(1).hp > 0, "TF 前提：未击败（对手存活）");
+        CHECK(ctx.getPet(1).hp() > 0, "TF 前提：未击败（对手存活）");
         CHECK(!ctx.rule_center_.has_round_type(1), "TF 核心：未击败 → 消除对手回合类效果（1962 复用）");
         CHECK_EQ(ctx.ability_levels[1][0], 0, "TF 核心：未击败 → 消除对手能力提升（1963 复用）");
         std::cout << "  [TF] 1962/1963 复用 通过\n";

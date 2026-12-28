@@ -21,11 +21,13 @@ public:
     virtual ~IControlBlock() = default;
 
     // FSM 需要输入：把 ctx 记为"等待输入"。数据到达后由控制块再次 post fsm->run(ctx)。
-    // 契约：控制块必须先保证 ctx->m_buffer 已填好、ctx->is_empty == false，再唤醒 FSM。
+    // FSM 只在输入缓冲区空时调用它（ctx->input_pending() == false）。
+    // 契约：控制块用 ctx->push_input 写入输入后负责再 post fsm->run(ctx)；唤醒时缓冲区里
+    // 排着几个包，FSM 就按写入顺序解析几个。进到这里时缓冲区可能刚被别的线程写入——
+    // 控制块要复查并自己补一次 post，别把这声唤醒丢了（见 Room::wait_for_input）。
     virtual void wait_for_input(BattleContext* ctx) = 0;
 
-    // 给 player_id 发一段数据，发送完成后继续推进 ctx。
-    // FSM 目前只用它回"这个输入非法，请重选"（7 个调用点全是错误文案）。
+    // 给 player_id 发输入错误。FSM 自己继续读队列或回到等待输入，不靠发送完成来推进。
     // 实现方负责把裸文本包成协议帧 —— 裸文本直接写进流会破坏长度前缀成帧。
     virtual void async_write(int player_id, const std::string& data,
                              BattleContext* ctx, BattleFsm* fsm) = 0;

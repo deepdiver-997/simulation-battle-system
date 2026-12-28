@@ -48,7 +48,7 @@ void run(int owner,bool boss,bool marked,int rounds) {
         const std::array<int,5> before={0,1,34,35,33};
         for (int side=0;side<2;++side)
             for (int slot=0;slot<5;++slot) ctx.getPet(side).skills[slot].pp=before[slot];
-        const int hp0=ctx.getPet(0).hp,hp1=ctx.getPet(1).hp;
+        const int hp0=ctx.getPet(0).hp(),hp1=ctx.getPet(1).hp();
         ctx.debug_step_mode=true;
         b.submit_operation(0,BattleFsm::ActionType::NONE,-1);
         b.submit_operation(1,BattleFsm::ActionType::NONE,-1);
@@ -59,8 +59,8 @@ void run(int owner,bool boss,bool marked,int rounds) {
                      "五技能逐槽PP回合首快照含满cap");
             CHECK_EQ(ctx.getPet(1-owner).skills[slot].pp,before[slot],"对手五槽PP不改");
         }
-        CHECK_EQ(ctx.getPet(0).hp,hp0,"PP与免疫不改owner0血量");
-        CHECK_EQ(ctx.getPet(1).hp,hp1,"PP与免疫不改owner1血量");
+        CHECK_EQ(ctx.getPet(0).hp(),hp0,"PP与免疫不改owner0血量");
+        CHECK_EQ(ctx.getPet(1).hp(),hp1,"PP与免疫不改owner1血量");
         immunity(ctx,owner,active);
         std::cout<<"owner="<<owner<<" boss="<<boss<<" marked="<<marked<<" R"<<r+1
                  <<" pp0="<<ctx.getPet(owner).skills[0].pp<<'\n';

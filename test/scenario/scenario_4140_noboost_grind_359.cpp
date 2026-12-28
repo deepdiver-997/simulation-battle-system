@@ -73,9 +73,9 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(plain_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         one_round(b);
-        CHECK_EQ(ctx.getPet(1).hp, hp0 - kGrind,
+        CHECK_EQ(ctx.getPet(1).hp(), hp0 - kGrind,
                  "T4140 359：对手无能力提升 → 回合末减少 1/5 最大体力（19999）");
         std::cout << "  [T4140] 无提升磨血 通过\n";
     }
@@ -86,9 +86,9 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         ctx.ability_levels[1][0] = 1;   // 对手攻击 +1（处于能力提升状态）
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         one_round(b);
-        CHECK_EQ(ctx.getPet(1).hp, hp0,
+        CHECK_EQ(ctx.getPet(1).hp(), hp0,
                  "T4141 359：对手处于能力提升状态 → 不减少体力（门闭）");
         std::cout << "  [T4141] 门闭对照 通过\n";
     }
@@ -99,9 +99,9 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         ctx.ability_levels[1][2] = -1;   // 对手防御 -1（下降，不是提升）
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         one_round(b);
-        CHECK_EQ(ctx.getPet(1).hp, hp0 - kGrind,
+        CHECK_EQ(ctx.getPet(1).hp(), hp0 - kGrind,
                  "T4142 359：对手能力下降（非提升）→ 仍减少 1/5 最大体力");
         std::cout << "  [T4142] 下降≠提升 对照 通过\n";
     }

@@ -61,9 +61,9 @@ int j134_drain_points(BattleContext* ctx, int owner, int opp, int points) {
     if (!g_core || !g_core->fixed_damage || !g_core->heal_amount) {
         return 0;
     }
-    const int before = ctx->getPet(opp).hp;
+    const int before = ctx->getPet(opp).hp();
     (void)g_core->fixed_damage(ctx, opp, points);
-    const int dealt = before - ctx->getPet(opp).hp;
+    const int dealt = before - ctx->getPet(opp).hp();
     if (dealt > 0) {
         (void)g_core->heal_amount(ctx, owner, dealt);
     }
@@ -122,7 +122,7 @@ EffectResult j134_1927_tick(BattleContext* ctx, const EffectArgs& args) {
         return EffectResult::kOk;
     }
     const int max_hp = max_hp_of(ctx, self);
-    const bool low = denom > 0 && ctx->getPet(self).hp * denom < max_hp;
+    const bool low = denom > 0 && ctx->getPet(self).hp() * denom < max_hp;
     (void)j134_drain_points(ctx, self, opp, low ? points * 2 : points);
     return EffectResult::kOk;
 }
@@ -161,7 +161,7 @@ EffectResult j134_1396_tick(BattleContext* ctx, const EffectArgs& args) {
     const int denom2 = args.int_args[3];
     const int denom3 = args.int_args[4];
     const int max_hp = max_hp_of(ctx, self);
-    const bool low = denom2 > 0 && ctx->getPet(self).hp * denom2 < max_hp;
+    const bool low = denom2 > 0 && ctx->getPet(self).hp() * denom2 < max_hp;
     const int denom = low ? denom3 : denom1;
     if (denom > 0) {
         (void)g_core->drain_hp(ctx, self, opp, denom);

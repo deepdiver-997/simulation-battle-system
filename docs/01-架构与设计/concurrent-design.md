@@ -49,6 +49,10 @@ class BattleContext {
 };
 ```
 
+> 2026-12-21 更新：上面是早期草图。`m_buffer` 现为按写入顺序逐包解析的 **FIFO**（访问口
+> `push_input` / `pop_input` / `input_pending`），由独立的 `input_mutex` 保护；`is_empty` 的含义
+> 是"没有待解析的输入"。现行契约见[网络层与服务端形状 §2.3](网络层与服务端形状.md)。
+
 ### 5. BattleFsm
 ```cpp
 class BattleFsm {

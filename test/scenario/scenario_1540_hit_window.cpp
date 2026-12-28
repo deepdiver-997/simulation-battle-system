@@ -92,15 +92,15 @@ int main() {
         b.drive();
         CHECK(ctx.has_active_abnormal_status(1, static_cast<int>(AbnormalStatusId::Fear)),
               "T1540.a 1053：对手用攻击技 → 中害怕");
-        const int hp_r1 = ctx.getPet(0).hp;
+        const int hp_r1 = ctx.getPet(0).hp();
         CHECK(hp_r1 < 20000, "T1540.a 前置：R1 挨打开缺口");
         // R2：对手 NONE（非攻击技）→ 自身回 max/3 = 6666
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp - hp_r1, 20000 / 3,
+        CHECK_EQ(ctx.getPet(0).hp() - hp_r1, 20000 / 3,
                  "T1540.b 1053：未触发 → 自身回 max/3（实测 +" +
-                     std::to_string(ctx.getPet(0).hp - hp_r1) + "）");
+                     std::to_string(ctx.getPet(0).hp() - hp_r1) + "）");
         // (c) 被控回合（睡眠，SELECT_SKILL 被跳过）→ "成功使用"不成立 → 主句不发
         //    （2026-10-03 裁定：使用=成功使用出来，被控不算；skill_use_seq 是执行记录）
         ScenarioBattle c(
@@ -149,7 +149,7 @@ int main() {
                      "，final=" + std::to_string(ctx.resolvedDamage.final) + "）");
         CHECK_EQ(count_of(pinks, 300), 0, "T1541.a 受击回合不吸取");
         // R2：对手 NONE → 未受击 → 回合末吸取 300
-        const int self_hp_r1 = ctx.getPet(0).hp;
+        const int self_hp_r1 = ctx.getPet(0).hp();
         pinks.clear();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
@@ -157,7 +157,7 @@ int main() {
         CHECK_EQ(count_of(pinks, 300), 1,
                  "T1541.b 1226：未受击 → 回合末恰 1 笔吸取 300（pinks=" +
                      std::to_string(pinks.size()) + " 笔）");
-        CHECK_EQ(ctx.getPet(0).hp - self_hp_r1, 300, "T1541.b 吸取回血 +300");
+        CHECK_EQ(ctx.getPet(0).hp() - self_hp_r1, 300, "T1541.b 吸取回血 +300");
         // R3：对手再拍打 → 受击旗标置位 → 不吸取，且再减 300
         pinks.clear();
         pre_guard = -1;

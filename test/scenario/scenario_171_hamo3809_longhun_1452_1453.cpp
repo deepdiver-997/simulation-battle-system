@@ -61,11 +61,11 @@ ElfPet foe(std::array<int, 5> skills) {
 // 打一回合：p0 用 skill0 槽、p1 用 skill1 槽，返回 p1 本回合掉的血（攻击伤害观测）。
 int round_p0_attack(ScenarioBattle& b, int skill0, int skill1) {
     BattleContext& ctx = b.ctx();
-    const int before = ctx.getPet(1).hp;
+    const int before = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, skill0);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, skill1);
     b.drive();
-    return before - ctx.getPet(1).hp;
+    return before - ctx.getPet(1).hp();
 }
 
 int count_pp_zero(BattleContext& ctx, int side) {
@@ -106,7 +106,7 @@ int main() {
         CHECK(!ctx.rule_center_.has_carrier(0, 1452, arm_rc + 3), "T1 第三回合票过期（rounds=2）");
 
         // 窗口内第一回合：MOVE_RIGHT 后先制+3、必中置位；伤害落 1.5~2.0 倍带
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         ctx.debug_step_mode = true;
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
@@ -115,7 +115,7 @@ int main() {
         CHECK_EQ(ctx.ws.preemptive_level[0], 3, "T1 核心：战之龙魂 所有技能先制+3（撞击基值 0）");
         CHECK(ctx.ws.must_hit_grant[0], "T1 核心：所有技能必定命中");
         b.drive();
-        const int d_win1 = hp_before - ctx.getPet(1).hp;
+        const int d_win1 = hp_before - ctx.getPet(1).hp();
         // 伤害公式自带官方浮动 (217+sbs_rand()%39)/255 ≈ 0.851~1.0，基线/窗口两次掷点独立。
         // 增伤幅带 [1.5, 2.0] × 浮动比的最坏合成 ≈ [1.28, 2.36]，取 [1.25, 2.40]。
         CHECK(d_win1 * 100 >= d0 * 125 && d_win1 * 100 <= d0 * 240,
@@ -148,18 +148,18 @@ int main() {
         CHECK(!ctx.rule_center_.has_carrier(0, 1453, arm_rc),
               "T2 核心：『下{0}回合』起算门——arm 当回合票不在");
         {
-            const int before = ctx.getPet(0).hp;
+            const int before = ctx.getPet(0).hp();
             REQUIRE(fixed_damage(&ctx, 0, 100) == FixedDamageResult::SUCCESS);
-            CHECK_EQ(ctx.getPet(0).hp, before - 100, "T2 核心：起算前固伤全额（不受 -25%）");
+            CHECK_EQ(ctx.getPet(0).hp(), before - 100, "T2 核心：起算前固伤全额（不受 -25%）");
         }
         b.drive();                                 // 打完 arm 回合（票自下一回合起生效）
 
         round_p0_attack(b, 0, 1);                  // 窗口第一回合（撞击 + AFTER_ACTION PP 归零）
         CHECK(ctx.rule_center_.has_carrier(0, 1453, arm_rc + 1), "T2 窗口第一回合票生效");
         {
-            const int before = ctx.getPet(0).hp;
+            const int before = ctx.getPet(0).hp();
             REQUIRE(fixed_damage(&ctx, 0, 100) == FixedDamageResult::SUCCESS);
-            CHECK_EQ(ctx.getPet(0).hp, before - 75, "T2 核心：受到的固定伤害减少 25%");
+            CHECK_EQ(ctx.getPet(0).hp(), before - 75, "T2 核心：受到的固定伤害减少 25%");
         }
         CHECK_EQ(count_pp_zero(ctx, 1), 1,
                  "T2 核心：攻击令对手随机 1 个技能 PP 值归零（第一回合恰 1 个）");
@@ -172,18 +172,18 @@ int main() {
         CHECK(!ctx.rule_center_.has_carrier(0, 1453, arm_rc + 2),
               "T2 核心：断回合 → 载体票即清");
         {
-            const int before = ctx.getPet(0).hp;
+            const int before = ctx.getPet(0).hp();
             REQUIRE(fixed_damage(&ctx, 0, 100) == FixedDamageResult::SUCCESS);
-            CHECK_EQ(ctx.getPet(0).hp, before - 100, "T2 核心：粉伤读者随票哑火（固伤回全额）");
+            CHECK_EQ(ctx.getPet(0).hp(), before - 100, "T2 核心：粉伤读者随票哑火（固伤回全额）");
         }
         b.drive();                                 // 打完被打断的回合
 
         round_p0_attack(b, 0, 1);                  // 下一回合：窗口已被断
         CHECK_EQ(count_pp_zero(ctx, 1), 1, "T2 核心：断回合后不再归零（窗口节点已作废）");
         {
-            const int before = ctx.getPet(0).hp;
+            const int before = ctx.getPet(0).hp();
             REQUIRE(fixed_damage(&ctx, 0, 100) == FixedDamageResult::SUCCESS);
-            CHECK_EQ(ctx.getPet(0).hp, before - 100, "T2 断回合后固伤维持全额");
+            CHECK_EQ(ctx.getPet(0).hp(), before - 100, "T2 断回合后固伤维持全额");
         }
         std::cout << "  [T2] 御之龙魂 起算/固伤-25%/PP归零/窗口内断回合 通过\n";
     }
@@ -203,7 +203,7 @@ int main() {
         round_p0_attack(b, 1, 1);                  // 守地灵 arm（窗口 = arm_rc+1、arm_rc+2）
 
         // 窗口第一回合：先制+3、增伤带
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         ctx.debug_step_mode = true;
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
@@ -211,7 +211,7 @@ int main() {
         ctx.debug_step_mode = false;
         CHECK_EQ(ctx.ws.preemptive_level[0], 3, "T3 核心：战之龙魂 所有技能先制+3");
         b.drive();
-        const int d_win = hp_before - ctx.getPet(1).hp;
+        const int d_win = hp_before - ctx.getPet(1).hp();
         CHECK(d_win * 100 >= d0 * 125 && d_win * 100 <= d0 * 240,
               "T3 核心：窗口内攻击伤害随机提升 50%-100%（判别带）");
 
@@ -219,7 +219,7 @@ int main() {
         CHECK(ctx.rule_center_.has_carrier(0, 1452, arm_rc + 2), "T3 前置：第二回合票在生效期");
         CHECK(break_round_effects(&ctx, 0) == BreakResult::SUCCESS, "T3 前置：断回合成功");
 
-        const int hp_before2 = ctx.getPet(1).hp;
+        const int hp_before2 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         ctx.debug_step_mode = true;
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
@@ -227,7 +227,7 @@ int main() {
         ctx.debug_step_mode = false;
         CHECK_EQ(ctx.ws.preemptive_level[0], 0, "T3 核心：先制窗口节点随断回合作废");
         b.drive();
-        const int d_broken = hp_before2 - ctx.getPet(1).hp;
+        const int d_broken = hp_before2 - ctx.getPet(1).hp();
         // 断回合后无票 → 只剩官方浮动（±20% 带；+50% 起的增伤带已远离）
         CHECK(d_broken * 100 >= d0 * 80 && d_broken * 100 <= d0 * 120,
               "T3 核心：断回合后攻击伤害回无 buff 浮动区间（AMP 读者随票哑火）");

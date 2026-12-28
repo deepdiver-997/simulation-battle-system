@@ -70,11 +70,11 @@ int main() {
         sbs_srand(4680);
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(1).hp = 500000;
+        b.ctx().getPet(1).hp() = 500000;
         idle_round(b);
-        CHECK_EQ(b.ctx().getPet(1).hp, 300000,
+        CHECK_EQ(b.ctx().getPet(1).hp(), 300000,
                  "T4680 655：对手无下降态 → 磨 1/4 max = 200000（实测 hp=" +
-                     std::to_string(b.ctx().getPet(1).hp) + "）");
+                     std::to_string(b.ctx().getPet(1).hp()) + "）");
         std::cout << "  [T4680] 门开磨血 通过\n";
     }
 
@@ -84,11 +84,11 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         (void)stat_drop(&b.ctx(), 1, /*stat=*/0, /*amount=*/2, /*actor=*/0);
-        const int hp0 = b.ctx().getPet(1).hp;
+        const int hp0 = b.ctx().getPet(1).hp();
         idle_round(b);
-        CHECK_EQ(b.ctx().getPet(1).hp, hp0,
+        CHECK_EQ(b.ctx().getPet(1).hp(), hp0,
                  "T4681 655：对手下降态 → 不磨（实测变化 -" +
-                     std::to_string(hp0 - b.ctx().getPet(1).hp) + "）");
+                     std::to_string(hp0 - b.ctx().getPet(1).hp()) + "）");
         std::cout << "  [T4681] 门闭对照 通过\n";
     }
 
@@ -98,11 +98,11 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.ctx().is_boss_challenge = true;
         b.start();
-        const int hp0 = b.ctx().getPet(1).hp;
+        const int hp0 = b.ctx().getPet(1).hp();
         idle_round(b);
-        CHECK_EQ(b.ctx().getPet(1).hp, hp0,
+        CHECK_EQ(b.ctx().getPet(1).hp(), hp0,
                  "T4682 655：boss 无效 → 不磨（实测变化 -" +
-                     std::to_string(hp0 - b.ctx().getPet(1).hp) + "）");
+                     std::to_string(hp0 - b.ctx().getPet(1).hp()) + "）");
         std::cout << "  [T4682] boss 无效门 通过\n";
     }
 

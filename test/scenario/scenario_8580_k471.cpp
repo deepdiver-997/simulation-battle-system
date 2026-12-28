@@ -27,7 +27,7 @@
 //     代码契约）+ 对手 hp 差分 ≥ 反噬（同回合对手还吃了施放方攻击——红伤
 //     85%~100% 浮动不可精断，SOP §五.1 同款口径）；百分比伤公式严格等式由
 //     1416 腿承担（35648 威力 0 → 施放回合除粉伤外零伤害源）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <iostream>
 #include <utility>
@@ -75,7 +75,7 @@ int audit_int(BattleContext& ctx, int key, int def) {
     if (it == ctx.plugin_storage.end()) {
         return def;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : def;
 }
 int s2231(BattleContext& ctx, int owner, int slot) {
@@ -101,8 +101,8 @@ ElfPet base_pet(int id, const char* name, const std::array<int, 5>& moves, int s
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{}, CommonTrait{},
-                  base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0, /*is_locked=*/false,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{}, CommonTrait{},
+                  base, /*initial_hp=*/hp, /*cover=*/0, /*is_locked=*/false,
                   std::move(skills));
 }
 
@@ -148,8 +148,8 @@ ElfPet override_pet(int id, const char* name, int carrier, int effect_id, int mo
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{}, CommonTrait{},
-                  base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0, /*is_locked=*/false,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{}, CommonTrait{},
+                  base, /*initial_hp=*/hp, /*cover=*/0, /*is_locked=*/false,
                   std::move(skills));
 }
 
@@ -158,10 +158,10 @@ std::array<ElfPet, 6> party_of(const ElfPet& lead) {
 }
 
 void set_onstage_hp(ScenarioBattle& b, int side, int v) {
-    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp = v;
+    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp() = v;
 }
 int onstage_hp(ScenarioBattle& b, int side) {
-    return b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp;
+    return b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp();
 }
 
 // 在场宠指定槽 PP 直读（"攻击确实发生了"正控制：miss 也耗 PP——技能使用即扣）。
@@ -180,7 +180,7 @@ void refill_pp(ScenarioBattle& b, int side) {
 }
 bool onstage_dead_registered(ScenarioBattle& b, int side) {
     const int slot = b.ctx().on_stage[side];
-    return b.ctx().seerRobot[side].elfPets[slot].hp <= 0
+    return b.ctx().seerRobot[side].elfPets[slot].hp() <= 0
         && b.ctx().pet_death_notified[side][slot];
 }
 
@@ -190,10 +190,10 @@ void run_round(ScenarioBattle& b, BattleFsm::ActionType a0, int i0, BattleFsm::A
     b.submit_operation(1, a1, i1);
     b.drive();
     while (b.state() == State::CHOOSE_AFTER_DEATH) {
-        const int dead = b.ctx().getPet(0).hp <= 0 ? 0 : 1;
+        const int dead = b.ctx().getPet(0).hp() <= 0 ? 0 : 1;
         int slot = 1;
         for (int i = 0; i < 6; ++i) {
-            if (i != b.ctx().on_stage[dead] && b.ctx().seerRobot[dead].elfPets[i].hp > 0) {
+            if (i != b.ctx().on_stage[dead] && b.ctx().seerRobot[dead].elfPets[i].hp() > 0) {
                 slot = i;
                 break;
             }
@@ -518,7 +518,7 @@ int main() {
         CHECK(onstage_hp(b, 1) >= kMaxHp - 30000 - 2 && onstage_hp(b, 1) <= kMaxHp - 30000,
               "T8580.h 对手掉血=30000+施放攻击最低伤 ≤1（威力 0 招落 1 点红伤；"
               "百分比伤公式精确值由 slot8=30000 锚定）");
-        CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp, 0,
+        CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp(), 0,
                  "T8580.h 自爆宠 hp=0（消耗自身全部体力）");
         CHECK(ctx.pet_death_notified[0][0], "T8580.h 自爆死亡已登记（HP_CONSUME 漏斗）");
         CHECK_EQ(ctx.ws.dodge_rate[0], 1.0f, "T8580.h 首跳 dodge_rate=1.0（停泊直读）");
@@ -594,8 +594,8 @@ int main() {
         set_onstage_hp(b, 1, 50000);   // 对手 hp < 反噬 90000 → 必倒
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::SELECT_SKILL,
                   0);   // rc0：自爆 → 对手倒（粉伤）→ 自爆倒（HP_CONSUME）→ 双换
-        CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp, 0, "T8580.j 自爆宠 hp=0");
-        CHECK_EQ(ctx.seerRobot[1].elfPets[0].hp, 0, "T8580.j 对手宠 hp=0（粉伤击倒）");
+        CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp(), 0, "T8580.j 自爆宠 hp=0");
+        CHECK_EQ(ctx.seerRobot[1].elfPets[0].hp(), 0, "T8580.j 对手宠 hp=0（粉伤击倒）");
         CHECK(ctx.pet_death_notified[0][0], "T8580.j 自爆死亡已登记（当场倒下不救援）");
         CHECK(ctx.pet_death_notified[1][0], "T8580.j 对手死亡已登记");
         CHECK_EQ(s1416(ctx, 0, 4), 2, "T8580.j voucher 跨双换消费");
@@ -667,7 +667,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::SELECT_SKILL,
                   0);   // rc0：A 自爆 → A 换宠；B 流程被死切跳过
-        CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp, 0, "T8580.l A 自爆倒下");
+        CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp(), 0, "T8580.l A 自爆倒下");
         CHECK_EQ(s1416(ctx, 0, 4), 2, "T8580.l A voucher 消费");
         CHECK_EQ(s1416(ctx, 1, 4), -1, "T8580.l B 未施放（slot4 无值——死切跳过）");
         CHECK_EQ(onstage_slot_pp(b, 1, 0), 1,
@@ -676,7 +676,7 @@ int main() {
         refill_pp(b, 0);
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1, BattleFsm::ActionType::SELECT_SKILL,
                   0);   // rc1：B prio1 先手自爆 → 反噬打 A 新宠 → B 换宠；A 流程被跳过
-        CHECK_EQ(ctx.seerRobot[1].elfPets[0].hp, 0, "T8580.l B 自爆倒下");
+        CHECK_EQ(ctx.seerRobot[1].elfPets[0].hp(), 0, "T8580.l B 自爆倒下");
         CHECK_EQ(s1416(ctx, 1, 4), 2, "T8580.l B voucher 消费（镜像）");
         CHECK_EQ(s1416(ctx, 1, 6), 1, "T8580.l B 首跳写入=1（{1}=2 → 单 tick）");
         CHECK(onstage_hp(b, 0) >= kMaxHp - 30000 - 2 && onstage_hp(b, 0) <= kMaxHp - 30000,
@@ -721,7 +721,7 @@ int main() {
         CHECK_EQ(s1416(ctx, 0, 8), 30000, "T8580.m 伤害申报=max_hp/3（27404 {0}=3 原始切片）");
         CHECK(onstage_hp(b, 1) >= kMaxHp - 30000 - 2 && onstage_hp(b, 1) <= kMaxHp - 30000,
               "T8580.m 对手掉血=30000+施放攻击最低伤 ≤1（27404 {0}=3 原始切片）");
-        CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp, 0, "T8580.m 自爆倒下");
+        CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp(), 0, "T8580.m 自爆倒下");
         CHECK_EQ(s1416(ctx, 0, 4), 2, "T8580.m voucher 消费");
         CHECK_EQ(s1416(ctx, 0, 7), 50, "T8580.m 首跳申报 pct=50（原始行参）");
         CHECK_EQ(s1416(ctx, 0, 2), 50, "T8580.m {2}=50 行参回显");

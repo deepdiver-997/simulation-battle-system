@@ -86,7 +86,7 @@ void own_turn(ScenarioBattle& b, int side, int ours, int theirs = -1) {
 }
 void check_attack(ScenarioBattle& b, int side, int skill, int power, bool rewritten,
                   const std::string& label, int theirs = -1) {
-    const int hp = b.pet(1-side).hp;
+    const int hp = b.pet(1-side).hp();
     own_turn(b,side,skill,theirs);
     CHECK_EQ(b.ctx().ws.skill_power_view[side].value,power,label+" 威力视图");
     CHECK_EQ(observed_power[side],power,label+" 收尾前视图");
@@ -94,7 +94,7 @@ void check_attack(ScenarioBattle& b, int side, int skill, int power, bool rewrit
     const double raw = 0.84 * 300.0 / 100.0 * power + 2.0;
     const int lo = static_cast<int>(std::floor(raw*0.85))-2;
     const int hi = static_cast<int>(std::floor(raw))+2;
-    const int damage = hp-b.pet(1-side).hp;
+    const int damage = hp-b.pet(1-side).hp();
     CHECK(damage>=lo && damage<=hi,label+" 红伤由威力面重算 damage="+std::to_string(damage));
 }
 std::vector<std::string> visible_windows(ScenarioBattle& b, int side) {
@@ -243,11 +243,11 @@ int main() {
         b->pet(0).skills[4].power=23;  // 属性技非零视图fixture，区分类型门与数值门。
         own_turn(*b,0,0);
         check_attack(*b,0,1,0,true,"G 零威力");
-        const int hp=b->pet(1).hp;
+        const int hp=b->pet(1).hp();
         own_turn(*b,0,4);
         CHECK_EQ(b->ctx().ws.skill_power_view[0].value,23,"G 属性视图不乘二");
         CHECK(!observed_rewritten[0],"G 属性不触发变威力");
-        CHECK_EQ(b->pet(1).hp,hp,"G 属性技无红伤");
+        CHECK_EQ(b->pet(1).hp(),hp,"G 属性技无红伤");
     }
     // H：窗口不按次数冻结；NONE 消耗时间，被控未施放不会挂窗。
     {

@@ -51,11 +51,11 @@ ElfPet defender(int hp = 4000) {
 }
 struct Outcome { int dmg; };
 Outcome strike(ScenarioBattle& b) {
-    const int before = b.pet(1).hp;
+    const int before = b.pet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    return {before - b.pet(1).hp};
+    return {before - b.pet(1).hp()};
 }
 
 }  // namespace

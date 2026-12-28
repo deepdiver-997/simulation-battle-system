@@ -105,10 +105,10 @@ int main() {
         scenario::ScenarioBattle b = make_battle(kChaos);
         b.start();
         arm_probes(b.ctx());
-        const int hp_before = b.ctx().getPet(1).hp;
+        const int hp_before = b.ctx().getPet(1).hp();
         strike(b);
         BattleContext& ctx = b.ctx();
-        const int dmg = hp_before - ctx.getPet(1).hp;
+        const int dmg = hp_before - ctx.getPet(1).hp();
 
         CHECK(ctx.preemptive_right == PreemptiveRight::SEER_ROBOT_1,
               "W1) ★ +3 先制生效：攻方速度 100 < 守方 101，仍抢到先手");
@@ -134,10 +134,10 @@ int main() {
         scenario::ScenarioBattle b = make_battle(kNature);
         b.start();
         arm_probes(b.ctx());
-        const int hp_before = b.ctx().getPet(1).hp;
+        const int hp_before = b.ctx().getPet(1).hp();
         strike(b);
         BattleContext& ctx = b.ctx();
-        const int dmg = hp_before - ctx.getPet(1).hp;
+        const int dmg = hp_before - ctx.getPet(1).hp();
 
         CHECK(ctx.preemptive_right == PreemptiveRight::SEER_ROBOT_2,
               "W2) 不触发 → 先手归速度更快的守方(101)");

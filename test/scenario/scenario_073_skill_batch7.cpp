@@ -111,12 +111,12 @@ int main() {
         b.start();
         round_of(b, /*idx0=*/0, /*idx1=*/2);   // 开窗（苍茫之魂自身带 must_hit → 能中）
         CHECK(b.ctx().ws.skill_exec_result[0] == SkillExecResult::HIT, "P2) 前提：开窗回合自己命中");
-        const int hp_before = b.pet(1).hp;
+        const int hp_before = b.pet(1).hp();
         round_of(b, /*idx0=*/1, /*idx1=*/2);   // 窗口内拍打
         CHECK(b.ctx().ws.skill_exec_result[0] == SkillExecResult::HIT,
               "P2) ★ 对手 100% 闪避下，681 的必中应让攻击命中");
         CHECK_EQ(b.ctx().crit_happened[0], true, "P2) ★ crit_rate=0 也必定暴击");
-        CHECK(b.pet(1).hp < hp_before, "P2) 伤害应落地");
+        CHECK(b.pet(1).hp() < hp_before, "P2) 伤害应落地");
         std::cout << "P2a PASS 681 必中（穿 100% 闪避）+ 必暴\n";
 
         // 对照组：不开窗 → 同类攻击被闪避（miss）
@@ -142,11 +142,11 @@ int main() {
         ScenarioBattle b2 = make_battle(mine(k478, kFast), foe(kPaiDa, kSlow));
         b2.start();
         round_of(b2, 0, 0);                    // 封属
-        const int hp0 = b2.pet(0).hp;
+        const int hp0 = b2.pet(0).hp();
         round_of(b2, 2, /*idx1=*/1);           // 对手用拍打（攻击技能）
         CHECK(b2.ctx().ws.skill_exec_result[1] == SkillExecResult::HIT,
               "P3) 攻击技能不受 478 影响");
-        CHECK(b2.pet(0).hp < hp0, "P3) 攻击技能照常造成伤害");
+        CHECK(b2.pet(0).hp() < hp0, "P3) 攻击技能照常造成伤害");
         std::cout << "P3b PASS 478 不封攻击技能\n";
     }
 
@@ -155,18 +155,18 @@ int main() {
         ScenarioBattle b = make_battle(mine(k679, kFast), foe(kGaoSu, kSlow));
         b.start();
         round_of(b, /*idx0=*/0, /*idx1=*/0);   // 我方封对手回血
-        b.pet(1).hp = 1000;
+        b.pet(1).hp() = 1000;
         (void)heal_amount(&b.ctx(), 1, 500);
-        CHECK_EQ(b.pet(1).hp, 1000, "P4) 窗口内对手回血应被封");
+        CHECK_EQ(b.pet(1).hp(), 1000, "P4) 窗口内对手回血应被封");
         std::cout << "P4a PASS 679 封对手回血\n";
 
         // 对照组：我方改用高速移动（不封）→ 对手回血正常
         ScenarioBattle b2 = make_battle(mine(kGaoSu, kFast), foe(kGaoSu, kSlow));
         b2.start();
         round_of(b2, 0, 0);
-        b2.pet(1).hp = 1000;
+        b2.pet(1).hp() = 1000;
         (void)heal_amount(&b2.ctx(), 1, 500);
-        CHECK_EQ(b2.pet(1).hp, 1500, "P4) 对照：无 679 时回血正常");
+        CHECK_EQ(b2.pet(1).hp(), 1500, "P4) 对照：无 679 时回血正常");
         std::cout << "P4b PASS 对照回血正常\n";
     }
 
@@ -179,9 +179,9 @@ int main() {
                                            kSlow, 2000, 4000);
         ScenarioBattle b = make_battle(me, hitter);
         b.start();
-        const int hp0 = b.pet(0).hp;
+        const int hp0 = b.pet(0).hp();
         round_of(b, /*idx0=*/0, /*idx1=*/0);   // 我方开窗 + 对手同回合攻击
-        const int capped = hp0 - b.pet(0).hp;
+        const int capped = hp0 - b.pet(0).hp();
         CHECK_EQ(capped, 280, "P5) 受击伤害应被锁在 280（裸伤远超）");
         std::cout << "P5a PASS 125 锁伤 280\n";
 
@@ -192,9 +192,9 @@ int main() {
             scenario::make_pet(1, "打手", {kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa},
                                kSlow, 2000, 4000));
         c.start();
-        const int hp0c = c.pet(0).hp;
+        const int hp0c = c.pet(0).hp();
         round_of(c, 0, 0);
-        const int raw = hp0c - c.pet(0).hp;
+        const int raw = hp0c - c.pet(0).hp();
         CHECK(raw > 280, "P5) 对照裸伤应远超 280（实际 " + std::to_string(raw) + "）");
         std::cout << "P5b PASS 对照裸伤 " << raw << " > 280\n";
     }

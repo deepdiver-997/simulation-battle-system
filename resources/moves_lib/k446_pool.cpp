@@ -221,7 +221,7 @@ int storage_int_local(BattleContext* ctx, int key, int def = 0) {
     if (it == ctx->plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -259,7 +259,7 @@ int k446_opp_dead_reserve_count(BattleContext* ctx, int opp) {
         if (i == ctx->on_stage[opp]) {
             continue;   // 在场位不算"场下"
         }
-        if (pets[i].hp <= 0) {
+        if (pets[i].hp() <= 0) {
             ++dead;
         }
     }
@@ -338,7 +338,7 @@ EffectResult effect_1844_pink_opp_lost_pct(BattleContext* ctx, const EffectArgs&
                           storage_int_local(ctx, audit_key_of(k1844AuditBase, owner, 8), 0) + 1);
     set_storage_int_local(ctx, audit_key_of(k1844AuditBase, owner, 0), pct);
     // 生存门：对手已倒 → 整条跳过（K422/K440/K441/K443/K445 口径）。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key_of(k1844AuditBase, owner, 9), 1);
         return EffectResult::kOk;
     }
@@ -346,7 +346,7 @@ EffectResult effect_1844_pink_opp_lost_pct(BattleContext* ctx, const EffectArgs&
         set_storage_int_local(ctx, audit_key_of(k1844AuditBase, owner, 9), 2);
         return EffectResult::kOk;
     }
-    const int lost = max_hp_of(ctx, opp) - ctx->getPet(opp).hp;
+    const int lost = max_hp_of(ctx, opp) - ctx->getPet(opp).hp();
     set_storage_int_local(ctx, audit_key_of(k1844AuditBase, owner, 1), lost);
     if (lost <= 0) {
         // 满血 → 已损失 0 → 如实零附档（514 同守卫；记档不造兜底）。
@@ -362,11 +362,11 @@ EffectResult effect_1844_pink_opp_lost_pct(BattleContext* ctx, const EffectArgs&
     // ×{0}% 乘区：checked_pct_mul(value, d) = value×(100+d)/100 → {0}% 用 {0}-100。
     const int amount = checked_pct_mul(lost, pct - 100, "1844 已损失体力百分比乘区");
     set_storage_int_local(ctx, audit_key_of(k1844AuditBase, owner, 2), amount);
-    const int hp_before = ctx->getPet(opp).hp;
+    const int hp_before = ctx->getPet(opp).hp();
     // PERCENT_VALUE 档粉伤：吃护罩/百分比抗性（红伤相只在技能结算里跑，本附加不进）。
     (void)g_core->deal_pink_damage(ctx, opp, amount, DamageKind::PERCENT_VALUE, owner);
     set_storage_int_local(ctx, audit_key_of(k1844AuditBase, owner, 3),
-                          hp_before - ctx->getPet(opp).hp);
+                          hp_before - ctx->getPet(opp).hp());
     set_storage_int_local(ctx, audit_key_of(k1844AuditBase, owner, 9), 0);
     return EffectResult::kOk;
 }
@@ -394,7 +394,7 @@ EffectResult effect_1653_residual_steps_fixed(BattleContext* ctx, const EffectAr
     set_storage_int_local(ctx, audit_key_of(k1653AuditBase, owner, 0), step_pct);
     set_storage_int_local(ctx, audit_key_of(k1653AuditBase, owner, 1), fixed);
     // 生存门：对手已倒 → 整条跳过。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key_of(k1653AuditBase, owner, 9), 1);
         return EffectResult::kOk;
     }
@@ -410,7 +410,7 @@ EffectResult effect_1653_residual_steps_fixed(BattleContext* ctx, const EffectAr
     // 残留步数：每满 {0}% 记一步（floor；hp×100 与 max×{0} 均 int64 内积防溢出——
     // 场景堆超大 HP 时中间积响亮而非回绕；步数上限 100/{0} 天然有界）。
     const int max_hp = max_hp_of(ctx, opp);
-    const int hp_now = ctx->getPet(opp).hp;
+    const int hp_now = ctx->getPet(opp).hp();
     const int steps = static_cast<int>(
         (static_cast<int64_t>(hp_now) * 100) / (static_cast<int64_t>(max_hp) * step_pct));
     set_storage_int_local(ctx, audit_key_of(k1653AuditBase, owner, 2), steps);
@@ -420,10 +420,10 @@ EffectResult effect_1653_residual_steps_fixed(BattleContext* ctx, const EffectAr
         set_storage_int_local(ctx, audit_key_of(k1653AuditBase, owner, 9), 3);
         return EffectResult::kOk;
     }
-    const int hp_before = ctx->getPet(opp).hp;
+    const int hp_before = ctx->getPet(opp).hp();
     (void)g_core->deal_pink_damage(ctx, opp, amount, DamageKind::FIXED, owner);
     set_storage_int_local(ctx, audit_key_of(k1653AuditBase, owner, 4),
-                          hp_before - ctx->getPet(opp).hp);
+                          hp_before - ctx->getPet(opp).hp());
     set_storage_int_local(ctx, audit_key_of(k1653AuditBase, owner, 9), 0);
     return EffectResult::kOk;
 }
@@ -448,7 +448,7 @@ EffectResult effect_1972_dead_reserve_fixed(BattleContext* ctx, const EffectArgs
                           storage_int_local(ctx, audit_key_of(k1972AuditBase, owner, 8), 0) + 1);
     set_storage_int_local(ctx, audit_key_of(k1972AuditBase, owner, 0), fixed);
     // 生存门：对手（在场）已倒 → 整条跳过。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key_of(k1972AuditBase, owner, 9), 1);
         return EffectResult::kOk;
     }
@@ -471,10 +471,10 @@ EffectResult effect_1972_dead_reserve_fixed(BattleContext* ctx, const EffectArgs
     }
     const int amount = dead * fixed;   // dead ≤5、fixed ≤200 → 有界直乘
     set_storage_int_local(ctx, audit_key_of(k1972AuditBase, owner, 2), amount);
-    const int hp_before = ctx->getPet(opp).hp;
+    const int hp_before = ctx->getPet(opp).hp();
     (void)g_core->deal_pink_damage(ctx, opp, amount, DamageKind::FIXED, owner);
     set_storage_int_local(ctx, audit_key_of(k1972AuditBase, owner, 3),
-                          hp_before - ctx->getPet(opp).hp);
+                          hp_before - ctx->getPet(opp).hp());
     set_storage_int_local(ctx, audit_key_of(k1972AuditBase, owner, 9), 0);
     return EffectResult::kOk;
 }
@@ -500,7 +500,7 @@ EffectResult effect_1835_opp_all_stats_up(BattleContext* ctx, const EffectArgs& 
                           storage_int_local(ctx, audit_key_of(k1835AuditBase, owner, 8), 0) + 1);
     set_storage_int_local(ctx, audit_key_of(k1835AuditBase, owner, 0), delta);
     // 生存门：对手已倒 → 整条跳过（动作打对手）。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key_of(k1835AuditBase, owner, 9), 1);
         return EffectResult::kOk;
     }
@@ -558,7 +558,7 @@ EffectResult effect_2308_crit_pp_zero(BattleContext* ctx, const EffectArgs& args
         return EffectResult::kOk;
     }
     // 生存门：对手已倒（链上先行效果击倒 → 不追发，K445 同口径）。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key_of(k2308AuditBase, owner, 9), 2);
         return EffectResult::kOk;
     }

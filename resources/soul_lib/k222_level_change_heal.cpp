@@ -32,7 +32,7 @@ K222Runtime& k222_runtime(BattleContext* ctx, int owner) {
     if (!storage.count(kMarkId)) {
         storage[kMarkId] = K222Runtime{};
     }
-    return std::any_cast<K222Runtime&>(storage[kMarkId]);
+    return storage_cast<K222Runtime&>(storage[kMarkId]);
 }
 
 // ① ROUND_START：快照对手 6 槽。

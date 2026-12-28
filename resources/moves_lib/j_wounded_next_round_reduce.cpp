@@ -70,7 +70,7 @@ EffectResult effect_1584_wounded_next_round_reduce(BattleContext* ctx, const Eff
     // 红线7：百分比在位即消费（0 = 显式关闸档，仍注册窗；写 0 等价空槽）。
     EFFECT_ARG_GUARD(pct >= 0, 1584, args, "需要 减伤% >= 0");
 
-    const bool wounded = ctx->getPet(owner).hp < j259_max_hp(ctx, owner);
+    const bool wounded = ctx->getPet(owner).hp() < j259_max_hp(ctx, owner);
     ctx->plugin_storage[k1584AuditBase + owner] = wounded ? 1 : 0;
     if (!wounded) {
         return EffectResult::kOk;   // 满血门闭：不武装下回合窗

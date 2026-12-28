@@ -7,6 +7,12 @@ build/
 test/
 docs/
 docs_local/
+private/
+training_local/
+tools/official/
+tools/agents/
+tools/night/
+tools/taskctl.py
 web/
 scripts
 reference
@@ -14,3 +20,12 @@ deploy/
 *.md
 LICENSE
 .gitignore
+
+# Retired local-only corpus paths; keep the published corpus tools.
+tools/corpus/aliases_candidate_auto.json
+tools/corpus/bili_search.py
+tools/corpus/pinyin_match.py
+tools/corpus/resolve_slang.py
+tools/corpus/tieba_client.py
+tools/corpus/ui_extract.py
+tools/corpus/vocab.py

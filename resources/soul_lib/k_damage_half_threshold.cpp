@@ -131,7 +131,7 @@ EffectResult k347_663_arm(BattleContext* ctx, const SoulNodeArgs& a) {
                 return;   // 分母非法（显式 0）→ 整条效果关闸，不猜语义
             }
             const int opp = c->opponent(owner);
-            const int opp_hp = c->getPet(opp).hp;
+            const int opp_hp = c->getPet(opp).hp();
             if (opp_hp <= 0) {
                 return;
             }

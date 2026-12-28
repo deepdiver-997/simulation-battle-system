@@ -80,11 +80,11 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         ctx.getPet(1).skills[0].pp = 99;   // 防 PP 耗尽停手
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         round_with_injection(b, 0, 0, [](BattleContext& c) {
             c.ws.hit_rate_mod_attack[1] = 0.0f;   // 压 0：命中率 roll 对 0 必败
         });
-        CHECK_EQ(ctx.getPet(0).hp, hp_before, "T1 核心：攻击技命中率乘 0 → 必 miss（零掉血）");
+        CHECK_EQ(ctx.getPet(0).hp(), hp_before, "T1 核心：攻击技命中率乘 0 → 必 miss（零掉血）");
         std::cout << "  [T1] 攻击技门控必 miss 通过\n";
     }
 
@@ -100,11 +100,11 @@ int main() {
         BattleContext& ctx = b.ctx();
         ctx.getPet(1).skills[0].pp = 99;
         CHECK_EQ(ctx.ws.hit_rate_mod_attack[1], 1.0f, "T2 前提：默认 1.0（无行为）");
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK(ctx.getPet(0).hp < hp_before, "T2 对照：默认 1.0 → 攻击照常命中");
+        CHECK(ctx.getPet(0).hp() < hp_before, "T2 对照：默认 1.0 → 攻击照常命中");
         std::cout << "  [T2] 默认零行为对照 通过\n";
     }
 

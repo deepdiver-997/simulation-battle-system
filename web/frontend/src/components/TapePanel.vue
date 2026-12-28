@@ -78,6 +78,10 @@ function damageChips(row) {
     } else if (e.type === 'EVENT_TAKE_PINK_DAMAGE') {
       hasTake = true
       chips.push({ cls: 'pink', text: `粉伤 -${e.amount}→${sideTag(e.target)}`, title: e.label })
+    } else if (e.type === 'EVENT_DAMAGE_PACKET') {
+      hasTake = true
+      const k = DAMAGE_KINDS[e.damageKind] || DAMAGE_KINDS[0]
+      chips.push({ cls: k.cls, text: `${k.label} ${e.nominalAmount}（未扣血）→${sideTag(e.target)}${e.slot == null ? '' : `·槽${e.slot + 1}`}` })
     }
   }
   // 管线视图兜底：本采样伤害值**刚变化**且没带 TAKE 事件（老引擎）→ 显示原口径。
@@ -92,7 +96,7 @@ function damageChips(row) {
   return chips
 }
 
-const LEVEL_EVENT_TYPES = new Set(['EVENT_TAKE_DAMAGE', 'EVENT_TAKE_PINK_DAMAGE', 'EVENT_STAT_CHANGED'])
+const LEVEL_EVENT_TYPES = new Set(['EVENT_TAKE_DAMAGE', 'EVENT_TAKE_PINK_DAMAGE', 'EVENT_DAMAGE_PACKET', 'EVENT_STAT_CHANGED'])
 
 // 其余事件 → 语义 chip（伤害/等级族在上面单独渲染，这里跳过）
 function eventChips(row) {

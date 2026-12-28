@@ -130,7 +130,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 99998 - ctx.getPet(1).hp;
+            const int loss = 99998 - ctx.getPet(1).hp();
             // 先红 ~1~4（atk=1）+ 削 12499。
             CHECK(loss >= 12500 && loss <= 12503,
                   "T1361.a 644：未击败 → 红+削当前 1/8（实测掉 " + std::to_string(loss) +
@@ -146,7 +146,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 击杀
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK(ctx.getPet(1).hp <= 0, "T1361.b 前置：对手被击败");
+            CHECK(ctx.getPet(1).hp() <= 0, "T1361.b 前置：对手被击败");
             std::cout << "  [T1361.b] 644 门：击败局（削无对象，FLOOR 断言略）\n";
         }
         std::cout << "  [T1361] 644 削当前 1/8 通过\n";
@@ -164,14 +164,14 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 挨 ~1000
             b.drive();
-            const int hp_low = ctx.getPet(0).hp;
+            const int hp_low = ctx.getPet(0).hp();
             CHECK(hp_low < 4500 && hp_low > 2500, "T1362 前置：缺口 ~1000（实测 hp " +
                                                       std::to_string(hp_low) + "）");
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 罗刹·谶
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
             // 回 1/5=1000 ≥ 缺口（~907±浮动）→ heal 钳满整观测：hp 恰回 5000。
-            CHECK_EQ(ctx.getPet(0).hp, 5000,
+            CHECK_EQ(ctx.getPet(0).hp(), 5000,
                      "T1362.a 579：未击败 → 回 max/5（缺口内钳满 5000）");
         }
         std::cout << "  [T1362] 579 回 1/5 通过\n";

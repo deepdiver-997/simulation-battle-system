@@ -110,14 +110,14 @@ int main() {
         ScenarioBattle b(make_party(tudie_pet("赤绘", 100, 3000)), make_party(plain()));
         b.start();
         ElfPet& me = b.pet(0);
-        me.hp = 1000;   // 预伤，留足回复空间（make_pet HP=3000 → 回复 = 3000/3 = 1000）
+        me.hp() = 1000;   // 预伤，留足回复空间（make_pet HP=3000 → 回复 = 3000/3 = 1000）
         me.skills[1].pp -= 3;   // 预扣：满 PP 的技能 +1 会被 maxPP 钳住，看不出变化
         me.skills[2].pp = 0;    // 极端档：0 → 1
         const int pp1 = me.skills[1].pp;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 我方普攻
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);     // 对方换宠（不出手）
         b.drive();   // 跑完整回合 → 停在次回合 CHOOSE
-        CHECK_EQ(me.hp, 2000, "B1) ★ 变色当回合结束后回最大体力 1/3（1000 + 3000/3）");
+        CHECK_EQ(me.hp(), 2000, "B1) ★ 变色当回合结束后回最大体力 1/3（1000 + 3000/3）");
         CHECK_EQ(me.skills[1].pp, pp1 + 1, "B1) ★ 未使用技能回 1 PP");
         CHECK_EQ(me.skills[2].pp, 1, "B1) ★ 0 PP 技能回 1 点（钳 maxPP 前可观测）");
         std::cout << "  [B] 变色回合末回复 通过\n";
@@ -127,12 +127,12 @@ int main() {
         ScenarioBattle b(make_party(tudie_pet("陶醉", 100, 3000)), make_party(plain()));
         b.start();
         ElfPet& me = b.pet(0);
-        me.hp = 1000;
+        me.hp() = 1000;
         const int pp1 = me.skills[1].pp;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);
         b.drive();
-        CHECK_EQ(me.hp, 1000, "B2) ★ 无变色 → 不回血");
+        CHECK_EQ(me.hp(), 1000, "B2) ★ 无变色 → 不回血");
         CHECK_EQ(me.skills[1].pp, pp1, "B2) ★ 无变色 → 不回 PP");
         std::cout << "  [B'] 无变色对照 通过\n";
     }

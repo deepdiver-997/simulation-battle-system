@@ -98,14 +98,14 @@ int main() {
         ScenarioBattle b(scenario::make_party(p.self), scenario::make_party(p.foe));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 700;   // 预留伤势：触发分支不应回满
+        ctx.getPet(0).hp() = 700;   // 预留伤势：触发分支不应回满
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 蛛烟罗织
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 对手热身（1 点）
         b.drive();
         CHECK(ctx.has_active_abnormal_status(1, kConfusion), "T1 核心：80% 混乱落地");
-        CHECK(ctx.getPet(0).hp <= 700,
+        CHECK(ctx.getPet(0).hp() <= 700,
               "T1 触发分支不回满（700 - 对手 1 点保底 = 699）");
-        std::cout << "  [T1] 触发分支 通过（自身体力 " << ctx.getPet(0).hp << "）\n";
+        std::cout << "  [T1] 触发分支 通过（自身体力 " << ctx.getPet(0).hp() << "）\n";
     }
 
     //========== T2 未触发分支+顺序：掷点失败 → 先回满、后吃对手反击 ==========
@@ -115,16 +115,16 @@ int main() {
         ScenarioBattle b(scenario::make_party(p.self), scenario::make_party(p.foe));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 700;
+        ctx.getPet(0).hp() = 700;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         CHECK(!ctx.has_active_abnormal_status(1, kConfusion), "T2 未触发：对手无混乱");
-        CHECK(ctx.getPet(0).hp > 950, "T2 核心：未触发 → 恢复自身全部体力");
-        CHECK(ctx.getPet(0).hp < 1000,
+        CHECK(ctx.getPet(0).hp() > 950, "T2 核心：未触发 → 恢复自身全部体力");
+        CHECK(ctx.getPet(0).hp() < 1000,
               "T2 顺序敏感：回满发生在 SKILL_EFFECT（早于对手行动）→ "
               "回满后仍吃掉对手那 1 点保底红伤；若补在行动后体力应为满值 1000");
-        std::cout << "  [T2] 未触发分支+回满时点 通过（自身体力 " << ctx.getPet(0).hp << "）\n";
+        std::cout << "  [T2] 未触发分支+回满时点 通过（自身体力 " << ctx.getPet(0).hp() << "）\n";
     }
 
     //========== T3 施加被免疫也算"未触发"→ 回满 ==========
@@ -134,14 +134,14 @@ int main() {
         ScenarioBattle b(scenario::make_party(p.self), scenario::make_party(p.foe));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 700;
+        ctx.getPet(0).hp() = 700;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         CHECK(!ctx.has_active_abnormal_status(1, kConfusion), "T3 免疫：混乱未落地");
-        CHECK(ctx.getPet(0).hp > 950,
+        CHECK(ctx.getPet(0).hp() > 950,
               "T3 核心：施加未落地也算'未触发' → 恢复自身全部体力（1814 同口径）");
-        std::cout << "  [T3] 免疫→未触发→回满 通过（自身体力 " << ctx.getPet(0).hp << "）\n";
+        std::cout << "  [T3] 免疫→未触发→回满 通过（自身体力 " << ctx.getPet(0).hp() << "）\n";
     }
 
     std::cout << "scenario_141 all passed" << std::endl;

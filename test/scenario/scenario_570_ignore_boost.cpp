@@ -70,7 +70,7 @@ int strike_damage(int skill, bool boost_def, bool pre_arm = false) {
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    const int hp_after = ctx.getPet(1).hp;
+    const int hp_after = ctx.getPet(1).hp();
     return 1000000 - hp_after;
 }
 
@@ -133,11 +133,11 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 邪灵怨念
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 普攻
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int pierced = hp_before - ctx.getPet(1).hp;
+        const int pierced = hp_before - ctx.getPet(1).hp();
         // 对照：同结构但 R1 用普攻（不挂窗）
         ScenarioBattle c(make_party(attacker_pet(kZhuangJi)),
                          make_party(defender_pet()));
@@ -148,11 +148,11 @@ int main() {
         c.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         c.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         c.drive();
-        const int hp_before_c = cx.getPet(1).hp;
+        const int hp_before_c = cx.getPet(1).hp();
         c.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         c.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         c.drive();
-        const int plain = hp_before_c - cx.getPet(1).hp;
+        const int plain = hp_before_c - cx.getPet(1).hp();
         CHECK(pierced > 0 && pierced >= plain * 2,
               "T3 核心：486 窗口 → R2 普攻无视 def+6（理论 ≈4× 对照，取 2× 阈；"
               "486 失效时 pierced==plain 会被拒绝）");

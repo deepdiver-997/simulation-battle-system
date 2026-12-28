@@ -11,7 +11,7 @@
 //   荣光之裁 = 绑对手（对方 side 计数），持有者：有免疫攻击效果则耗 1 层令其失效、
 //              视为不处于异常（K6 mask）。下场保留、官方未写上限（先按 6 封顶）。
 
-#include <any>
+#include <utils/flat_storage.h>
 #include <fsm/battleContext.h>
 #include <plugin/core_api.h>
 
@@ -47,16 +47,16 @@ constexpr int kGlaPubBlind = 4692500;       // + side：2551 击败武装（对�
 constexpr int kGlaPubBlindTing = 4692600;   // + side：武装时的霆层数快照（霆减少 → 解除）
 constexpr int kGlaPubMarkBase = 4692700;    // + pet_id：精灵王"首个标记"（王·万雷禁法 =5 只发放）
 
-inline int gla_pub_get(const std::map<int, std::any>& store, int key) {
+inline int gla_pub_get(const FlatStorage& store, int key) {
     auto it = store.find(key);
     if (it == store.end()) {
         return 0;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : 0;
 }
 
-inline void gla_pub_set(std::map<int, std::any>& store, int key, int value) {
+inline void gla_pub_set(FlatStorage& store, int key, int value) {
     store[key] = value;
 }
 

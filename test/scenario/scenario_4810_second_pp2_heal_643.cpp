@@ -111,15 +111,15 @@ int main() {
                          make_party(foe_pet(/*speed=*/300)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = kMaxHp - kLostHp;   // 已损失 1000
-        const int hp_before = ctx.getPet(0).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = kMaxHp - kLostHp;   // 已损失 1000
+        const int hp_before = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp - hp_before, kLostHp / 2,
+        CHECK_EQ(ctx.getPet(0).hp() - hp_before, kLostHp / 2,
                  "T4811 643：恢复自身已损失体力的 1/2（已损失 "
                      + std::to_string(kLostHp) + " → 恢复 " + std::to_string(kLostHp / 2)
-                     + "，实测 " + std::to_string(ctx.getPet(0).hp - hp_before) + "）");
+                     + "，实测 " + std::to_string(ctx.getPet(0).hp() - hp_before) + "）");
         std::cout << "  [T4811] 恢复已损失体力 通过\n";
     }
 
@@ -132,8 +132,8 @@ int main() {
         for (Skills& s : ctx.getPet(1).skills) {
             s.pp = 10;
         }
-        ctx.seerRobot[0].elfPets[0].hp = kMaxHp - kLostHp;
-        const int hp_before = ctx.getPet(0).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = kMaxHp - kLostHp;
+        const int hp_before = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
@@ -144,9 +144,9 @@ int main() {
             }
         }
         CHECK(!any_cut, "T4812 643：自身是**先手** → 门闭，对手 PP 不降");
-        CHECK_EQ(ctx.getPet(0).hp, hp_before,
+        CHECK_EQ(ctx.getPet(0).hp(), hp_before,
                  "T4812 643：自身是**先手** → 门闭，体力不恢复（实测 "
-                     + std::to_string(ctx.getPet(0).hp - hp_before) + "）");
+                     + std::to_string(ctx.getPet(0).hp() - hp_before) + "）");
         std::cout << "  [T4812] 先手门闭对照 通过\n";
     }
 
@@ -156,13 +156,13 @@ int main() {
                          make_party(foe_pet(/*speed=*/300)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp_before = ctx.getPet(0).hp;   // 满血
+        const int hp_before = ctx.getPet(0).hp();   // 满血
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, hp_before,
+        CHECK_EQ(ctx.getPet(0).hp(), hp_before,
                  "T4813 643：满血（已损失 0）→ 不恢复体力（实测 "
-                     + std::to_string(ctx.getPet(0).hp - hp_before) + "）");
+                     + std::to_string(ctx.getPet(0).hp() - hp_before) + "）");
         std::cout << "  [T4813] 满血不恢复 通过\n";
     }
 

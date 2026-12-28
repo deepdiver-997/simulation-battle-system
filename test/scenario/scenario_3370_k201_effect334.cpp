@@ -39,13 +39,13 @@ int probe_foe_loss(int speed_boost, int rounds) {
     sbs_srand(20261007);
     b.start();
     ctx.ability_levels[0][kSpeedSlot] = speed_boost;
-    const int foe0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+    const int foe0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
     for (int r = 0; r < rounds; ++r) {
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
     }
-    return foe0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+    return foe0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
 }
 
 }  // namespace

@@ -56,7 +56,7 @@ ElfPet foe_pet() {
 
 int audit_pct(BattleContext& ctx) {
     const auto it = ctx.plugin_storage.find(kAuditBase + 0);
-    return it == ctx.plugin_storage.end() ? -1 : std::any_cast<int>(it->second);
+    return it == ctx.plugin_storage.end() ? -1 : storage_cast<int>(it->second);
 }
 
 void one_round(ScenarioBattle& b, BattleFsm::ActionType act, int idx) {
@@ -80,7 +80,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         one_round(b, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(audit_pct(ctx), 30, "T3700.a 满血攻击申报 = 基础 30%");
-        ctx.seerRobot[0].elfPets[0].hp = kMaxHp / 2;   // 已损 50% → 30+50
+        ctx.seerRobot[0].elfPets[0].hp() = kMaxHp / 2;   // 已损 50% → 30+50
         one_round(b, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(audit_pct(ctx), 80, "T3700.a 半血申报 = 30 + 已损50%");
         std::cout << "  [T3700.a] 概率梯度 30/80 通过\n";
@@ -91,7 +91,7 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = kMaxHp * 3 / 10;
+        ctx.seerRobot[0].elfPets[0].hp() = kMaxHp * 3 / 10;
         one_round(b, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(audit_pct(ctx), 100, "T3700.b 申报 30+70=100");
         CHECK(ctx.has_active_abnormal_status(1, kCrippled),
@@ -104,10 +104,10 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = kMaxHp / 3;
+        ctx.seerRobot[0].elfPets[0].hp() = kMaxHp / 3;
         ctx.ability_levels[0][0] = 2;   // 直铺提升（3052 同手法）
         one_round(b, BattleFsm::ActionType::NONE, -1);
-        CHECK_EQ(ctx.getPet(0).hp, kMaxHp / 3 * 2,
+        CHECK_EQ(ctx.getPet(0).hp(), kMaxHp / 3 * 2,
                  "T3700.c 低于半血且有提升 → 回合末回 max/3");
         std::cout << "  [T3700.c] 回合末恢复 通过\n";
     }
@@ -117,18 +117,18 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = kMaxHp / 3;   // 低于门限但无提升
+        ctx.seerRobot[0].elfPets[0].hp() = kMaxHp / 3;   // 低于门限但无提升
         one_round(b, BattleFsm::ActionType::NONE, -1);
-        CHECK_EQ(ctx.getPet(0).hp, kMaxHp / 3, "T3700.d1 无能力提升不恢复");
+        CHECK_EQ(ctx.getPet(0).hp(), kMaxHp / 3, "T3700.d1 无能力提升不恢复");
     }
     {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = kMaxHp / 2 + 1;   // hp*2 > max：恰在门限外
+        ctx.seerRobot[0].elfPets[0].hp() = kMaxHp / 2 + 1;   // hp*2 > max：恰在门限外
         ctx.ability_levels[0][0] = 2;
         one_round(b, BattleFsm::ActionType::NONE, -1);
-        CHECK_EQ(ctx.getPet(0).hp, kMaxHp / 2 + 1, "T3700.d2 恰在半血门限外不恢复（严格小于）");
+        CHECK_EQ(ctx.getPet(0).hp(), kMaxHp / 2 + 1, "T3700.d2 恰在半血门限外不恢复（严格小于）");
         std::cout << "  [T3700.d] 负例（无提升/门限外）通过\n";
     }
 

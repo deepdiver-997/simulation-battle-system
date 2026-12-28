@@ -86,7 +86,7 @@ EffectResult effect_1109_boost_lost_drain_window(BattleContext* ctx, const Effec
             }
             (void)g_core->drain_hp(c, self, 1 - self, denom);
         },
-        WatcherScope::TEAM);
+        WatcherScope::TEAM, 0, 0, BattleCallbackCopy::Audited);
     return EffectResult::kOk;
 }
 
@@ -106,7 +106,7 @@ EffectResult effect_1290_heal_lowhp_fixed(BattleContext* ctx, const EffectArgs& 
     if (!g_core || !g_core->heal_amount || !g_core->fixed_damage) {
         return EffectResult::kOk;
     }
-    const int hp_before = ctx->getPet(self).hp;
+    const int hp_before = ctx->getPet(self).hp();
     const int healed = heal_max_hp_fraction(ctx, self, heal_denom);
     // 低体判据用恢复前的 hp（恢复后判会被恢复本身翻案）；封回血被挡（healed=0）不打 0 伤。
     if (hp_before >= max_hp_of(ctx, self) / thresh_denom || healed <= 0) {
@@ -119,5 +119,5 @@ EffectResult effect_1290_heal_lowhp_fixed(BattleContext* ctx, const EffectArgs& 
 }  // namespace
 
 SKILL_EFFECT(1257, effect_1257_no_anomaly_drain)
-SKILL_EFFECT(1109, effect_1109_boost_lost_drain_window)
-SKILL_EFFECT(1290, effect_1290_heal_lowhp_fixed)
+SKILL_EFFECT_AUDITED(1109, effect_1109_boost_lost_drain_window)
+SKILL_EFFECT_AUDITED(1290, effect_1290_heal_lowhp_fixed)

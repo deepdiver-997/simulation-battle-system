@@ -262,7 +262,7 @@ void Session::handle_action(std::uint32_t uuid, const std::string& payload) {
         return;
     }
 
-    // 座位归属与时机校验都在 Room 里做（它才知道谁在等、等的是哪个玩家）。
+    // Room 校验座位和包字段；战斗层按队列顺序校验动作。
     r->submit_action(seat_, a.robot, a.action_type, a.index);
 }
 

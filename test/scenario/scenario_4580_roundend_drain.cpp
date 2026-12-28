@@ -70,15 +70,15 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 100000;
-        ctx.getPet(1).hp = 100000;
+        ctx.getPet(0).hp() = 100000;
+        ctx.getPet(1).hp() = 100000;
         idle_round(b);
-        CHECK_EQ(ctx.getPet(1).hp, 99850,
+        CHECK_EQ(ctx.getPet(1).hp(), 99850,
                  "T4580 735：对手回合末 -150（实测 hp=" +
-                     std::to_string(ctx.getPet(1).hp) + "）");
-        CHECK_EQ(ctx.getPet(0).hp, 100150,
+                     std::to_string(ctx.getPet(1).hp()) + "）");
+        CHECK_EQ(ctx.getPet(0).hp(), 100150,
                  "T4580 735：自身等量恢复 +150（实测 hp=" +
-                     std::to_string(ctx.getPet(0).hp) + "）");
+                     std::to_string(ctx.getPet(0).hp()) + "）");
         std::cout << "  [T4580] 常态吸取 通过\n";
     }
 
@@ -88,15 +88,15 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 100000;
-        ctx.getPet(1).hp = 100;
+        ctx.getPet(0).hp() = 100000;
+        ctx.getPet(1).hp() = 100;
         idle_round(b);
-        CHECK_EQ(ctx.getPet(1).hp, 0,
+        CHECK_EQ(ctx.getPet(1).hp(), 0,
                  "T4581 735：对手 100 < 150 → 吸干至 0（实测 hp=" +
-                     std::to_string(ctx.getPet(1).hp) + "）");
-        CHECK_EQ(ctx.getPet(0).hp, 100100,
+                     std::to_string(ctx.getPet(1).hp()) + "）");
+        CHECK_EQ(ctx.getPet(0).hp(), 100100,
                  "T4581 735：自身按存量恢复 +100（实测 hp=" +
-                     std::to_string(ctx.getPet(0).hp) + "）");
+                     std::to_string(ctx.getPet(0).hp()) + "）");
         std::cout << "  [T4581] 存量封顶 通过\n";
     }
 

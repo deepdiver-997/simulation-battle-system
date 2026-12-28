@@ -108,16 +108,16 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 挂窗
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         (void)force_hp_to_zero(&ctx, 0, 1);   // 窗内秒杀 → 被免疫票挡
-        CHECK_EQ(ctx.getPet(0).hp, hp_before, "T1261.a 662：窗内免疫致命一击");
+        CHECK_EQ(ctx.getPet(0).hp(), hp_before, "T1261.a 662：窗内免疫致命一击");
         for (int r = 0; r < 3; ++r) {   // R2/R3/R4 空转过窗
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
         }
         (void)force_hp_to_zero(&ctx, 0, 1);   // 窗过期 → 归零落地
-        CHECK(ctx.getPet(0).hp <= 0, "T1261.b 662：窗过期致命落地");
+        CHECK(ctx.getPet(0).hp() <= 0, "T1261.b 662：窗过期致命落地");
         std::cout << "  [T1261] 662 免致命窗 通过\n";
     }
 

@@ -86,17 +86,17 @@ int main() {
         CHECK(ctx.has_active_abnormal_status(1, kBleed), "T1: 100% 切片 → 对手流血(16)落地");
         CHECK_EQ(ctx.abnormal_status_end_round[1][kBleed], 2,
                  "T1: 指定时长 {2}=2 → end=0+2（回合中 roundCount 0 基；覆盖日历 R1..R2，非随机时长）");
-        int hp_before = ctx.getPet(1).hp;
+        int hp_before = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);           // R2 双方都不出手
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK_EQ(hp_before - ctx.getPet(1).hp, 80,
+        CHECK_EQ(hp_before - ctx.getPet(1).hp(), 80,
                  "T1: 流血第 2 次结算恰 80（R1 行动开始已结算过第 1 次）");
-        hp_before = ctx.getPet(1).hp;
+        hp_before = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);           // R3 双方都不出手
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK_EQ(hp_before - ctx.getPet(1).hp, 0, "T1: R3 流血已到期（0 扣血）——时长精确 2");
+        CHECK_EQ(hp_before - ctx.getPet(1).hp(), 0, "T1: R3 流血已到期（0 扣血）——时长精确 2");
         CHECK(!ctx.has_active_abnormal_status(1, kBleed), "T1: R3 流血已解除");
         std::cout << "  [T1] 603 @16349 流血2回合 通过\n";
     }
@@ -141,22 +141,22 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 痛苦撕裂（威力0→保底1）
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        const int drop_r1 = 1000000 - ctx.getPet(1).hp;
+        const int drop_r1 = 1000000 - ctx.getPet(1).hp();
         CHECK(drop_r1 >= 101 && drop_r1 <= 102,
               "T3: R1 = dot 首次结算 100 + 攻击保底分量 1~2（当回合末即结算，InRounds 口径）");
         for (int r = 2; r <= 5; ++r) {
-            const int hp_before = ctx.getPet(1).hp;
+            const int hp_before = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(hp_before - ctx.getPet(1).hp, 100,
+            CHECK_EQ(hp_before - ctx.getPet(1).hp(), 100,
                      "T3: dot 第 r-1 次结算恰 100（FIXED 粉伤，无浮动）");
         }
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);           // R6：窗口已过期
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK_EQ(hp_before - ctx.getPet(1).hp, 0, "T3: R6 窗口到期（{1}=5 次结算后归零）");
+        CHECK_EQ(hp_before - ctx.getPet(1).hp(), 0, "T3: R6 窗口到期（{1}=5 次结算后归零）");
         std::cout << "  [T3] 76 @11143 5回合×100 通过\n";
     }
 
@@ -174,17 +174,17 @@ int main() {
         CHECK(ctx.has_active_abnormal_status(0, kFatigue), "T4: 100% → 自己疲惫(7)落地（自伤技）");
         CHECK_EQ(ctx.abnormal_status_end_round[0][kFatigue], 2,
                  "T4: 自伤 +1 修正 → end=0+2（覆盖日历 R1..R2，封 R2 一次出手）");
-        const int foe_hp_after_r1 = ctx.getPet(1).hp;
+        const int foe_hp_after_r1 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 想出手——被疲惫封
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(1).hp, foe_hp_after_r1,
+        CHECK_EQ(ctx.getPet(1).hp(), foe_hp_after_r1,
                  "T4: 疲惫回合行动被封（has_blocking 控制类禁行动，对手 0 掉血）");
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R3 解封恢复出手
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
         CHECK(!ctx.has_active_abnormal_status(0, kFatigue), "T4: R3 疲惫已解除");
-        CHECK(ctx.getPet(1).hp < foe_hp_after_r1, "T4: R3 解封恢复出手（对手掉血）");
+        CHECK(ctx.getPet(1).hp() < foe_hp_after_r1, "T4: R3 解封恢复出手（对手掉血）");
         std::cout << "  [T4] 20 @10072 自疲惫封行动 通过\n";
     }
 

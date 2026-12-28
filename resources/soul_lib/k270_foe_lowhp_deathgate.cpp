@@ -74,13 +74,13 @@ EffectResult k270_365_arm(BattleContext* ctx, const SoulNodeArgs& a) {
                 return;
             }
             const ElfPet& foe = c->getPet(1 - owner);
-            if (foe.hp <= 0) {
+            if (foe.hp() <= 0) {
                 return;   // 对手已倒（双同归）：门闭不拉（记档）
             }
             int denom = 4;
             int keep = 1;
             k270_read_row(c, owner, denom, keep);
-            if (foe.hp * denom >= resolve_pet_max_hp(foe)) {
+            if (foe.hp() * denom >= resolve_pet_max_hp(foe)) {
                 return;   // 对手体力未"不足 1/4"（严格小于）
             }
             (void)g_core->heal_amount(c, owner, keep);

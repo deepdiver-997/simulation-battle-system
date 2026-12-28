@@ -64,7 +64,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        const int loss = 999999 - ctx.getPet(1).hp;
+        const int loss = 999999 - ctx.getPet(1).hp();
         const int red = ctx.resolvedDamage.final;
         CHECK(red > 0, "T2160 前置：红伤落地（red=" + std::to_string(red) + "）");
         CHECK_EQ(loss, red + 20,
@@ -79,7 +79,7 @@ int main() {
                          make_party(foe_pet({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        int prev = 999999 - ctx.getPet(1).hp;
+        int prev = 999999 - ctx.getPet(1).hp();
         for (int r = 1; r <= 4; ++r) {
             if (r == 1) {
                 b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -88,7 +88,7 @@ int main() {
             }
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 999999 - ctx.getPet(1).hp;
+            const int loss = 999999 - ctx.getPet(1).hp();
             const int delta = loss - prev;
             prev = loss;
             if (r == 1) {
@@ -112,7 +112,7 @@ int main() {
                          make_party(foe_pet({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        int prev = 999999 - ctx.getPet(1).hp;
+        int prev = 999999 - ctx.getPet(1).hp();
         for (int r = 1; r <= 4; ++r) {
             if (r == 1) {
                 b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -121,7 +121,7 @@ int main() {
             }
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 999999 - ctx.getPet(1).hp;
+            const int loss = 999999 - ctx.getPet(1).hp();
             const int delta = loss - prev;
             prev = loss;
             if (r <= 3) {

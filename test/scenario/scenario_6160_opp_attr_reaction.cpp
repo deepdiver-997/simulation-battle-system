@@ -9,7 +9,7 @@
 //     槽 2/3 各 +1，其余槽**逐槽快照相等**（不写"等级和"，坑集 §1）。
 //   - T6160.b 攻击技不触发：对手改打拍打 10004 → 审计 0、hp 不变、各槽不变。
 //   - T6160.c 窗过期：2 回合窗（rounds 0-1），第 3 回合对手用属性技不再触发。
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <iostream>
 
@@ -41,7 +41,7 @@ int audit_value(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -2;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : -2;
 }
 
@@ -115,20 +115,20 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         one_round(b, 0, -1);   // r0 挂 2 回合窗
-        ctx.getPet(0).hp = kSetHp;
+        ctx.getPet(0).hp() = kSetHp;
         const auto before = slots(ctx, 0);
         one_round(b, -1, 0);   // r1 对手缩头（属性技）
         CHECK_EQ(audit_value(ctx, kTriggerAuditBase + 0), 1,
                  "T6160.a 492：对手属性技触发 1 次");
         CHECK_EQ(audit_value(ctx, kHealAuditBase + 0), kMaxHp / 3,
                  "T6160.a 492：实际恢复 max_hp/3");
-        CHECK_EQ(ctx.getPet(0).hp, kSetHp + kMaxHp / 3,
+        CHECK_EQ(ctx.getPet(0).hp(), kSetHp + kMaxHp / 3,
                  "T6160.a 492：当前体力精确 +33333");
         const auto after = slots(ctx, 0);
         CHECK_EQ(after[2], before[2] + 1, "T6160.a 492：防御槽(2) +1");
         CHECK_EQ(after[3], before[3] + 1, "T6160.a 492：特防槽(3) +1");
         check_only_slots_changed(before, after, 2, 3, "T6160.a");
-        std::cout << "  [T6160.a] 属性技反应 通过 (hp=" << ctx.getPet(0).hp << ")\n";
+        std::cout << "  [T6160.a] 属性技反应 通过 (hp=" << ctx.getPet(0).hp() << ")\n";
     }
 
     // ══ T6160.b 对手攻击技 → 不触发 ══
@@ -137,12 +137,12 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         one_round(b, 0, -1);
-        ctx.getPet(0).hp = kSetHp;
+        ctx.getPet(0).hp() = kSetHp;
         const auto before = slots(ctx, 0);
         one_round(b, -1, 1);   // r1 对手拍打（攻击技）
         CHECK_EQ(audit_value(ctx, kTriggerAuditBase + 0), 0,
                  "T6160.b 492：攻击技不触发");
-        CHECK(ctx.getPet(0).hp <= kSetHp, "T6160.b 492：未发生 max/3 恢复（仅可能掉血）");
+        CHECK(ctx.getPet(0).hp() <= kSetHp, "T6160.b 492：未发生 max/3 恢复（仅可能掉血）");
         const auto after = slots(ctx, 0);
         for (int i = 0; i < BattleContext::kAbilityLevelSlotCount; ++i) {
             CHECK_EQ(after[static_cast<std::size_t>(i)],
@@ -159,11 +159,11 @@ int main() {
         BattleContext& ctx = b.ctx();
         one_round(b, 0, -1);   // r0 挂窗（覆盖 r0/r1）
         one_round(b, -1, -1);  // r1
-        ctx.getPet(0).hp = kSetHp;
+        ctx.getPet(0).hp() = kSetHp;
         one_round(b, -1, 0);   // r2 对手缩头 → 窗已过期
         CHECK_EQ(audit_value(ctx, kTriggerAuditBase + 0), 0,
                  "T6160.c 492：窗外属性技不触发");
-        CHECK_EQ(ctx.getPet(0).hp, kSetHp, "T6160.c 492：无恢复");
+        CHECK_EQ(ctx.getPet(0).hp(), kSetHp, "T6160.c 492：无恢复");
         std::cout << "  [T6160.c] 窗过期 通过\n";
     }
 
@@ -173,11 +173,11 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         one_round(b, 0, -1);   // r0 挂窗
-        ctx.getPet(0).hp = kSetHp;
+        ctx.getPet(0).hp() = kSetHp;
         one_round(b, 1, -1);   // r1 己方缩头（属性技），对手 NONE
         CHECK_EQ(audit_value(ctx, kTriggerAuditBase + 0), 0,
                  "T6160.d 492：自身属性技不触发（只认对手）");
-        CHECK_EQ(ctx.getPet(0).hp, kSetHp, "T6160.d 492：无恢复");
+        CHECK_EQ(ctx.getPet(0).hp(), kSetHp, "T6160.d 492：无恢复");
         std::cout << "  [T6160.d] 只认对手属性技 通过\n";
     }
 

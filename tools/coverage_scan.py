@@ -11,9 +11,11 @@ import json
 import sqlite3
 import sys
 from collections import Counter
+from pathlib import Path
 
-DB = "/Users/zhuhongrui/code/c++/project/Simulation-battle-system/scripts/data/processed/seer_unity.sqlite"
-REGISTRY = "build/registry.json"
+ROOT = Path(__file__).resolve().parent.parent
+DB = ROOT / "scripts/data/processed/seer_unity.sqlite"
+REGISTRY = ROOT / "build/registry.json"
 
 # 内核硬编码黑名单（registry 缺席但功能存在——697/699 教训，见 a38b620）
 KERNEL_HARDCodeD = {697, 699}
@@ -32,7 +34,7 @@ def main(top=40):
     reg = json.load(open(REGISTRY))
     implemented = {m if isinstance(m, int) else m.get("id") for m in reg.get("moves", [])}
 
-    con = sqlite3.connect(DB)
+    con = sqlite3.connect(DB.as_uri() + "?mode=ro", uri=True)
     refs = Counter()
     carriers = {}  # eid -> [(move_id, name, power), ...] 最近 3 个载体
     for mid, name, power, se in con.execute("SELECT id, name, power, side_effect FROM moves"):

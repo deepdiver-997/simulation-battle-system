@@ -22,7 +22,7 @@
 // 观测面：Skills::is_locked / query_selectable 直调（legal_actions 同判据面）+
 //   operation_collected（CHOOSE 拒绝行为）+ plugin_storage 审计槽（1024170000/1023340000）
 //   + ws.skill_power_view 停泊读（坑集 #6）+ hp 差值。
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <iostream>
 #include <vector>
@@ -59,7 +59,7 @@ int slot(const BattleContext& ctx, int base, int side, int idx) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : 0;
 }
 
@@ -278,7 +278,7 @@ int main() {
         ScenarioBattle b(make_party(self), make_party(plain_pet(2, "对手")));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp0 = ctx.seerRobot[1].elfPets[0].hp;
+        const int hp0 = ctx.seerRobot[1].elfPets[0].hp();
         // R0 停泊读威力视图（坑集 #6：字段断言非伤害比例）
         ctx.debug_step_mode = true;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -289,7 +289,7 @@ int main() {
                  "T8721 R0 首用威力视图=1000（uses=0 全额，非变威力通道不改写）");
         CHECK(!ctx.ws.skill_power_view[0].rewritten, "T8721 R0 首用不打 rewritten");
         b.drive();   // R0 落地（must_hit 命中 → 810 计次=1）
-        const int hp1 = ctx.seerRobot[1].elfPets[0].hp;
+        const int hp1 = ctx.seerRobot[1].elfPets[0].hp();
         CHECK(hp0 - hp1 >= 1005 && hp0 - hp1 <= 1020,
               "T8721 R0 掉血=红(pow1000@atk1 实测带 ~10-15)+29 固定 1000（实测 " +
                   std::to_string(hp0 - hp1) + "）");
@@ -303,7 +303,7 @@ int main() {
                  "T8721 R1 次用威力视图=0（1000-1000 边界，decay×uses=1000×1）");
         CHECK(ctx.ws.skill_power_view[0].rewritten, "T8721 R1 次用走变威力改写");
         b.drive();
-        const int hp2 = ctx.seerRobot[1].elfPets[0].hp;
+        const int hp2 = ctx.seerRobot[1].elfPets[0].hp();
         CHECK(hp1 - hp2 >= 1001 && hp1 - hp2 <= 1004,
               "T8721 R1 掉血=0 威力保底红(1-2)+29 固定 1000 照落（实测 " +
                   std::to_string(hp1 - hp2) + "）");
@@ -324,13 +324,13 @@ int main() {
         CHECK_EQ(slot(ctx, k2334Base, 0, 1), 1, "T8722 末次暴击旗=1");
         CHECK_EQ(slot(ctx, k2334Base, 0, 2), 0, "T8722 武装回合=0（R0）");
         CHECK_EQ(slot(ctx, k2334Base, 0, 7), 1, "T8722 暴击门通过数=1");
-        const int hp_r1 = ctx.seerRobot[0].elfPets[0].hp;
+        const int hp_r1 = ctx.seerRobot[0].elfPets[0].hp();
         CHECK_EQ(hp_r1, kMaxHp, "T8722 R0 己方满血（对手 NONE）");
         // R1：对手攻击 → 免疫窗第 1 回合
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp, kMaxHp,
+        CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp(), kMaxHp,
                  "T8722 R1 对手攻击被免疫（DAMAGE 窗口票，窗起点 R+1）");
         CHECK_EQ(slot(ctx, k2334Base, 0, 5), 1, "T8722 授票 tick=1（R1 ROUND_START）");
         CHECK_EQ(slot(ctx, k2334Base, 0, 3), 1, "T8722 窗起点=1");
@@ -339,14 +339,14 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp, kMaxHp, "T8722 R2 仍免疫（窗含端 [R+1,R+2]）");
+        CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp(), kMaxHp, "T8722 R2 仍免疫（窗含端 [R+1,R+2]）");
         // R3：窗过期 → 落地
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK(ctx.seerRobot[0].elfPets[0].hp < kMaxHp,
+        CHECK(ctx.seerRobot[0].elfPets[0].hp() < kMaxHp,
               "T8722 R3 窗过期攻击落地（hp " +
-                  std::to_string(ctx.seerRobot[0].elfPets[0].hp) + " < 满血）");
+                  std::to_string(ctx.seerRobot[0].elfPets[0].hp()) + " < 满血）");
         std::cout << "  [T8722] 38271 2334={0}=2 端到端免疫窗 通过\n";
     }
     {   // T8722-neg 非暴负测：R1 即落地（不武装）
@@ -362,7 +362,7 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK(ctx.seerRobot[0].elfPets[0].hp < kMaxHp,
+        CHECK(ctx.seerRobot[0].elfPets[0].hp() < kMaxHp,
               "T8722-neg 非暴无窗：R1 对手攻击落地");
         std::cout << "  [T8722-neg] 非暴负测 通过\n";
     }

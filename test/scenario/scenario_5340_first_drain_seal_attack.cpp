@@ -10,7 +10,7 @@
 //     · (c) 先手 + 对手特殊攻击 → 同样被"无法造成攻击伤害"挡下。
 //   - 审计槽 990186700+0 = 吸取量 24999。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/pet_factory.h>
 #include <entities/numerical-properties.h>
@@ -59,7 +59,7 @@ int audit(BattleContext& ctx) {
     if (it == ctx.plugin_storage.end()) {
         return -1;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -1;
@@ -80,17 +80,17 @@ int main() {
                              make_party(mk_foe(/*speed=*/100, kPaiDa)));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 1000;   // 半血以下，回血不被 max 钳
-            const int foe_before = ctx.getPet(1).hp;
+            ctx.getPet(0).hp() = 1000;   // 半血以下，回血不被 max 钳
+            const int foe_before = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int foe_loss = foe_before - ctx.getPet(1).hp;
+            const int foe_loss = foe_before - ctx.getPet(1).hp();
             CHECK_EQ(audit(ctx), 24999, "T5340.a 1867：吸取量 max/4=24999（审计 " +
                                             std::to_string(audit(ctx)) + "）");
-            CHECK_EQ(ctx.getPet(0).hp, 1000 + 24999,
+            CHECK_EQ(ctx.getPet(0).hp(), 1000 + 24999,
                      "T5340.a 1867：自身回血 24999 且对手攻击被免（实测 hp " +
-                         std::to_string(ctx.getPet(0).hp) + "）");
+                         std::to_string(ctx.getPet(0).hp()) + "）");
             CHECK(foe_loss >= 24999 && foe_loss <= 25005,
                   "T5340.a 1867：对手掉血 = 主伤 + 24999（实测 " +
                       std::to_string(foe_loss) + "）");
@@ -100,13 +100,13 @@ int main() {
                              make_party(mk_foe(/*speed=*/300, kPaiDa)));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 1000;
-            const int foe_before = ctx.getPet(1).hp;
+            ctx.getPet(0).hp() = 1000;
+            const int foe_before = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int foe_loss = foe_before - ctx.getPet(1).hp;
-            const int owner_loss = 1000 - ctx.getPet(0).hp;
+            const int foe_loss = foe_before - ctx.getPet(1).hp();
+            const int owner_loss = 1000 - ctx.getPet(0).hp();
             CHECK_EQ(audit(ctx), -1, "T5340.b 1867 对照：后手 → 审计缺席");
             CHECK(foe_loss >= 1 && foe_loss <= 3,
                   "T5340.b 1867 对照：对手仅主伤 [1,3]（实测 " +
@@ -120,13 +120,13 @@ int main() {
                              make_party(mk_foe(/*speed=*/100, kShuiQiang)));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 1000;
+            ctx.getPet(0).hp() = 1000;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 1000 + 24999,
+            CHECK_EQ(ctx.getPet(0).hp(), 1000 + 24999,
                      "T5340.c 1867：特殊攻击同样无法造成攻击伤害（实测 hp " +
-                         std::to_string(ctx.getPet(0).hp) + "）");
+                         std::to_string(ctx.getPet(0).hp()) + "）");
         }
         std::cout << "  [T5340] 1867 先手吸取+封攻 + 后手对照 + 特殊攻击封禁 通过\n";
     }

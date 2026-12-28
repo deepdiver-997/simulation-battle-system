@@ -62,12 +62,12 @@ int main() {
             BattleContext& ctx = b.ctx();
             (void)stat_change(&ctx, 0, 0, 2);   // 自身有提升
             for (int r = 0; r < 5; ++r) {
-                ctx.getPet(0).hp = 800;   // 压低血线防溢出（self 也会被对手拍打？对手 NONE）
-                const int hp0 = ctx.getPet(0).hp;
+                ctx.getPet(0).hp() = 800;   // 压低血线防溢出（self 也会被对手拍打？对手 NONE）
+                const int hp0 = ctx.getPet(0).hp();
                 b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
                 b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
                 b.drive();
-                const int healed = ctx.getPet(0).hp - hp0;
+                const int healed = ctx.getPet(0).hp() - hp0;
                 CHECK(healed >= 150 && healed <= 300,
                       "T2750.a 1132 有提升：第 " + std::to_string(r + 1) + " 次治疗 " +
                           std::to_string(healed) + " 应 ∈ [150,300]");
@@ -81,12 +81,12 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             for (int r = 0; r < 5; ++r) {
-                ctx.getPet(0).hp = 800;
-                const int hp0 = ctx.getPet(0).hp;
+                ctx.getPet(0).hp() = 800;
+                const int hp0 = ctx.getPet(0).hp();
                 b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
                 b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
                 b.drive();
-                const int healed = ctx.getPet(0).hp - hp0;
+                const int healed = ctx.getPet(0).hp() - hp0;
                 CHECK(healed >= 200 && healed <= 350,
                       "T2750.b 1132 无提升：第 " + std::to_string(r + 1) + " 次治疗 " +
                           std::to_string(healed) + " 应 ∈ [200,350]");
@@ -102,13 +102,13 @@ int main() {
             make_party(mk_pet(2, "对手", {kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa}, 100, 1)));
         b.start();
         BattleContext& ctx = b.ctx();
-        int prev = ctx.getPet(1).hp;
+        int prev = ctx.getPet(1).hp();
         int mn = 1 << 30, mx = 0;
         for (int r = 0; r < 5; ++r) {   // 远古审判 PP=5
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int now = ctx.getPet(1).hp;
+            const int now = ctx.getPet(1).hp();
             const int loss = prev - now;
             mn = std::min(mn, loss);
             mx = std::max(mx, loss);

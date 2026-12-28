@@ -67,13 +67,13 @@ constexpr int kAudit418 = 1004180000;
 int a184(BattleContext& ctx, int owner, int slot, int def = 0) {
     const auto it = ctx.plugin_storage.find(kAudit184 + owner * 16 + slot);
     if (it == ctx.plugin_storage.end()) return def;
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 int a418(BattleContext& ctx, int owner, int slot, int def = 0) {
     const auto it = ctx.plugin_storage.find(kAudit418 + owner * 16 + slot);
     if (it == ctx.plugin_storage.end()) return def;
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -159,7 +159,7 @@ int main() {
                  "T1 stat_change=SUCCESS");
         CHECK_EQ(a184(ctx, 0, 7), 1, "T1 成功计数=1");
         CHECK_EQ(a184(ctx, 0, 8), 0, "T1 拒绝原因=0");
-        const int foe_hp = ctx.getPet(1).hp;
+        const int foe_hp = ctx.getPet(1).hp();
         CHECK(foe_hp < kFoeMax, "T1 物理150 落伤");
         std::cout << "  [T1] 184 条件真 攻+1 通过（foe_hp=" << foe_hp << "）\n";
         // T2 同载体同种子条件假 → 伤害基线对照在 T2 内断言。
@@ -172,9 +172,9 @@ int main() {
         CHECK_EQ(a184(c2, 0, 4), 0, "T2 条件观测=0");
         CHECK_EQ(a184(c2, 0, 8), 1, "T2 拒绝原因=1（条件假）");
         CHECK_EQ(a184(c2, 0, 7), 0, "T2 成功计数=0");
-        CHECK(c2.getPet(1).hp > foe_hp,
+        CHECK(c2.getPet(1).hp() > foe_hp,
               "T2/T1 同种子对照：条件假基线伤害 < 条件真（攻+1 在本刀 ATTACK_DAMAGE 前生效）"
-              "（实际 T1=" + std::to_string(foe_hp) + " T2=" + std::to_string(c2.getPet(1).hp) + "）");
+              "（实际 T1=" + std::to_string(foe_hp) + " T2=" + std::to_string(c2.getPet(1).hp()) + "）");
         std::cout << "  [T2] 184 条件假（负等级不算提升）+ 伤害对照 通过\n";
     }
 
@@ -228,12 +228,12 @@ int main() {
                         scenario::make_party(foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = kMyMax - 500;   // 预扣 500（674 实现"攻击结束恢复{0}=100"）
+        ctx.getPet(0).hp() = kMyMax - 500;   // 预扣 500（674 实现"攻击结束恢复{0}=100"）
         run_cast(b, 0, 20261107);
         CHECK_EQ(ctx.ability_levels[0][0], 1, "T6 腿1 [0,100,1] → 攻槽 +1");
         CHECK_EQ(ctx.ability_levels[0][4], 1, "T6 腿2 [4,100,1] → 速槽 +1");
         CHECK_EQ(ctx.ability_levels[0][1], 0, "T6 特攻槽不动（双腿参不串位）");
-        CHECK_EQ(ctx.getPet(0).hp, kMyMax - 400,
+        CHECK_EQ(ctx.getPet(0).hp(), kMyMax - 400,
                  "T6 674 已实现（K470）：预扣 500 → 攻击结束回 100（对手未击败门开）");
         CHECK_EQ(a184(ctx, 0, 7), 2, "T6 双腿各计一次 → 成功计数=2");
         std::cout << "  [T6] 184 混链双腿 + 674 攻击结束回血 通过\n";
@@ -318,8 +318,8 @@ int main() {
                 if (rep == 0) audit_a[s] = a184(ctx, 0, s, -999);
                 else audit_b[s] = a184(ctx, 0, s, -999);
             }
-            if (rep == 0) hp_a = ctx.getPet(1).hp;
-            else hp_b = ctx.getPet(1).hp;
+            if (rep == 0) hp_a = ctx.getPet(1).hp();
+            else hp_b = ctx.getPet(1).hp();
         }
         for (int s = 0; s <= 8; ++s) {
             CHECK_EQ(audit_b[s], audit_a[s],
@@ -346,7 +346,7 @@ int main() {
                  "U1 stat_drop=SUCCESS");
         CHECK_EQ(a418(ctx, 0, 5), 1, "U1 成功计数=1");
         CHECK_EQ(a418(ctx, 0, 6), 0, "U1 拒绝原因=0");
-        const int foe_hp = ctx.getPet(1).hp;
+        const int foe_hp = ctx.getPet(1).hp();
         // U2 同载体同种子条件假 → 防槽不动、伤害基线（降防在本刀 ATTACK_DAMAGE 前生效）。
         ScenarioBattle b2(scenario::make_party(caster({kJinGang, kPaiDa, kPaiDa, kPaiDa, kPaiDa})),
                          scenario::make_party(foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
@@ -356,9 +356,9 @@ int main() {
         CHECK_EQ(c2.ability_levels[1][2], 0, "U2 条件假 → 对手防槽不动");
         CHECK_EQ(a418(c2, 0, 3), 0, "U2 条件观测=0");
         CHECK_EQ(a418(c2, 0, 6), 1, "U2 拒绝原因=1（条件假）");
-        CHECK(c2.getPet(1).hp > foe_hp,
+        CHECK(c2.getPet(1).hp() > foe_hp,
               "U2/U1 同种子对照：条件假基线伤害 < 条件真（防-1 在本刀伤害前生效）"
-              "（实际 U1=" + std::to_string(foe_hp) + " U2=" + std::to_string(c2.getPet(1).hp) + "）");
+              "（实际 U1=" + std::to_string(foe_hp) + " U2=" + std::to_string(c2.getPet(1).hp()) + "）");
         std::cout << "  [U1/U2] 418 条件真防-1 + 伤害对照 通过\n";
     }
 
@@ -445,8 +445,8 @@ int main() {
                 if (rep == 0) audit_a[s] = a418(ctx, 0, s, -999);
                 else audit_b[s] = a418(ctx, 0, s, -999);
             }
-            if (rep == 0) hp_a = ctx.getPet(1).hp;
-            else hp_b = ctx.getPet(1).hp;
+            if (rep == 0) hp_a = ctx.getPet(1).hp();
+            else hp_b = ctx.getPet(1).hp();
         }
         for (int s = 0; s <= 6; ++s) {
             CHECK_EQ(audit_b[s], audit_a[s],

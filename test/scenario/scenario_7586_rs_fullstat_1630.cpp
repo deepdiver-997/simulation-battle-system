@@ -15,7 +15,7 @@
 //   - 行≠宏差位 = 爬坡步 10/20（两步后账 60 vs 80 白盒对照）；
 //   - boss 门 = RS/啸风全哑；全部 submit_operation + drive() 有限回合，绝不 while(!FINISHED)。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <vector>
 
@@ -87,7 +87,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -103,10 +103,10 @@ WindProbe wind_probe(const std::vector<int>& args, int seed) {
     ScenarioBattle b(make_party(mark_pet(args)), make_party(plain_pet()));
     b.start();
     b.ctx().seed_rng(seed);
-    const int foe0 = b.ctx().getPet(1).hp;
+    const int foe0 = b.ctx().getPet(1).hp();
     own_hit_round(b);
     WindProbe r;
-    r.foe_loss = foe0 - b.ctx().getPet(1).hp;
+    r.foe_loss = foe0 - b.ctx().getPet(1).hp();
     r.audit = read_key(b, kBase + kWindAudit);
     r.pct = read_key(b, kBase + kWindPct);
     r.land = read_key(b, kBase + kWindLand);
@@ -137,7 +137,7 @@ int main() {
     // ══ T7586a RS 触发位：高体 → 全属性+1 六槽 + 先制累计 1/2/3/3（cap3）════════
     {
         ScenarioBattle b(make_party(mark_pet(kRowBase)), make_party(plain_pet()));
-        b.ctx().getPet(1).hp = 100;   // 对手压血 → 高体门恒开（双方 idle 无掉血）
+        b.ctx().getPet(1).hp() = 100;   // 对手压血 → 高体门恒开（双方 idle 无掉血）
         b.start();
         b.ctx().seed_rng(7595);
         for (int r = 1; r <= 4; ++r) {
@@ -158,12 +158,12 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(kRowBase)), make_party(plain_pet()));
         b.start();
         b.ctx().seed_rng(7596);
-        b.ctx().getPet(0).hp = 100;   // 自身低于对手
+        b.ctx().getPet(0).hp() = 100;   // 自身低于对手
         idle_round(b);
         CHECK_EQ(b.ctx().ability_levels[0][0], 0, "T7586b 低体：全属性不动");
         CHECK_EQ(b.ctx().ws.preemptive_level[0], 0, "T7586b 低体：无先制");
-        b.ctx().getPet(0).hp = 500;   // 等号
-        b.ctx().getPet(1).hp = 500;
+        b.ctx().getPet(0).hp() = 500;   // 等号
+        b.ctx().getPet(1).hp() = 500;
         idle_round(b);
         CHECK_EQ(b.ctx().ability_levels[0][0], 0, "T7586b 等号：不触发（严格档）");
         std::cout << "  [T7586b] 高体门对照 通过\n";
@@ -172,7 +172,7 @@ int main() {
     // ══ T7586c 切换重置：叠到 2 层 → 切换 → 重新叠加（触发轮先制=1 非 3）════════
     {
         ScenarioBattle b(make_party(mark_pet(kRowBase)), make_party(plain_pet()));
-        b.ctx().getPet(1).hp = 100;
+        b.ctx().getPet(1).hp() = 100;
         b.start();
         b.ctx().seed_rng(7597);
         idle_round(b);   // R1：层1
@@ -256,15 +256,15 @@ int main() {
     {
         ScenarioBattle b(make_party(mark_pet(kRowBase)), make_party(plain_pet()));
         b.ctx().is_boss_challenge = true;
-        b.ctx().getPet(1).hp = 100;
+        b.ctx().getPet(1).hp() = 100;
         b.start();
         b.ctx().seed_rng(7598);
         idle_round(b);
         CHECK_EQ(b.ctx().ability_levels[0][0], 0, "T7586f boss：全属性不动");
         CHECK_EQ(b.ctx().ws.preemptive_level[0], 0, "T7586f boss：无先制");
-        const int hp0 = b.ctx().getPet(1).hp;
+        const int hp0 = b.ctx().getPet(1).hp();
         own_hit_round(b);
-        const int d = hp0 - b.ctx().getPet(1).hp;
+        const int d = hp0 - b.ctx().getPet(1).hp();
         CHECK(d >= 87 && d <= 102, "T7586f boss：攻击未增幅带");
         CHECK_EQ(read_key(b, kBase + kWindAudit), -1, "T7586f boss：无申报审计");
         std::cout << "  [T7586f] boss 门 通过\n";

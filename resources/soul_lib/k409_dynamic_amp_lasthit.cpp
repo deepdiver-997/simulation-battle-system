@@ -175,18 +175,18 @@ EffectResult k409_1398_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
     erase_int(ctx, k1398Base + owner * kOwnerStride + k1398AmpAudit);  // 审计槽每回合重写
     const ElfPet& self = ctx->getPet(owner);
     const int max_hp = resolve_pet_max_hp(self);
-    if (step_pct <= 0 || amp_per_step <= 0 || max_hp <= 0 || self.hp <= 0
-        || self.hp >= max_hp) {
+    if (step_pct <= 0 || amp_per_step <= 0 || max_hp <= 0 || self.hp() <= 0
+        || self.hp() >= max_hp) {
         return EffectResult::kOk;   // 满体/关闸档：0 步（K371 同式）
     }
     // 梯度步数：先乘后除防截断（K371 384 同式）
-    const int steps = (max_hp - self.hp) * 100 / (max_hp * step_pct);
+    const int steps = (max_hp - self.hp()) * 100 / (max_hp * step_pct);
     if (steps <= 0) {
         return EffectResult::kOk;
     }
     int amp = steps * amp_per_step;
     // 低体门：严格低于（恰等不结，K377/K406 1463② hp*denom<max 防截断式）→ 翻倍
-    if (gate_denom > 0 && self.hp * gate_denom < max_hp) {
+    if (gate_denom > 0 && self.hp() * gate_denom < max_hp) {
         amp *= 2;
     }
     ctx->ws.damage_add_pct[owner] += static_cast<float>(amp);

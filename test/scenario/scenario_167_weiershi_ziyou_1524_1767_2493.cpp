@@ -61,13 +61,13 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         ctx.ability_levels[0][0] = -2;   // 自身攻击-2（待反馈）
-        ctx.getPet(0).hp = 50000;        // 留回满空间
+        ctx.getPet(0).hp() = 50000;        // 留回满空间
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         CHECK_EQ(ctx.ability_levels[1][0], -2, "T1 核心：下降反馈 → 对手攻击-2");
         CHECK_EQ(ctx.ability_levels[0][0], -2, "T1 核心：反馈成功 → 自身下降保留");
-        CHECK_EQ(ctx.getPet(0).hp, 100000, "T1 核心：反馈成功 → 恢复自身全部体力");
+        CHECK_EQ(ctx.getPet(0).hp(), 100000, "T1 核心：反馈成功 → 恢复自身全部体力");
         std::cout << "  [T1] 1524 反馈成功+回满 通过\n";
     }
 
@@ -81,13 +81,13 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         ctx.ability_levels[0][0] = -2;
-        ctx.getPet(0).hp = 50000;
+        ctx.getPet(0).hp() = 50000;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         CHECK_EQ(ctx.ability_levels[1][0], 0, "T2 前置：免弱 → 反馈未落地");
         CHECK_EQ(ctx.ability_levels[0][0], 0, "T2 核心：反馈失败 → 自身下降被解除");
-        CHECK_EQ(ctx.getPet(0).hp, 50000, "T2 核心：反馈失败 → 不回满");
+        CHECK_EQ(ctx.getPet(0).hp(), 50000, "T2 核心：反馈失败 → 不回满");
         std::cout << "  [T2] 1524 反馈失败解除 通过\n";
     }
 
@@ -109,15 +109,15 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int hp_r1 = ctx.getPet(1).hp;
+            const int hp_r1 = ctx.getPet(1).hp();
             // R2：我自由之荣光（特殊攻击，防项=特防）→ 1767 视强为弱（仅攻击时点）+ 2493 汲取
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
             if (boosted) {
-                loss_boosted = hp_r1 - ctx.getPet(1).hp;
+                loss_boosted = hp_r1 - ctx.getPet(1).hp();
             } else {
-                loss_plain = hp_r1 - ctx.getPet(1).hp;
+                loss_plain = hp_r1 - ctx.getPet(1).hp();
             }
 
         }
@@ -144,7 +144,7 @@ int main() {
         CHECK_EQ(ctx.getPet(0).skills[1].pp, 6, "T4 核心：所有技能 +4（min(pp+4, maxPP=30)）");
         CHECK_EQ(ctx.getPet(0).skills[2].pp, 5, "T4 核心：所有技能 +4");
         // 汲取：恢复总量 = 1(自身 38422 4/5→5) + 4 + 4 + 0 + 0 = 9 → 对手 -9×17 = 153
-        CHECK(ctx.getPet(1).hp <= 100000 - 153,
+        CHECK(ctx.getPet(1).hp() <= 100000 - 153,
               "T4 核心：每恢复 1 点汲取 17 点体力（合计 153，另有红伤）");
         std::cout << "  [T4] 2493 PP 恢复+汲取 通过\n";
     }

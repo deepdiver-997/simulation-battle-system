@@ -153,16 +153,16 @@ int main() {
     {
         scenario::ScenarioBattle b = make_battle(kQuanLi);
         b.start();
-        const int hp = b.ctx().getPet(1).hp;
+        const int hp = b.ctx().getPet(1).hp();
         strike(b);
-        dmg_single = hp - b.ctx().getPet(1).hp;
+        dmg_single = hp - b.ctx().getPet(1).hp();
 
         scenario::ScenarioBattle b3 = make_battle(kQuanLi);
         b3.start();
         register_combo_override(b3.ctx(), 0, /*combo=*/3);
-        const int hp3 = b3.ctx().getPet(1).hp;
+        const int hp3 = b3.ctx().getPet(1).hp();
         strike(b3);
-        const int dmg3 = hp3 - b3.ctx().getPet(1).hp;
+        const int dmg3 = hp3 - b3.ctx().getPet(1).hp();
 
         // 理论比值 3.0；两次结算各自掷 217~255 浮动 → 下界 3*0.851 ≈ 2.55，取 2.0 留余量。
         CHECK(dmg3 > dmg_single * 2, "C2) 连击数 3 → 伤害 ≈ 3× 单段");
@@ -173,9 +173,9 @@ int main() {
     {
         scenario::ScenarioBattle b = make_battle(kYinYang);
         b.start();
-        const int hp = b.ctx().getPet(1).hp;
+        const int hp = b.ctx().getPet(1).hp();
         strike(b);
-        const int dmg = hp - b.ctx().getPet(1).hp;
+        const int dmg = hp - b.ctx().getPet(1).hp();
 
         // 单段理论值 = 0.84*400/100*15 + 2 = 52.4；×浮动[0.851,1.0] → [44.6, 52.4]
         // → ×[5,10] 次 → 理论区间 [223, 524]。放宽到 [180, 600] 以容纳取整与将来微调。
@@ -194,18 +194,18 @@ int main() {
         scenario::set_crit_sixteenths(b1.ctx().getPet(0), 16);   // 必定暴击
         b1.start();
         give_defense_boost(b1.ctx(), 2);
-        const int hp1 = b1.ctx().getPet(1).hp;
+        const int hp1 = b1.ctx().getPet(1).hp();
         strike(b1);
-        const int dmg1 = hp1 - b1.ctx().getPet(1).hp;
+        const int dmg1 = hp1 - b1.ctx().getPet(1).hp();
 
         scenario::ScenarioBattle b3 = make_battle(kQuanLi);
         scenario::set_crit_sixteenths(b3.ctx().getPet(0), 16);
         b3.start();
         give_defense_boost(b3.ctx(), 2);
         register_combo_override(b3.ctx(), 0, /*combo=*/3);
-        const int hp3 = b3.ctx().getPet(1).hp;
+        const int hp3 = b3.ctx().getPet(1).hp();
         strike(b3);
-        const int dmg3 = hp3 - b3.ctx().getPet(1).hp;
+        const int dmg3 = hp3 - b3.ctx().getPet(1).hp();
 
         // 理论 3 × 2 = 6；下界 = 3 × (405.2*0.851)/(203.6*1.0) ≈ 5.08，取 4 留余量。
         CHECK(dmg3 > dmg1 * 4,
@@ -234,9 +234,9 @@ int main() {
         b.start();
         grant_count_immune(b.ctx(), /*counts=*/1);
         register_combo_override(b.ctx(), 0, /*combo=*/3);
-        const int hp = b.ctx().getPet(1).hp;
+        const int hp = b.ctx().getPet(1).hp();
         strike(b);
-        const int dmg = hp - b.ctx().getPet(1).hp;
+        const int dmg = hp - b.ctx().getPet(1).hp();
         CHECK_EQ(dmg, 0,
                  "C6) ★ \"免疫下1次攻击伤害\"吞掉**整段**（不是只挡 1 段中的第一段）"
                  "——一次公式 ×N 与 N 次独立结算的分水岭");

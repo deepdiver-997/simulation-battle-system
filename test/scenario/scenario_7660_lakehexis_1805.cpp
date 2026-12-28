@@ -23,7 +23,7 @@
 //   - raw 红伤带：atk300/def100 拍打 [87,102]（速查锚），断言外扩 [85,104]；必暴
 //     翻倍 [174,204]（K407 7650 T7652a 同式）。
 //   - 全部 submit_operation + drive() 有限推进，绝不 while(!FINISHED)。
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 #include <vector>
@@ -113,7 +113,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -291,9 +291,9 @@ int main() {
         b.ctx().apply_abnormal_status_for_rounds(0, kFatigue, 6);
         idle_round(b);
         CHECK_EQ(read_key(b, kArmCnt), 1, "T7660e R1 末武装（疲惫在身）");
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         own_use(b);   // R2：疲惫解除 + 当回合必暴
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK_EQ(read_key(b, kDispel), 1, "T7660e R2 开始解除疲惫");
         CHECK(!b.ctx().has_active_abnormal_status(0, kFatigue), "T7660e 疲惫已解除");
         CHECK(b.ctx().crit_happened[0], "T7660e 当回合必暴（crit_happened）");
@@ -374,9 +374,9 @@ int main() {
         }
         ScenarioBattle b(make_party(plain), make_party(foe_pet()));
         b.start();
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         own_use(b);
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d, 85, 104), "T7660i 无印对照纯红伤带（实测 " + std::to_string(d) +
                                        "）");
         std::cout << "  [T7660i] 无印对照 通过 (d=" << d << ")\n";

@@ -97,9 +97,9 @@ void drain_points(BattleContext* ctx, int owner, int opp, int points) {
     if (!g_core || !g_core->fixed_damage || !g_core->heal_amount) {
         return;
     }
-    const int before = ctx->getPet(opp).hp;
+    const int before = ctx->getPet(opp).hp();
     (void)g_core->fixed_damage(ctx, opp, points);
-    const int dealt = before - ctx->getPet(opp).hp;
+    const int dealt = before - ctx->getPet(opp).hp();
     if (dealt > 0) {
         (void)g_core->heal_amount(ctx, owner, dealt);
     }
@@ -448,12 +448,12 @@ EffectResult effect_2047_drain_then_attr_hit_invalid(BattleContext* ctx,
 }  // namespace
 
 SKILL_EFFECT(1159, effect_1159_drain_then_immune)
-SKILL_EFFECT(1022, effect_1022_drain_then_drain_hp)
-SKILL_EFFECT(1261, effect_1261_drain_then_fixed)
-SKILL_EFFECT(1776, effect_1776_drain_then_attack_null)
+SKILL_EFFECT_AUDITED(1022, effect_1022_drain_then_drain_hp)
+SKILL_EFFECT_AUDITED(1261, effect_1261_drain_then_fixed)
+SKILL_EFFECT_AUDITED(1776, effect_1776_drain_then_attack_null)
 SKILL_EFFECT(1726, effect_1726_drain_then_prio_down)
 SKILL_EFFECT(1542, effect_1542_drain_then_anomaly)
-SKILL_EFFECT(1354, effect_1354_drain_then_drain_down)
+SKILL_EFFECT_AUDITED(1354, effect_1354_drain_then_drain_down)
 SKILL_EFFECT(1681, effect_1681_drain_then_reduce)
 SKILL_EFFECT(1310, effect_1310_drain_then_first)
 SKILL_EFFECT(2444, effect_2444_drain_then_seal_prio)

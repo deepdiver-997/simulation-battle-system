@@ -78,7 +78,7 @@ bool already_armed_this_epoch(BattleContext* ctx, int owner) {
     if (!pet.soulmark_storage.count(kMarkId)) {
         pet.soulmark_storage[kMarkId] = EpochGuard{};
     }
-    EpochGuard& guard = std::any_cast<EpochGuard&>(pet.soulmark_storage[kMarkId]);
+    EpochGuard& guard = storage_cast<EpochGuard&>(pet.soulmark_storage[kMarkId]);
     if (guard.armed_epoch == ctx->pipeline_valid_id[owner]) {
         return true;
     }

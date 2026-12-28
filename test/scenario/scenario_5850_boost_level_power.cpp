@@ -9,7 +9,7 @@
 //     `ctx.ws.skill_power_view[0].value` 做字段精确断言；门界用 pp==阈值（不触发）
 //     与 pp<阈值（触发）两侧夹住。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 #include <string>
 #include <vector>
 
@@ -59,7 +59,7 @@ int audit(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -999;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -999;
@@ -79,12 +79,12 @@ FixedTrial fixed_trial(int def, int spdef, int atk_lv = 0, int spd_lv = 0) {
     ctx.ability_levels[0][3] = spdef;  // 特防
     ctx.ability_levels[0][0] = atk_lv; // 攻击（不应计入）
     ctx.ability_levels[0][4] = spd_lv; // 速度（不应计入）
-    const int before = ctx.getPet(1).hp;
+    const int before = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.drive();
     FixedTrial t;
-    t.damage = before - ctx.getPet(1).hp;
+    t.damage = before - ctx.getPet(1).hp();
     t.audit = audit(ctx, k1678Audit);
     return t;
 }

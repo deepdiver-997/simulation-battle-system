@@ -61,7 +61,7 @@ EffectResult k217_278_arm(BattleContext* ctx, const SoulNodeArgs& a) {
             }
             const auto it = wctx->plugin_storage.find(kEnterKeyBase + owner);
             if (it == wctx->plugin_storage.end()
-                || wctx->roundCount - std::any_cast<int>(it->second) >= 3) {
+                || wctx->roundCount - storage_cast<int>(it->second) >= 3) {
                 return;   // 「登场3回合内」窗外
             }
             if (!onstage_has_soul_mark(wctx, owner, 278)) {

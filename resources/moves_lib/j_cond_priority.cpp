@@ -43,7 +43,7 @@ EffectResult effect_454_lowhp_priority(BattleContext* ctx, const EffectArgs& arg
     EFFECT_ARG_GUARD(self >= 0 && self <= 1, 454, args, "需要 owner ∈ {0,1}");
     EFFECT_ARG_GUARD(denom > 0 && bonus > 0, 454, args, "需要 除数/先制量 > 0");
     // 严格低于 1/{0}：hp×{0} < max_hp（1397 同款整数直乘，无除法截断）。
-    if (ctx->getPet(self).hp * denom >= max_hp_of(ctx, self)) {
+    if (ctx->getPet(self).hp() * denom >= max_hp_of(ctx, self)) {
         return EffectResult::kOk;
     }
     ctx->ws.preemptive_level[self] += bonus;
@@ -57,7 +57,7 @@ EffectResult effect_1484_halfhp_priority(BattleContext* ctx, const EffectArgs& a
                      "布局=[owner,target]（on_selected 绑定）");
     const int self = args.int_args[0];
     EFFECT_ARG_GUARD(self >= 0 && self <= 1, 1484, args, "需要 owner ∈ {0,1}");
-    if (ctx->getPet(self).hp * 2 >= max_hp_of(ctx, self)) {
+    if (ctx->getPet(self).hp() * 2 >= max_hp_of(ctx, self)) {
         return EffectResult::kOk;   // 体力 ≥ 1/2 → 不触发
     }
     ctx->ws.preemptive_level[self] += 1;

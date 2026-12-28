@@ -81,16 +81,16 @@ int main() {
                                         scenario::make_party(make_plain_pet(100, 100)));
         BattleContext& ctx = battle.ctx();
         battle.start();
-        ctx.getPet(0).hp = kDamagedHp;  // 构造后经 ctx 改（ElfPet 拷贝构造会从数值重推 hp）
+        ctx.getPet(0).hp() = kDamagedHp;  // 构造后经 ctx 改（ElfPet 拷贝构造会从数值重推 hp）
 
         battle.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         battle.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         battle.drive();
 
-        REQUIRE(ctx.getPet(0).hp == kExpectedAfterHeal);
+        REQUIRE(ctx.getPet(0).hp() == kExpectedAfterHeal);
         REQUIRE(has_star_bless(battle, 0));
         REQUIRE(!ctx.block_offstage_to_onstage);
-        std::cout << "  [U1] 对照无薇尔诗: hp " << kDamagedHp << "->" << ctx.getPet(0).hp
+        std::cout << "  [U1] 对照无薇尔诗: hp " << kDamagedHp << "->" << ctx.getPet(0).hp()
                   << "（之赐回 1/8），之佑免异常/免弱已授予，场域关" << std::endl;
     }
 
@@ -103,7 +103,7 @@ int main() {
                                         scenario::make_party(make_veers_pet(100)));
         BattleContext& ctx = battle.ctx();
         battle.start();
-        ctx.getPet(0).hp = kDamagedHp;
+        ctx.getPet(0).hp() = kDamagedHp;
         REQUIRE(ctx.find_pet_with_soulmark(0, 903) == 1);   // 星皇在 1 号槽（场下）
         REQUIRE(ctx.block_offstage_to_onstage);             // 2513 场域开（ROSTER：她首发即开）
 
@@ -111,9 +111,9 @@ int main() {
         battle.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         battle.drive();
 
-        REQUIRE(ctx.getPet(0).hp == kDamagedHp);  // 场下星皇 → 之赐被抑制
+        REQUIRE(ctx.getPet(0).hp() == kDamagedHp);  // 场下星皇 → 之赐被抑制
         REQUIRE(!has_star_bless(battle, 0));      // 场下星皇 → 之佑不授予
-        std::cout << "  [U2] 薇尔诗在场+星皇场下: hp 保持 " << ctx.getPet(0).hp
+        std::cout << "  [U2] 薇尔诗在场+星皇场下: hp 保持 " << ctx.getPet(0).hp()
                   << "（之赐抑制），之佑未授予，场域开" << std::endl;
     }
 
@@ -123,16 +123,16 @@ int main() {
                                         scenario::make_party(make_veers_pet(100)));
         BattleContext& ctx = battle.ctx();
         battle.start();
-        ctx.getPet(0).hp = kDamagedHp;
+        ctx.getPet(0).hp() = kDamagedHp;
 
         battle.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         battle.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         battle.drive();
 
         REQUIRE(ctx.block_offstage_to_onstage);           // 场域开着（薇尔诗在场）
-        REQUIRE(ctx.getPet(0).hp == kExpectedAfterHeal);  // 但源（星皇）在场上 → 放行
+        REQUIRE(ctx.getPet(0).hp() == kExpectedAfterHeal);  // 但源（星皇）在场上 → 放行
         REQUIRE(has_star_bless(battle, 0));               // 之佑同样放行
-        std::cout << "  [U3] 薇尔诗在场+星皇首发: hp " << kDamagedHp << "->" << ctx.getPet(0).hp
+        std::cout << "  [U3] 薇尔诗在场+星皇首发: hp " << kDamagedHp << "->" << ctx.getPet(0).hp()
                   << "（源场上放行），之佑已授予" << std::endl;
     }
 
@@ -151,17 +151,17 @@ int main() {
         scenario::ScenarioBattle battle(party0, party1);
         BattleContext& ctx = battle.ctx();
         battle.start();
-        ctx.getPet(0).hp = kDamagedHp;
-        ctx.getPet(1).hp = 1;  // 薇尔诗残血，燕返必中一刀带走
+        ctx.getPet(0).hp() = kDamagedHp;
+        ctx.getPet(1).hp() = 1;  // 薇尔诗残血，燕返必中一刀带走
 
         // R1：击杀薇尔诗（先手），星皇之赐因"场域开 + 星皇场下"被抑制
         battle.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         battle.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
         battle.drive();  // 跑到 CHOOSE_AFTER_DEATH（等 1 号方选替补）
 
-        REQUIRE(ctx.getPet(1).hp <= 0);                 // 薇尔诗被击杀
+        REQUIRE(ctx.getPet(1).hp() <= 0);                 // 薇尔诗被击杀
         REQUIRE(!ctx.block_offstage_to_onstage);        // 死亡监控清场域（独立于魂印开闭路径）
-        REQUIRE(ctx.getPet(0).hp == kDamagedHp);        // R1 之赐仍被抑制（当时场域还开着）
+        REQUIRE(ctx.getPet(0).hp() == kDamagedHp);        // R1 之赐仍被抑制（当时场域还开着）
         battle.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);
 
         // R2：场域已关 → 场下星皇的之赐恢复
@@ -169,9 +169,9 @@ int main() {
         battle.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
         battle.drive();
 
-        REQUIRE(ctx.getPet(0).hp == kExpectedAfterHeal);
+        REQUIRE(ctx.getPet(0).hp() == kExpectedAfterHeal);
         std::cout << "  [U4] 击杀薇尔诗后: 场域清除，R2 回血恢复 " << kDamagedHp << "->"
-                  << ctx.getPet(0).hp << std::endl;
+                  << ctx.getPet(0).hp() << std::endl;
     }
 
     std::cout << "scenario_u PASS (2513 场下源抑制场域 + 903 星皇之赐/之佑：对照/抑制/放行/死亡恢复)"

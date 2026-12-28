@@ -60,7 +60,7 @@ EffectResult effect_888_low_hp_endturn_pink(BattleContext* ctx, const EffectArgs
     EFFECT_ARG_GUARD(self >= 0 && self <= 1 && opp >= 0 && opp <= 1 && self != opp,
                      888, args, "需要 owner/target ∈ {0,1}");
     EFFECT_ARG_GUARD(denom > 0, 888, args, "需要 分母 > 0");
-    if (ctx->getPet(self).hp >= ctx->getPet(opp).hp) {
+    if (ctx->getPet(self).hp() >= ctx->getPet(opp).hp()) {
         return EffectResult::kOk;   // 出手时快照：自身体力严格低于对手才成立
     }
     register_round_effect(ctx, State::BATTLE_ROUND_END, self, 888, /*rounds=*/1,

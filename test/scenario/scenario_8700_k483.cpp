@@ -56,7 +56,7 @@
 //     是 swap 不变量）→ 121 门态在 55 窗内不变，本场景镜像腿（双侧同系）门开
 //     与否与 55 无关——交互自洽，未立专项断言（swap 不变量属 effect 55 自身
 //     语义，非本对）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 
@@ -102,7 +102,7 @@ int storage_int(BattleContext& ctx, int key, int fallback) {
     if (it == ctx.plugin_storage.end()) {
         return fallback;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : fallback;
 }
 
@@ -144,8 +144,8 @@ ElfPet carrier_pet(int id, const char* name, int carrier, int speed, int atk, in
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, elems, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, elems, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -167,13 +167,13 @@ ElfPet foe_pet(int id, const char* name, const std::array<int, 5>& moves, int sp
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, elems, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, elems, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
 void set_onstage_hp(ScenarioBattle& b, int side, int v) {
-    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp = v;
+    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp() = v;
 }
 
 // 给对手铺异常（回合外直调，K475/K463 同款；duration=3 覆盖当回合；未申报概率零抽）。
@@ -197,7 +197,7 @@ int next_replacement_slot(ScenarioBattle& b, int side) {
         if (slot_i == b.ctx().on_stage[side]) {
             continue;
         }
-        if (b.ctx().seerRobot[side].elfPets[slot_i].hp > 0) {
+        if (b.ctx().seerRobot[side].elfPets[slot_i].hp() > 0) {
             return slot_i;
         }
     }
@@ -211,7 +211,7 @@ void run_round(ScenarioBattle& b, BattleFsm::ActionType a0, int i0,
     b.submit_operation(1, a1, i1);
     b.drive();
     while (b.state() == State::CHOOSE_AFTER_DEATH) {
-        const int dead = b.ctx().getPet(0).hp <= 0 ? 0 : 1;
+        const int dead = b.ctx().getPet(0).hp() <= 0 ? 0 : 1;
         b.submit_operation(dead, BattleFsm::ActionType::CHOOSE_PET,
                            next_replacement_slot(b, dead));
         b.drive();
@@ -283,7 +283,7 @@ int main() {
                  "T8700.a 对手疲惫落地（end_round=rc+1=1——duration=1 直证，M-时长杀点：误用随机 2 回合则此值=2）");
         CHECK(ctx.has_active_abnormal_status(1, kBurn),
               "T8700.a 烧伤仍在（疲惫与烧伤并存——双异常槽互不覆盖）");
-        CHECK_EQ(ctx.getPet(0).hp, kMaxHp,
+        CHECK_EQ(ctx.getPet(0).hp(), kMaxHp,
                  "T8700.a 对手被疲惫禁行动 → 印主满血（控制类行为面——疲惫当回合生效的行为证据，M-门变异杀点）");
         // R2：疲惫过期（duration=1 → 扣减点 end<=rc 清槽）；对手拍打落地
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -291,7 +291,7 @@ int main() {
               "T8700.a R2 疲惫已过期清槽（疲惫1回合=duration 1，M-时长杀点：误用随机2回合则 R2 仍禁行动）");
         CHECK(ctx.has_active_abnormal_status(1, kBurn),
               "T8700.a R2 烧伤仍在（duration=3——与疲惫时长差分）");
-        CHECK(ctx.getPet(0).hp < kMaxHp, "T8700.a R2 对手恢复行动拍打落地掉血");
+        CHECK(ctx.getPet(0).hp() < kMaxHp, "T8700.a R2 对手恢复行动拍打落地掉血");
         CHECK_EQ(slot(ctx, k151Base, 0, 8), 1, "T8700.a R2 无重复执行（载体未复用）");
         std::cout << "  [T8700.a] 151 烧伤支掷中+禁行动+1回合过期 通过\n";
     }
@@ -378,7 +378,7 @@ int main() {
         CHECK_EQ(end_round(ctx, 0, kFatigue) + end_round(ctx, 1, kFatigue), 0,
               "T8700.d R1/R2 双侧均掷歪 → 无疲惫（60%/40% 双歪面）");
         // R3：side0 烧伤支落地（25<60）→ side1 被疲惫禁行动（行为面）
-        const int side0_hp_before_r3 = ctx.getPet(0).hp;
+        const int side0_hp_before_r3 = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(slot(ctx, k151Base, 0, 1), 1, "T8700.d R3 side0 落地（25<60）");
         CHECK_EQ(slot(ctx, k151Base, 0, 8), 3, "T8700.d R3 side0 计数=3");
@@ -386,7 +386,7 @@ int main() {
                  "T8700.d R3 side1 计数停=2（被疲惫拦 → 零执行，M-门杀点面）");
         CHECK_EQ(end_round(ctx, 1, kFatigue), 3,
                  "T8700.d R3 side1 疲惫落地（R3 施放 end=rc+1=3）");
-        CHECK_EQ(ctx.getPet(0).hp, side0_hp_before_r3,
+        CHECK_EQ(ctx.getPet(0).hp(), side0_hp_before_r3,
                  "T8700.d R3 side0 满血不变（side1 行动被疲惫拦——镜像方向行为面）");
         std::cout << "  [T8700.d] 151 镜像+per-side 分账+分支不对称 通过\n";
     }
@@ -413,7 +413,7 @@ int main() {
         CHECK_EQ(end_round(ctx, 1, kFatigue) + end_round(ctx, 1, kBurn), 0,
               "T8700.e R2 换宠 → 疲惫+烧伤全清（离场清理引擎自治，插件零自管状态）");
         // R3：同载体再掷 → 门现判走非烧伤支（判据不缓存，M-缓存杀点：误缓存烧伤门则走 75 支）
-        const int side0_hp_before_r3_e = ctx.getPet(0).hp;
+        const int side0_hp_before_r3_e = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(slot(ctx, k151Base, 0, 0), 0,
                  "T8700.e R3 门现判走非烧伤支（换宠后对手已无烧伤——判据不缓存）");
@@ -421,7 +421,7 @@ int main() {
         CHECK_EQ(slot(ctx, k151Base, 0, 1), 1, "T8700.e R3 非烧伤支 25% 也掷中（2<25）");
         CHECK_EQ(end_round(ctx, 1, kFatigue), 3,
                  "T8700.e R3 新疲惫落地（换上来的精灵，end=rc+1=3）");
-        CHECK_EQ(ctx.getPet(0).hp, side0_hp_before_r3_e,
+        CHECK_EQ(ctx.getPet(0).hp(), side0_hp_before_r3_e,
                  "T8700.e R3 新疲惫同样禁行动（side1 拍打被拦 → 印主满血——行为面）");
         CHECK_EQ(slot(ctx, k151Base, 0, 8), 2, "T8700.e R3 执行计数=2");
         std::cout << "  [T8700.e] 151 离场清理+门现判 通过\n";
@@ -446,16 +446,16 @@ int main() {
         CHECK_EQ(slot(ctx, k121Base, 0, 4), kSuccess, "T8700.f SUCCESS 档");
         CHECK_EQ(end_round(ctx, 1, kParalysis), 2,
                  "T8700.f 麻痹落地（end=rc+2=2——无回合数模板走 random_anomaly_duration()）");
-        CHECK_EQ(ctx.getPet(0).hp, kMaxHp, "T8700.f 对手被麻痹禁行动 → 印主满血");
+        CHECK_EQ(ctx.getPet(0).hp(), kMaxHp, "T8700.f 对手被麻痹禁行动 → 印主满血");
         // R2：麻痹 duration=2 → 仍盖 R2（side0 NONE、side1 仍被拦）
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(end_round(ctx, 1, kParalysis), 2,
               "T8700.f R2 麻痹槽仍在（2回合窗——M-时长杀点：误改 duration=1 则 R2 已清槽放行）");
-        CHECK_EQ(ctx.getPet(0).hp, kMaxHp, "T8700.f R2 对手仍被禁 → 印主满血（第二回合行为面）");
+        CHECK_EQ(ctx.getPet(0).hp(), kMaxHp, "T8700.f R2 对手仍被禁 → 印主满血（第二回合行为面）");
         // R3：麻痹过期 → 对手拍打落地
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(end_round(ctx, 1, kParalysis), 0, "T8700.f R3 麻痹过期清槽");
-        CHECK(ctx.getPet(0).hp < kMaxHp, "T8700.f R3 对手恢复行动拍打落地掉血");
+        CHECK(ctx.getPet(0).hp() < kMaxHp, "T8700.f R3 对手恢复行动拍打落地掉血");
         CHECK_EQ(slot(ctx, k121Base, 0, 8), 1, "T8700.f 全程执行计数=1（载体未复用）");
         std::cout << "  [T8700.f] 121 门开掷中+麻痹2回合窗 通过\n";
     }
@@ -480,7 +480,7 @@ int main() {
                  "T8700.g 执行计数=1（SKILL_EFFECT 到达即计，门闭也计）");
         CHECK_EQ(end_round(ctx, 1, kParalysis), 0,
               "T8700.g 无麻痹（80% 也救不了门——M-门变异杀点：误开门则 56<80 落地）");
-        CHECK(ctx.getPet(0).hp < kMaxHp, "T8700.g 对手正常出手拍打落地（无控制拦截）");
+        CHECK(ctx.getPet(0).hp() < kMaxHp, "T8700.g 对手正常出手拍打落地（无控制拦截）");
         std::cout << "  [T8700.g] 121 属性门负测 通过\n";
     }
 
@@ -501,7 +501,7 @@ int main() {
         CHECK_EQ(slot(ctx, k121Base, 0, 1), 0, "T8700.h1 56≥40 掷歪（同一抽对 40 不中）");
         CHECK_EQ(slot(ctx, k121Base, 0, 4), kRollFailed, "T8700.h1 ROLL_FAILED 档");
         CHECK_EQ(end_round(ctx, 1, kParalysis), 0, "T8700.h1 无麻痹");
-        CHECK(ctx.getPet(0).hp < kMaxHp, "T8700.h1 对手正常出手（掷歪无控制）");
+        CHECK(ctx.getPet(0).hp() < kMaxHp, "T8700.h1 对手正常出手（掷歪无控制）");
         std::cout << "  [T8700.h1] 121 掷点档差分 40%腿 通过\n";
     }
     // h2 rand 记账：roll=56(<80 中)、物攻 variance=45；对手被麻痹拦（无抽）。
@@ -517,7 +517,7 @@ int main() {
         CHECK_EQ(slot(ctx, k121Base, 0, 1), 1, "T8700.h2 56<80 落地（同一抽对 80 中——档差分）");
         CHECK_EQ(slot(ctx, k121Base, 0, 4), kSuccess, "T8700.h2 SUCCESS 档");
         CHECK_EQ(end_round(ctx, 1, kParalysis), 2, "T8700.h2 麻痹落地（end=2）");
-        CHECK_EQ(ctx.getPet(0).hp, kMaxHp, "T8700.h2 对手被麻痹禁行动 → 印主满血");
+        CHECK_EQ(ctx.getPet(0).hp(), kMaxHp, "T8700.h2 对手被麻痹禁行动 → 印主满血");
         std::cout << "  [T8700.h2] 121 掷点档差分 80%腿 通过\n";
     }
 
@@ -588,7 +588,7 @@ int main() {
         CHECK_EQ(slot(ctx, k121Base, 1, 0), 1, "T8700.k R3 side1 门开（镜像同属性对称面）");
         CHECK_EQ(slot(ctx, k121Base, 1, 1), 0, "T8700.k R3 side1 掷歪（99≥30）");
         CHECK_EQ(slot(ctx, k121Base, 0, 8), 1, "T8700.k side0 计数仍=1（无重复执行）");
-        CHECK(ctx.getPet(0).hp < kMaxHp, "T8700.k R3 side1 拍打落地（side0 掉血——恢复行动面）");
+        CHECK(ctx.getPet(0).hp() < kMaxHp, "T8700.k R3 side1 拍打落地（side0 掉血——恢复行动面）");
         std::cout << "  [T8700.k] 121 镜像+禁行动零执行+own 键分账 通过\n";
     }
 
@@ -640,7 +640,7 @@ int main() {
         CHECK_EQ(slot(ctx, k121Base, 0, 4), kTargetImmune,
                  "T8700.m ApplyAnomalyResult=TARGET_IMMUNE（免疫档可见，M-通道杀点：误走 Ancient 则免疫不可见落地）");
         CHECK_EQ(end_round(ctx, 1, kParalysis), 0, "T8700.m 无麻痹（免疫挡下）");
-        CHECK(ctx.getPet(0).hp < kMaxHp, "T8700.m 对手正常出手拍打落地（免疫档无控制拦截）");
+        CHECK(ctx.getPet(0).hp() < kMaxHp, "T8700.m 对手正常出手拍打落地（免疫档无控制拦截）");
         std::cout << "  [T8700.m] 121 免疫交互 通过\n";
     }
 

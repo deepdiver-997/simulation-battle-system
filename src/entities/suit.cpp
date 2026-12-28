@@ -9,6 +9,16 @@
 
 #include <db/official_data_repository.h>
 
+#include <memory>
+#include <vector>
+
+// 装备 / 套装定义的带缓存查询（定义见 pet_factory.cpp）。开局只读、逐件查库的部分全部走这里。
+namespace equipment_definitions {
+std::shared_ptr<const official_data::EquipRecord> equip(int item_id);
+std::shared_ptr<const official_data::SuitRecord> suit(int suit_id);
+std::shared_ptr<const std::vector<official_data::EquipStatRecord>> stats(int item_id);
+}  // namespace equipment_definitions
+
 // 套装激活与解析（2026-09-19 套装线）。
 // activate_suits   ：把双方激活套装的程序展开进套装桶（BattleContext::activate_suits）。
 // resolve_equipment：穿戴清单 → 激活套装 + 数值加成落到精灵本体（BattleContext ctor 调用）。
@@ -27,12 +37,11 @@ void BattleContext::resolve_equipment(int side) {
     if (side < 0 || side > 1) {
         return;
     }
-    official_data::OfficialDataRepository& repo = official_data::OfficialDataStore::instance().repository();
 
     // ① 按套装归组穿戴件数（同一部件重复穿只算一次）。
     std::map<int, int> suit_piece_count;   // suit_id → 穿戴件数
     for (const int item_id : worn_equipment[side]) {
-        const std::optional<official_data::EquipRecord> equip = repo.load_equip(item_id);
+        const std::shared_ptr<const official_data::EquipRecord> equip = equipment_definitions::equip(item_id);
         if (equip && equip->suit_id > 0) {
             ++suit_piece_count[equip->suit_id];
         }
@@ -40,7 +49,7 @@ void BattleContext::resolve_equipment(int side) {
 
     // ② 成套激活：穿戴件数 ≥ 该套 cloths 全长（suit 表部件清单；官方无独立需求件数字段）。
     for (const auto& [suit_id, count] : suit_piece_count) {
-        const std::optional<official_data::SuitRecord> suit = repo.load_suit(suit_id);
+        const std::shared_ptr<const official_data::SuitRecord> suit = equipment_definitions::suit(suit_id);
         if (suit && count >= static_cast<int>(suit->cloths.size())) {
             active_suits[side].push_back(suit_id);
         }
@@ -54,10 +63,8 @@ void BattleContext::resolve_equipment(int side) {
     //    target_monster：0 = 背包内**所有**精灵；>0 = 只有该精灵 id 受益
     //      （六界战甲 414"背包内六界御神体力+40点…"的定向条款，六界御神 = 4032）。
     //    落点：numericalBase（权威基线）与 numericalProperties（对战当前值）**同步加**；
-    //      体力槽 ElfPet::hp 是 numericalProperties[HP] 的引用，自动跟随。
+    //      体力访问器 ElfPet::hp() 返回 numericalProperties[HP] 的引用，自动跟随。
     //      百分比按引擎惯例"提升向下取整"（同 raise_max_hp_pct）。
-    //    equip_stat_flat/pct[side] 保留为**全体加成合计**（调试/测试视图；定向行不计入，
-    //    它们体现在具体精灵上）。
     static constexpr int kEquipStatSlots = 6;   // 与 NumericalPropertyIndex 六维对齐
     struct StatDelta {
         int flat[kEquipStatSlots]{};
@@ -95,7 +102,7 @@ void BattleContext::resolve_equipment(int side) {
     std::vector<official_data::EquipStatRecord> suit_rows;
     std::map<int, int> worn_suit_of;   // item_id → suit_id（0=散件）
     for (const int item_id : worn_equipment[side]) {
-        const std::optional<official_data::EquipRecord> equip = repo.load_equip(item_id);
+        const std::shared_ptr<const official_data::EquipRecord> equip = equipment_definitions::equip(item_id);
         worn_suit_of[item_id] = equip ? equip->suit_id : 0;
     }
     const auto is_suit_active = [&](int suit_id) {
@@ -108,9 +115,10 @@ void BattleContext::resolve_equipment(int side) {
     };
     std::set<std::tuple<int, int, int, int>> suit_row_seen;
     for (const int item_id : worn_equipment[side]) {
-        for (auto& r : repo.load_equip_stats(item_id)) {
+        // 缓存里的行是共享只读的，这里按值拷进本方的两个行桶（scope 是短字符串，不走堆）。
+        for (const auto& r : *equipment_definitions::stats(item_id)) {
             if (r.scope != "per_suit") {
-                all_rows.push_back(std::move(r));
+                all_rows.push_back(r);
                 continue;
             }
             const int suit_id = worn_suit_of[item_id];
@@ -118,7 +126,7 @@ void BattleContext::resolve_equipment(int side) {
                 continue;   // 未成套：套装属性行不生效
             }
             if (suit_row_seen.insert(row_key(r)).second) {
-                suit_rows.push_back(std::move(r));
+                suit_rows.push_back(r);
             }
         }
     }
@@ -147,30 +155,9 @@ void BattleContext::resolve_equipment(int side) {
             }
             const int gained = base - pet.numericalBase[idx];
             pet.numericalBase[idx] += gained;
-            // numericalProperties 同步加即可：体力槽 ElfPet::hp 是它的引用，自动跟随
+            // numericalProperties 同步加即可：体力访问器 ElfPet::hp() 返回它的引用，自动跟随
             //（手动再加一次会翻倍——场景 090 首跑踩过）。
             pet.numericalProperties[idx] += gained;
         }
     }
-
-    // 全体加成合计（调试/测试视图）：只统计 target_monster==0 的行，各记一次。
-    const auto accumulate_summary = [&](const std::vector<official_data::EquipStatRecord>& rows) {
-        for (const official_data::EquipStatRecord& row : rows) {
-            if (row.target_monster != 0 || row.stat_index < 0 || row.stat_index >= kEquipStatSlots) {
-                continue;
-            }
-            // 视图语义 = "本对局实际生效的全体加成合计"——与 merge_rows 同维度过滤
-            //（P6 用例教训：视图绕过过滤会让 pvp 对局仍显示 pve 行）。
-            if ((is_pvp_battle ? row.pvp : row.pve) == 0) {
-                continue;
-            }
-            if (row.add_way == 0) {
-                equip_stat_flat[side][row.stat_index] += row.amount;
-            } else {
-                equip_stat_pct[side][row.stat_index] += row.amount;
-            }
-        }
-    };
-    accumulate_summary(all_rows);
-    accumulate_summary(suit_rows);
 }

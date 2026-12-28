@@ -64,7 +64,7 @@ K384Revive& k384_revive(BattleContext* ctx, int owner) {
     if (!storage.count(kMarkId)) {
         storage[kMarkId] = K384Revive{};
     }
-    return std::any_cast<K384Revive&>(storage[kMarkId]);
+    return storage_cast<K384Revive&>(storage[kMarkId]);
 }
 
 // ── 宿主行参数（db_at 读 owned_int_args 原序——K279/K382 同款）────────────────
@@ -170,7 +170,7 @@ EffectResult k384_1725_arm(BattleContext* ctx, const SoulNodeArgs& a) {
                 return;
             }
             ElfPet& self = wctx->getPet(owner);
-            if (self.hp > 0) {
+            if (self.hp() > 0) {
                 return;   // 致死门（304/1067 同款：hp==0 即门）
             }
             K384Revive& rt = k384_revive(wctx, owner);
@@ -179,11 +179,12 @@ EffectResult k384_1725_arm(BattleContext* ctx, const SoulNodeArgs& a) {
             }
             rt.used = 1;
             if (roll_soul_percent(*wctx, kMarkId, 0, owner, owner, roll_pct)) {
-                // 中 → 回满重生（"重生=满状态"通例，304 记档）+ 减半窗
-                g_core->revive_pet(wctx, owner, wctx->on_stage[owner],
-                                   resolve_pet_max_hp(self));
-                write_int(wctx, kReviveUntilKeyBase + owner,
-                          wctx->roundCount + win_len);
+                // 中 → 尝试回满重生；仅重生成功才开启减半窗。
+                if (g_core->revive_pet(wctx, owner, wctx->on_stage[owner],
+                                       resolve_pet_max_hp(self)) > 0) {
+                    write_int(wctx, kReviveUntilKeyBase + owner,
+                              wctx->roundCount + win_len);
+                }
             } else {
                 // 歪 → 己方所有不在场存活精灵回 300 点 / 全部（5000 哨兵）
                 for (int i = 0; i < 6; ++i) {
@@ -191,12 +192,12 @@ EffectResult k384_1725_arm(BattleContext* ctx, const SoulNodeArgs& a) {
                         continue;
                     }
                     ElfPet& mate = wctx->seerRobot[owner].elfPets[i];
-                    if (mate.hp <= 0) {
+                    if (mate.hp() <= 0) {
                         continue;   // 倒地不在"恢复"面（记档：非复生）
                     }
                     const int cap = resolve_pet_max_hp(mate);
-                    mate.hp = (bench_amt >= 5000) ? cap
-                                                  : std::min(mate.hp + bench_amt, cap);
+                    mate.hp() = (bench_amt >= 5000) ? cap
+                                                  : std::min(mate.hp() + bench_amt, cap);
                 }
             }
         });
@@ -211,7 +212,7 @@ EffectResult k384_1725_snap(BattleContext* ctx, const SoulNodeArgs& a) {
     if (!onstage_has_soul_mark(ctx, a.owner, kMarkId)) {
         return EffectResult::kOk;
     }
-    write_int(ctx, kSnapKeyBase + a.owner, ctx->getPet(a.owner).hp);
+    write_int(ctx, kSnapKeyBase + a.owner, ctx->getPet(a.owner).hp());
     return EffectResult::kOk;
 }
 
@@ -224,7 +225,7 @@ EffectResult k384_1725_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
     if (!onstage_has_soul_mark(ctx, owner, kMarkId)) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(owner).hp <= 0) {
+    if (ctx->getPet(owner).hp() <= 0) {
         return EffectResult::kOk;
     }
     const HostRow row = host_row(ctx, a, kMarkId);
@@ -234,11 +235,11 @@ EffectResult k384_1725_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
     ElfPet& self = ctx->getPet(owner);
     const int max_hp = resolve_pet_max_hp(self);
     const int snap = read_int(ctx, kSnapKeyBase + owner);
-    const int hp_at_end = self.hp;   // ② 判基：回血前（动工口径记档——伙伴行 heal=1/2
+    const int hp_at_end = self.hp();   // ② 判基：回血前（动工口径记档——伙伴行 heal=1/2
                                      // 时"回血后"判定恒 ≥ 半血，② 成死代码，故取前值）
 
     // ① 体力低于回合开始 → 回 max 1/db[0]
-    if (heal_denom > 0 && snap > 0 && self.hp < snap) {
+    if (heal_denom > 0 && snap > 0 && self.hp() < snap) {
         (void)g_core->heal_amount(ctx, owner, max_hp / heal_denom);
     }
     // ②（回血**前**判定，见上）体力低于 max 1/db[1] → 下回合减半

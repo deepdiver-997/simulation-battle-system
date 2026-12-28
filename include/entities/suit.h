@@ -67,12 +67,11 @@ public:
                 const int node_effect_id = id * 100 + static_cast<int>(node_idx);
                 Effect wrapper(node_effect_id, 0, owner, /*left_round=*/-1,
                                bind_suit_args(owner), node.effect_fn);
-                auto ce = std::make_unique<ContinuousEffect>(
-                    wrapper, node.trigger_state, owner, /*duration=*/-1, context->roundCount
-                );
-                ce->source_id_ = id;
-                ce->scope_ = EffectScope::TEAM;   // 全队、整场、不可抹除（类注释）
-                ce->once_ = node.once;
+                ContinuousEffect ce(std::move(wrapper), node.trigger_state, owner,
+                                    /*duration=*/-1, context->roundCount);
+                ce.source_id_ = id;
+                ce.scope_ = EffectScope::TEAM;   // 全队、整场、不可抹除（类注释）
+                ce.once_ = node.once;
                 context->register_suit_effect(node.trigger_state, owner, std::move(ce));
             }
             for (const SoulMarkNodeRef& node : program_) {
@@ -86,11 +85,10 @@ public:
             return;
         }
         Effect wrapper(id, 0, owner, /*left_round=*/-1, bind_suit_args(owner), effect);
-        auto ce = std::make_unique<ContinuousEffect>(
-            wrapper, State::BATTLE_ROUND_START, owner, /*duration=*/-1, context->roundCount
-        );
-        ce->source_id_ = id;
-        ce->scope_ = EffectScope::TEAM;
+        ContinuousEffect ce(std::move(wrapper), State::BATTLE_ROUND_START, owner,
+                            /*duration=*/-1, context->roundCount);
+        ce.source_id_ = id;
+        ce.scope_ = EffectScope::TEAM;
         context->register_suit_effect(State::BATTLE_ROUND_START, owner, std::move(ce));
     }
 

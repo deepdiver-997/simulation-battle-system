@@ -183,7 +183,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
             b.drive();
-            return 1000000 - ctx.getPet(1).hp;
+            return 1000000 - ctx.getPet(1).hp();
         };
         const int d_same = run(same_elem_attacker(kJiXie, 6, 300));
         const int d_diff = run(diff_elem_attacker(kJiXie, 6, 300));

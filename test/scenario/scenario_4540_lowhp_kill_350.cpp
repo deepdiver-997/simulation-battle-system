@@ -66,11 +66,11 @@ ElfPet plain_pet() {
 // 印主出一技；对手体力压到 foe_hp → 返回对手最终体力。
 int mark_uses(ScenarioBattle& b, int foe_hp, int skill_id = 0) {
     BattleContext& ctx = b.ctx();
-    ctx.getPet(1).hp = foe_hp;
+    ctx.getPet(1).hp() = foe_hp;
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, skill_id);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
-    return ctx.getPet(1).hp;
+    return ctx.getPet(1).hp();
 }
 
 }  // namespace

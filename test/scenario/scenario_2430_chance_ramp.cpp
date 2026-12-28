@@ -54,7 +54,7 @@ int audit_of(const BattleContext& ctx, int side) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : 0;
 }
 

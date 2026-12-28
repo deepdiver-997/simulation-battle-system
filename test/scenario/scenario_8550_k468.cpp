@@ -32,7 +32,7 @@
 //     Fisher-Yates 选槽每抽 1 抽（部分洗牌 j=i+rand%(size-i)）。
 //   - 精确选槽腿（T8550.c/d/e）sbs_srand 定标 + RandMirror 镜像（K458 同款：
 //     state=seed?seed:123459876；纯函数预演不消耗引擎状态）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <array>
 #include <iostream>
@@ -79,7 +79,7 @@ int stor_int(const BattleContext& ctx, int key, int def) {
     if (it == ctx.plugin_storage.end()) {
         return def;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : def;
 }
 
@@ -137,8 +137,8 @@ ElfPet plain_pet(int id, const char* name, std::array<int, 5> skills, int speed)
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = kMaxHp;
-    ElfPet pet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-               CommonTrait{}, base, /*initial_hp=*/kMaxHp, /*shield=*/0, /*cover=*/0,
+    ElfPet pet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+               CommonTrait{}, base, /*initial_hp=*/kMaxHp, /*cover=*/0,
                /*is_locked=*/false, std::move(sk));
     force_hit(pet);
     return pet;
@@ -170,8 +170,8 @@ ElfPet override_pet(int id, const char* name, int move_id, int monster_id,
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = kMaxHp;
-    ElfPet pet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-               CommonTrait{}, base, /*initial_hp=*/kMaxHp, /*shield=*/0, /*cover=*/0,
+    ElfPet pet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+               CommonTrait{}, base, /*initial_hp=*/kMaxHp, /*cover=*/0,
                /*is_locked=*/false, std::move(skills));
     force_hit(pet);
     return pet;
@@ -193,7 +193,7 @@ void run_round(ScenarioBattle& b, BattleFsm::ActionType a0, int i0,
     b.submit_operation(1, a1, i1);
     b.drive();
     while (b.state() == State::CHOOSE_AFTER_DEATH) {
-        const int dead = b.ctx().getPet(0).hp <= 0 ? 0 : 1;
+        const int dead = b.ctx().getPet(0).hp() <= 0 ? 0 : 1;
         b.submit_operation(dead, BattleFsm::ActionType::CHOOSE_PET,
                            next_replacement_slot(b.ctx(), dead));
         b.drive();
@@ -399,9 +399,9 @@ int main() {
         m.seed(11);
         BattleContext& ctx = b.ctx();
         set_pp(ctx, 1, {10, 11, 12, 13, 14});
-        const int hp1_before = b.ctx().getPet(1).hp;
+        const int hp1_before = b.ctx().getPet(1).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
-        CHECK(ctx.getPet(1).hp < hp1_before, "T8550.d R1 兄弟 837 吸取落地（链面旁证）");
+        CHECK(ctx.getPet(1).hp() < hp1_before, "T8550.d R1 兄弟 837 吸取落地（链面旁证）");
         CHECK_EQ(slot(ctx, k1457Base, 0, 7), 70, "T8550.d {1}%回显=70（真实档）");
         CHECK_EQ(slot(ctx, k1457Base, 0, 10), 0, "T8550.d {2}异常码回显=0（0 码在位消费）");
         (void)m.next();   // R2 拍打 variance
@@ -648,7 +648,7 @@ int main() {
             BattleContext& ctx = b.ctx();
             run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
             CHECK_EQ(ctx.roundCount, 1, "T8550.j 停在 R2 选择点");
-            CHECK_EQ(ctx.getPet(0).hp, kMaxHp - 200,
+            CHECK_EQ(ctx.getPet(0).hp(), kMaxHp - 200,
                      "T8550.j R1 923 首跳吸取 200（先手 cast 内即跳）");
             CHECK_EQ(ctx.ability_levels[0][4], 0,
                      "T8550.j R1 首跳先于 cast → watcher 未注册不升级（cast 时序面）");
@@ -656,7 +656,7 @@ int main() {
             CHECK_EQ(slot(ctx, k123Base, 0, 7), 0, "T8550.j R1 受击事件数=0（未观测首跳）");
             // R2：吸取方属性技（零伤害零抽）→ 923 tick 吸取 200 粉伤 → 升级。
             run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 1);
-            CHECK_EQ(ctx.getPet(0).hp, kMaxHp - 400, "T8550.j R2 tick 吸取 200 落地");
+            CHECK_EQ(ctx.getPet(0).hp(), kMaxHp - 400, "T8550.j R2 tick 吸取 200 落地");
             CHECK_EQ(ctx.ability_levels[0][4], 1,
                      "T8550.j 粉伤（deal_pink_damage FIXED）触发升级 +1");
             CHECK_EQ(slot(ctx, k123Base, 0, 7), 1, "T8550.j 受击事件数=1（粉伤落地）");

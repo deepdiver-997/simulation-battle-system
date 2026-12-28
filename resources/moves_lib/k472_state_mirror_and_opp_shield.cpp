@@ -185,7 +185,7 @@ EchoLedger load_echo_ledger(BattleContext* ctx, int key) {
     if (it == ctx->plugin_storage.end()) {
         return {};
     }
-    if (const auto* v = std::any_cast<EchoLedger>(&it->second)) {
+    if (const auto* v = storage_cast<EchoLedger>(&it->second)) {
         return *v;
     }
     return {};

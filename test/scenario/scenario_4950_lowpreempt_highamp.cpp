@@ -55,12 +55,12 @@ ElfPet foe_pet() {
 // 设印主血后对拍一刀，返回对手掉血。
 int round_with_hp(ScenarioBattle& b, int hp) {
     BattleContext& ctx = b.ctx();
-    ctx.getPet(0).hp = hp;
-    const int foe0 = ctx.getPet(1).hp;
+    ctx.getPet(0).hp() = hp;
+    const int foe0 = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    return foe0 - ctx.getPet(1).hp;
+    return foe0 - ctx.getPet(1).hp();
 }
 
 }  // namespace

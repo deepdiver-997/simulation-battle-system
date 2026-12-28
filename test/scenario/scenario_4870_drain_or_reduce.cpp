@@ -75,14 +75,14 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 400000;
+        ctx.getPet(0).hp() = 400000;
         round_ops(b, /*foe_attacks=*/false);
-        CHECK_EQ(ctx.getPet(1).hp, 600000,
+        CHECK_EQ(ctx.getPet(1).hp(), 600000,
                  "T4870 683：低体 → 吸取对手 1/4 = 200000（实测 hp=" +
-                     std::to_string(ctx.getPet(1).hp) + "）");
-        CHECK_EQ(ctx.getPet(0).hp, 600000,
+                     std::to_string(ctx.getPet(1).hp()) + "）");
+        CHECK_EQ(ctx.getPet(0).hp(), 600000,
                  "T4870 683：自身等量恢复（实测 hp=" +
-                     std::to_string(ctx.getPet(0).hp) + "）");
+                     std::to_string(ctx.getPet(0).hp()) + "）");
         std::cout << "  [T4870] 低体吸取分支 通过\n";
     }
 
@@ -92,14 +92,14 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(1).hp = 400000;   // 对手压低 → 印主高体分支
-        const int hp0 = ctx.getPet(0).hp;
+        ctx.getPet(1).hp() = 400000;   // 对手压低 → 印主高体分支
+        const int hp0 = ctx.getPet(0).hp();
         round_ops(b, /*foe_attacks=*/true);
-        const int taken = hp0 - ctx.getPet(0).hp;
+        const int taken = hp0 - ctx.getPet(0).hp();
         CHECK(taken >= 60 && taken <= 72,
               "T4871 683：高体 → 减伤 30%（红伤×0.7 ∈ [60,72]，实测 -" +
                   std::to_string(taken) + "）");
-        CHECK_EQ(ctx.getPet(1).hp, 400000,
+        CHECK_EQ(ctx.getPet(1).hp(), 400000,
                  "T4871 683：高体 → 不吸取（对手血不变）");
         std::cout << "  [T4871] 高体减伤分支 通过\n";
     }
@@ -111,11 +111,11 @@ int main() {
         b.ctx().is_boss_challenge = true;
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 400000;
+        ctx.getPet(0).hp() = 400000;
         round_ops(b, /*foe_attacks=*/false);
-        CHECK_EQ(ctx.getPet(1).hp, kMaxHp,
+        CHECK_EQ(ctx.getPet(1).hp(), kMaxHp,
                  "T4872 683：boss 无效 → 不吸取（实测 hp=" +
-                     std::to_string(ctx.getPet(1).hp) + "）");
+                     std::to_string(ctx.getPet(1).hp()) + "）");
         std::cout << "  [T4872] boss 无效门 通过\n";
     }
 

@@ -61,7 +61,7 @@ EffectResult j38_1107_probe(BattleContext* c, const EffectArgs& a) {
     if (self < 0 || self > 1 || opp < 0 || opp > 1) {
         return EffectResult::kOk;
     }
-    if (j38_bucket_acting_side(c) != self || c->getPet(opp).hp <= 0) {
+    if (j38_bucket_acting_side(c) != self || c->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;   // 只在"自己出手流程结束"判；击败了不触发
     }
     constexpr int kSelfBoost = 0, kOpponentDrop = 1;  // Independent subsites of rule 1107.
@@ -123,7 +123,7 @@ EffectResult j38_678_gate_arm(BattleContext* c, const EffectArgs& a) {
     if (self < 0 || self > 1 || j38_bucket_acting_side(c) != self) {
         return EffectResult::kOk;
     }
-    if (c->getPet(1 - self).hp <= 0) {
+    if (c->getPet(1 - self).hp() <= 0) {
         return EffectResult::kOk;   // 未击败门
     }
     register_next_rounds_effect(c, State::BATTLE_ROUND_START, self, 678, a.int_args[2],
@@ -177,7 +177,7 @@ EffectResult j38_669_gate_arm(BattleContext* c, const EffectArgs& a) {
     if (self < 0 || self > 1 || j38_bucket_acting_side(c) != self) {
         return EffectResult::kOk;
     }
-    if (c->getPet(1 - self).hp > 0) {
+    if (c->getPet(1 - self).hp() > 0) {
         return EffectResult::kOk;   // 击败门（709 反向同判）
     }
     register_next_rounds_effect(c, State::BATTLE_FIRST_MOVE_RIGHT, self, 669,

@@ -73,11 +73,11 @@ int main() {
                          make_party(foe_pet(/*speed=*/100)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 100000;
+        ctx.getPet(0).hp() = 100000;
         both_attack(b);
         CHECK(ctx.has_active_abnormal_status(1, kSleep),
               "T4730 339：先手攻击（db[2]=100）→ 对手睡眠");
-        const int hp = ctx.getPet(0).hp;
+        const int hp = ctx.getPet(0).hp();
         CHECK(hp >= 100010 && hp <= 100025,
               "T4730 339：吸血 20%×[87,102] - 挠伤 → hp ∈ [100010,100025]（实测 " +
                   std::to_string(hp) + "）");
@@ -91,9 +91,9 @@ int main() {
                          make_party(foe_pet(/*speed=*/200)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 100000;
+        ctx.getPet(0).hp() = 100000;
         both_attack(b);
-        const int hp = ctx.getPet(0).hp;
+        const int hp = ctx.getPet(0).hp();
         CHECK(hp >= 99998 && hp <= 99999,
               "T4731 339：后手 → 门闭无吸血（实测 hp=" + std::to_string(hp) + "）");
         CHECK(!ctx.has_active_abnormal_status(1, kSleep),

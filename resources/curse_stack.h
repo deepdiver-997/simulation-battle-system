@@ -22,7 +22,7 @@
 // header-only：soul_lib/moves_lib 与测试共用；不链接任何 core 符号（只用内联入口）。
 // ═══════════════════════════════════════════════════════════════════════════
 
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdint>
 #include <map>
 
@@ -84,7 +84,7 @@ inline CurseState& curse_state_of_slot(BattleContext* ctx, int side, int slot) {
         storage.emplace(kCurseStorageKey, CurseState{});
         it = storage.find(kCurseStorageKey);
     }
-    return std::any_cast<CurseState&>(it->second);
+    return storage_cast<CurseState&>(it->second);
 }
 
 inline int get_curse_stacks_slot(BattleContext* ctx, int side, int slot) {
@@ -101,6 +101,49 @@ inline int get_curse_stacks(BattleContext* ctx, int side) {
     }
     return get_curse_stacks_slot(ctx, side, ctx->on_stage[side]);
 }
+
+namespace curse_stack_detail {
+    // ── P2 克隆优化：FLOOR 管线条目改描述符直注（管线 = trivially copyable 条目，
+    // 审计位条目禁止捕获闭包）。捕获的 roll_legacy_gate 搬进 payload——掷点函数
+    // 指针来自 CoreApi（进程级稳定），克隆按值携带，语义与原捕获闭包逐位一致。
+    struct CurseFloorPayload {
+        bool (*roll)(BattleContext*, int pass, int total, ChancePoint, ChanceSingleton);
+    };
+
+    inline void curse_floor_invoke(BattleContext* c, int bucket_owner, DamagePayload& payload) {
+        const CurseFloorPayload p = payload.load<CurseFloorPayload>();
+        DamageSnapshot& d = c->resolvedDamage;
+        if (d.attackerId != bucket_owner || !d.isRed || d.final < 0) {
+            return;
+        }
+        // 掷点：无效出口钩子掷中时置旗（本条目消费）；正常命中路径在此掷。
+        const int flag_key = kFloorFlagBase + bucket_owner;
+        bool forced = false;
+        if (c->plugin_storage.count(flag_key)) {
+            forced = storage_cast<bool>(c->plugin_storage[flag_key]);
+            c->plugin_storage[flag_key] = false;   // 消费
+        }
+        if (!forced) {
+            const int n = get_curse_stacks(c, bucket_owner);
+            // Shared curse rule, installed by either a skill or a soul mark.
+            forced = n > 0 && p.roll(c, n * kCurseFloorPctPerStack, 100,
+                chance_site(ChanceSiteKind::Weighted, kCurseStorageKey, 0, bucket_owner, d.defenderId),
+                ChanceSingleton::ConsumeDraw);
+        }
+        if (!forced) {
+            return;
+        }
+        const int defender = d.defenderId;
+        if (defender < 0 || defender > 1) {
+            return;
+        }
+        const int max_hp = c->seerRobot[defender].elfPets[c->on_stage[defender]]
+                             .numericalBase[NumericalPropertyIndex::HP];
+        if (d.final < max_hp) {
+            d.final = max_hp;
+        }
+    }
+}  // namespace curse_stack_detail
 
 // 增加层数（指定槽）。越过 10 层阈值的瞬间，若该宠正在场上 → 授控制类免控票
 // （场下越过则不授，等它登场时由 ENTER_STAGE 检测器补授）。
@@ -186,40 +229,17 @@ inline void ensure_curse_wiring(BattleContext* ctx, const CoreApi* core) {
                     }
                 }
             }, BattleCallbackCopy::Audited);
-        ctx->register_default_damage_effect(
-            DamagePhase::FLOOR, owner, DamageEffectCategory::AMP,
-            [roll_floor](BattleContext* c, int bucket_owner) {
-                DamageSnapshot& d = c->resolvedDamage;
-                if (d.attackerId != bucket_owner || !d.isRed || d.final < 0) {
-                    return;
-                }
-                // 掷点：无效出口钩子掷中时置旗（本条目消费）；正常命中路径在此掷。
-                const int flag_key = kFloorFlagBase + bucket_owner;
-                bool forced = false;
-                if (c->plugin_storage.count(flag_key)) {
-                    forced = std::any_cast<bool>(c->plugin_storage[flag_key]);
-                    c->plugin_storage[flag_key] = false;   // 消费
-                }
-                if (!forced) {
-                    const int n = get_curse_stacks(c, bucket_owner);
-                    // Shared curse rule, installed by either a skill or a soul mark.
-                    forced = n > 0 && roll_floor(c, n * kCurseFloorPctPerStack, 100,
-                        chance_site(ChanceSiteKind::Weighted, kCurseStorageKey, 0, bucket_owner, d.defenderId),
-                        ChanceSingleton::ConsumeDraw);
-                }
-                if (!forced) {
-                    return;
-                }
-                const int defender = d.defenderId;
-                if (defender < 0 || defender > 1) {
-                    return;
-                }
-                const int max_hp = c->seerRobot[defender].elfPets[c->on_stage[defender]]
-                                     .numericalBase[NumericalPropertyIndex::HP];
-                if (d.final < max_hp) {
-                    d.final = max_hp;
-                }
-            }, BattleCallbackCopy::Audited);
+        // P2：描述符直注（捕获 roll_floor 进 payload；TEAM 语义与 register_default
+        // 一致——valid_id 取接线时本方 epoch）。
+        {
+            curse_stack_detail::CurseFloorPayload floor_payload{roll_floor};
+            DamagePayload dp;
+            dp.store(floor_payload);
+            ctx->damage_pipeline_.register_effect(
+                DamagePhase::FLOOR, owner, DamageEffectCategory::AMP,
+                &curse_stack_detail::curse_floor_invoke, dp,
+                ctx->pipeline_valid_id[owner], /*team=*/true, BattleCallbackCopy::Audited);
+        }
     }
 
     // ④ 无效技能出口钩子：层数>0 且掷点命中 → 置旗 + 请求结算（FSM stage+finish，

@@ -102,7 +102,7 @@ int main() {
 
         ScenarioBattle b2 = make_battle(attacker(k893), quiet_defender());
         b2.start();
-        b2.pet(0).hp = 2000;   // 非满血
+        b2.pet(0).hp() = 2000;   // 非满血
         round_of(b2);
         CHECK(all_levels_eq(b2.ctx(), 0, 1), "A1) 非满体力 → 全属性+1");
         std::cout << "A1b PASS 893 非满体力 +1\n";
@@ -150,9 +150,9 @@ int main() {
         CHECK(b.ctx().has_round_effects(1), "B1) 前提：守方已有回合类效果");
         round_of(b);
         CHECK(!b.ctx().has_round_effects(1), "B1) 消回合成功后守方回合类效果应被清");
-        b.pet(1).hp = 1000;   // 压低避免治疗撞上限
+        b.pet(1).hp() = 1000;   // 压低避免治疗撞上限
         (void)heal_amount(&b.ctx(), 1, 500);
-        CHECK_EQ(b.pet(1).hp, 1000, "B1) 守方回血应被封（HEAL_BLOCK）");
+        CHECK_EQ(b.pet(1).hp(), 1000, "B1) 守方回血应被封（HEAL_BLOCK）");
         std::cout << "B1a PASS 797 消回合成功 → 封回血\n";
 
         // 无回合类效果：子句不触发 → 回血正常
@@ -160,9 +160,9 @@ int main() {
         b2.start();
         CHECK(!b2.ctx().has_round_effects(1), "B1) 前提：守方无回合类效果");
         round_of(b2);
-        b2.pet(1).hp = 1000;
+        b2.pet(1).hp() = 1000;
         (void)heal_amount(&b2.ctx(), 1, 500);
-        CHECK_EQ(b2.pet(1).hp, 1500, "B1) 无回合类效果 → 回血正常（1000→1500）");
+        CHECK_EQ(b2.pet(1).hp(), 1500, "B1) 无回合类效果 → 回血正常（1000→1500）");
         std::cout << "B1b PASS 797 无回合类效果不封\n";
     }
 

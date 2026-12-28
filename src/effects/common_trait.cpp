@@ -294,7 +294,7 @@ void trait_pre_hit_stat_boost_hook(BattleContext* ctx, int actor_id) {
 // 不要动不动就短路"）→ 先归零、再判定留存/回满。
 // 必修6 口径：①仅**战斗阶段**触发（回合结束后的致死伤害直接击杀）——本钩只挂在攻击伤害
 // 出口，回合结束的粉/真伤路径不经过，天然满足；②"强制残留体力，**不受削续航影响**"
-// → 直写 hp（不过 heal，不被封回血挡）；③两者"0 体力也可以触发"。
+// → 不走 heal；顽强是存活地板，回神的回满只受强封回血拦截。③两者"0 体力也可以触发"。
 void trait_survive_lethal_hook(BattleContext* ctx, int defender_id) {
     if (!ctx || defender_id < 0 || defender_id > 1) {
         return;
@@ -313,22 +313,24 @@ void trait_survive_lethal_hook(BattleContext* ctx, int defender_id) {
     }
     if (own.kind == TraitKind::Tenacious) {
         // "受到**致死**攻击时"：本次伤害后体力已 ≤0 才判定
-        if (defender.hp > 0 || !trait_proc_roll(own, *ctx, defender_id, defender_id)) {
+        if (defender.hp() > 0 || !trait_proc_roll(own, *ctx, defender_id, defender_id)) {
             return;   // ⚠️ rand 只在致死时消耗
         }
-        defender.hp = own.args[1] > 0 ? own.args[1] : 1;   // 余下 m 点（1/1/1/1/2/2）
+        defender.hp() = own.args[1] > 0 ? own.args[1] : 1;   // 余下 m 点（1/1/1/1/2/2）
         return;
     }
     // 回神："体力降低到 1/{args[0]} 时回满"（DB 分母恒为 8）
     const int denom = own.args[0] > 0 ? own.args[0] : 8;
     const int max_hp = defender.numericalBase[NumericalPropertyIndex::HP];
-    if (max_hp <= 0 || defender.hp > max_hp / denom) {
+    if (max_hp <= 0 || defender.hp() > max_hp / denom) {
         return;
     }
     if (!trait_proc_roll(own, *ctx, defender_id, defender_id)) {
         return;
     }
-    defender.hp = max_hp;
+    if (!ctx->is_heal_blocked_all(defender_id, ctx->on_stage[defender_id])) {
+        defender.hp() = max_hp;   // 强封回血（HEAL_BLOCK_ALL）时回神不回满（星火口径）
+    }
 }
 
 void install_common_trait_effects(BattleContext* ctx) {
@@ -356,7 +358,7 @@ void trait_instant_kill_zero_hook(BattleContext* ctx, int attacker_id) {
     const int defender_id = 1 - attacker_id;
     const auto try_force_zero = [&]() {
         ElfPet& defender = ctx->seerRobot[defender_id].elfPets[ctx->on_stage[defender_id]];
-        if (defender.hp <= 0) {
+        if (defender.hp() <= 0) {
             return;
         }
         // 红伤已结算完（本钩位在 apply_resolved_damage 之后）→ 强制体力归零。
@@ -447,7 +449,7 @@ void trait_extra_damage_hook(BattleContext* ctx, int attacker_id) {
     if (!trait_proc_roll(*trait, *ctx, attacker_id, defender_id)) {
         return;
     }
-    if (ctx->getPet(defender_id).hp <= 0) {
+    if (ctx->getPet(defender_id).hp() <= 0) {
         return;
     }
     (void)deal_damage(ctx, defender_id, trait->args[1], DamageKind::NORMAL, attacker_id);
@@ -523,7 +525,7 @@ void trait_contact_poison_hook(BattleContext* ctx, int attacker_id) {
                 ChanceSingleton::SkipDraw)) {
             continue;
         }
-        if (ctx->getPet(defender_id).hp <= 0) {
+        if (ctx->getPet(defender_id).hp() <= 0) {
             continue;
         }
         const int duration = ctx->choose_legacy_range(
@@ -550,7 +552,7 @@ void trait_contact_poison_hook(BattleContext* ctx, int attacker_id) {
                 trait_chance(atk_own.kind, TraitChanceSubsite::Proc, attacker_id, defender_id),
                 ChanceSingleton::SkipDraw)) {
             const ElfPet& defender = ctx->seerRobot[defender_id].elfPets[ctx->on_stage[defender_id]];
-            if (defender.hp > 0) {
+            if (defender.hp() > 0) {
                 const int duration = ctx->choose_legacy_range(
                     2, 3, trait_chance(atk_own.kind, TraitChanceSubsite::PoisonDuration, attacker_id, defender_id),
                     ChanceSingleton::ConsumeDraw);
@@ -579,7 +581,7 @@ void trait_contact_poison_hook(BattleContext* ctx, int attacker_id) {
                     trait_chance(def_own.kind, TraitChanceSubsite::Proc, defender_id, attacker_id),
                     ChanceSingleton::SkipDraw)) {
                 const ElfPet& attacker = ctx->seerRobot[attacker_id].elfPets[ctx->on_stage[attacker_id]];
-                if (attacker.hp > 0) {
+                if (attacker.hp() > 0) {
                     const int duration = ctx->choose_legacy_range(
                         2, 3, trait_chance(def_own.kind, TraitChanceSubsite::PoisonDuration, defender_id, attacker_id),
                         ChanceSingleton::ConsumeDraw);

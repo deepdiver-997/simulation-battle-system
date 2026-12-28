@@ -75,7 +75,7 @@ EffectResult effect_1386_kill_bridge(BattleContext* ctx, const EffectArgs& args)
     if (self < 0 || self > 1 || opp < 0 || opp > 1 || loss <= 0) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(opp).hp > 0) {
+    if (ctx->getPet(opp).hp() > 0) {
         return EffectResult::kOk;   // 当回合未击败 → 不扣
     }
     // ⚠️ "回合结束时"节点挂 **OLD_ROUND_END_1**（1679/561 击败族同款一次性节点），

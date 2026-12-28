@@ -11,7 +11,7 @@
 //   - c 旗一次性：r1 低伤（旗置→ROUND_END 消费清旗）→ r2 高伤：审计结果不变
 //     （r2 未掷点）、旗保持缺席。
 //   ⚠️ 概率断言跑前 srand 定种子（触发面 rand 序固定 → 逐次一致）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 
@@ -64,7 +64,7 @@ ElfPet foe_pet(int atk) {
 
 int audit_int(BattleContext& ctx, int key) {
     const auto it = ctx.plugin_storage.find(key);
-    return it == ctx.plugin_storage.end() ? -1 : std::any_cast<int>(it->second);
+    return it == ctx.plugin_storage.end() ? -1 : storage_cast<int>(it->second);
 }
 
 bool anomaly_landed(BattleContext& ctx) {
@@ -118,11 +118,11 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet(/*atk=*/5000)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int loss = hp_before - ctx.getPet(0).hp;
+        const int loss = hp_before - ctx.getPet(0).hp();
         CHECK(loss >= 250, "T7102.b 高伤前提不成立：loss=" << loss);
         CHECK(ctx.plugin_storage.find(kAuditResultKey) == ctx.plugin_storage.end(),
               "T7102.b 高伤不应掷点（无审计写入）");
@@ -150,11 +150,11 @@ int main() {
         // r2：拉高对手攻面板 → 高伤 → 不置旗、不掷点
         ctx.getPet(1).numericalProperties[NumericalPropertyIndex::PHYSICAL_ATTACK] = 5000;
         ctx.getPet(1).numericalProperties[NumericalPropertyIndex::SPECIAL_ATTACK] = 5000;
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int loss2 = hp_before - ctx.getPet(0).hp;
+        const int loss2 = hp_before - ctx.getPet(0).hp();
         CHECK(loss2 >= 250, "T7102.c r2 高伤前提不成立：loss=" << loss2);
         CHECK(ctx.plugin_storage.find(kPendingFlagKey) == ctx.plugin_storage.end(),
               "T7102.c r2 高伤 → 旗保持缺席");

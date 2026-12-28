@@ -67,7 +67,7 @@ Runtime& runtime_of(BattleContext* ctx, int owner) {
     if (!storage.count(kMarkId)) {
         storage[kMarkId] = Runtime{};
     }
-    return std::any_cast<Runtime&>(storage[kMarkId]);
+    return storage_cast<Runtime&>(storage[kMarkId]);
 }
 
 // ── 宿主行参数（方案 B：db_at 读 owned_int_args 原序，与真实对局一致）────────
@@ -128,7 +128,7 @@ EffectResult k2518_enter(BattleContext* ctx, const SoulNodeArgs& a) {
     if (it == pet.soulmark_storage.end()) {
         it = pet.soulmark_storage.emplace(kCritTicketSlot, int{-1}).first;
     }
-    if (int* epoch = std::any_cast<int>(&it->second)) {
+    if (int* epoch = storage_cast<int>(&it->second)) {
         if (*epoch == ctx->pipeline_valid_id[owner]) {
             return EffectResult::kOk;
         }
@@ -227,7 +227,7 @@ EffectResult k2518_round_end_settle(BattleContext* ctx, const SoulNodeArgs& a) {
                                     burn_rounds, owner);
     } else if (rt.my_crits < rt.opp_crits) {
         // 恢复双方最大体力差值的体力（自身侧）
-        if (!g_core->heal_amount || ctx->getPet(owner).hp <= 0) {
+        if (!g_core->heal_amount || ctx->getPet(owner).hp() <= 0) {
             return EffectResult::kOk;
         }
         const int max_self = resolve_pet_max_hp(ctx->getPet(owner));

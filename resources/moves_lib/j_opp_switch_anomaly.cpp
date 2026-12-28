@@ -52,7 +52,7 @@ EffectResult effect_2040_opp_switch_anomaly(BattleContext* ctx, const EffectArgs
                 return;
             }
             // SWAP 已在 perform_switch 之后 emit：此时在场者就是登场的新宠。
-            if (c->getPet(target).hp <= 0) {
+            if (c->getPet(target).hp() <= 0) {
                 return;
             }
             (void)g_core->apply_anomaly_checked(c, target, anomaly, random_anomaly_duration(),

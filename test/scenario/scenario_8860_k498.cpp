@@ -224,11 +224,11 @@ int main() {
             Fight f(side,first,move);
             const int threshold=move==15543?250:300;
             const int hp=threshold+offset;
-            f.pet(1-side).hp=hp;
+            f.pet(1-side).hp()=hp;
             const int target_slot=f.ctx().on_stage[1-side];
             cast(f,side,first?-1:1,false);
             CHECK_EQ(damage(f,side,1-side,DamageKind::NORMAL),hp,"C 超杀实扣精确边界");
-            CHECK_EQ(f.ctx().seerRobot[1-side].elfPets[target_slot].hp,0,"C 目标实际归零");
+            CHECK_EQ(f.ctx().seerRobot[1-side].elfPets[target_slot].hp(),0,"C 目标实际归零");
             Levels want{}; want[0]=offset>0?1:0;
             expect_levels(f,side,want,"C 严格大于阈值，不读raw/final");
             CHECK_EQ(stat_events(f,side,0,1),offset>0?1:0,"C 门档变化事件");

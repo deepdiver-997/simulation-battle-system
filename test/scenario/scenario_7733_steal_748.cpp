@@ -18,7 +18,7 @@
 //     boss 局照常免疫（K408 1668 仅尾支口径）；
 //   - 全部 submit_operation + drive() 有限回合，绝不 while(!FINISHED)。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 #include <vector>
@@ -81,7 +81,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -218,7 +218,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::CHOOSE_PET, 0);   // 切回（重登场）
         CHECK_EQ(apply_anomaly(&b.ctx(), 0, kBurn, 2, 1, 100),
                  ApplyAnomalyResult::TARGET_IMMUNE, "T7733f 重登场再免（每次）");
-        idle_round(b);
+        b.submit_operation(1, BattleFsm::ActionType::NONE, -1);  // 收齐切回这一轮，不覆盖己方换宠
         CHECK_EQ(apply_anomaly(&b.ctx(), 0, kBurn, 2, 1, 100),
                  ApplyAnomalyResult::SUCCESS, "T7733f 重登场窗 1 回合后过");
         std::cout << "  [T7733f] 重登场重授 通过\n";

@@ -55,7 +55,7 @@ int damage_dealt(ElfPet pet0, ElfPet pet1) {
     battle.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     battle.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     battle.drive();
-    return 5000 - battle.ctx().getPet(1).hp;
+    return 5000 - battle.ctx().getPet(1).hp();
 }
 
 }  // namespace

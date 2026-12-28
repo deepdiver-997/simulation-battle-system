@@ -97,13 +97,13 @@ int main() {
         BattleContext& ctx = battle.ctx();
         battle.start();
         ctx.ws.hit_rate_mod[0] = 0.0f;   // H5 432 家族"对手所有攻击必 miss"的实现层
-        const int hp_before = battle.pet(1).hp;
+        const int hp_before = battle.pet(1).hp();
         battle.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);  // 撞击（物理）
         battle.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         battle.drive();
         CHECK(ctx.ws.skill_exec_result[0] == SkillExecResult::HIT,
               "C：必中跳过命中率掷骰（hit_rate_mod 压 0 仍 HIT）");
-        CHECK(battle.pet(1).hp < hp_before, "C：必中在必-miss 窗下照常造成伤害");
+        CHECK(battle.pet(1).hp() < hp_before, "C：必中在必-miss 窗下照常造成伤害");
     }
 
     return 0;

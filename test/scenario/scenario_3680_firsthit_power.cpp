@@ -95,11 +95,11 @@ int main() {
                          make_party(plain_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int foe0 = ctx.getPet(1).hp;
+        const int foe0 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK(ctx.getPet(1).hp < foe0,
+        CHECK(ctx.getPet(1).hp() < foe0,
               "T3681 257：acc=1 登场回合 → 必中授予使命中（无印对照 miss 不可能区分，直验有伤）");
         std::cout << "  [T3681] 首回合必中 通过\n";
     }

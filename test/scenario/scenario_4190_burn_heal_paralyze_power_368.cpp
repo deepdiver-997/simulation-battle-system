@@ -73,7 +73,7 @@ void run_heal_case(bool burn_foe, int* healed) {
     b.start();
     BattleContext& ctx = b.ctx();
     // 自身先扣一点血，好让"回血 200"可被观察（否则满血时回血不涨血量）。
-    ctx.getPet(0).hp = kMaxHp - 1000;
+    ctx.getPet(0).hp() = kMaxHp - 1000;
     ctx.debug_step_mode = true;
     b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
@@ -82,9 +82,9 @@ void run_heal_case(bool burn_foe, int* healed) {
         apply_anomaly(&ctx, 1, kBurn, /*duration_rounds=*/9, /*actor=*/0);
         REQUIRE(ctx.has_active_abnormal_status(1, kBurn));
     }
-    const int hp_before = ctx.getPet(0).hp;
+    const int hp_before = ctx.getPet(0).hp();
     b.step_past(State::BATTLE_ROUND_START);
-    *healed = ctx.getPet(0).hp - hp_before;
+    *healed = ctx.getPet(0).hp() - hp_before;
 }
 
 // ── T4192/T4193：麻痹门 → 攻击威力翻倍 ─────────────────────────────────────
@@ -104,11 +104,11 @@ int probe_damage(bool paralyze_foe, bool fear_foe, int skill_idx = 0) {
         apply_anomaly(&ctx, 1, kParalysis, /*duration_rounds=*/9, /*actor=*/0);
     }
     sbs_srand(20261021);   // 施加之后再定档：两侧伤害掷点逐位对齐
-    const int hp1 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+    const int hp1 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, skill_idx);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
-    return hp1 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+    return hp1 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
 }
 
 // ── T4194：属性技不走翻倍路径（对照攻击技）────────────────────────────────

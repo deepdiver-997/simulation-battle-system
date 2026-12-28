@@ -44,8 +44,8 @@ Outcome set_hp(BattleContext& ctx, int side, int slot, int value) {
     ElfPet& pet = ctx.seerRobot[side].elfPets[slot];
     const int max_hp = pet.numericalBase[NumericalPropertyIndex::HP];
     const int clamped = std::clamp(value, 0, max_hp);
-    const int before = pet.hp;
-    pet.hp = clamped;
+    const int before = pet.hp();
+    pet.hp() = clamped;
     return note_out(side_name(side) + " " + std::to_string(slot + 1) + "号位 体力 " +
                     std::to_string(before) + " → " + std::to_string(clamped) + "/" +
                     std::to_string(max_hp));

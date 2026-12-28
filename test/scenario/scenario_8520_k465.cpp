@@ -38,7 +38,7 @@
 //     本文件对应块；M5a 假绿实证（双门冗余）→ 插件单门收敛后权威轮 8/8。
 //     CHOOSE_AFTER_DEATH 补位驱动沿 K463 run_round 同款。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <cstdint>
 #include <iostream>
@@ -86,7 +86,7 @@ int stor_int(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : 0;
 }
 
@@ -114,8 +114,8 @@ ElfPet carrier_pet(int id, const char* name, int carrier, int speed, int atk, in
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -146,8 +146,8 @@ ElfPet override_pet(int id, const char* name, int carrier, int monster_id, int a
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -168,8 +168,8 @@ ElfPet foe_pet(int id, const char* name, int speed, int atk, int hp) {
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -197,7 +197,7 @@ void arm_hp_zero_counter(BattleContext& ctx) {
                 if (it == c->plugin_storage.end()) {
                     it = c->plugin_storage.emplace(key, 0).first;
                 }
-                return std::any_cast<int&>(it->second);
+                return storage_cast<int&>(it->second);
             }();
             ++v;
         },
@@ -215,12 +215,12 @@ DamageBand band_for(int n, int power) {
 }
 
 int hp_of(const BattleContext& ctx, int side) {
-    return ctx.seerRobot[side].elfPets[ctx.on_stage[side]].hp;
+    return ctx.seerRobot[side].elfPets[ctx.on_stage[side]].hp();
 }
 
 int next_replacement_slot(ScenarioBattle& b, int side) {
     for (int slot = 0; slot < 6; ++slot) {
-        if (b.ctx().seerRobot[side].elfPets[slot].hp > 0) {
+        if (b.ctx().seerRobot[side].elfPets[slot].hp() > 0) {
             return slot;
         }
     }
@@ -235,7 +235,7 @@ void run_round(ScenarioBattle& b, BattleFsm::ActionType a0, int i0, BattleFsm::A
     b.submit_operation(1, a1, i1);
     b.drive();
     while (b.state() == State::CHOOSE_AFTER_DEATH) {
-        const int dead = b.ctx().getPet(0).hp <= 0 ? 0 : 1;
+        const int dead = b.ctx().getPet(0).hp() <= 0 ? 0 : 1;
         b.submit_operation(dead, BattleFsm::ActionType::CHOOSE_PET,
                            next_replacement_slot(b, dead));
         b.drive();
@@ -537,7 +537,7 @@ int main() {
         CHECK_EQ(a1627(ctx, 0, 5), 1, "T8520.k probe 门判=1（发起秒杀）");
         CHECK_EQ(a1627(ctx, 0, 6), 0, "T8520.k 结果码=EXECUTED");
         CHECK_EQ(a1627(ctx, 0, 7), 1, "T8520.k 累计发起=1");
-        CHECK_EQ(ctx.seerRobot[1].elfPets[0].hp, 0, "T8520.k 对手原宠 hp=0（被秒）");
+        CHECK_EQ(ctx.seerRobot[1].elfPets[0].hp(), 0, "T8520.k 对手原宠 hp=0（被秒）");
         CHECK_EQ(stor_int(ctx, kHpZeroCountKey), 1, "T8520.k HP_TO_ZERO 恰 1 次");
         std::cout << "  [T8520.k] 1627 秒杀正测（N=8 达上限） 通过\n";
     }
@@ -587,7 +587,7 @@ int main() {
         CHECK_EQ(a1627(ctx, 0, 4), 1, "T8520.m armed=1");
         CHECK_EQ(a1627(ctx, 0, 5), 1, "T8520.m probe 门判=1");
         CHECK_EQ(a1627(ctx, 0, 6), 0, "T8520.m 结果码=EXECUTED");
-        CHECK_EQ(ctx.seerRobot[1].elfPets[0].hp, 0, "T8520.m 对手原宠 hp=0（被秒）");
+        CHECK_EQ(ctx.seerRobot[1].elfPets[0].hp(), 0, "T8520.m 对手原宠 hp=0（被秒）");
         CHECK_EQ(stor_int(ctx, kHpZeroCountKey), 1, "T8520.m HP_TO_ZERO 恰 1 次");
         std::cout << "  [T8520.m] 1627 下限档族正测（N=10 达上限） 通过\n";
     }
@@ -608,7 +608,7 @@ int main() {
         CHECK_EQ(a1627(ctx, 1, 4), 1, "T8520.n 后手 armed=1");
         CHECK_EQ(a1627(ctx, 1, 5), 1, "T8520.n 后手 probe 门判=1");
         CHECK_EQ(a1627(ctx, 1, 6), 0, "T8520.n 后手 结果码=EXECUTED");
-        CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp, 0, "T8520.n 先手方原宠 hp=0（被秒）");
+        CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp(), 0, "T8520.n 先手方原宠 hp=0（被秒）");
         CHECK_EQ(stor_int(ctx, kHpZeroCountKey), 1, "T8520.n HP_TO_ZERO 恰 1 次");
         CHECK_EQ(a1627(ctx, 0, 8), 0, "T8520.n 先手键位零串账");
         std::cout << "  [T8520.n] 1627 镜像（后手秒杀） 通过\n";
@@ -630,7 +630,7 @@ int main() {
         CHECK_EQ(a1627(ctx, 0, 4), 1, "T8520.o armed=1（注册时点已达标）");
         CHECK_EQ(a1627(ctx, 0, 5), 0, "T8520.o probe 门判=0（存活门闭）");
         CHECK_EQ(a1627(ctx, 0, 7), 0, "T8520.o 累计发起=0（未重复秒）");
-        CHECK_EQ(ctx.seerRobot[1].elfPets[0].hp, 0, "T8520.o 对手死于红伤（hp=0）");
+        CHECK_EQ(ctx.seerRobot[1].elfPets[0].hp(), 0, "T8520.o 对手死于红伤（hp=0）");
         CHECK_EQ(stor_int(ctx, kHpZeroCountKey), 0, "T8520.o HP_TO_ZERO 零 emit（死亡走红伤面）");
         std::cout << "  [T8520.o] 1627 红伤先杀存活门负测 通过\n";
     }
@@ -667,7 +667,7 @@ int main() {
         b.start();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
         CHECK_EQ(stor_int(ctx, kHpZeroCountKey), 1, "T8520.q R1 HP_TO_ZERO=1");
-        CHECK_EQ(ctx.seerRobot[1].elfPets[0].hp, 0, "T8520.q R1 0号位倒下");
+        CHECK_EQ(ctx.seerRobot[1].elfPets[0].hp(), 0, "T8520.q R1 0号位倒下");
         CHECK_EQ(ctx.on_stage[1], 1, "T8520.q 补位漏斗已补位（on_stage=1）");
         // R2：载体拍打补位宠（probe duration=1 + arm_round 绑 R1，不应再秒）。
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1, BattleFsm::ActionType::NONE, 0);

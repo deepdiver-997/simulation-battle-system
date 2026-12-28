@@ -89,7 +89,7 @@ void set_storage_int_local(BattleContext* ctx, int key, int value) {
 inline int lineup_alive_count(const BattleContext* ctx, int owner) {
     int alive = 0;
     for (int slot = 0; slot < 6; ++slot) {
-        if (ctx->seerRobot[owner].elfPets[slot].hp > 0) {
+        if (ctx->seerRobot[owner].elfPets[slot].hp() > 0) {
             ++alive;
         }
     }
@@ -135,4 +135,4 @@ EffectResult effect_1669_allboost_lineup_amp(BattleContext* ctx, const EffectArg
 
 }  // namespace
 
-SKILL_EFFECT(1669, effect_1669_allboost_lineup_amp)
+SKILL_EFFECT_AUDITED(1669, effect_1669_allboost_lineup_amp)

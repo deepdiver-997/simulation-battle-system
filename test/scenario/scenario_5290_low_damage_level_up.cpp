@@ -8,7 +8,7 @@
 //     · (c) 槽位映射：11841 [100,2] 低伤 → 自身**防御槽** +1（非攻槽）。
 //   - 断言读精确槽位 ability_levels[0][slot]，不用"等级和"（坑集 §1）。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/pet_factory.h>
 #include <entities/numerical-properties.h>
@@ -55,7 +55,7 @@ int audit(BattleContext& ctx) {
     if (it == ctx.plugin_storage.end()) {
         return -1;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -1;

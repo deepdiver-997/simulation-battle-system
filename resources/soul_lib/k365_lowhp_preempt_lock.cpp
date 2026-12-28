@@ -66,7 +66,7 @@ K365Runtime& k365_runtime(BattleContext* ctx, int owner) {
     if (!storage.count(kMarkId)) {
         storage[kMarkId] = K365Runtime{};
     }
-    return std::any_cast<K365Runtime&>(storage[kMarkId]);
+    return storage_cast<K365Runtime&>(storage[kMarkId]);
 }
 
 // ── 宿主行参数（db_at 原序读 owned_int_args——行参全在前两位，K266 记档）─────
@@ -138,7 +138,7 @@ EffectResult k365_790_arm(BattleContext* ctx, const SoulNodeArgs& a) {
             }
             K365Runtime& run = k365_runtime(c, owner);
             ElfPet& self = c->getPet(owner);
-            if (self.hp != 0 || run.lock_consumed) {
+            if (self.hp() != 0 || run.lock_consumed) {
                 return;
             }
             if (run.entry_round != c->roundCount) {
@@ -156,7 +156,7 @@ EffectResult k365_790_arm(BattleContext* ctx, const SoulNodeArgs& a) {
             }
             run.lock_consumed = true;   // 先耗，幂等
             run.lethal_round = c->roundCount;
-            self.hp = lock_hp;          // 残留 1 点体力
+            self.hp() = lock_hp;          // 残留 1 点体力
         },
         WatcherScope::TEAM);
 
@@ -200,7 +200,7 @@ EffectResult k365_790_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
     }
     const ElfPet& self = ctx->getPet(owner);
     const ElfPet& opp = ctx->getPet(ctx->opponent(owner));
-    if (self.hp > 0 && opp.hp > 0 && self.hp < opp.hp) {
+    if (self.hp() > 0 && opp.hp() > 0 && self.hp() < opp.hp()) {
         k365_runtime(ctx, owner).low_hp_round = ctx->roundCount;
     }
     return EffectResult::kOk;

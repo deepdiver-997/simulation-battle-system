@@ -27,7 +27,7 @@
 //   免反窗零 rand）、37098 盛宴洗礼（攻击载体 [1645,820]→1645=[3,1,50]；兄弟 820
 //   先制窗只写 ws.preemptive 不碰等级/伤害）、10004 拍打（物40 acc100 零副作用）、
 //   22714 超能反射（属性 [191] 零等级面——触发腿/不触发腿标准属性技）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <iostream>
 #include <vector>
@@ -69,7 +69,7 @@ int stor_int(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : 0;
 }
 
@@ -124,8 +124,8 @@ ElfPet override_pet_1645(int id, int counts, int pct, int speed) {
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = 99999;
-    ElfPet pet(id, "变档票方", {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-               CommonTrait{}, base, /*initial_hp=*/99999, /*shield=*/0, /*cover=*/0,
+    ElfPet pet(id, "变档票方", {0, 0}, Gender::NONE, SoulMark{},
+               CommonTrait{}, base, /*initial_hp=*/99999, /*cover=*/0,
                /*is_locked=*/false, std::move(skills));
     force_hit(pet);
     return pet;
@@ -158,7 +158,7 @@ void arm_stat_changed_counter(BattleContext& ctx) {
             }
             const auto it = c->plugin_storage.find(key);
             const int cur = (it != c->plugin_storage.end())
-                                ? (std::any_cast<int>(&it->second) ? *std::any_cast<int>(&it->second) : 0)
+                                ? (storage_cast<int>(&it->second) ? *storage_cast<int>(&it->second) : 0)
                                 : 0;
             c->plugin_storage[key] = cur + 1;
         },
@@ -177,7 +177,7 @@ void arm_skill_invalid_counter(BattleContext& ctx) {
             }
             const auto it = c->plugin_storage.find(key);
             const int cur = (it != c->plugin_storage.end())
-                                ? (std::any_cast<int>(&it->second) ? *std::any_cast<int>(&it->second) : 0)
+                                ? (storage_cast<int>(&it->second) ? *storage_cast<int>(&it->second) : 0)
                                 : 0;
             c->plugin_storage[key] = cur + 1;
         },
@@ -468,22 +468,22 @@ int main() {
         CHECK_EQ(stor_int(ctx, k1645Base + 0 * 16 + 7), 1, "T8480.i 触发计数=1");
         CHECK_EQ(stor_int(ctx, k1645Base + 0 * 16 + 12), 0, "T8480.i 末次触发回合=rc0");
         // R2：对手拍打 → 减半带。
-        const int hp0_before = ctx.getPet(0).hp;
+        const int hp0_before = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 拍打
         b.drive();
-        const int dmg_r2 = hp0_before - ctx.getPet(0).hp;
+        const int dmg_r2 = hp0_before - ctx.getPet(0).hp();
         CHECK(dmg_r2 >= kBandHalfLo && dmg_r2 <= kBandHalfHi,
               "T8480.i 减半带 [13,21]");
         CHECK_EQ(stor_int(ctx, k1645Base + 0 * 16 + 0), 0, "T8480.i 余票=0（消费）");
         CHECK_EQ(stor_int(ctx, k1645Base + 0 * 16 + 10), 1, "T8480.i 消费=1");
         CHECK_EQ(stor_int(ctx, k1645Base + 0 * 16 + 11), 1, "T8480.i 末次消费回合=rc1（R2）");
         // R3：票尽 → 全伤带。
-        const int hp0_before3 = ctx.getPet(0).hp;
+        const int hp0_before3 = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int dmg_r3 = hp0_before3 - ctx.getPet(0).hp;
+        const int dmg_r3 = hp0_before3 - ctx.getPet(0).hp();
         CHECK(dmg_r3 >= kBandFullLo && dmg_r3 <= kBandFullHi, "T8480.i 票尽全伤带 [28,38]");
         CHECK_EQ(stor_int(ctx, k1645Base + 0 * 16 + 10), 1, "T8480.i 无票不消费");
         // R4：窗过期（[R1,R3]）→ 属性技不再触发；R5 全伤。
@@ -505,11 +505,11 @@ int main() {
         b.drive();
         CHECK_EQ(stor_int(ctx, k1645Base + 0 * 16 + 7), 0, "T8480.j 攻击技零触发");
         CHECK_EQ(stor_int(ctx, k1645Base + 0 * 16 + 0), 0, "T8480.j 零票");
-        const int hp0_before = ctx.getPet(0).hp;
+        const int hp0_before = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 拍打
         b.drive();
-        const int dmg = hp0_before - ctx.getPet(0).hp;
+        const int dmg = hp0_before - ctx.getPet(0).hp();
         CHECK(dmg >= kBandFullLo && dmg <= kBandFullHi, "T8480.j 无票全伤带 [28,38]");
         std::cout << "  [T8480.j] 1645 攻击技不触发 通过\n";
     }
@@ -555,24 +555,24 @@ int main() {
         b.drive();
         CHECK_EQ(stor_int(ctx, k1645Base + 0 * 16 + 0), 2, "T8480.l1 余票=2");
         CHECK_EQ(stor_int(ctx, k1645Base + 0 * 16 + 3), 2, "T8480.l1 {1}回显=2");
-        const int hp_a = ctx.getPet(0).hp;
+        const int hp_a = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 第一刀
         b.drive();
-        const int d1 = hp_a - ctx.getPet(0).hp;
+        const int d1 = hp_a - ctx.getPet(0).hp();
         CHECK(d1 >= kBandHalfLo && d1 <= kBandHalfHi, "T8480.l1 第一刀减半带 [13,21]");
-        const int hp_b = ctx.getPet(0).hp;
+        const int hp_b = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R3 第二刀
         b.drive();
-        const int d2 = hp_b - ctx.getPet(0).hp;
+        const int d2 = hp_b - ctx.getPet(0).hp();
         CHECK(d2 >= kBandHalfLo && d2 <= kBandHalfHi, "T8480.l1 第二刀减半带 [13,21]");
         CHECK_EQ(stor_int(ctx, k1645Base + 0 * 16 + 0), 0, "T8480.l1 票尽");
-        const int hp_c = ctx.getPet(0).hp;
+        const int hp_c = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R4 第三刀
         b.drive();
-        const int d3 = hp_c - ctx.getPet(0).hp;
+        const int d3 = hp_c - ctx.getPet(0).hp();
         CHECK(d3 >= kBandFullLo && d3 <= kBandFullHi, "T8480.l1 第三刀全伤带 [28,38]");
         std::cout << "  [T8480.l1] 1645 {1}=2 逐次消耗 通过\n";
     }
@@ -591,28 +591,28 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);   // R1 触发 cnt=2
         b.drive();
-        const int hp_a = ctx.getPet(0).hp;
+        const int hp_a = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 一刀 cnt=1
         b.drive();
-        const int d1 = hp_a - ctx.getPet(0).hp;
+        const int d1 = hp_a - ctx.getPet(0).hp();
         CHECK(d1 >= kBandHalfLo && d1 <= kBandHalfHi, "T8480.l2 R2 减半带 [13,21]");
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R3 再施放（重接线）
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);   // R3 再触发
         b.drive();
         CHECK_EQ(stor_int(ctx, k1645Base + 0 * 16 + 0), 2, "T8480.l2 重触发刷新为 2");
-        const int hp_b = ctx.getPet(0).hp;
+        const int hp_b = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R4 一刀
         b.drive();
-        const int d2 = hp_b - ctx.getPet(0).hp;
+        const int d2 = hp_b - ctx.getPet(0).hp();
         CHECK(d2 >= kBandHalfLo && d2 <= kBandHalfHi, "T8480.l2 R4 恰减一次带 [13,21]（叠条目会双倍减落 [6,10]）");
         CHECK_EQ(stor_int(ctx, k1645Base + 0 * 16 + 0), 1, "T8480.l2 R4 后余 1");
-        const int hp_c = ctx.getPet(0).hp;
+        const int hp_c = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R5 一刀
         b.drive();
-        const int d3 = hp_c - ctx.getPet(0).hp;
+        const int d3 = hp_c - ctx.getPet(0).hp();
         CHECK(d3 >= kBandHalfLo && d3 <= kBandHalfHi, "T8480.l2 R5 仍减带 [13,21]（消费条目唯一）");
         CHECK_EQ(stor_int(ctx, k1645Base + 0 * 16 + 0), 0, "T8480.l2 R5 后票尽");
         std::cout << "  [T8480.l2] 1645 重施放接线唯一 通过\n";
@@ -633,11 +633,11 @@ int main() {
         b.drive();
         CHECK_EQ(stor_int(ctx, k1645Base + 0 * 16 + 4), 0, "T8480.l3 {2}=0 回显");
         CHECK_EQ(stor_int(ctx, k1645Base + 0 * 16 + 0), 1, "T8480.l3 票=1");
-        const int hp_a = ctx.getPet(0).hp;
+        const int hp_a = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 拍打
         b.drive();
-        const int d1 = hp_a - ctx.getPet(0).hp;
+        const int d1 = hp_a - ctx.getPet(0).hp();
         CHECK(d1 >= kBandFullLo && d1 <= kBandFullHi, "T8480.l3 减 0%=基线带 [28,38]");
         CHECK_EQ(stor_int(ctx, k1645Base + 0 * 16 + 0), 0, "T8480.l3 票照消费");
         CHECK_EQ(stor_int(ctx, k1645Base + 0 * 16 + 10), 1, "T8480.l3 消费计数=1");
@@ -660,17 +660,17 @@ int main() {
         CHECK_EQ(stor_int(ctx, k1645Base + 0 * 16 + 0), 1,
                  "T8480.m 重触发刷新（叠加口径会是 2）");
         CHECK_EQ(stor_int(ctx, k1645Base + 0 * 16 + 7), 2, "T8480.m 触发计数=2");
-        const int hp_a = ctx.getPet(0).hp;
+        const int hp_a = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R3 一刀
         b.drive();
-        const int d1 = hp_a - ctx.getPet(0).hp;
+        const int d1 = hp_a - ctx.getPet(0).hp();
         CHECK(d1 >= kBandHalfLo && d1 <= kBandHalfHi, "T8480.m R3 减半带 [13,21]");
-        const int hp_b = ctx.getPet(0).hp;
+        const int hp_b = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R4 二刀
         b.drive();
-        const int d2 = hp_b - ctx.getPet(0).hp;
+        const int d2 = hp_b - ctx.getPet(0).hp();
         CHECK(d2 >= kBandFullLo && d2 <= kBandFullHi,
               "T8480.m R4 全伤带 [28,38]（刷新语义：票未被叠成 2）");
         std::cout << "  [T8480.m] 1645 重触发刷新不叠加 通过\n";
@@ -701,13 +701,13 @@ int main() {
         CHECK_EQ(stor_int(ctx, k1645Base + 1 * 16 + 0), 1, "T8480.n side1 票=1（per-side）");
         CHECK_EQ(stor_int(ctx, k1645Base + 0 * 16 + 7), 1, "T8480.n side0 触发=1");
         CHECK_EQ(stor_int(ctx, k1645Base + 1 * 16 + 7), 1, "T8480.n side1 触发=1");
-        const int hp0 = ctx.getPet(0).hp;
-        const int hp1 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(0).hp();
+        const int hp1 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R3 双拍打
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.drive();
-        const int dmg_to1 = hp1 - ctx.getPet(1).hp;   // side0 打 side1（side1 票挡）
-        const int dmg_to0 = hp0 - ctx.getPet(0).hp;   // side1 打 side0（side0 票挡）
+        const int dmg_to1 = hp1 - ctx.getPet(1).hp();   // side0 打 side1（side1 票挡）
+        const int dmg_to0 = hp0 - ctx.getPet(0).hp();   // side1 打 side0（side0 票挡）
         CHECK(dmg_to1 >= kBandHalfLo && dmg_to1 <= kBandHalfHi, "T8480.n side1 被打减半带 [13,21]");
         CHECK(dmg_to0 >= kBandHalfLo && dmg_to0 <= kBandHalfHi, "T8480.n side0 被打减半带 [13,21]");
         CHECK_EQ(stor_int(ctx, k1645Base + 0 * 16 + 10), 1, "T8480.n side0 消费=1");
@@ -728,11 +728,11 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::CHOOSE_PET, 1);     // R2 票方换宠
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int hp0 = ctx.getPet(0).hp;
+        const int hp0 = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R3 拍打
         b.drive();
-        const int dmg = hp0 - ctx.getPet(0).hp;
+        const int dmg = hp0 - ctx.getPet(0).hp();
         CHECK(dmg >= kBandFullLo && dmg <= kBandFullHi, "T8480.o 换宠后全伤带 [28,38]（消费面死）");
         CHECK_EQ(stor_int(ctx, k1645Base + 0 * 16 + 10), 0, "T8480.o 零消费");
         std::cout << "  [T8480.o] 1645 离场清理 通过\n";

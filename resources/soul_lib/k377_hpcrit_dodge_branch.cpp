@@ -124,19 +124,19 @@ EffectResult k377_1354_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
     ElfPet& self = ctx->getPet(a.owner);
     ElfPet& foe = ctx->getPet(1 - a.owner);
     int branch = 0;
-    if (self.hp > foe.hp && self.hp > 0 && foe.hp > 0) {
+    if (self.hp() > foe.hp() && self.hp() > 0 && foe.hp() > 0) {
         branch = 1;
         if (crit_pct > 0) {
             ctx->ws.crit_rate_add[a.owner] += static_cast<float>(crit_pct);
         }
-    } else if (self.hp < foe.hp && self.hp > 0 && foe.hp > 0) {
+    } else if (self.hp() < foe.hp() && self.hp() > 0 && foe.hp() > 0) {
         branch = 2;
         if (dodge_pct > 0) {
             ctx->ws.dodge_rate[a.owner] = dodge_pct / 100.0f;
         }
     }
     ctx->plugin_storage.insert_or_assign(
-        static_cast<unsigned long long>(kBranchBase + a.owner), std::any{branch});
+        static_cast<unsigned long long>(kBranchBase + a.owner), StorageValue{branch});
     return EffectResult::kOk;
 }
 
@@ -169,7 +169,7 @@ EffectResult k377_1354_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
         if (hit != ctx->plugin_storage.end()
             && any_int_or(hit->second, -1) == ctx->roundCount) {
             ctx->plugin_storage.insert_or_assign(
-                static_cast<unsigned long long>(kCompBase + a.owner), std::any{1});
+                static_cast<unsigned long long>(kCompBase + a.owner), StorageValue{1});
         }
     }
     return EffectResult::kOk;
@@ -202,7 +202,7 @@ EffectResult k377_1354_enter(BattleContext* ctx, const SoulNodeArgs& a) {
             }
             c->plugin_storage.insert_or_assign(
                 static_cast<unsigned long long>(kHitStampBase + owner),
-                std::any{c->roundCount});
+                StorageValue{c->roundCount});
         },
         WatcherScope::TEAM);
     return EffectResult::kOk;

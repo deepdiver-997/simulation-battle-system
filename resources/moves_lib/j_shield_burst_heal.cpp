@@ -67,14 +67,14 @@ EffectResult effect_1662_shield_burst_heal(BattleContext* ctx, const EffectArgs&
     if (consumed <= 0) {
         return EffectResult::kOk;   // 无盾可消耗 → 整条无事
     }
-    const int foe_before = ctx->getPet(opp).hp;
+    const int foe_before = ctx->getPet(opp).hp();
     if (g_core && g_core->fixed_damage) {
         (void)g_core->fixed_damage(ctx, opp, consumed);
     }
-    if (ctx->getPet(opp).hp == foe_before && g_core && g_core->heal_amount) {
-        const int self_before = ctx->getPet(self).hp;
+    if (ctx->getPet(opp).hp() == foe_before && g_core && g_core->heal_amount) {
+        const int self_before = ctx->getPet(self).hp();
         (void)g_core->heal_amount(ctx, self, consumed);
-        ctx->plugin_storage[k1662HealAuditBase + self] = ctx->getPet(self).hp - self_before;
+        ctx->plugin_storage[k1662HealAuditBase + self] = ctx->getPet(self).hp() - self_before;
     }
     return EffectResult::kOk;
 }

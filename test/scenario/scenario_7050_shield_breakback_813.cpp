@@ -139,13 +139,13 @@ int main() {
         clear_then_step_round_end(b, core);   // R1：附盾 300
         CHECK_EQ(b.ctx().getPet(0).shield_bank_.quantity_of(813), kShield300,
                  "T7052 前置：盾已挂");
-        const int foe0 = b.ctx().getPet(1).hp;   // R1 末基线（拍打 1~2 点已在内）
-        const int self0 = b.ctx().getPet(0).hp;
+        const int foe0 = b.ctx().getPet(1).hp();   // R1 末基线（拍打 1~2 点已在内）
+        const int self0 = b.ctx().getPet(0).hp();
         foe_attack_round(b);   // R2：对手 atk1200 红 raw∈[347,408] 一击爆盾（印主 NONE）
         BattleContext& x = b.ctx();
-        CHECK_EQ(x.getPet(1).hp, foe0 - kShield300,
+        CHECK_EQ(x.getPet(1).hp(), foe0 - kShield300,
                  "T7052 核心：破盾当回合对手附加精确 300 固定伤害");
-        const int self_drop = self0 - x.getPet(0).hp;
+        const int self_drop = self0 - x.getPet(0).hp();
         CHECK(self_drop >= 47 && self_drop <= 108,
               "T7052 盾吸收 300 后残余 [47,108] 落血（实测 " +
                   std::to_string(self_drop) + "）");
@@ -162,11 +162,11 @@ int main() {
         clear_then_step_round_end(b, core);
         CHECK_EQ(b.ctx().getPet(0).shield_bank_.total(), 0,
                  "T7053 boss：被消除也不附盾（节点 boss_invalid 不注册）");
-        const int foe0 = b.ctx().getPet(1).hp;   // R1 末基线
-        const int self0 = b.ctx().getPet(0).hp;
+        const int foe0 = b.ctx().getPet(1).hp();   // R1 末基线
+        const int self0 = b.ctx().getPet(0).hp();
         foe_attack_round(b);   // 无盾 → 无破盾事件 → 无反击（印主 NONE）
-        const int foe_drop = foe0 - b.ctx().getPet(1).hp;
-        const int self_drop = self0 - b.ctx().getPet(0).hp;
+        const int foe_drop = foe0 - b.ctx().getPet(1).hp();
+        const int self_drop = self0 - b.ctx().getPet(0).hp();
         CHECK_EQ(foe_drop, 0, "T7053 boss：无破盾反击（对手零掉血）");
         CHECK(self_drop >= 347 && self_drop <= 408,
               "T7053 boss：无盾护体，红伤全额落血 [347,408]（实测 " +
@@ -183,13 +183,13 @@ int main() {
         clear_then_step_round_end(b, core);   // R1：附盾 400
         CHECK_EQ(b.ctx().getPet(0).shield_bank_.quantity_of(813), kShield400,
                  "T7054 前置：进化行盾 400");
-        const int foe0 = b.ctx().getPet(1).hp;
-        const int self0 = b.ctx().getPet(0).hp;
+        const int foe0 = b.ctx().getPet(1).hp();
+        const int self0 = b.ctx().getPet(0).hp();
         foe_attack_round(b);   // R2：atk1600 红 raw∈[462,544] 打爆 400 盾（印主 NONE）
         BattleContext& x = b.ctx();
-        CHECK_EQ(x.getPet(1).hp, foe0 - kShield400,
+        CHECK_EQ(x.getPet(1).hp(), foe0 - kShield400,
                  "T7054 核心：破盾反击精确 400");
-        const int self_drop = self0 - x.getPet(0).hp;
+        const int self_drop = self0 - x.getPet(0).hp();
         CHECK(self_drop >= 62 && self_drop <= 144,
               "T7054 盾吸收 400 后残余 [62,144] 落血（实测 " +
                   std::to_string(self_drop) + "）");

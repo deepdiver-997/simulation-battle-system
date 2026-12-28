@@ -69,7 +69,7 @@ int main() {
         b.drive();
         CHECK_EQ(x.ability_level(1, 0), 0, "A1 禁 2320 → 冥府真诰不再弱化对手攻击");
         // 同技其余效果仍在（1065 回血窗口——受伤后行动应有恢复）
-        CHECK(x.seerRobot[0].elfPets[0].hp > 0, "A2 精灵本体不受禁用影响");
+        CHECK(x.seerRobot[0].elfPets[0].hp() > 0, "A2 精灵本体不受禁用影响");
     }
 
     // ═══ B. 魂印裸壳：谱尼禁 1038 → 圣洁免控消失 + 程序不注册 ═══════

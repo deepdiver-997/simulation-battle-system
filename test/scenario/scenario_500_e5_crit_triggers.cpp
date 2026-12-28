@@ -65,13 +65,13 @@ int main() {
                          scenario::make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 5000;   // 残血开局
+        ctx.getPet(0).hp() = 5000;   // 残血开局
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         const int raw1 = ctx.ws.raw_attack_damage[1];   // 守方反击裸伤（atk=0 → 1）
         CHECK(ctx.crit_happened[0], "T1 前置：本回合打出了致命一击");
-        CHECK_EQ(ctx.getPet(0).hp, kMax - raw1, "T1 核心：暴击后回满（仅剩守方 1 点反击）");
+        CHECK_EQ(ctx.getPet(0).hp(), kMax - raw1, "T1 核心：暴击后回满（仅剩守方 1 点反击）");
         std::cout << "  [T1] 496 暴击回满 通过\n";
     }
     //========== T1b 496 负例：不暴击 → 不回血 ==========
@@ -81,13 +81,13 @@ int main() {
                          scenario::make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 5000;
+        ctx.getPet(0).hp() = 5000;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         const int raw1 = ctx.ws.raw_attack_damage[1];
         CHECK(!ctx.crit_happened[0], "T1b 前置：未暴击");
-        CHECK_EQ(ctx.getPet(0).hp, 5000 - raw1, "T1b 核心：不暴击不回血（只剩守方反击扣血）");
+        CHECK_EQ(ctx.getPet(0).hp(), 5000 - raw1, "T1b 核心：不暴击不回血（只剩守方反击扣血）");
         std::cout << "  [T1b] 496 不暴击不回血 通过\n";
     }
 

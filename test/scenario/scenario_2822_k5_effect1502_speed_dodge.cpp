@@ -68,11 +68,11 @@ int probe_loss(std::vector<int> db_args) {
     BattleContext& ctx = b.ctx();
     ctx.seed_rng(20261004);
     b.start();
-    const int hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+    const int hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    return hp0 - ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+    return hp0 - ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
 }
 
 }  // namespace

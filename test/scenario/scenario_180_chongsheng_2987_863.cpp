@@ -71,7 +71,7 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK(ctx.getPet(0).hp > 0 && ctx.getPet(1).hp > 0, "T1 前提：双方存活");
+        CHECK(ctx.getPet(0).hp() > 0 && ctx.getPet(1).hp() > 0, "T1 前提：双方存活");
         CHECK(ctx.ws.raw_attack_damage[0] > 0, "T1 前提：正义天启歌本体伤害照常落地");
         // 回合2：对手攻击 → 被封；我方拍打照常。
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);

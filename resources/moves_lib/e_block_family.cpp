@@ -136,6 +136,6 @@ EffectResult effect_49_shield_value(BattleContext* ctx, const EffectArgs& args) 
 
 }  // namespace
 
-SKILL_EFFECT(794, effect_794_break_then_block_window)
+SKILL_EFFECT_AUDITED(794, effect_794_break_then_block_window)
 SKILL_EFFECT(1882, effect_1882_next_pet_block)
-SKILL_EFFECT(49, effect_49_shield_value)
+SKILL_EFFECT_AUDITED(49, effect_49_shield_value)

@@ -59,7 +59,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 武装
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 对手命中
         b.drive();
-        const int taken1 = kMaxHp - ctx.getPet(0).hp;
+        const int taken1 = kMaxHp - ctx.getPet(0).hp();
         CHECK(taken1 >= 205632 && taken1 <= 241920,
               "T2470.a 前置：R1 承伤带留缺口（实测 " + std::to_string(taken1) + "）");
         // R2：对手 acc=0 必 miss（先改命中率再提交——submit 即整回合结算；
@@ -71,9 +71,9 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, kMaxHp,
+        CHECK_EQ(ctx.getPet(0).hp(), kMaxHp,
                  "T2470.a 177：MISS 后回合末回满 1/2（实测 hp " +
-                     std::to_string(ctx.getPet(0).hp) + "）");
+                     std::to_string(ctx.getPet(0).hp()) + "）");
     }
     // ══ T2470.b 961：反转成功 → 下 2 回合免攻伤害；负例不挂窗 ════════════════
     {
@@ -92,19 +92,19 @@ int main() {
                  "T2470.b 961：降槽已反转为 +1（实测 " +
                      std::to_string(ctx.ability_levels[0][0]) + "）");
         for (int r = 2; r <= 3; ++r) {
-            const int hp0 = ctx.getPet(0).hp;
+            const int hp0 = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 对手大刀
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp - hp0, 0,
+            CHECK_EQ(ctx.getPet(0).hp() - hp0, 0,
                      "T2470.b 961：R" + std::to_string(r) + " 免疫攻击伤害（实测掉 " +
-                         std::to_string(hp0 - ctx.getPet(0).hp) + "）");
+                         std::to_string(hp0 - ctx.getPet(0).hp()) + "）");
         }
-        const int hp0 = ctx.getPet(0).hp;
+        const int hp0 = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);       // R4 窗过期
         b.drive();
-        const int taken = hp0 - ctx.getPet(0).hp;
+        const int taken = hp0 - ctx.getPet(0).hp();
         CHECK(taken >= 205632 && taken <= 241920,
               "T2470.b 961：R4 窗过期吃满带（实测 " + std::to_string(taken) + "）");
     }
@@ -120,11 +120,11 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int hp0 = ctx.getPet(0).hp;
+        const int hp0 = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int taken = hp0 - ctx.getPet(0).hp;
+        const int taken = hp0 - ctx.getPet(0).hp();
         CHECK(taken >= 205632 && taken <= 241920,
               "T2470.b- 961：反转失败 R2 吃满带（实测 " + std::to_string(taken) + "）");
     }
@@ -141,12 +141,12 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 载体（武装窗）
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int hp0 = ctx.getPet(0).hp;   // 毒 tick 自此每回合 -100000（200000/两回合）
+        const int hp0 = ctx.getPet(0).hp();   // 毒 tick 自此每回合 -100000（200000/两回合）
         for (int r = 2; r <= 3; ++r) {
             b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 拍打红伤 [257,302]
             b.drive();
-            const int taken = hp0 - ctx.getPet(0).hp;   // = 10 万×(r-1) + 红伤-300
+            const int taken = hp0 - ctx.getPet(0).hp();   // = 10 万×(r-1) + 红伤-300
             CHECK(taken >= 100000 * (r - 1) + 257 - 300
                     && taken <= 100000 * (r - 1) + 302 - 300,
                   "T2470.c 522：R" + std::to_string(r) + " 毒tick+减伤后恰 ["
@@ -157,7 +157,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);       // R4 过期
         b.drive();
-        const int taken4 = hp0 - ctx.getPet(0).hp;   // 30 万毒 + 红伤带（无减伤）
+        const int taken4 = hp0 - ctx.getPet(0).hp();   // 30 万毒 + 红伤带（无减伤）
         CHECK(taken4 >= 300000 + 257 && taken4 <= 300000 + 302,
               "T2470.c 522：R4 窗过期吃满带（实测 " + std::to_string(taken4) + "）");
     }
@@ -173,11 +173,11 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int hp0 = ctx.getPet(0).hp;
+        const int hp0 = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int taken = hp0 - ctx.getPet(0).hp;
+        const int taken = hp0 - ctx.getPet(0).hp();
         CHECK(taken >= 257 && taken <= 302,
               "T2470.c- 522：无异常不减（实测 " + std::to_string(taken) + "）");
     }

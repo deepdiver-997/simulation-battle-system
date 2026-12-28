@@ -133,7 +133,7 @@ EffectResult k262_369_arm(BattleContext* ctx, const SoulNodeArgs& a) {
                     return;   // 自己先手 → 对手不是先手
                 }
                 ElfPet& foe = c->getPet(opp);
-                if (foe.hp <= 0) {
+                if (foe.hp() <= 0) {
                     return;
                 }
                 const int grind = resolve_pet_max_hp(foe) / denom;

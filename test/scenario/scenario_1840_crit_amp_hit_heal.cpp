@@ -70,7 +70,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            d_crit = 99999 - ctx.getPet(1).hp;
+            d_crit = 99999 - ctx.getPet(1).hp();
         }
         // b) 零暴对照：无 amp、无暴击倍率
         int d_plain = 0;
@@ -82,7 +82,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            d_plain = 99999 - b.ctx().getPet(1).hp;
+            d_plain = 99999 - b.ctx().getPet(1).hp();
         }
         CHECK(d_plain > 0, "T1840 前置：基础伤 > 0（实测 " + std::to_string(d_plain) + "）");
         CHECK(d_crit * 10 >= d_plain * 29 && d_crit * 10 <= d_plain * 35,
@@ -100,7 +100,7 @@ int main() {
                 make_party(mk_foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa}, /*atk=*/1500)));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 3000;                  // 预置缺口
+            ctx.getPet(0).hp() = 3000;                  // 预置缺口
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 挂窗
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
@@ -108,10 +108,10 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, -1); // 避免己方红伤混入反噬
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, kMaxHp,
+            CHECK_EQ(ctx.getPet(0).hp(), kMaxHp,
                      "T1841.a 1073：受击 >300 → 回满（实测 " +
-                         std::to_string(ctx.getPet(0).hp) + "）");
-            const int foe_loss = 99999 - ctx.getPet(1).hp;
+                         std::to_string(ctx.getPet(0).hp()) + "）");
+            const int foe_loss = 99999 - ctx.getPet(1).hp();
             const int healed = ctx.ws.last_heal_amount[0];
             CHECK(healed > 2300, "T1841.a 前置：含受击的恢复量超过 2300");
             CHECK_EQ(foe_loss, healed, "T1841.a 1073：反噬精确等于实际恢复量");
@@ -123,20 +123,20 @@ int main() {
                 make_party(mk_foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 3000;
+            ctx.getPet(0).hp() = 3000;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 挂窗
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 我方拍打
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 对手小攻击
             b.drive();
-            const int self_hp = ctx.getPet(0).hp;
+            const int self_hp = ctx.getPet(0).hp();
             CHECK(self_hp < 3000 && self_hp >= 2990,
                   "T1841.b 1073 对照：小伤不触发（我方血 " +
                       std::to_string(self_hp) + "）");
-            CHECK(99999 - ctx.getPet(1).hp <= 60,
+            CHECK(99999 - ctx.getPet(1).hp() <= 60,
                   "T1841.b 1073 对照：无反噬（对手仅吃我方拍打，实测掉 " +
-                      std::to_string(99999 - ctx.getPet(1).hp) + "）");
+                      std::to_string(99999 - ctx.getPet(1).hp()) + "）");
         }
         std::cout << "  [T1841] 1073 受击回满反噬 通过\n";
     }

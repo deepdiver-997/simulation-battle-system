@@ -127,7 +127,7 @@ int audit(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -999;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -999;
@@ -442,7 +442,7 @@ int main() {
             BattleContext& ctx = b.ctx();
             auto yaolt = ctx.seerRobot[0].elfPets[0].soulmark_storage.find(kWujiYaoltKey);
             REQUIRE(yaolt != ctx.seerRobot[0].elfPets[0].soulmark_storage.end());
-            CHECK(std::any_cast<int>(yaolt->second) >= 3,
+            CHECK(storage_cast<int>(yaolt->second) >= 3,
                   "T8015 前置：干净队友×5 → 开战层 ≥3");
             ctx.getPet(0).skills[0].pp = 0;    // 载体 38086 PP 打空
             ctx.getPet(0).skills[3].pp = 0;    // 非载体 拍打 PP 打空
@@ -468,7 +468,7 @@ int main() {
             BattleContext& ctx = b.ctx();
             auto yaolt = ctx.seerRobot[0].elfPets[0].soulmark_storage.find(kWujiYaoltKey);
             REQUIRE(yaolt != ctx.seerRobot[0].elfPets[0].soulmark_storage.end());
-            CHECK(std::any_cast<int>(yaolt->second) < 3,
+            CHECK(storage_cast<int>(yaolt->second) < 3,
                   "T8016 前置：静电队友×5 → 层数钳 0");
             ctx.getPet(0).skills[0].pp = 0;
             CHECK(ctx.getPet(0).skills[0].query_selectable(&ctx, 0)

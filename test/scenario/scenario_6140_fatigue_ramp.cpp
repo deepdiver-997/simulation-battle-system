@@ -11,7 +11,7 @@
 //   - T6140.c 纯链 烈龙青影斩 15339 [50,1,25,100]：第 3 次 chance=100、duration=1 →
 //     施加回合末即到期（end_round = roundCount），回合末不再 active——与 duration=2
 //     形成差分，锁"疲惫{1}回合"的时长行参。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <entities/pet_factory.h>
@@ -41,7 +41,7 @@ int audit_value(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -2;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : -2;
 }
 

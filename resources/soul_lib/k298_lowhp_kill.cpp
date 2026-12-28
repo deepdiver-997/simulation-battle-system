@@ -122,7 +122,7 @@ EffectResult k298_350_arm(BattleContext* ctx, const SoulNodeArgs& a) {
                 return;
             }
             const int opp = c->opponent(owner);
-            const int hp = c->getPet(opp).hp;
+            const int hp = c->getPet(opp).hp();
             if (hp <= 0) {
                 return;   // 存活门（J23 36 / K1 151 同款）：不秒已死的
             }

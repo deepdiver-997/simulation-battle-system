@@ -122,10 +122,10 @@ int main() {
         {
             const auto it = b.ctx().plugin_storage.find(kNextCritStamp + 0);
             const auto itw = b.ctx().plugin_storage.find(990386000 + 0);
-            std::cerr << "[probe] stamp=" << (it == b.ctx().plugin_storage.end() ? -99 : std::any_cast<int>(it->second))
-                      << " wired=" << (itw == b.ctx().plugin_storage.end() ? -99 : std::any_cast<int>(itw->second))
+            std::cerr << "[probe] stamp=" << (it == b.ctx().plugin_storage.end() ? -99 : storage_cast<int>(it->second))
+                      << " wired=" << (itw == b.ctx().plugin_storage.end() ? -99 : storage_cast<int>(itw->second))
                       << " blind=" << foe_blind(b)
-                      << " loss=" << 900000 - b.ctx().getPet(1).hp << std::endl;
+                      << " loss=" << 900000 - b.ctx().getPet(1).hp() << std::endl;
         }
         CHECK(foe_blind(b), "T7390 攻击命中 → 100% 失明");
         CHECK_EQ(level_sum(b.ctx(), 0), 0, "T7390 用了攻击技 → 无全属性补偿");
@@ -133,7 +133,7 @@ int main() {
         //（下回合 FMR 消费）；高伤门 300 不触 → 无粉伤。
         const auto it = b.ctx().plugin_storage.find(kNextCritStamp + 0);
         CHECK(it != b.ctx().plugin_storage.end() &&
-                  std::any_cast<int>(it->second) == 1,
+                  storage_cast<int>(it->second) == 1,
               "T7390 低伤门：D<300 → 置②戳");
         std::cout << "  [T7390] 登场首攻必爆+失明 通过\n";
     }
@@ -173,9 +173,9 @@ int main() {
                          make_party(foe_pet()));
         b.start();
         idle_round(b);   // R1 不攻击（回避入场必暴/失明噪声）
-        const int foe0 = b.ctx().getPet(1).hp;
+        const int foe0 = b.ctx().getPet(1).hp();
         own_hit_round(b);   // R2：红伤带（a81 勘误公式）+300000 粉伤（max/3）
-        const int loss = foe0 - b.ctx().getPet(1).hp;
+        const int loss = foe0 - b.ctx().getPet(1).hp();
         std::cerr << "[t7393] loss=" << loss << "\n";
         // R1 停摆 → ①' 全属性+1（攻槽 ×1.5）→ atk_eff 90000 → B=30242 →
         // raw ∈ [30242×217/255, 30242] = [25736,30242]；> 高伤门 300 → 粉伤 900000/3
@@ -193,9 +193,9 @@ int main() {
                          make_party(foe_pet()));
         b.start();
         idle_round(b);   // R1 不攻击
-        const int foe0 = b.ctx().getPet(1).hp;
+        const int foe0 = b.ctx().getPet(1).hp();
         own_hit_round(b);   // R2：D∈[1,2] < 600 → 戳；> 0（恒真）→ 粉 300000
-        const int loss = foe0 - b.ctx().getPet(1).hp;
+        const int loss = foe0 - b.ctx().getPet(1).hp();
         CHECK(in_band(loss - 300000, 1, 2), "T7394 伙伴行恒附加 max/3 粉伤（紧带）");
         CHECK(park_read_must_crit(b), "T7394 R3 FMR 必爆（600 低伤门）");
         b.drive();

@@ -1,3 +1,4 @@
+#include <entities/definition_cache.h>
 #include <effects/effect_unit.h>
 
 #include <stdexcept>
@@ -107,7 +108,7 @@ bool condition_holds(BattleContext* ctx, const EffectArgs& args, const EffectUni
         case UnitCondition::TargetHpBelow: {
             const int actor = resolve_actor(args, unit);
             const int target = resolve_target(actor, unit);
-            return ctx->getPet(target).hp < unit.condition_param;
+            return ctx->getPet(target).hp() < unit.condition_param;
         }
     }
     return true;
@@ -312,6 +313,7 @@ std::vector<UnitAdmissionFn>& unit_admission_hooks() {
 void add_unit_admission(UnitAdmissionFn fn) {
     if (fn) {
         unit_admission_hooks().push_back(fn);
+        definition_cache::invalidate();
     }
 }
 

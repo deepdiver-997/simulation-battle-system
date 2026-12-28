@@ -90,7 +90,7 @@ bool already_armed_this_epoch(BattleContext* ctx, int owner, int storage_key) {
     if (!pet.soulmark_storage.count(storage_key)) {
         pet.soulmark_storage[storage_key] = EpochGuard{};
     }
-    EpochGuard& guard = std::any_cast<EpochGuard&>(pet.soulmark_storage[storage_key]);
+    EpochGuard& guard = storage_cast<EpochGuard&>(pet.soulmark_storage[storage_key]);
     if (guard.armed_epoch == ctx->pipeline_valid_id[owner]) {
         return true;
     }
@@ -262,7 +262,7 @@ ZhanYueRuntime& zhanyue_runtime(BattleContext* ctx, int owner) {
     if (!pet.soulmark_storage.count(kSlotKey)) {
         pet.soulmark_storage[kSlotKey] = ZhanYueRuntime{};
     }
-    return std::any_cast<ZhanYueRuntime&>(pet.soulmark_storage[kSlotKey]);
+    return storage_cast<ZhanYueRuntime&>(pet.soulmark_storage[kSlotKey]);
 }
 
 EffectResult soulmark_329_arm(BattleContext* ctx, const EffectArgs& args) {
@@ -403,7 +403,7 @@ LockRuntime& lock_runtime(BattleContext* ctx, int owner) {
     if (!pet.soulmark_storage.count(kSlotKey)) {
         pet.soulmark_storage[kSlotKey] = LockRuntime{};
     }
-    return std::any_cast<LockRuntime&>(pet.soulmark_storage[kSlotKey]);
+    return storage_cast<LockRuntime&>(pet.soulmark_storage[kSlotKey]);
 }
 
 EffectResult soulmark_766_arm(BattleContext* ctx, const EffectArgs& args) {
@@ -447,7 +447,7 @@ EffectResult soulmark_766_arm(BattleContext* ctx, const EffectArgs& args) {
                 // 格罗姆特：受伤当下比较双方在场体力（文本无"回合开始时"前缀）。
                 const ElfPet& self = c->getPet(bucket_owner);
                 const ElfPet& foe = c->getPet(1 - bucket_owner);
-                active = self.hp > 0 && self.hp < foe.hp;
+                active = self.hp() > 0 && self.hp() < foe.hp();
             }
             if (active) {
                 d.final = cap;
@@ -484,13 +484,13 @@ EffectResult soulmark_766_arm(BattleContext* ctx, const EffectArgs& args) {
                 return;
             }
             const ElfPet& foe = wctx->getPet(ev.target);
-            if (foe.hp <= 0) {
+            if (foe.hp() <= 0) {
                 return;
             }
             const int foe_max = resolve_pet_max_hp(foe);
             // 比例随对手体力线性：满体力 = max%（100），趋零 = min%（50）。
             const int pct = foe_max > 0
-                ? drain_pct_min + (drain_pct_max - drain_pct_min) * foe.hp / foe_max
+                ? drain_pct_min + (drain_pct_max - drain_pct_min) * foe.hp() / foe_max
                 : drain_pct_min;
             const int amount = raw * pct / 100;
             if (amount > 0 && g_core && g_core->deal_pink_damage) {
@@ -519,7 +519,7 @@ EffectResult soulmark_766_round_start(BattleContext* ctx, const EffectArgs& args
     LockRuntime& rt = lock_runtime(ctx, owner);
     const ElfPet& self = ctx->getPet(owner);
     const ElfPet& foe = ctx->getPet(1 - owner);
-    rt.round_cap_active = self.hp > 0 && self.hp < foe.hp;
+    rt.round_cap_active = self.hp() > 0 && self.hp() < foe.hp();
     return EffectResult::kOk;
 }
 

@@ -126,7 +126,7 @@ EffectResult effect_2440_heal_or_switch_lock(BattleContext* ctx, const EffectArg
     if (owner < 0 || owner > 1 || target < 0 || target > 1) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(target).hp <= 0) {
+    if (ctx->getPet(target).hp() <= 0) {
         return EffectResult::kOk;   // 已击败对手：两个分支都不走
     }
     const int dealt = ctx->ws.raw_attack_damage[owner];

@@ -94,4 +94,4 @@ EffectResult effect_577_boost_gate_drop(BattleContext* ctx, const EffectArgs& ar
 }  // namespace
 
 SKILL_EFFECT(857, effect_857_conditional_all_down)
-SKILL_EFFECT(577, effect_577_boost_gate_drop)
+SKILL_EFFECT_AUDITED(577, effect_577_boost_gate_drop)

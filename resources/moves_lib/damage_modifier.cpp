@@ -96,7 +96,7 @@ EffectResult effect_skill_7(BattleContext* context, const EffectArgs& args) {
     ElfPet& target = context->seerRobot[target_id].elfPets[context->on_stage[target_id]];
 
     // Can only hit if target HP > self HP
-    if (target.hp <= attacker.hp) {
+    if (target.hp() <= attacker.hp()) {
         return EffectResult::kOk;
     }
 
@@ -105,7 +105,7 @@ EffectResult effect_skill_7(BattleContext* context, const EffectArgs& args) {
     // 减粉削掉，而老代码的语义是"体力直接拉到相等"，任何减免都不参与）。
     // 用 `deal_true_damage` 表达：真伤**直通护盾/护罩、穿抗性/免疫**，数值上等价于直写 hp，
     // 但额外带来 事件 + 死亡结算（直写 hp 的旧做法是静默的，掉到 0 也不通知）。
-    const int diff = target.hp - attacker.hp;
+    const int diff = target.hp() - attacker.hp();
     if (g_core && g_core->deal_true_damage) {
         g_core->deal_true_damage(context, target_id, diff, attacker_id);
     }
@@ -138,9 +138,9 @@ EffectResult effect_skill_8(BattleContext* context, const EffectArgs& args) {
     const ElfPet& target = context->seerRobot[target_id].elfPets[context->on_stage[target_id]];
 
     DamageSnapshot& damage = context->resolvedDamage;
-    if (damage.final >= target.hp) {
+    if (damage.final >= target.hp()) {
         // Keep final damage aligned with the FSM apply_resolved_damage() pipeline.
-        damage.final = std::max(0, target.hp - 1);
+        damage.final = std::max(0, target.hp() - 1);
     }
 
     return EffectResult::kOk;
@@ -230,9 +230,9 @@ EffectResult effect_34_reflect_taken_red(BattleContext* ctx, const EffectArgs& a
     }
     const int reflect = damage.final * mult;
     ElfPet& attacker_pet = ctx->getPet(damage.attackerId);
-    attacker_pet.hp -= reflect;
-    if (attacker_pet.hp < 0) {
-        attacker_pet.hp = 0;
+    attacker_pet.hp() -= reflect;
+    if (attacker_pet.hp() < 0) {
+        attacker_pet.hp() = 0;
     }
     return EffectResult::kOk;
 }
@@ -252,7 +252,8 @@ EffectResult effect_34_reflect_taken_red(BattleContext* ctx, const EffectArgs& a
 //   · 2360 王·龙予狂宴：复合子句里的最后一段"…且免疫下次对手攻击的伤害并附加免疫量的真实伤害"。
 //   措辞逐字相同 → 机制一个 → 抽成 helper，各自的包装函数只负责掰参数。
 //   新技能再遇到这条，直接调它，别再抄一份闭包。
-void arm_immunity_reflect_true(BattleContext* ctx, int self, int count) {
+void arm_immunity_reflect_true(BattleContext* ctx, int self, int count,
+                               BattleCallbackCopy copy = BattleCallbackCopy::Unverified) {
     if (!ctx || self < 0 || self > 1 || count <= 0) {
         return;
     }
@@ -284,7 +285,7 @@ void arm_immunity_reflect_true(BattleContext* ctx, int self, int count) {
             if (g_core && g_core->deal_true_damage) {
                 g_core->deal_true_damage(c, attacker, immune_amount, self);
             }
-        });
+        }, EffectScope::ON_STAGE, copy);
 }
 
 EffectResult effect_816_immunity_reflect_true(BattleContext* ctx, const EffectArgs& args) {
@@ -293,7 +294,8 @@ EffectResult effect_816_immunity_reflect_true(BattleContext* ctx, const EffectAr
     }
     const int self = args.int_args[0];
     const int count = args.int_args[2] > 0 ? args.int_args[2] : 1;
-    arm_immunity_reflect_true(ctx, self, count);
+    // BLOCK 的闭包盒按值深拷：仅包含 side 和私有剩余次数。
+    arm_immunity_reflect_true(ctx, self, count, BattleCallbackCopy::Audited);
     return EffectResult::kOk;
 }
 
@@ -428,17 +430,17 @@ EffectResult effect_9_growing_power(BattleContext* ctx, const EffectArgs& args) 
     SKILL_EFFECT(7, effect_skill_7);   // 同生共死
     SKILL_EFFECT(8, effect_skill_8);   // 手下留情
     SKILL_EFFECT(760, effect_760_no_weakness);               // 攻击不微弱(克制<1→钳1,通用王系)
-    SKILL_EFFECT(22, effect_22_fatigue);                // 灵魂干涉: 概率疲惫
+    SKILL_EFFECT_AUDITED(22, effect_22_fatigue);                // 灵魂干涉: 概率疲惫
     // ── 批 4 收尾 ──
-    SKILL_EFFECT(34, effect_34_reflect_taken_red);      // 能量/鲁斯王克制: 按受到的红伤×倍率直写hp
+    SKILL_EFFECT_AUDITED(34, effect_34_reflect_taken_red);      // 能量/鲁斯王克制: 按受到的红伤×倍率直写hp
     SKILL_EFFECT(35, effect_35_punishment_placeholder); // 灵光之怒: 惩罚（**空实现占位**，公式待官方）
-    SKILL_EFFECT(816, effect_816_immunity_reflect_true); // 弦月锋华: 免疫N次攻击伤害 + 附免疫量真伤
+    SKILL_EFFECT_AUDITED(816, effect_816_immunity_reflect_true); // 弦月锋华: 免疫N次攻击伤害 + 附免疫量真伤
     SKILL_EFFECT(2360, effect_2360_immunity_reflect_true); // 王·龙予狂宴: 免疫下次攻击伤害+附免疫量真伤（816 同 helper）
 
     // ── 批 1：原语直通族 + 古早族补员（2026-09-17）──
     SKILL_EFFECT(31, effect_31_combo_noop);            // 经典连击: 次数由 loadSkills combo_arg_indices 消化
-    SKILL_EFFECT(40, effect_40_first_power_double);    // 先出手威力2倍(变威力)
-    SKILL_EFFECT(30, effect_30_second_power_double);   // 后出手威力2倍(变威力)
-    SKILL_EFFECT(9, effect_9_growing_power);           // 连续使用威力递增,最高威力封顶
+    SKILL_EFFECT_AUDITED(40, effect_40_first_power_double); // 先出手威力2倍(变威力)
+    SKILL_EFFECT_AUDITED(30, effect_30_second_power_double);   // 后出手威力2倍(变威力)
+    SKILL_EFFECT_AUDITED(9, effect_9_growing_power);           // 连续使用威力递增,最高威力封顶
 
 }  // namespace

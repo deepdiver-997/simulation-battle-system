@@ -40,7 +40,30 @@
 //   v11：语义概率闸、区间和有序加权选择；红伤区间落 BattleWorkspace。
 //   v12：不放回的槽位选择可保留旧拒绝重掷，同时只向回放暴露合法结果。
 //   v13：BattleContext 的原生分支回放独占持有本段记录。
-constexpr uint32_t kPluginAbiVersion = 13;
+//   v14（2026-11-29）：克隆优化 P1——Skills 拆不可变体 SharedSkillBody（布局变化：
+//   Skills/ElfPet/BattleContext）+ 删除死字段 BattleContext::moves_log_。同版重建
+//   内核与全部插件（旧 dylib 对 v14 内核 verify_plugin_abi 当场 abort）。
+//   v15（2026-11-30）：ElfPet/BattleContext 布局变化——死字段删除、hp 引用移除、标志下沉；新增 kit 查询槽。
+//   v16（2026-11-30）：pet/battle storage 改有序连续 typed 值 + 稳定 opaque 堆槽；同版重建内核与插件。
+//   v17（2026-12-21）：输入顺序线——BattleContext 新增输入锁 input_mutex 与"首个提交成功方"标记
+//   first_submitted_side（布局变化）；输入缓冲区 m_buffer 改 FIFO 语义（类型不变，按写入顺序逐包解析）。同版重建内核与插件。
+//   v18（2026-12-26）：perf(events) watcher 闭包共享（主干 3b26893f 升位未注一行，此处补记）。
+//   v19（2026-12-28）：R10 线并入——IEffectRegistry 追加魂印程序审计入口，
+//        SoulMark 保存装配认证代次；battle_clone 放行经审计的常驻 STAGE 魂印节点
+//        与标准更新器节点（原 r12 线的 v20 语义，按主干版本序重编）。
+//   v20（2026-12-28）：R12 死亡双通道并入——EventCenter 清场 watcher 通道、
+//        BattleContext 清场桶与 pet_defeat_reactions 策略位（原 r12 线 v21 语义）。
+//   v21（2026-12-28）：同步致命落血入口——LethalDamageNotice / dispatch_lethal_damage
+//        / register_lethal_damage_hook（原 r12 线 v22 语义）。
+//   v22（2026-12-28）：RuleTicket 增加恢复量修正载荷，heal_impl 先加算再钳位
+//        （64 位防溢出；原 r12 线 v23 语义）。
+//   v23（2026-12-28）：强封回血 HEAL_BLOCK_ALL——恢复原语、用药、复活与原生回体
+//        共享按槽查询（原 r12 线 v24 语义）。
+//   v24（2026-12-28）：伤害事件带登场身份与名义值，监听器支持同笔事件共组投递
+//        （原 r12 线 v25 语义）。
+//   v25（2026-12-28）：精确体力比例交换原语 swap_hp_ratios（原 r12 线 v26 语义）。
+//   ⚠️ 本仓与 r12 旧工位（abi 20–26 旧序）布局不同源，任何旧 dylib 一律拒绝装载。
+constexpr uint32_t kPluginAbiVersion = 25;
 
 // Core 原语函数指针集合。由 sim_core 填充（见 src/effects/core_api.cpp 的 core_api()）。
 struct CoreApi {
@@ -274,8 +297,8 @@ struct CoreApi {
     int (*clear_stat_boosts_as)(BattleContext*, int target, int actor) = nullptr;
     int (*transfer_stat_boosts_as)(BattleContext*, int from, int to, int actor) = nullptr;
     // 精灵王谓词（圣逼"给所有精灵王发标记/恢复精灵王"）：官方判据 = 技能全集含
-    // 效果 760，装配期预计算在 pet.is_spirit_king。只认 (side, on_stage 上的当前槽)
-    // ——场下精灵王不是"在场精灵王"，由调用方按官方文本自己决定要不要扫背包。
+    // 效果 760，装配期写入 pet soulmark_storage 的内核保留标志；查询任意合法背包槽，
+    // 是否限定在场由调用方按官方文本决定（待命快照仍由 ctx 独立持有）。
     bool (*is_spirit_king)(const BattleContext*, int side, int slot) = nullptr;
     // ── K6 虚拟异常视图（2026-10-24 转正：原 plugin_storage[4699000+eid*8+side] 魔数段
     //    退役，状态一等化到 BattleContext::anomaly_view_layers，键空间撞号/手工分段算术
@@ -293,6 +316,10 @@ struct CoreApi {
     int (*choose_legacy_slot)(BattleContext*, std::span<const ChanceOption>, ChancePoint, ChanceSingleton) = nullptr;
     int (*choose_legacy_rejection_slot)(BattleContext*, std::span<const ChanceOption>, ChancePoint) = nullptr;
     int (*sample_legacy_range)(BattleContext*, int low, int high, ChanceSingleton) = nullptr;
+    // v15：装配期技能全集含 1551 的只读标志；支持场上/场下，非法槽返回 false。
+    bool (*has_hp_consume_kit)(const BattleContext*, int side, int slot) = nullptr;
+    // 同时交换双方在场活体的体力比例（重置通道，不是回血或落血伤害）。
+    void (*swap_hp_ratios)(BattleContext*) = nullptr;
 };
 
 // sim_core 暴露的 CoreApi 单例（具名填充 + 完整性检查，见 src/effects/core_api.cpp）。
@@ -309,7 +336,9 @@ struct PluginInitApi {
 // 版本或大小不匹配 = 插件与内核头不同源（陈旧 dylib / 半新半旧构建）——继续跑
 // 的结局是字段偏移错位、静默写错字段；按项目"静默失败是头号敌人"的治理惯例，
 // 直接 abort 报双版本，指路全量重建。空指针不在这里处理（各入口自己判空）。
-inline void verify_plugin_abi(const CoreApi* core) {
+// 本地链接：macOS 会合并 dylib 的弱 inline 符号。旧库必须运行自己的版本校验，
+// 不能借新版库的校验放行一个不兼容的对象布局。
+static inline void verify_plugin_abi(const CoreApi* core) {
     if (!core) {
         return;
     }

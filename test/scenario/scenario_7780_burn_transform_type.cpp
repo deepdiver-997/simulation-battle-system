@@ -53,7 +53,7 @@ int run_one_round(int skill_index, bool with_burn, bool with_star, unsigned seed
     if (with_star) {
         REQUIRE(apply_anomaly(&ctx, 0, kStar, 9, 0) == ApplyAnomalyResult::SUCCESS);
     }
-    const int hp_before = battle.pet(1).hp;
+    const int hp_before = battle.pet(1).hp();
     battle.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, skill_index);
     battle.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     // 有限步进：跑到下一输入点 / FINISHED（单回合状态数有限，防御性上限）
@@ -65,7 +65,7 @@ int run_one_round(int skill_index, bool with_burn, bool with_star, unsigned seed
         if (++steps > 200) break;
     }
     ctx.debug_step_mode = false;
-    const int drop = hp_before - battle.pet(1).hp;
+    const int drop = hp_before - battle.pet(1).hp();
     CHECK(drop > 0, "守方应掉血 >0（攻方先手、属性技防守方无输出面）");
     return drop;
 }

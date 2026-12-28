@@ -10,7 +10,7 @@
 //   - 封回血档：HEAL_BLOCK 票 → 回血原语挡下（对手 hp 只掉红伤）。
 #include <iostream>
 #include <string>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/numerical-properties.h>
 #include <entities/pet_factory.h>
@@ -48,7 +48,7 @@ ElfPet mk_self(int atk) {
 ElfPet mk_foe(int hp) {
     ElfPet p = make_pet(2, "对手", {kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa},
                         /*speed=*/100, /*atk=*/1, /*hp=*/20000);
-    p.hp = hp;
+    p.hp() = hp;
     accuracy_100(p);
     return p;
 }
@@ -58,7 +58,7 @@ int stor(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : 0;
 }
 
@@ -98,7 +98,7 @@ int main() {
         CHECK_EQ(stor(ctx, kProbeAmpKey), 30,
                  "T6380.a AMP 阶段实际消费 ws.damage_add_pct = 30");
         CHECK_EQ(stor(ctx, kHealKey + 0), 5000, "T6380.a 回合末回 maxHP/4 = 5000");
-        const int hp = ctx.getPet(1).hp;
+        const int hp = ctx.getPet(1).hp();
         CHECK(hp >= 14996 && hp <= 14999,
               "T6380.a 对手 hp = 10000+5000−红伤1~3（+30%增伤，实测 " + std::to_string(hp) + "）");
     }
@@ -109,7 +109,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         run_round(b);
-        CHECK_EQ(ctx.getPet(1).hp, 0, "T6380.b 对手被击败");
+        CHECK_EQ(ctx.getPet(1).hp(), 0, "T6380.b 对手被击败");
         if (ctx.currentState == State::CHOOSE_AFTER_DEATH) {
             b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);
             b.drive();   // 让回合结束真的跑完（回血 tick 若被注册就会执行）
@@ -126,7 +126,7 @@ int main() {
                            /*anomaly_mask=*/0, /*duration_rounds=*/0,
                            /*source_id=*/6380, /*soul_immunity=*/false);
         run_round(b);
-        const int hp = ctx.getPet(1).hp;
+        const int hp = ctx.getPet(1).hp();
         CHECK(hp >= 9996 && hp <= 9999,
               "T6380.c 封回血 → 仅红伤 1~3（实测 " + std::to_string(hp) + "）");
     }

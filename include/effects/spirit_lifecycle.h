@@ -30,7 +30,23 @@
 
 #include <functional>
 
+#include <fsm/state.h>
+
 class BattleContext;
+enum class DamageKind;
+
+// 一笔真实伤害把在场精灵从正体力打到零。与稍后是否正式死亡无关。
+struct LethalDamageNotice {
+    int actor;
+    int side;
+    int slot;
+    int stage_epoch;
+    int round;
+    State state;
+    DamageKind kind;
+};
+
+using LethalDamageHook = void (*)(BattleContext*, const LethalDamageNotice&);
 
 // 本次倒下的成因。拦截器按成因决定可见性（见上：消耗体力穿残留免死、不穿复活）。
 enum class DefeatCause {
@@ -38,6 +54,12 @@ enum class DefeatCause {
     INSTANT_KILL = 1, // 秒杀族（force_hp_to_zero）——受"免疫秒杀"票影响，可被短路转化
     HP_CONSUME = 2,   // 消耗全部体力（自爆族/咤150/白龙玄祖）——**不响应**免疫秒杀、穿所有残留免死
     EFFECT = 3,       // 效果直接扣血/直写归零（含对场下精灵的结算）
+};
+
+// 仅控制已成立的死亡反应，不改变免死问询、死亡事实或死切。
+enum class DefeatReactionPolicy {
+    Normal = 0,
+    CleanupOnly,
 };
 
 // 换宠/下场的**成因**（2026-11-21 玄武/混元天尊驱逐线）。官方运行时把"这只精灵怎么

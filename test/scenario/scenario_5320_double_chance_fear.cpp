@@ -7,7 +7,7 @@
 //     · (b) 对手攻击 +1（提升态）→ 申报概率 40+20=60；24 局同样自洽且至少一次落地。
 //   - 审计槽 990460100+0 = rolled*1000 + p；场景按审计分支断言（不猜随机结果）。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/pet_factory.h>
 #include <entities/numerical-properties.h>
@@ -55,7 +55,7 @@ int audit(BattleContext& ctx) {
     if (it == ctx.plugin_storage.end()) {
         return -1;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -1;

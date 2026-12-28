@@ -37,7 +37,7 @@ int j295_max_hp_of(const ElfPet& pet) {
         max_hp = pet.numericalProperties[NumericalPropertyIndex::HP];
     }
     if (max_hp <= 0) {
-        max_hp = pet.hp;
+        max_hp = pet.hp();
     }
     return max_hp;
 }
@@ -61,7 +61,7 @@ EffectResult effect_1871_maxhp_diff_shield(BattleContext* ctx, const EffectArgs&
     const ElfPet& self = ctx->getPet(owner);
     const ElfPet& foe = ctx->getPet(opp);
     // 门：当前体力**严格低于**对手（相等不授予）。
-    if (self.hp >= foe.hp) {
+    if (self.hp() >= foe.hp()) {
         j295_set_storage(ctx, k1871GateBase + owner, 0);
         j295_set_storage(ctx, k1871AmountBase + owner, 0);
         return EffectResult::kOk;

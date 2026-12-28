@@ -93,7 +93,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            if (ctx.getPet(1).hp <= 0) {
+            if (ctx.getPet(1).hp() <= 0) {
                 ++kills;   // 秒杀落地
             } else {
                 CHECK_EQ(ctx.ability_levels[1][0], -1,

@@ -67,23 +67,23 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);       // R1 鲨斗之盾
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 5000, "T1130.a 568：R1 闪避（hp 不动）");
+            CHECK_EQ(ctx.getPet(0).hp(), 5000, "T1130.a 568：R1 闪避（hp 不动）");
             CHECK_EQ(ctx.ability_levels[0][0], 0, "T1130.a 568：自身下降已解除");
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 5000, "T1130.a 568：R2 仍闪避");
+            CHECK_EQ(ctx.getPet(0).hp(), 5000, "T1130.a 568：R2 仍闪避");
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
             // 2026-10-02 合并修正：链上 1265 切片=[1,100]（下1次受伤-100%）已由
             // j_dmg_mod_family 实现——R3 闪避窗过期但该刀被 1265 全免（次数消耗）。
-            CHECK_EQ(ctx.getPet(0).hp, 5000,
+            CHECK_EQ(ctx.getPet(0).hp(), 5000,
                      "T1130.a 568：R3 窗过期，链上 1265[1,100] 全免该刀");
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK(ctx.getPet(0).hp < 5000, "T1130.a 568：R4 1265 次数耗尽承伤");
+            CHECK(ctx.getPet(0).hp() < 5000, "T1130.a 568：R4 1265 次数耗尽承伤");
         }
         {   // (b) 门对照：自身无下降 → 568 闪避窗不挂 → R1 被 1265 全免、R2 承伤
             //（1265 是链上独立效果、无条件武装——R1 免伤不是 568 的功劳；
@@ -95,11 +95,11 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 5000, "T1130.b 568 门：R1 被 1265 全免（非闪避）");
+            CHECK_EQ(ctx.getPet(0).hp(), 5000, "T1130.b 568 门：R1 被 1265 全免（非闪避）");
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK(ctx.getPet(0).hp < 5000, "T1130.b 568 门：R2 承伤（闪避窗未挂）");
+            CHECK(ctx.getPet(0).hp() < 5000, "T1130.b 568 门：R2 承伤（闪避窗未挂）");
         }
         std::cout << "  [T1130] 568 解弱闪避窗+门 通过\n";
     }
@@ -116,7 +116,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 瞬光天闪（先手）
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 对手大刀
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 5000, "T1131.a 664：先手 → 当回合对手攻击 0 伤");
+            CHECK_EQ(ctx.getPet(0).hp(), 5000, "T1131.a 664：先手 → 当回合对手攻击 0 伤");
         }
         {   // (b) 后手对照：对手先打先落地
             ScenarioBattle b(make_party(self_pet({kYiShi, kPaiDa, kPaiDa, kPaiDa, kPaiDa},
@@ -128,7 +128,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 我后手出 664
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 对手先手大刀
             b.drive();
-            CHECK(ctx.getPet(0).hp < 5000, "T1131.b 664 对照：后手不免（先挨刀）");
+            CHECK(ctx.getPet(0).hp() < 5000, "T1131.b 664 对照：后手不免（先挨刀）");
         }
         std::cout << "  [T1131] 664 先手免伤+对照 通过\n";
     }
@@ -143,20 +143,20 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 美味佳肴（开窗）
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int foe_hp_r1 = ctx.getPet(1).hp;
-        CHECK_EQ(ctx.getPet(0).hp, 5000, "T1132 1018：R1 低伤免疫（hp 不动）");
+        const int foe_hp_r1 = ctx.getPet(1).hp();
+        CHECK_EQ(ctx.getPet(0).hp(), 5000, "T1132 1018：R1 低伤免疫（hp 不动）");
         CHECK(foe_hp_r1 < 99999 - 200, "T1132 1018：反等量固伤（foe 掉 ~271，实测掉 " +
                                            std::to_string(99999 - foe_hp_r1) + "）");
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 5000, "T1132 1018：R2 仍免疫");
+        CHECK_EQ(ctx.getPet(0).hp(), 5000, "T1132 1018：R2 仍免疫");
         for (int r = 0; r < 2; ++r) {   // R3 末窗 + R4 过期
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
         }
-        CHECK(ctx.getPet(0).hp < 5000, "T1132 1018：R4 窗口过期承伤");
+        CHECK(ctx.getPet(0).hp() < 5000, "T1132 1018：R4 窗口过期承伤");
         std::cout << "  [T1132] 1018 低伤免疫反伤+过期 通过\n";
     }
 

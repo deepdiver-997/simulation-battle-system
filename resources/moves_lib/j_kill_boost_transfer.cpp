@@ -80,7 +80,7 @@ bool j307_kill_gate(BattleContext* ctx, const EffectArgs& args, int self) {
     if (j307_bucket_acting_side(ctx) != self) {
         return false;
     }
-    return ctx->getPet(1 - self).hp <= 0;
+    return ctx->getPet(1 - self).hp() <= 0;
 }
 
 // ── 784 后缀：把对手的正等级转移到自己身上（对手清零）──

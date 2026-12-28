@@ -1,6 +1,6 @@
 # CLAUDE.md — 回合制精灵对战模拟引擎架构地图
 
-回合制精灵对战模拟引擎（C++20，状态机驱动）。本文件是架构地图：先看数据流建立整体感，再看各层职责。效果插件、场景测试与机制口径文档均随仓库维护（`docs_local/` 为内部任务/交接/口径深度文档）。
+回合制精灵对战模拟引擎（C++20，状态机驱动）。本文件是架构地图：先看数据流建立整体感，再看各层职责。效果插件、场景测试与机制口径文档均随仓库维护（`private/docs_local/` 为内部任务/交接/口径深度文档）。
 
 ## 0. 一句话
 
@@ -32,7 +32,7 @@ cmake --build build -j8
 1. **机制是数据，不是 struct**：内核只提供少数固定注册表，新机制不改 FSM。
 2. **时点是固定的语义节点**：效果只决定在哪个时点注册，不决定时点存在性。
 3. **本体/视图分离**：能力等级等状态区分 pet 本体与回合内视图，公式读视图。
-4. **插件与内核 ABI 同版**：插件经 CoreApi 调用原语；装载时核对 `abi_version` 和 `sizeof(CoreApi)`。当前插件 ABI 为 v13，变更后需同版重建内核与插件，不与网络协议版本绑定。
+4. **插件与内核 ABI 同版**：插件经 CoreApi 调用原语；装载时核对 `abi_version` 和 `sizeof(CoreApi)`。当前插件 ABI 为 v17（版本史见 `include/plugin/core_api.h`），变更后需同版重建内核与插件，不与网络协议版本绑定。
 
 ## 4. 测试
 
@@ -51,17 +51,22 @@ cmake --build build -j8
 ## 6. 夜跑（无人值守自取协议）
 
 被要求"**开始夜跑**"（或继续夜跑/领任务）时：读
-`docs_local/docs/05-任务清单/夜跑总入口.md` 并按其执行——看板自取（J/K/R 优先级）、
+`private/docs_local/docs/05-任务清单/夜跑总入口.md` 并按其执行——看板自取（J/K/R 优先级）、
 worktree 隔离、限流构建回归、finish 登记，不需要等人派活。
-内部文档根：`docs_local/docs/`（任务清单在 `05-任务清单/`，交接在 `06-交接/`，
-覆盖率与机制盘点在 `08-参考/`）。
+夜跑直接读取 `private/docs_local/` 的任务清单和交接。看板的 Git 提交写到这个独立私有库，不写到外层。
+存放与发布规则见 [AGENTS.md：私有资料与公开发布](AGENTS.md#5-私有资料与公开发布)。
+已有工作树和活动 SQLite 不会因设置 `SBS_PRIVATE_ROOT` 而自动重指。
 
-## 7. 并行工作流（维护者内部，未随仓库发布）
+## 7. 多 agent 并行工作区（agent-workspace-kit）
 
-**任何 worktree（含单会话）一律 `tools/agents/new-worktree.sh <name>` 开在 `~/.agent-workspaces/workspaces/sbs-local/<name>`，不得建在仓库同级目录**（旧 `~/code/c++/project/agents/` 已退役为历史区）。多个 agent 并行时**必须**走 `tools/agents/`（上游母本 `~/.agent-parallel/`）：
+**任何 worktree（含单会话）一律 `private/tools/agents/new-worktree.sh <name>` 开在 `~/.agent-workspaces/workspaces/sbs-local/<name>`，不得建在仓库同级目录**（旧 `~/code/c++/project/agents/` 已退役为历史区）。多个 agent 并行时**必须**走 `private/tools/agents/`（上游母本 `~/.agent-parallel/`）：
 worktree 生命周期、设备磁盘预算（全机一份账本 `~/.agent-workspaces/`，开工前强制
-检查）、全局构建锁（`tools/agents/gate.sh` = .git/agents/build.lock + 全量门）、
+检查）、全局构建锁（`private/tools/agents/gate.sh` = .git/agents/build.lock + 全量门）、
 无头派发（spawn.sh）。**开工作区/派发/收尾的命令与项目策略层**见
-`tools/agents/README.md`；spawn 任务的起手式（必读文档、立单三查、号段 alloc、
-db_at 行参、过门标准、fail-closed 红线）固化在 `tools/agents/task-template.md`。
->>>>>>> b651acf804ba9f6f424e6888bc70d04789da0cbb
+`private/tools/agents/README.md`；spawn 任务的起手式（必读文档、立单三查、号段 alloc、
+db_at 行参、过门标准、fail-closed 红线）固化在 `private/tools/agents/task-template.md`。
+
+资源上限与退出码契约：`0` 成功；`1/2` 编译/测试失败；`75` 构建锁等待超时；
+`76` STOP 哨兵（人工刹车，`<hub>/.git/agents/STOP`）；`78` 磁盘预算不足。
+无人值守时磁盘预算必须已人工设定（`budget.sh set`），且 agent 不 push、不动
+主干分支、不删他人工作区——安全靠 fail-closed 机制，不靠祈祷。

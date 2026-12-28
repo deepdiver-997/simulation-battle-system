@@ -84,20 +84,20 @@ int main() {
         int foe_hp = 99999;
         self_skill(b, 0);   // R1 施放即首跳（用技 ✓，无提升 → 400；属性技无红伤）
         foe_hp -= 400;
-        CHECK_EQ(ctx.getPet(1).hp, foe_hp, "T2290 R1 1462：无提升 → 附加 400（翻倍）");
+        CHECK_EQ(ctx.getPet(1).hp(), foe_hp, "T2290 R1 1462：无提升 → 附加 400（翻倍）");
         both_act(b, 1);     // R2 拍打（用技 ✓，无提升 → 400 + 红伤 raw）
         const int raw2 = ctx.ws.raw_attack_damage[0];
         foe_hp -= raw2 + 400;
-        CHECK_EQ(ctx.getPet(1).hp, foe_hp, "T2290 R2 1462：附加 400 + 红伤精确差账");
+        CHECK_EQ(ctx.getPet(1).hp(), foe_hp, "T2290 R2 1462：附加 400 + 红伤精确差账");
         REQUIRE(stat_change(&ctx, 0, kSlotAtk, 1) == StatChangeResult::SUCCESS);
         both_act(b, 1);     // R3 有提升 → 只 200（"附加时"动态判）
         const int raw3 = ctx.ws.raw_attack_damage[0];
         foe_hp -= raw3 + 200;
-        CHECK_EQ(ctx.getPet(1).hp, foe_hp, "T2290 R3 1462：有提升 → 附加 200（不翻倍）");
+        CHECK_EQ(ctx.getPet(1).hp(), foe_hp, "T2290 R3 1462：有提升 → 附加 200（不翻倍）");
         both_act(b, 1);     // R4 窗过期 → 无附加
         const int raw4 = ctx.ws.raw_attack_damage[0];
         foe_hp -= raw4;
-        CHECK_EQ(ctx.getPet(1).hp, foe_hp, "T2290 R4 1462：窗过期无附加（窗长=3）");
+        CHECK_EQ(ctx.getPet(1).hp(), foe_hp, "T2290 R4 1462：窗过期无附加（窗长=3）");
         std::cout << "  [T2290] 1462 用技附加/翻倍门/窗长 通过\n";
     }
 
@@ -109,8 +109,8 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             self_skill(b, 0);   // R1 施放即结算（用技 ✓，99999×2 ≥ 99999 非低体）
-            CHECK_EQ(ctx.getPet(1).hp, 99999 - 300, "T2291.a 1927：非低体 → 吸 300 点");
-            CHECK_EQ(ctx.getPet(0).hp, 99999, "T2291.a 1927：满血回血钳 0");
+            CHECK_EQ(ctx.getPet(1).hp(), 99999 - 300, "T2291.a 1927：非低体 → 吸 300 点");
+            CHECK_EQ(ctx.getPet(0).hp(), 99999, "T2291.a 1927：满血回血钳 0");
         }
         {   // (b) 低体（hp=300 < 1000/2）→ 吸 600、回血到 900
             ScenarioBattle b(make_party(self_pet({kYuXue, kPaDa, kPaDa, kPaDa, kPaDa},
@@ -118,10 +118,10 @@ int main() {
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.seerRobot[0].elfPets[0].hp = 300;   // 造低体档（300×2 < 1000）
+            ctx.seerRobot[0].elfPets[0].hp() = 300;   // 造低体档（300×2 < 1000）
             self_skill(b, 0);
-            CHECK_EQ(ctx.getPet(1).hp, 99999 - 600, "T2291.b 1927：低体 → 吸取翻倍 600");
-            CHECK_EQ(ctx.getPet(0).hp, 900, "T2291.b 1927：按实际扣减回血 300→900");
+            CHECK_EQ(ctx.getPet(1).hp(), 99999 - 600, "T2291.b 1927：低体 → 吸取翻倍 600");
+            CHECK_EQ(ctx.getPet(0).hp(), 900, "T2291.b 1927：按实际扣减回血 300→900");
         }
         std::cout << "  [T2291] 1927 吸取/低体翻倍 通过\n";
     }
@@ -133,15 +133,15 @@ int main() {
                          make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 400;   // 低体档（400×2 < 1000）
+        ctx.seerRobot[0].elfPets[0].hp() = 400;   // 低体档（400×2 < 1000）
         self_skill(b, 0);   // R1 施放 → 首跳即结算：低体 → 吸 1/2 = 49999
-        CHECK_EQ(ctx.getPet(1).hp, 99999 - 49999, "T2292 R1 1396：低体 → 吸对手最大体力 1/2");
-        CHECK_EQ(ctx.getPet(0).hp, 1000,
+        CHECK_EQ(ctx.getPet(1).hp(), 99999 - 49999, "T2292 R1 1396：低体 → 吸对手最大体力 1/2");
+        CHECK_EQ(ctx.getPet(0).hp(), 1000,
                  "T2292 R1 1396：回血等量但被自身上限钳断（400→1000，max=1000）");
         both_pass(b);       // R2 双方 PASS 仍结算（无用技门判别）+ 已非低体 → 1/3
-        CHECK_EQ(ctx.getPet(1).hp, 50000 - 33333,
+        CHECK_EQ(ctx.getPet(1).hp(), 50000 - 33333,
                  "T2292 R2 1396：非低体转 1/3 且 PASS 回合照常结算（无用技门）");
-        CHECK_EQ(ctx.getPet(0).hp, 1000, "T2292 R2 1396：满血回血钳 0");
+        CHECK_EQ(ctx.getPet(0).hp(), 1000, "T2292 R2 1396：满血回血钳 0");
         std::cout << "  [T2292] 1396 无用技门/动态转变 通过\n";
     }
 

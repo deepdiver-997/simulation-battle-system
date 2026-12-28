@@ -108,7 +108,7 @@ int main() {
             make_party(mk_foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 3000;                      // 预置缺口（回满可观测）
+        ctx.getPet(0).hp() = 3000;                      // 预置缺口（回满可观测）
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 挂双毒
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
@@ -122,9 +122,9 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, kMaxHp,
+        CHECK_EQ(ctx.getPet(0).hp(), kMaxHp,
                  "T1651.a 1139：自身中毒到期 → 回满（实测 " +
-                     std::to_string(ctx.getPet(0).hp) + "）");
+                     std::to_string(ctx.getPet(0).hp()) + "）");
         CHECK(!ctx.has_active_abnormal_status(0, 1),
               "T1651.a 1139：自身毒已解除");
         std::cout << "  [T1651] 1139 双侧毒+到期回满 通过\n";

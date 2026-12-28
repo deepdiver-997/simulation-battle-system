@@ -74,11 +74,11 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         b.ctx().ability_levels[0][4] = 1;
-        b.ctx().getPet(0).hp = 100000;
+        b.ctx().getPet(0).hp() = 100000;
         skill_round(b, 1);   // 拍打
-        CHECK_EQ(b.ctx().getPet(0).hp, 300000,
+        CHECK_EQ(b.ctx().getPet(0).hp(), 300000,
                  "T4530 249：强化态攻击技 → 回血 1/4 = 200000（实测 hp=" +
-                     std::to_string(b.ctx().getPet(0).hp) + "）");
+                     std::to_string(b.ctx().getPet(0).hp()) + "）");
         std::cout << "  [T4530] 门开攻击技回血 通过\n";
     }
 
@@ -87,11 +87,11 @@ int main() {
         sbs_srand(4531);
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 100000;
+        b.ctx().getPet(0).hp() = 100000;
         skill_round(b, 1);
-        CHECK_EQ(b.ctx().getPet(0).hp, 100000,
+        CHECK_EQ(b.ctx().getPet(0).hp(), 100000,
                  "T4531 249：非强化态 → 不回血（实测 hp=" +
-                     std::to_string(b.ctx().getPet(0).hp) + "）");
+                     std::to_string(b.ctx().getPet(0).hp()) + "）");
         std::cout << "  [T4531] 门闭对照 通过\n";
     }
 
@@ -101,11 +101,11 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         b.ctx().ability_levels[0][4] = 1;
-        b.ctx().getPet(0).hp = 100000;
+        b.ctx().getPet(0).hp() = 100000;
         skill_round(b, 0);   // 精准
-        CHECK_EQ(b.ctx().getPet(0).hp, 300000,
+        CHECK_EQ(b.ctx().getPet(0).hp(), 300000,
                  "T4532 249：强化态属性技 → 也回血 200000（实测 hp=" +
-                     std::to_string(b.ctx().getPet(0).hp) + "）");
+                     std::to_string(b.ctx().getPet(0).hp()) + "）");
         std::cout << "  [T4532] 属性技触发 通过\n";
     }
 
@@ -116,11 +116,11 @@ int main() {
         b.ctx().is_boss_challenge = true;
         b.start();
         b.ctx().ability_levels[0][4] = 1;
-        b.ctx().getPet(0).hp = 100000;
+        b.ctx().getPet(0).hp() = 100000;
         skill_round(b, 1);
-        CHECK_EQ(b.ctx().getPet(0).hp, 100000,
+        CHECK_EQ(b.ctx().getPet(0).hp(), 100000,
                  "T4533 249：boss 无效 → 不回血（实测 hp=" +
-                     std::to_string(b.ctx().getPet(0).hp) + "）");
+                     std::to_string(b.ctx().getPet(0).hp()) + "）");
         std::cout << "  [T4533] boss 无效门 通过\n";
     }
 

@@ -89,7 +89,7 @@ int audit(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -999;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -999;
@@ -139,7 +139,7 @@ int main() {
                          make_party(mk_foe(neutral)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp0 = ctx.getPet(0).hp;
+        const int hp0 = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
@@ -148,7 +148,7 @@ int main() {
         CHECK_EQ(audit(ctx, kLandedAuditBase + 0), -999, "B2 门闭时主句路径未执行（无落地审计）");
         CHECK(!ctx.has_active_abnormal_status(1, kBind), "B3 门闭 → 不给对手上束缚");
         CHECK(near_val(ctx.ws.hit_rate_mod[1], 1.0f), "B4 门闭 → 命中率乘区 1.0");
-        CHECK(ctx.getPet(0).hp < hp0, "B5 对手攻击命中（证明门闭局确实有攻击可观测）");
+        CHECK(ctx.getPet(0).hp() < hp0, "B5 对手攻击命中（证明门闭局确实有攻击可观测）");
         std::cout << "  [B] 天敌门闭：无异常、无乘区、对手正常命中\n";
     }
 
@@ -191,21 +191,21 @@ int main() {
         ctx.grant_immunity(/*owner=*/1, ImmunityType::ANOMALY, coverage_all(),
                            /*anomaly_mask=*/0, /*duration_rounds=*/0,
                            /*source_id=*/kImmuneSource, /*soul_immunity=*/true);
-        const int hp0 = ctx.getPet(0).hp;
+        const int hp0 = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
 
         CHECK_EQ(audit(ctx, kLandedAuditBase + 0), 0, "D1 免疫票挡下 → 兜底生效");
         CHECK(near_val(ctx.ws.hit_rate_mod[1], 0.0f), "D2 100% 闪避档 → 乘区 0.0");
-        CHECK_EQ(ctx.getPet(0).hp, hp0, "D3 R1 对手攻击必 miss（自身 HP 不变）");
+        CHECK_EQ(ctx.getPet(0).hp(), hp0, "D3 R1 对手攻击必 miss（自身 HP 不变）");
 
-        const int hp1 = ctx.getPet(0).hp;   // 提交操作即推进 FSM，须在 submit 前拍快照
+        const int hp1 = ctx.getPet(0).hp();   // 提交操作即推进 FSM，须在 submit 前拍快照
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         CHECK(near_val(ctx.ws.hit_rate_mod[1], 1.0f), "D4 R2 窗过期（{2}=1 回合）乘区回到 1.0");
-        CHECK(ctx.getPet(0).hp < hp1, "D5 R2 对手攻击恢复命中（HP 下降）");
+        CHECK(ctx.getPet(0).hp() < hp1, "D5 R2 对手攻击恢复命中（HP 下降）");
         std::cout << "  [D] 100% 闪避：R1 miss 不变、R2 恢复命中\n";
     }
 

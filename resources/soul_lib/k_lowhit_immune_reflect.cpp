@@ -82,7 +82,7 @@ EffectResult k180_608_arm(BattleContext* ctx, const SoulNodeArgs& a) {
     if (it == pet.soulmark_storage.end()) {
         it = pet.soulmark_storage.emplace(kEpochKey, int{-1}).first;
     }
-    if (int* epoch = std::any_cast<int>(&it->second)) {
+    if (int* epoch = storage_cast<int>(&it->second)) {
         if (*epoch == ctx->pipeline_valid_id[owner]) {
             return EffectResult::kOk;
         }

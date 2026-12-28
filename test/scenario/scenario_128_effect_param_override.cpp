@@ -33,7 +33,7 @@ constexpr int kSkill = 25678;         // 圣光吟诵：side_effect [936,1236,69
                                       // args [100,7,2 | 4,3 | 2,150]
 
 const official_data::SkillEffectRecord* find_record(const Skills& s, int effect_id) {
-    for (const auto& rec : s.rawEffectRecords) {
+    for (const auto& rec : s.rawEffectRecords()) {
         if (rec.effect_id == effect_id) return &rec;
     }
     return nullptr;
@@ -41,7 +41,7 @@ const official_data::SkillEffectRecord* find_record(const Skills& s, int effect_
 
 // 效果分支里找指定 id 的节点（覆盖值烧进 Effect.args 后可在此验证）
 const Effect* find_branch_effect(const Skills& s, int effect_id) {
-    for (const auto& [result, nodes] : s.effectBranches) {
+    for (const auto& [result, nodes] : s.effectBranches()) {
         for (const SkillEffectNode& node : nodes) {
             if (node.effect.id == effect_id) return &node.effect;
         }

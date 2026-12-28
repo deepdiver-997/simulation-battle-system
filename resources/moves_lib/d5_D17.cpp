@@ -44,7 +44,7 @@ int defeated_foe_slot(const BattleContext* ctx, int owner) {
     }
     const int foe = 1 - owner;
     const int foe_slot = ctx->on_stage[foe];
-    if (ctx->seerRobot[foe].elfPets[foe_slot].hp > 0) {
+    if (ctx->seerRobot[foe].elfPets[foe_slot].hp() > 0) {
         return -1;
     }
     if (ctx->last_damage_actor[foe][foe_slot] != owner) {
@@ -99,6 +99,10 @@ EffectResult effect_840_kill_probe(BattleContext* ctx, const EffectArgs& args) {
 
 // ── 840 的登场 watcher：对方下只出战 → 己方在场吸取其 max_hp/denom ──
 EffectResult effect_840_drain_on_entry_tick(BattleContext* ctx, const EffectArgs& args) {
+    if (args.int_count == 2 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 2) {
+        return effect_840_kill_probe(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 2 || !g_core) {
         return EffectResult::kOk;
     }
@@ -109,8 +113,8 @@ EffectResult effect_840_drain_on_entry_tick(BattleContext* ctx, const EffectArgs
         return EffectResult::kOk;
     }
     // ① 击败探针（本回合一次性）
-    Effect e(840, 0, owner, 1, EffectArgs(std::vector<int>{owner, 1 - owner}),
-             &effect_840_kill_probe);
+    Effect e(840, 0, owner, 1, EffectArgs({owner, 1 - owner}, {0}, {2}),
+             &effect_840_drain_on_entry_tick);
     auto ce = std::make_unique<ContinuousEffect>(e, State::BATTLE_OPPONENT_DEFEAT_STATUS,
                                                  owner, /*duration=*/1, ctx->roundCount);
     ce->source_id_ = 840;
@@ -134,7 +138,7 @@ EffectResult effect_840_drain_on_entry_tick(BattleContext* ctx, const EffectArgs
                 if (it == c->plugin_storage.end()) {
                     return;
                 }
-                const int* armed = std::any_cast<int>(&it->second);
+                const int* armed = storage_cast<int>(&it->second);
                 if (!armed || *armed == 0) {
                     return;
                 }
@@ -152,7 +156,7 @@ EffectResult effect_840_drain_on_entry_tick(BattleContext* ctx, const EffectArgs
                     g_core->heal_amount(c, owner, drain);
                 }
             },
-            WatcherScope::TEAM);
+            WatcherScope::TEAM, 0, 0, BattleCallbackCopy::Audited);
     }
     return EffectResult::kOk;
 }
@@ -160,4 +164,4 @@ EffectResult effect_840_drain_on_entry_tick(BattleContext* ctx, const EffectArgs
 }  // namespace
 
 SKILL_EFFECT(1734, effect_1734_break_fear_amp);
-SKILL_EFFECT(840, effect_840_drain_on_entry_tick);
+SKILL_EFFECT_AUDITED(840, effect_840_drain_on_entry_tick);

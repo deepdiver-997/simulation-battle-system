@@ -30,6 +30,7 @@
 #include <fsm/state.h>
 #include <primitives/battle_primitives.h>
 
+#include "chance_probe_mode.h"
 #include "scenario_harness.h"
 
 namespace {
@@ -148,15 +149,15 @@ int main() {
                              scenario::make_party(foe({kHit, kHit, kHit, kHit, kHit}, /*atk=*/200)));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 1800;   // 预留 57 回复空间（3000/3=1000 → 2800）
+            ctx.getPet(0).hp() = 1800;   // 预留 57 回复空间（3000/3=1000 → 2800）
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 魔能契约
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 对手拍打
             b.drive();
             const int dealt = ctx.ws.raw_attack_damage[1];   // 无减伤时=BLOCK 前的 final
             CHECK(dealt > 0, "T3a 前提：对手攻击有伤害");
-            CHECK_EQ(ctx.getPet(0).hp, 2800,
+            CHECK_EQ(ctx.getPet(0).hp(), 2800,
                      "T3a 核心：攻击伤害被免（体力=1800+回1000，分毫未掉）");
-            CHECK_EQ(ctx.getPet(1).hp, 100000 - dealt,
+            CHECK_EQ(ctx.getPet(1).hp(), 100000 - dealt,
                      "T3a 核心：直接扣除对手等量体力（=被免的那笔伤害）");
             std::cout << "  [T3a] 1011 免伤+等量扣除 通过（扣除 " << dealt << "）\n";
         }
@@ -167,15 +168,60 @@ int main() {
                              scenario::make_party(foe({kHit, kHit, kHit, kHit, kHit}, /*atk=*/200)));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 1800;
+            ctx.getPet(0).hp() = 1800;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
             const int dealt = ctx.ws.raw_attack_damage[1];
-            CHECK_EQ(ctx.getPet(0).hp, 2800 - dealt, "T3b 未触发：正常受伤");
-            CHECK_EQ(ctx.getPet(1).hp, 100000, "T3b 未触发：对手不掉血");
+            CHECK_EQ(ctx.getPet(0).hp(), 2800 - dealt, "T3b 未触发：正常受伤");
+            CHECK_EQ(ctx.getPet(1).hp(), 100000, "T3b 未触发：对手不掉血");
             std::cout << "  [T3b] 1011 未触发对照 通过\n";
         }
+    }
+
+    // 同 seed 在 BLOCK 分别指定免伤和不免伤，验证随后 AFTER_ACTION 的扣血。
+    if (scenario::run_chance_probes()) {
+        struct ForceBlock final : ChanceResolver {
+            int outcome = 0;
+            int incoming = 0;
+            int calls = 0;
+            const BattleContext& ctx;
+            explicit ForceBlock(const BattleContext& ctx) : ctx(ctx) {}
+            bool should_enumerate(const ChancePoint& p) const override {
+                return p.kind == ChanceSiteKind::NativeSkill && p.rule_id == 1011;
+            }
+            int choose(const ChancePoint& p) override {
+                ++calls;
+                CHECK(p.subsite_id == 0 && p.actor == 0 && p.target == 1 && p.percent == 50 &&
+                          p.state == State::BATTLE_SECOND_ATTACK_DAMAGE && p.draw == ChanceDraw::LegacyModulo,
+                      "1011 roll is attributed to the shield owner against the actual attacker");
+                incoming = ctx.resolvedDamage.final;
+                CHECK(incoming > 0, "1011 runs while the incoming attack is in the BLOCK pipeline");
+                return outcome;
+            }
+        };
+        std::array<std::uint64_t, 2> end_rng{};
+        for (int block : {0, 1}) {
+            ScenarioBattle b(scenario::make_party(keleiter({kMoneng, kHarmless, kHarmless, kHarmless, kHarmless})),
+                             scenario::make_party(foe({kHit, kHit, kHit, kHit, kHit}, 200)));
+            auto& ctx = b.ctx();
+            ctx.seed_rng(5);
+            b.start();
+            ctx.getPet(0).hp() = 1800;
+            ForceBlock force(ctx);
+            force.outcome = block;
+            ctx.binary_chance_replay.emplace().weighted_resolver = &force;
+            b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
+            b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
+            b.drive();
+            ctx.binary_chance_replay.reset();
+            CHECK_EQ(force.calls, 1, "1011 exposes one choice per in-window attack");
+            CHECK_EQ(ctx.getPet(0).hp(), block ? 2800 : 2800 - force.incoming, "1011 only blocks on success");
+            CHECK_EQ(ctx.getPet(1).hp(), block ? 100000 - force.incoming : 100000,
+                     "1011 only settles the same damage against the foe if blocked");
+            end_rng[block] = ctx.rng().state();
+        }
+        CHECK_EQ(end_rng[0], end_rng[1], "the selected outcome does not change the RNG position");
     }
 
     std::cout << "scenario_143 all passed" << std::endl;

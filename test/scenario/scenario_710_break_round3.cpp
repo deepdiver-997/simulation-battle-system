@@ -95,13 +95,13 @@ int main() {
         BattleContext& ctx = b.ctx();
         grant_foe_round_ticket(b);
         play_round(b, 0, 0);   // R1：鸣世斩天诀消除 SUCCESS → 即发 300 固伤
-        const int loss1 = 100000 - ctx.getPet(1).hp;
+        const int loss1 = 100000 - ctx.getPet(1).hp();
         CHECK(loss1 >= 302 && loss1 <= 305,
               "T1a 核心：消除成功附加300点固定伤害（红伤 atk=1 → 1~2 浮动）");
         play_round(b, 1, 1);   // R2：撞击 → 990 是即发一次性，无残留
-        const int hp_after_r1 = ctx.getPet(1).hp;
+        const int hp_after_r1 = ctx.getPet(1).hp();
         play_round(b, 1, 1);   // R3：再撞一回合
-        const int loss3 = hp_after_r1 - ctx.getPet(1).hp;
+        const int loss3 = hp_after_r1 - ctx.getPet(1).hp();
         CHECK(loss3 >= 1 && loss3 <= 2,
               "T1a 核心：固伤只在消除当次附加（无窗口残留，红伤 1~2）");
         std::cout << "  [T1a] 990 消除成功→即发300固伤 通过\n";
@@ -117,7 +117,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         play_round(b, 0, 0);
-        const int loss1 = 100000 - ctx.getPet(1).hp;
+        const int loss1 = 100000 - ctx.getPet(1).hp();
         CHECK(loss1 >= 2 && loss1 <= 5,
               "T1b 对照：无回合类效果可消 → 不附加固伤（只剩红伤 1~2）");
         std::cout << "  [T1b] 990 门槛对照 通过\n";
@@ -135,15 +135,15 @@ int main() {
         BattleContext& ctx = b.ctx();
         grant_foe_round_ticket(b);
         play_round(b, 0, 0);   // R1：擎天之光消除 SUCCESS、武装 2 次（自身本次伤害不吃）
-        const int hp_after_r1 = ctx.getPet(1).hp;
+        const int hp_after_r1 = ctx.getPet(1).hp();
         play_round(b, 1, 1);   // R2：撞击 → 计次 1（+100%）
-        const int hp_after_r2 = ctx.getPet(1).hp;
+        const int hp_after_r2 = ctx.getPet(1).hp();
         play_round(b, 1, 1);   // R3：撞击 → 计次 2（+100%，用尽）
-        const int hp_after_r3 = ctx.getPet(1).hp;
+        const int hp_after_r3 = ctx.getPet(1).hp();
         play_round(b, 1, 1);   // R4：撞击 → 计次耗尽 → 正常
         const int d2 = hp_after_r1 - hp_after_r2;
         const int d3 = hp_after_r2 - hp_after_r3;
-        const int d4 = hp_after_r3 - ctx.getPet(1).hp;
+        const int d4 = hp_after_r3 - ctx.getPet(1).hp();
         CHECK(d4 > 0, "T2a 前置：R4 正常伤害为正（atk=100 vs def=100）");
         // d2 = 2·u2·base、d4 = u4·base（u∈[0.85,1]）→ 比例 ∈ [1.7, 2.3529]
         CHECK(d2 * 20 >= 34 * d4 && d2 * 17 <= 40 * d4,
@@ -163,14 +163,14 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         play_round(b, 0, 0);   // R1
-        const int hp_after_r1 = ctx.getPet(1).hp;
+        const int hp_after_r1 = ctx.getPet(1).hp();
         play_round(b, 1, 1);   // R2
-        const int hp_after_r2 = ctx.getPet(1).hp;
+        const int hp_after_r2 = ctx.getPet(1).hp();
         play_round(b, 1, 1);   // R3
-        const int hp_after_r3 = ctx.getPet(1).hp;
+        const int hp_after_r3 = ctx.getPet(1).hp();
         play_round(b, 1, 1);   // R4
         const int d2 = hp_after_r1 - hp_after_r2;
-        const int d4 = hp_after_r3 - ctx.getPet(1).hp;
+        const int d4 = hp_after_r3 - ctx.getPet(1).hp();
         CHECK(d4 > 0, "T2b 前置：R4 正常伤害为正");
         // 比例 u2/u4 ∈ [0.85, 1.176] → 界 [0.8, 1.25]（610 T2b 同界）
         CHECK(d2 * 100 >= 80 * d4 && d2 * 100 <= 125 * d4,

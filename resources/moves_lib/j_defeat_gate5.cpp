@@ -70,7 +70,7 @@ bool j56_gate_pass(BattleContext* c, const EffectArgs& a) {
     if (me < 0 || me > 1 || j56_bucket_acting_side(c) != me) {
         return false;
     }
-    return c->getPet(1 - me).hp <= 0;
+    return c->getPet(1 - me).hp() <= 0;
 }
 
 // ── 门挂载（J12 同构）：FIRST/SECOND 双侧各挂一条探针，duration=1 只在用技当回合

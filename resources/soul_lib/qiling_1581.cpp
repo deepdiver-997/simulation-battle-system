@@ -49,7 +49,7 @@ bool* qiling_armed_flag(BattleContext* ctx, int owner, int salt) {
     if (it == storage.end()) {
         it = storage.emplace(key, false).first;
     }
-    return &std::any_cast<bool&>(it->second);
+    return &storage_cast<bool&>(it->second);
 }
 
 // 算分母：层数 → 真伤分母（1 层=1/8，2 层=1/6，3 层=1/4）
@@ -94,7 +94,7 @@ EffectResult soulmark_1581_register_swap_watcher(BattleContext* ctx, const Effec
             auto& storage = actor_pet.soulmark_storage;
             int stacks = 0;
             if (const auto existing = storage.find(1581); existing != storage.end()) {
-                stacks = std::any_cast<ShenyinStorage&>(existing->second).stacks;
+                stacks = storage_cast<ShenyinStorage&>(existing->second).stacks;
             }
             if (holder_slot < 0) {
                 // 元神已消逝 → 不挂层、不扣血；但**照常发布**刚登场那只的真实层数
@@ -106,7 +106,7 @@ EffectResult soulmark_1581_register_swap_watcher(BattleContext* ctx, const Effec
             if (!storage.count(1581)) {
                 storage[1581] = ShenyinStorage{};
             }
-            ShenyinStorage& slot = std::any_cast<ShenyinStorage&>(storage[1581]);
+            ShenyinStorage& slot = storage_cast<ShenyinStorage&>(storage[1581]);
             slot.stacks = std::min(kShenyinMaxStacks, slot.stacks + 1);
             slot.damage_pending = true;
             // 2) 发布当前在场受害者的层数（技能侧 1532/1536 跨 dylib 只读这个 int——
@@ -150,7 +150,7 @@ EffectResult soulmark_1581_phase_end_damage(BattleContext* ctx, const EffectArgs
         if (it == pets[slot].soulmark_storage.end()) {
             continue;
         }
-        ShenyinStorage& st = std::any_cast<ShenyinStorage&>(it->second);
+        ShenyinStorage& st = storage_cast<ShenyinStorage&>(it->second);
         if (!st.damage_pending) {
             continue;
         }
@@ -197,7 +197,7 @@ EffectResult soulmark_1581_round_start(BattleContext* ctx, const EffectArgs& arg
         int alive = 0;
         for (int slot = 0; slot < 6; ++slot) {
             pets[slot].is_locked = false;   // 整场重掷：先全放出来
-            if (pets[slot].hp > 0) {
+            if (pets[slot].hp() > 0) {
                 ++alive;
             }
         }
@@ -212,7 +212,7 @@ EffectResult soulmark_1581_round_start(BattleContext* ctx, const EffectArgs& arg
             ChanceOption candidates[6];
             int candidate_count = 0;
             for (int slot = 0; slot < 6; ++slot) {
-                if (slot != ctx->on_stage[foe] && pets[slot].hp > 0) {
+                if (slot != ctx->on_stage[foe] && pets[slot].hp() > 0) {
                     candidates[candidate_count++] = {slot, 1};
                 }
             }
@@ -235,7 +235,7 @@ EffectResult soulmark_1581_round_start(BattleContext* ctx, const EffectArgs& arg
         ElfPet& self = ctx->seerRobot[owner].elfPets[holder];
         const int max_hp = resolve_pet_max_hp(self);
         if (max_hp > 0) {
-            if (self.hp * 2 > max_hp) {   // 高于 1/2 → 免控免弱至下回合开始（下场保留）
+            if (self.hp() * 2 > max_hp) {   // 高于 1/2 → 免控免弱至下回合开始（下场保留）
                 // 用户口径（2026-09-26）：只保 holder 本人。TEAM 票的免疫查询是 side 级
                 // （下场后队友在场也命中）→ 必须带 condition 在场守卫；漏了 = 全队免控。
                 ctx->grant_immunity(owner, ImmunityType::ANOMALY, coverage_all(),
@@ -256,7 +256,7 @@ EffectResult soulmark_1581_round_start(BattleContext* ctx, const EffectArgs& arg
                                     [owner, holder](const BattleContext* c, int) {
                                         return c && c->on_stage[owner] == holder;
                                     });
-            } else if (self.hp * 2 < max_hp && g_core) {   // 低于 1/2 → 自盾 30%
+            } else if (self.hp() * 2 < max_hp && g_core) {   // 低于 1/2 → 自盾 30%
                 self.shield_bank_.add(ShieldBank::kSoulShieldPriority,
                                       max_hp * kShenqiShieldPct / 100,
                                       kShieldSourceShenqi, /*duration=*/0);
@@ -290,7 +290,7 @@ EffectResult soulmark_1581_deploy(BattleContext* ctx, const EffectArgs& args) {
     if (!storage.count(kQilingRuntimeKey)) {
         storage[kQilingRuntimeKey] = QilingRuntime{};
     }
-    QilingRuntime& rt = std::any_cast<QilingRuntime&>(storage[kQilingRuntimeKey]);
+    QilingRuntime& rt = storage_cast<QilingRuntime&>(storage[kQilingRuntimeKey]);
     if (rt.deploy_done) {
         return EffectResult::kOk;   // PROTECTION_1 在回合链里每回合都跑 → deploy 只做一次
     }
@@ -308,7 +308,7 @@ EffectResult soulmark_1581_deploy(BattleContext* ctx, const EffectArgs& args) {
 
     // 神启 R1：游戏开始时高体力 → 免控免弱，至任意一方下 1 次技能命中前（限定 1 次）
     // 同 R3：只保 holder 本人（TEAM 票 + condition 在场守卫，用户口径 2026-09-26）。
-    if (self.hp * 2 > max_hp) {
+    if (self.hp() * 2 > max_hp) {
         const int r1_holder = rt.first_slot;
         rt.shenqi_r1_sids[0] = ctx->grant_immunity(
             owner, ImmunityType::ANOMALY, coverage_all(), 0, /*duration_rounds=*/0,
@@ -327,7 +327,7 @@ EffectResult soulmark_1581_deploy(BattleContext* ctx, const EffectArgs& args) {
     }
 
     // 神启 R2（首次登场）：holder 本人就在场上 → 立刻判定（后续登场走 ENTER_STAGE）
-    if (ctx->on_stage[owner] == holder && self.hp * 2 > max_hp) {
+    if (ctx->on_stage[owner] == holder && self.hp() * 2 > max_hp) {
         ctx->grant_immunity(owner, ImmunityType::ANOMALY, coverage_all(), 0, 1,
                             /*source_id=*/15813, /*soul_immunity=*/false, EffectScope::TEAM);
         ctx->grant_immunity(owner, ImmunityType::STAT_DROP, coverage_all(), 0, 1,
@@ -354,7 +354,7 @@ EffectResult soulmark_1581_deploy(BattleContext* ctx, const EffectArgs& args) {
                 if (it == st.end()) {
                     return;
                 }
-                QilingRuntime& rt2 = std::any_cast<QilingRuntime&>(it->second);
+                QilingRuntime& rt2 = storage_cast<QilingRuntime&>(it->second);
                 for (int sid : rt2.shenqi_r1_sids) {
                     if (sid > 0) {
                         wctx->rule_center_.revoke(sid);
@@ -386,7 +386,7 @@ EffectResult soulmark_1581_deploy(BattleContext* ctx, const EffectArgs& args) {
                 if (it == st.end()) {
                     return;
                 }
-                QilingRuntime& rt2 = std::any_cast<QilingRuntime&>(it->second);
+                QilingRuntime& rt2 = storage_cast<QilingRuntime&>(it->second);
                 const int entered = wctx->on_stage[owner];
                 ElfPet& entered_pet = wctx->seerRobot[owner].elfPets[entered];
                 const int holder_max = resolve_pet_max_hp(wctx->seerRobot[owner].elfPets[h]);
@@ -397,7 +397,7 @@ EffectResult soulmark_1581_deploy(BattleContext* ctx, const EffectArgs& args) {
                                                  kShieldSourceShenzhao, /*duration=*/0);
                 }
                 // 神启 R2：**自身**再登场且高体力 → 免控免弱至下回合开始
-                if (entered == h && holder_max > 0 && entered_pet.hp * 2 > holder_max) {
+                if (entered == h && holder_max > 0 && entered_pet.hp() * 2 > holder_max) {
                     wctx->grant_immunity(owner, ImmunityType::ANOMALY, coverage_all(), 0, 1,
                                          /*source_id=*/15813, /*soul_immunity=*/false,
                                          EffectScope::TEAM);

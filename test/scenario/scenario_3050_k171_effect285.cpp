@@ -52,7 +52,7 @@ ElfPet plain_pet(const std::array<int, 5>& skills) {
 }
 
 void set_hp(BattleContext& ctx, int hp) {
-    ctx.seerRobot[0].elfPets[0].hp = hp;
+    ctx.seerRobot[0].elfPets[0].hp() = hp;
 }
 
 }  // namespace

@@ -97,11 +97,11 @@ int main() {
                                                   kHarmless})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 300;   // 留出 150 回血空间（对手 power 0 → 0 伤命中）
+        ctx.getPet(0).hp() = 300;   // 留出 150 回血空间（对手 power 0 → 0 伤命中）
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK(ctx.getPet(0).hp >= 449 && ctx.getPet(0).hp <= 450,
+        CHECK(ctx.getPet(0).hp() >= 449 && ctx.getPet(0).hp() <= 450,
               "T2 核心：受击（power 0 最低伤 1）+ 100% 恢复 150 → 449~450");
         std::cout << "  [T2] 406 受击回血 通过\n";
     }
@@ -115,17 +115,17 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         CHECK_EQ(ctx.getPet(0).skills[0].pp, 5, "T3 前置：天辉圣印 maxPP=5");
-        ctx.getPet(0).hp = 1000;   // < 1/2 → 免 PP
+        ctx.getPet(0).hp() = 1000;   // < 1/2 → 免 PP
         // R1：我低体攻击（不耗 PP）；对手 power 0
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         CHECK_EQ(ctx.getPet(0).skills[0].pp, 5,
                  "T3 核心：体力 < 1/2 → 本次使用不消耗 PP");
-        CHECK(ctx.getPet(1).hp < 100000,
+        CHECK(ctx.getPet(1).hp() < 100000,
               "T3 前置：天辉圣印红伤照常落地（红伤带随机因子，只断落地不断 exact）");
         // R2：体力回满 → PP 正常消耗
-        ctx.getPet(0).hp = 100000;
+        ctx.getPet(0).hp() = 100000;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();

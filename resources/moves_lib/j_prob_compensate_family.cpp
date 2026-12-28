@@ -157,14 +157,14 @@ EffectResult effect_79_lose_half_boost(BattleContext* ctx, const EffectArgs& arg
     const int owner = args.int_args[0];
     EFFECT_ARG_GUARD(owner >= 0 && owner <= 1, 79, args, "需要 owner ∈ {0,1}");
     ElfPet& self = ctx->getPet(owner);
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return EffectResult::kOk;   // 阵亡不结（K367 996 同口径）
     }
     // 损失 = 当前体力 1/2（下取整；hp=1 → cost=0 空转）。直写 hp（crawford 1563
     // "损失自身"先例——损失体力非伤害，不走粉伤管线）；hp/2 恒不致死。
-    const int cost = self.hp / 2;
+    const int cost = self.hp() / 2;
     if (cost > 0) {
-        self.hp -= cost;
+        self.hp() -= cost;
     }
     // 提升自身的能力：特攻+2 / 速+1 / 命中+1（载体文本三例互证 + effect 4 参化
     // wording 校准，见头注⑦）。stat_change 原语（本体/视图同步+事件，不查免弱）。

@@ -99,7 +99,7 @@ EffectResult effect_571_detonate_tick(BattleContext* ctx, const EffectArgs& args
     if (ctx->roundCount != detonate_round) {
         return EffectResult::kOk;   // "N回合后"：窗口内其余回合的收尾点静默空跑
     }
-    if (ctx->getPet(target).hp <= 0) {
+    if (ctx->getPet(target).hp() <= 0) {
         return EffectResult::kOk;   // 对手当前宠已倒：不结算（F7 76 / 837 同款早退）
     }
     (void)g_core->deal_pink_damage(ctx, target, amount, DamageKind::FIXED, owner);
@@ -109,6 +109,11 @@ EffectResult effect_571_detonate_tick(BattleContext* ctx, const EffectArgs& args
 // ── 571 —— {0}回合后对对手造成{1}点固定伤害 重复使用无法叠加 ──
 // Args: [owner, target, {0}=延迟回合, {1}=固伤点数]。
 EffectResult effect_571_delayed_fixed(BattleContext* ctx, const EffectArgs& args) {
+    // Tagged ticks keep the registered cast identity across cloning.
+    if (args.int_count == 4 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 4) {
+        return effect_571_detonate_tick(ctx, args);
+    }
     EFFECT_ARG_GUARD(ctx != nullptr, 571, args, "需要 ctx");
     EFFECT_ARG_GUARD(args.int_count >= 4, 571, args, "需要 [owner,target,延迟回合,固伤点数]");
     const int owner = args.int_args[0];
@@ -122,9 +127,13 @@ EffectResult effect_571_delayed_fixed(BattleContext* ctx, const EffectArgs& args
     // 窗口寿命，引爆由 detonate_round = cast_roundCount+N 精确闸门（本族记档）。
     // 同源去重 = "重复使用无法叠加"：同侧重复注册覆盖旧计时（刷新语义，见文件头）。
     const int detonate_round = ctx->roundCount + rounds;
-    register_next_rounds_effect(ctx, State::BATTLE_ROUND_REDUCTION_ALL_ROUND_MINUS, owner, 571,
-                                rounds, {owner, target, amount, detonate_round},
-                                &effect_571_detonate_tick);
+    const auto timing = State::BATTLE_ROUND_REDUCTION_ALL_ROUND_MINUS;
+    const int start = ctx->round_effect_start_round(owner, rounds, EffectWindowKind::NextRounds);
+    Effect effect(571, 0, owner, rounds, EffectArgs({owner, target, amount, detonate_round}, {0}, {4}),
+                  &effect_571_delayed_fixed);
+    ContinuousEffect node(std::move(effect), timing, owner, rounds, start);
+    node.source_id_ = 571;
+    ctx->register_skill_effect(timing, owner, std::move(node));
     return EffectResult::kOk;
 }
 
@@ -197,7 +206,7 @@ EffectResult effect_192_percent_current_hp(BattleContext* ctx, const EffectArgs&
         return EffectResult::kOk;
     }
     // 施放者**当前**体力（hp = numericalProperties[HP] 的引用别名，即当前值口径）。
-    const int amount = ctx->getPet(owner).hp * pct / 100;
+    const int amount = ctx->getPet(owner).hp() * pct / 100;
     if (amount <= 0) {
         return EffectResult::kOk;   // 折算为 0：无伤可附
     }
@@ -207,6 +216,6 @@ EffectResult effect_192_percent_current_hp(BattleContext* ctx, const EffectArgs&
 
 }  // namespace
 
-SKILL_EFFECT(571, effect_571_delayed_fixed)
+SKILL_EFFECT_AUDITED(571, effect_571_delayed_fixed)
 SKILL_EFFECT(611, effect_611_next_rounds_attack_bonus)
-SKILL_EFFECT(192, effect_192_percent_current_hp)
+SKILL_EFFECT_AUDITED(192, effect_192_percent_current_hp)

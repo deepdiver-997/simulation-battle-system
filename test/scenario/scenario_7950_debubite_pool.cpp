@@ -21,7 +21,7 @@
 //     未写 = 门关；未击败支由 AFTER_ACTION 延迟节点（57 形双桶）落地。
 //   - roundCount 映射：人类第 N 回合处理期间 roundCount == N-1（advanceRound 在
 //     ROUND_COMPLETION）——所有到期回合期望值按此折算。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <vector>
 
@@ -70,7 +70,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -108,8 +108,8 @@ void cast(ScenarioBattle& b, int skill_index) {
 // 窗 4 回合）在多回合局里会把 100k 对手吸死 → 死亡流程打断后续回合的标记断言。
 // 本单被测宏均不读 HP（除 1971 击败门），回满只隔离链上邻位宏的副作用。
 void top_up(ScenarioBattle& b) {
-    b.ctx().getPet(0).hp = kMaxHp;
-    b.ctx().getPet(1).hp = kMaxHp;
+    b.ctx().getPet(0).hp() = kMaxHp;
+    b.ctx().getPet(1).hp() = kMaxHp;
 }
 
 // 对手出技能 idx（后手延续局：对手先手出招、德布比特后手出载体技）。
@@ -289,7 +289,7 @@ int main() {
         cast(b, 1);                    // R2 附加失体Ⅰ
         cast(b, 2);                    // R3 缘起·苍生聚：未击败 → AFTER_ACTION 解放双标记
         top_up(b);                     // 隔离 971 吸取窗（R4 的 ROUND_START 还会吸一轮）
-        CHECK(b.pet(1).hp > 0, "T7950f R3 对手存活（未击败前提）");
+        CHECK(b.pet(1).hp() > 0, "T7950f R3 对手存活（未击败前提）");
         CHECK_EQ(read_key(b, k1971ReleaseAudit), 3, "T7950f R3 解放位掩码=3（双标记齐解）");
         CHECK_EQ(read_key(b, k1971LockAudit), 1, "T7950f R3 解放成功 → 锁切+先制失效授予");
         CHECK_EQ(read_key(b, kHuiTiBase + 0), -1, "T7950f 回体Ⅰ已解放（槽擦除）");
@@ -323,9 +323,9 @@ int main() {
         sbs_srand(79508);
         ScenarioBattle b(make_party(debbit_pet({kYuanQi})), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(1).hp = 1;      // 压对手到 1 点（真实技能结算击杀）
+        b.ctx().getPet(1).hp() = 1;      // 压对手到 1 点（真实技能结算击杀）
         cast(b, 0);                    // R1 缘起·苍生聚 → 击败 → 门关
-        CHECK(b.pet(1).hp <= 0, "T7950g R1 对手被击败（真实攻击结算）");
+        CHECK(b.pet(1).hp() <= 0, "T7950g R1 对手被击败（真实攻击结算）");
         CHECK_EQ(read_key(b, k1971ReleaseAudit), -1, "T7950g 击败支不解放（审计未写）");
         CHECK_EQ(read_key(b, k1971LockAudit), -1, "T7950g 击败支无锁切");
         std::cout << "  [T7950g] 1971 击败支门关 通过\n";
@@ -339,7 +339,7 @@ int main() {
         b.start();
         round_both(b, 0, 0);           // R1：后手诸法无我 → 附加回体Ⅰ（失体Ⅰ无）
         round_both(b, 0, 1);           // R2：后手缘起·苍生聚 → SECOND 桶延迟判定
-        CHECK(b.pet(1).hp > 0, "T7950h R2 对手存活（未击败前提）");
+        CHECK(b.pet(1).hp() > 0, "T7950h R2 对手存活（未击败前提）");
         CHECK_EQ(read_key(b, k1971ReleaseAudit), 1, "T7950h 仅解放回体Ⅰ（掩码=1）");
         CHECK_EQ(read_key(b, k1971LockAudit), 1, "T7950h 解放成功任意一项 → 锁切授予");
         CHECK(b.ctx().rule_center_.is_switch_locked(1, b.ctx().roundCount),
@@ -353,7 +353,7 @@ int main() {
         ScenarioBattle b(make_party(debbit_pet({kYuanQi})), make_party(foe_pet()));
         b.start();
         cast(b, 0);                    // R1 缘起·苍生聚：无标记 → mask=0
-        CHECK(b.pet(1).hp > 0, "T7950i R1 对手存活");
+        CHECK(b.pet(1).hp() > 0, "T7950i R1 对手存活");
         CHECK_EQ(read_key(b, k1971ReleaseAudit), 0, "T7950i 解放位掩码=0（双无）");
         CHECK_EQ(read_key(b, k1971LockAudit), -1, "T7950i 解放全败 → 无锁切");
         CHECK(!b.ctx().rule_center_.is_switch_locked(1, b.ctx().roundCount),

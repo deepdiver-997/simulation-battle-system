@@ -103,22 +103,22 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R1 喋血之魂（开窗）
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 对手打我留缺口
         b.drive();
-        const int my_hp_r1 = ctx.getPet(0).hp;
-        const int foe_hp_r1 = ctx.getPet(1).hp;
+        const int my_hp_r1 = ctx.getPet(0).hp();
+        const int foe_hp_r1 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 拍打（造成伤害）
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        const int dealt = foe_hp_r1 - ctx.getPet(1).hp;   // R2 对敌红伤
-        const int healed = ctx.getPet(0).hp - my_hp_r1;   // R2 自体回量
+        const int dealt = foe_hp_r1 - ctx.getPet(1).hp();   // R2 对敌红伤
+        const int healed = ctx.getPet(0).hp() - my_hp_r1;   // R2 自体回量
         CHECK(dealt > 0, "T1091 前置：R2 对敌造成伤害");
         CHECK(healed * 2 >= dealt - 1 && healed * 2 <= dealt,
               "T1091 153：回量=伤害 1/2 向下取整（dealt=" + std::to_string(dealt) +
                   " healed=" + std::to_string(healed) + "）");
-        const int my_hp_r2 = ctx.getPet(0).hp;
+        const int my_hp_r2 = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R3 拍打（窗 [R1,R2] 已过）
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, my_hp_r2,
+        CHECK_EQ(ctx.getPet(0).hp(), my_hp_r2,
                  "T1091 153：R3 窗口过期不再回血（掉血仅对手无、自体无回）");
         std::cout << "  [T1091] 153 对敌吸血窗 通过 (dealt=" << dealt << " healed=" << healed
                   << ")\n";

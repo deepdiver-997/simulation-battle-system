@@ -242,6 +242,7 @@ public:
     // 两时段扫描执行：遍历双方全部 6 槽，魂印 id 命中本时段注册表即执行 fn(ctx, side, slot)。
     // init_battle 在 activate_suits / 携带扫描之后按 PANEL_SNAPSHOT → STAT_MODIFY 各调一次。
     void run_pre_battle_patches(BattleContext* ctx, PreBattlePhase phase);
+    static bool has_soulmark_pre_battle_patch(int soulmark_id);
 
     // 手动注册效果（不通过动态库）
     void registerEffect(int effectId, EffectFn effect, const std::string& source = {});

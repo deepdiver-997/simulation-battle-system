@@ -47,7 +47,7 @@ ProbeResult probe(const SoulMark& mark, int lost_before, int status_to_check) {
     sbs_srand(20260916);
     b.start();
     if (lost_before > 0) {
-        ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp = kMaxHp - lost_before;
+        ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp() = kMaxHp - lost_before;
     }
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
@@ -55,7 +55,7 @@ ProbeResult probe(const SoulMark& mark, int lost_before, int status_to_check) {
     ProbeResult r;
     r.landed = ctx.has_active_abnormal_status(1, status_to_check);
     const auto it = ctx.plugin_storage.find(kAuditKeyBase + 0);
-    r.declared = (it != ctx.plugin_storage.end()) ? std::any_cast<int>(it->second) : -1;
+    r.declared = (it != ctx.plugin_storage.end()) ? storage_cast<int>(it->second) : -1;
     return r;
 }
 

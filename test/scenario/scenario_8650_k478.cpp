@@ -37,7 +37,7 @@
 //   - 审计槽（键式见插件头注）：1446 slot0=armed/1=slot戳/2={0}回显/3={1}回显/
 //     4=触发计数/5=触发回合/8=使用计数/9=跳过原因；658 slot0=pct/1=armed/2=slot戳/
 //     3=pending/4=反馈量/5=fire 计数/6=消费计数/8=使用计数/9=跳过原因。
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 
@@ -75,7 +75,7 @@ int storage_int(BattleContext& ctx, int key, int fallback) {
     if (it == ctx.plugin_storage.end()) {
         return fallback;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : fallback;
 }
 
@@ -105,8 +105,8 @@ ElfPet carrier_pet(int id, const char* name, int carrier, int speed, int atk, in
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = def;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, mark,
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, mark,
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -128,13 +128,13 @@ ElfPet foe_pet(int id, const char* name, const std::array<int, 5>& moves, int sp
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = def;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, mark,
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, mark,
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
 void set_onstage_hp(ScenarioBattle& b, int side, int v) {
-    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp = v;
+    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp() = v;
 }
 
 int next_replacement_slot(ScenarioBattle& b, int side) {
@@ -142,7 +142,7 @@ int next_replacement_slot(ScenarioBattle& b, int side) {
         if (slot_i == b.ctx().on_stage[side]) {
             continue;
         }
-        if (b.ctx().seerRobot[side].elfPets[slot_i].hp > 0) {
+        if (b.ctx().seerRobot[side].elfPets[slot_i].hp() > 0) {
             return slot_i;
         }
     }
@@ -156,7 +156,7 @@ void run_round(ScenarioBattle& b, BattleFsm::ActionType a0, int i0,
     b.submit_operation(1, a1, i1);
     b.drive();
     while (b.state() == State::CHOOSE_AFTER_DEATH) {
-        const int dead = b.ctx().getPet(0).hp <= 0 ? 0 : 1;
+        const int dead = b.ctx().getPet(0).hp() <= 0 ? 0 : 1;
         b.submit_operation(dead, BattleFsm::ActionType::CHOOSE_PET,
                            next_replacement_slot(b, dead));
         b.drive();
@@ -239,7 +239,7 @@ int main() {
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::NONE, 0);
         CHECK_EQ(ctx.getPet(0).hood_bank_.quantity_of(kHoodSource), 100,
                  "T8650.a 半吸收后罩剩 100");
-        CHECK_EQ(ctx.getPet(0).hp, kMaxHp, "T8650.a 粉伤全被罩吸（hp 不掉）");
+        CHECK_EQ(ctx.getPet(0).hp(), kMaxHp, "T8650.a 粉伤全被罩吸（hp 不掉）");
         CHECK_EQ(slot1446(ctx, 0, 4), 0, "T8650.a 半吸收不触发（触发计数仍 0，武装清账口径）");
         CHECK(levels_all_eq(ctx, 1, 0), "T8650.a 半吸收不降属");
         // 被打穿：pink 100 → 池空 → 破罩事件 → 六槽逐项 -1（不看总和）。
@@ -252,11 +252,11 @@ int main() {
         for (int i = 0; i < 6; ++i) {
             CHECK_EQ(ctx.ability_levels[1][i], -1, "T8650.a 对手六槽逐项 -1");
         }
-        CHECK_EQ(ctx.getPet(0).hp, kMaxHp, "T8650.a 罩全吸 hp 不掉（破罩腿）");
+        CHECK_EQ(ctx.getPet(0).hp(), kMaxHp, "T8650.a 罩全吸 hp 不掉（破罩腿）");
         // 一次性：再 pink 100 → 无罩直落 hp，不重触发。
         (void)deal_pink_damage(&ctx, 0, 100, DamageKind::FIXED, 1);
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(ctx.getPet(0).hp, kMaxHp - 100, "T8650.a 无罩粉伤直落 hp");
+        CHECK_EQ(ctx.getPet(0).hp(), kMaxHp - 100, "T8650.a 无罩粉伤直落 hp");
         CHECK_EQ(slot1446(ctx, 0, 4), 1, "T8650.a 一次性：不再触发");
         CHECK(levels_all_eq(ctx, 1, -1), "T8650.a 等级保持 -1（不二次降）");
         std::cout << "  [T8650.a] 1446 武装/半吸收负/破罩六槽逐项/一次性 通过\n";
@@ -278,8 +278,8 @@ int main() {
         // R2：真实红伤拍打 → 盾 400 全破（remaining 落 hp）→ 盾破事件 → 1446 池门跳过。
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(ctx.getPet(0).shield_bank_.quantity_of(1753), 0, "T8650.b 盾被红伤打破");
-        CHECK(ctx.getPet(0).hp > kMaxHp - 700, "T8650.b 盾后实扣 <700（573-674 带内）");
-        CHECK_EQ(ctx.getPet(0).hp, kMaxHp,
+        CHECK(ctx.getPet(0).hp() > kMaxHp - 700, "T8650.b 盾后实扣 <700（573-674 带内）");
+        CHECK_EQ(ctx.getPet(0).hp(), kMaxHp,
                  "T8650.b 共链 1753 破盾回血 1/3 钳顶旁证（红伤破盾前提成立）");
         CHECK_EQ(slot1446(ctx, 0, 4), 0, "T8650.b 盾破不触发罩子句（池门，M 杀位；武装清账=0）");
         CHECK(levels_all_eq(ctx, 1, 0), "T8650.b 盾破不降属");
@@ -328,13 +328,13 @@ int main() {
         b.start();
         sbs_srand(4);
         BattleContext& ctx = b.ctx();
-        const int opp_hp0 = ctx.getPet(1).hp;
+        const int opp_hp0 = ctx.getPet(1).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
         CHECK_EQ(slot1446(ctx, 0, 2), 300, "T8650.c2 {0}=300 行参回显");
         CHECK_EQ(ctx.getPet(0).hood_bank_.quantity_of(kHoodSource), 300, "T8650.c2 罩 300");
         CHECK(levels_all_eq(ctx, 0, 1), "T8650.c2 共链 885 自身全属性+1（等体不翻倍）");
         CHECK(levels_all_eq(ctx, 1, 0), "T8650.c2 885 不触对手（作用方向负测）");
-        CHECK_EQ(ctx.getPet(1).hp, opp_hp0, "T8650.c2 1239 满血无附加粉伤（对手不掉血）");
+        CHECK_EQ(ctx.getPet(1).hp(), opp_hp0, "T8650.c2 1239 满血无附加粉伤（对手不掉血）");
         (void)deal_pink_damage(&ctx, 0, 300, DamageKind::FIXED, 1);
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::NONE, 0);
         CHECK_EQ(slot1446(ctx, 0, 4), 1, "T8650.c2 罩破触发");
@@ -429,17 +429,17 @@ int main() {
         // R2：拍打 [573,674] < 10000 → 全吸收 → 无 TAKE_DAMAGE → 不消费。
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK(ctx.getPet(0).shield_bank_.quantity_of(990478) > 9000, "T8650.f R2 盾未破");
-        CHECK_EQ(ctx.getPet(0).hp, kMaxHp, "T8650.f R2 全吸收 hp 不掉");
+        CHECK_EQ(ctx.getPet(0).hp(), kMaxHp, "T8650.f R2 全吸收 hp 不掉");
         CHECK_EQ(slot658(ctx, 0, 6), 0, "T8650.f R2 哨兵未消费（M-基数杀位；武装清账=0）");
         CHECK_EQ(slot658(ctx, 0, 1), 1, "T8650.f R2 armed 保留");
-        CHECK_EQ(ctx.getPet(1).hp, kMaxHp, "T8650.f R2 无反馈（对手不掉血）");
+        CHECK_EQ(ctx.getPet(1).hp(), kMaxHp, "T8650.f R2 无反馈（对手不掉血）");
         // R3：换小盾 300 → 拍打破盾 → base=实扣=己方掉血 → 反馈恰等。
         ctx.getPet(0).shield_bank_.clear();
         ctx.getPet(0).shield_bank_.add(0, 300, /*source_id=*/990478, 0);
-        const int opp_hp0 = ctx.getPet(1).hp;
+        const int opp_hp0 = ctx.getPet(1).hp();
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
-        const int my_loss = kMaxHp - ctx.getPet(0).hp;
-        const int opp_drop = opp_hp0 - ctx.getPet(1).hp;
+        const int my_loss = kMaxHp - ctx.getPet(0).hp();
+        const int opp_drop = opp_hp0 - ctx.getPet(1).hp();
         CHECK(ctx.getPet(0).shield_bank_.quantity_of(990478) == 0, "T8650.f R3 盾破");
         CHECK(my_loss > 0, "T8650.f R3 实扣 >0（部分吸收前提）");
         CHECK_EQ(slot658(ctx, 0, 6), 1, "T8650.f R3 哨兵消费恰一次");
@@ -467,29 +467,29 @@ int main() {
         // 粉伤负测：FIXED 档 TAKE_DAMAGE 投递但被 damage_kind 过滤 → 不消费。
         (void)deal_pink_damage(&ctx, 0, 100, DamageKind::FIXED, 1);
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::NONE, 0);
-        CHECK(ctx.getPet(0).hp < kMaxHp, "T8650.g 粉伤落地前提（无罩直落 hp）");
+        CHECK(ctx.getPet(0).hp() < kMaxHp, "T8650.g 粉伤落地前提（无罩直落 hp）");
         CHECK_EQ(slot658(ctx, 0, 6), 0, "T8650.g 粉伤不消费哨兵（M-通道杀位；武装清账=0）");
         CHECK_EQ(slot658(ctx, 0, 1), 1, "T8650.g armed 保留");
-        CHECK_EQ(ctx.getPet(1).hp, kMaxHp, "T8650.g 粉伤不反馈");
+        CHECK_EQ(ctx.getPet(1).hp(), kMaxHp, "T8650.g 粉伤不反馈");
         // R2：真拍打（atk100 → [30,36]）→ 消费 → 反馈 = 实扣×80/100。
         // ⚠️ my_loss 用 R2 前快照相对值——负测粉伤已扣过 hp，不能从 kMaxHp 起算。
-        const int my_hp0 = ctx.getPet(0).hp;
-        const int opp_hp0 = ctx.getPet(1).hp;
+        const int my_hp0 = ctx.getPet(0).hp();
+        const int opp_hp0 = ctx.getPet(1).hp();
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
-        const int my_loss = my_hp0 - ctx.getPet(0).hp;
-        const int opp_drop = opp_hp0 - ctx.getPet(1).hp;
+        const int my_loss = my_hp0 - ctx.getPet(0).hp();
+        const int opp_drop = opp_hp0 - ctx.getPet(1).hp();
         CHECK(my_loss > 0, "T8650.g R2 红伤落地前提");
         CHECK_EQ(slot658(ctx, 0, 6), 1, "T8650.g R2 消费恰一次");
         CHECK_EQ(slot658(ctx, 0, 5), 1, "T8650.g R2 fire 恰一次");
         CHECK_EQ(opp_drop, my_loss * 80 / 100, "T8650.g {0}=80 反馈恒等式（int 同式）");
         CHECK_EQ(opp_drop, slot658(ctx, 0, 4), "T8650.g 行为面==审计面");
         // R3：二次拍打 → armed 已消费 → 不再反馈（一次性）。
-        const int opp_hp1 = ctx.getPet(1).hp;
+        const int opp_hp1 = ctx.getPet(1).hp();
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK(kMaxHp - ctx.getPet(0).hp > my_loss, "T8650.g R3 二次红伤落地前提");
+        CHECK(kMaxHp - ctx.getPet(0).hp() > my_loss, "T8650.g R3 二次红伤落地前提");
         CHECK_EQ(slot658(ctx, 0, 6), 1, "T8650.g R3 不再消费（一次性）");
         CHECK_EQ(slot658(ctx, 0, 5), 1, "T8650.g R3 不再 fire");
-        CHECK_EQ(ctx.getPet(1).hp, opp_hp1, "T8650.g R3 零反馈（M-一次性杀位）");
+        CHECK_EQ(ctx.getPet(1).hp(), opp_hp1, "T8650.g R3 零反馈（M-一次性杀位）");
         std::cout << "  [T8650.g] 658 {0}=80 档+粉伤负测+一次性 通过\n";
     }
 
@@ -509,15 +509,15 @@ int main() {
         CHECK_EQ(slot658(ctx, 0, 1), 1, "T8650.h R1 末 armed 置位");
         CHECK_EQ(slot658(ctx, 0, 6), 0, "T8650.h R1 武装前的攻击不回溯消费（清账=0）");
         CHECK_EQ(slot658(ctx, 0, 5), -1, "T8650.h R1 零 fire");
-        CHECK(ctx.getPet(0).hp < kMaxHp, "T8650.h R1 对手拍打落地前提");
-        CHECK_EQ(ctx.getPet(1).hp, kMaxHp, "T8650.h R1 无反馈");
+        CHECK(ctx.getPet(0).hp() < kMaxHp, "T8650.h R1 对手拍打落地前提");
+        CHECK_EQ(ctx.getPet(1).hp(), kMaxHp, "T8650.h R1 无反馈");
         // R2：对手再拍打 → 消费 → 反馈恰等（pct100）。my_loss2 取 R2 前快照相对值
         //（R1 已扣过 hp，不能从 kMaxHp 起算）。
-        const int my_hp1 = ctx.getPet(0).hp;
-        const int opp_hp0 = ctx.getPet(1).hp;
+        const int my_hp1 = ctx.getPet(0).hp();
+        const int opp_hp0 = ctx.getPet(1).hp();
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
-        const int my_loss2 = my_hp1 - ctx.getPet(0).hp;
-        const int opp_drop2 = opp_hp0 - ctx.getPet(1).hp;
+        const int my_loss2 = my_hp1 - ctx.getPet(0).hp();
+        const int opp_drop2 = opp_hp0 - ctx.getPet(1).hp();
         CHECK(my_loss2 > 0, "T8650.h R2 红伤落地前提");
         CHECK_EQ(slot658(ctx, 0, 6), 1, "T8650.h R2 消费恰一次（跨回合哨兵）");
         CHECK_EQ(slot658(ctx, 0, 5), 1, "T8650.h R2 fire 恰一次");
@@ -539,11 +539,11 @@ int main() {
         CHECK_EQ(slot658(ctx, 1, 8), 1, "T8650.i side1 使用计数=1");
         CHECK_EQ(slot658(ctx, 0, 8), -1, "T8650.i side0 键段零串账");
         // R2：side0 拍打 side1 → side1 哨兵消费 → 反馈落 side0。
-        const int s0_hp0 = ctx.getPet(0).hp;
-        const int s1_hp0 = ctx.getPet(1).hp;
+        const int s0_hp0 = ctx.getPet(0).hp();
+        const int s1_hp0 = ctx.getPet(1).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
-        const int s1_loss = s1_hp0 - ctx.getPet(1).hp;
-        const int s0_drop = s0_hp0 - ctx.getPet(0).hp;
+        const int s1_loss = s1_hp0 - ctx.getPet(1).hp();
+        const int s0_drop = s0_hp0 - ctx.getPet(0).hp();
         CHECK(s1_loss > 0, "T8650.i R2 side1 受击前提");
         CHECK_EQ(slot658(ctx, 1, 6), 1, "T8650.i side1 消费恰一次");
         CHECK_EQ(slot658(ctx, 1, 5), 1, "T8650.i side1 fire 恰一次");

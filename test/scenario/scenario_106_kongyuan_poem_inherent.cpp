@@ -73,8 +73,8 @@ ElfPet foe_pet(const std::array<int, 5>& sk = same(kZhuangJi), int speed = 100, 
 std::array<ElfPet, 6> kong_party(const std::array<int, 5>& sk, int hp, int max_hp, int speed) {
     std::array<ElfPet, 6> party = make_party(foe_pet());
     party[0] = kongyuan_pet(sk, hp, max_hp, speed);
-    party[1].hp = 0;
-    party[2].hp = 0;
+    party[1].hp() = 0;
+    party[2].hp() = 0;
     return party;
 }
 
@@ -362,7 +362,7 @@ int main() {
         b.step_past(State::BATTLE_ROUND_START);
         CHECK_EQ(poems(ctx, 0), 2, "D) 前置：诗章 2 篇（之渎触发时会清零）");
         b.step_past(State::BATTLE_SECOND_AFTER_ACTION_END);
-        CHECK_EQ(ctx.getPet(0).hp, 1, "D) 前置：之渎掉命保留 1 点体力");
+        CHECK_EQ(ctx.getPet(0).hp(), 1, "D) 前置：之渎掉命保留 1 点体力");
         CHECK_EQ(poems(ctx, 0), 0, "D) 前置：之渎清零诗章");
         b.step_past(State::BATTLE_SECOND_EXTRA_ACTION);   // count 在额外行动执行后置位
         CHECK_EQ(ctx.ws.extra_action_count[0], 1,
@@ -401,7 +401,7 @@ int main() {
         ctx.debug_step_mode = true;   // 夹在两次 submit 之间（见 A 组注释）
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.step_past(State::BATTLE_SECOND_EXTRA_ACTION);   // count 在额外行动执行后置位
-        CHECK_EQ(ctx.getPet(0).hp, 1, "D') 前置：同样掉命保留 1 点体力（之渎已触发）");
+        CHECK_EQ(ctx.getPet(0).hp(), 1, "D') 前置：同样掉命保留 1 点体力（之渎已触发）");
         CHECK(ctx.abnormal_status_end_round[1][kFear] == 0,
               "D') 前置：对手没有控制类异常（害怕被免疫挡下）");
         CHECK_EQ(ctx.ws.extra_action_count[0], 0,

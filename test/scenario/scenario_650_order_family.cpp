@@ -190,7 +190,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         drive_round(b, 0);
         const int raw = ctx.ws.raw_attack_damage[0];
-        const int loss = 9999 - ctx.getPet(1).hp;
+        const int loss = 9999 - ctx.getPet(1).hp();
         CHECK(raw > 0, "TH 前提：伤害台账非零");
         CHECK_EQ(loss, raw, "TH 核心：无提升状态 → 无增伤（loss == raw）");
         std::cout << "  [TH] 1472 无提升对照 通过（raw " << raw << "）\n";
@@ -206,7 +206,7 @@ int main() {
         ctx.ability_levels[0][kSpeedSlot] = 1;   // 本体速度正等级（视图不动 → 仍后手、伤害公式不受污染）
         drive_round(b, 0);
         const int raw = ctx.ws.raw_attack_damage[0];
-        const int loss = 9999 - ctx.getPet(1).hp;
+        const int loss = 9999 - ctx.getPet(1).hp();
         CHECK_EQ(loss, raw * 150 / 100, "TI 核心：有提升 + 后手 → 通用增伤 +50%");
         std::cout << "  [TI] 1472 提升+后手 +50% 通过\n";
     }
@@ -221,7 +221,7 @@ int main() {
         ctx.ability_levels[0][kSpeedSlot] = 1;
         drive_round(b, 0);
         const int raw = ctx.ws.raw_attack_damage[0];
-        const int loss = 9999 - ctx.getPet(1).hp;
+        const int loss = 9999 - ctx.getPet(1).hp();
         CHECK_EQ(loss, raw * 200 / 100, "TJ 核心：有提升 + 先手 → 效果翻倍（+100%）");
         std::cout << "  [TJ] 1472 提升+先手翻倍 通过\n";
     }
@@ -236,7 +236,7 @@ int main() {
         ctx.ability_levels[0][kSpeedSlot] = 1;
         drive_round(b, 0);   // 先制+3 → 本方必先（后手分支由 TI 覆盖）
         const int raw = ctx.ws.raw_attack_damage[0];
-        const int loss = 9999 - ctx.getPet(1).hp;
+        const int loss = 9999 - ctx.getPet(1).hp();
         CHECK_EQ(loss, raw * 200 / 100, "TK 核心：先制载体先手 + 有提升 → 翻倍");
         std::cout << "  [TK] 1472 第二载体（先制先手翻倍）通过\n";
     }
@@ -250,7 +250,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         drive_round(b, 0);
         const int raw = ctx.ws.raw_attack_damage[0];
-        const int loss = 9999 - ctx.getPet(1).hp;
+        const int loss = 9999 - ctx.getPet(1).hp();
         CHECK_EQ(loss, raw, "TL 核心：无提升 → 无增伤（先制载体）");
         std::cout << "  [TL] 1472 第二载体无提升对照 通过\n";
     }

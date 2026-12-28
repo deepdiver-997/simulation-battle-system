@@ -51,9 +51,9 @@ EffectResult effect_1895_drain_fixed_then_anomaly(BattleContext* ctx, const Effe
     int dealt = 0;
     if (amount > 0) {
         ElfPet& foe = ctx->getPet(target);
-        const int before = foe.hp;
+        const int before = foe.hp();
         (void)g_core->fixed_damage(ctx, target, amount);
-        dealt = before - foe.hp;
+        dealt = before - foe.hp();
         if (dealt > 0 && g_core->heal_amount) {
             (void)g_core->heal_amount(ctx, owner, dealt);
         }

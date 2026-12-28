@@ -56,11 +56,11 @@ int attack(bool marked) {
     auto& ctx=b.ctx();
     ctx.ability_levels[1][2]=1;  // 攻方防御/速度两种提升，不污染攻击面板
     ctx.ability_levels[1][4]=1;
-    const int before=ctx.getPet(0).hp;
+    const int before=ctx.getPet(0).hp();
     b.submit_operation(0,BattleFsm::ActionType::NONE,-1);
     b.submit_operation(1,BattleFsm::ActionType::SELECT_SKILL,0);
     b.drive();
-    return before-ctx.getPet(0).hp;
+    return before-ctx.getPet(0).hp();
 }
 }  // namespace
 int main() {

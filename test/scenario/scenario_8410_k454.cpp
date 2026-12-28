@@ -122,8 +122,8 @@ ElfPet carrier_pet(int id, const std::string& name, int carrier, int speed, int 
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -134,8 +134,15 @@ ElfPet plain_pet(int id, const std::string& name, int speed, int atk, int hp) {
 // 多技能对手宠（属性技/消强/吸强按槽位编排）
 ElfPet caster_pet(int id, const std::string& name, const std::array<int, 5>& moves,
                   int speed, int atk, int hp, bool force_hit) {
+    const auto first_skill = [carrier = moves[0]] {
+        if (carrier != 28501) return Skills(carrier);
+        // T8419g/h 只测 1389 的镜像窗；隔离 1852 自消强触发的麻痹。完整链见 8950。
+        const auto learner = official_data::OfficialDataStore::instance().repository().load_monster(4573);
+        CHECK(learner.has_value(), "28501 载体学习者 4573 必须存在");
+        return Skills(carrier, *learner, {}, DisabledEffects{.skill_effects = {1852}});
+    };
     std::array<Skills, 5> skills{
-        Skills(moves[0]), Skills(moves[1]), Skills(moves[2]), Skills(moves[3]), Skills(moves[4]),
+        first_skill(), Skills(moves[1]), Skills(moves[2]), Skills(moves[3]), Skills(moves[4]),
     };
     for (Skills& s : skills) {
         s.critical_strike_rate = 0.0f;
@@ -151,13 +158,13 @@ ElfPet caster_pet(int id, const std::string& name, const std::array<int, 5>& mov
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
 void set_onstage_hp(ScenarioBattle& b, int side, int v) {
-    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp = v;
+    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp() = v;
 }
 
 int next_replacement_slot(ScenarioBattle& b, int side) {
@@ -165,7 +172,7 @@ int next_replacement_slot(ScenarioBattle& b, int side) {
         if (slot == b.ctx().on_stage[side]) {
             continue;
         }
-        if (b.ctx().seerRobot[side].elfPets[slot].hp > 0) {
+        if (b.ctx().seerRobot[side].elfPets[slot].hp() > 0) {
             return slot;
         }
     }
@@ -179,7 +186,7 @@ void run_round(ScenarioBattle& b, BattleFsm::ActionType a0, int i0,
     b.submit_operation(1, a1, i1);
     b.drive();
     while (b.state() == State::CHOOSE_AFTER_DEATH) {
-        const int dead = b.ctx().getPet(0).hp <= 0 ? 0 : 1;
+        const int dead = b.ctx().getPet(0).hp() <= 0 ? 0 : 1;
         b.submit_operation(dead, BattleFsm::ActionType::CHOOSE_PET,
                            next_replacement_slot(b, dead));
         b.drive();
@@ -249,12 +256,12 @@ int main() {
                  "T8410 1838 无 watcher（纯 rule 窗）");
         // R1 后压 22410 使用者（side1）血量：136 自愈若有则 R2 可见（1/4 max ≈ 25k）
         set_onstage_hp(b, 1, 300);
-        const int foe_hp_before = ctx.getPet(1).hp;
+        const int foe_hp_before = ctx.getPet(1).hp();
         // R2：对手施放 22410（属性技，窗内）
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK(!ctx.has_active_abnormal_status(0, kFear),
               "T8410 窗内：22410 的 15（令对方害怕）被剥离（无免疫载体，免疫假阳性已排除）");
-        CHECK_EQ(ctx.getPet(1).hp, foe_hp_before,
+        CHECK_EQ(ctx.getPet(1).hp(), foe_hp_before,
               "T8410 补偿对照：136 无效趟自愈未发生（压血后非伪阴性，≠SKILL_INVALID）");
         CHECK_EQ(ctx.ws.skill_exec_result[1], SkillExecResult::HIT,
               "T8410 对手属性技 resolution = HIT（SEAL_ATTRIBUTE_HIT 照常命中语义）");

@@ -125,7 +125,7 @@ EffectResult effect_989_low_damage_fixed(BattleContext* ctx, const EffectArgs& a
             if (d.final >= threshold) {
                 return;   // "造成的伤害低于{0}"（严格小于）
             }
-            const int amount = (c->getPet(owner).hp < c->getPet(target).hp) ? fixed * 2 : fixed;
+            const int amount = (c->getPet(owner).hp() < c->getPet(target).hp()) ? fixed * 2 : fixed;
             if (g_core && g_core->fixed_damage) {
                 (void)g_core->fixed_damage(c, target, amount);
             }

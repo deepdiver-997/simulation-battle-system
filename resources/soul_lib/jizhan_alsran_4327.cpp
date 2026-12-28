@@ -53,7 +53,7 @@ EffectResult alslan_4327_move_right(BattleContext* ctx, const EffectArgs& args) 
     if (it == host.soulmark_storage.end()) {
         return EffectResult::kOk;
     }
-    if (const bool* beats_all = std::any_cast<bool>(&it->second); beats_all && *beats_all) {
+    if (const bool* beats_all = storage_cast<bool>(&it->second); beats_all && *beats_all) {
         ctx->ws.preemptive_level[owner] += 1;
     }
     return EffectResult::kOk;

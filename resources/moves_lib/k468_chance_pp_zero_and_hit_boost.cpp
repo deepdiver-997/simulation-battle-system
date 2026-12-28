@@ -152,7 +152,7 @@
 
 #include "common.h"
 
-#include <map>
+#include <utils/flat_storage.h>
 #include <utility>
 #include <vector>
 
@@ -380,7 +380,7 @@ EffectResult effect_123_damaged_boost_window(BattleContext* ctx, const EffectArg
     std::map<int, int> handles;
     if (const auto it = ctx->plugin_storage.find(watcher_handle_key);
         it != ctx->plugin_storage.end()) {
-        if (const auto* m = std::any_cast<std::map<int, int>>(&it->second)) {
+        if (const auto* m = storage_cast<std::map<int, int>>(&it->second)) {
             handles = *m;
         }
     }

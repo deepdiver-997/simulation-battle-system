@@ -70,7 +70,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int foe_loss = 99999 - ctx.getPet(1).hp;
+            const int foe_loss = 99999 - ctx.getPet(1).hp();
             CHECK(foe_loss >= 240 && foe_loss <= 245,
                   "T1890.a 542：3 负槽 → +240 固伤（实测掉 " +
                       std::to_string(foe_loss) + "）");
@@ -85,7 +85,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int foe_loss = 99999 - ctx.getPet(1).hp;
+            const int foe_loss = 99999 - ctx.getPet(1).hp();
             CHECK(foe_loss <= 5,
                   "T1890.b 542 对照：无负槽不附加（实测掉 " +
                       std::to_string(foe_loss) + "）");
@@ -102,13 +102,13 @@ int main() {
                 make_party(mk_foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 3000;
+            ctx.getPet(0).hp() = 3000;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 4250,
+            CHECK_EQ(ctx.getPet(0).hp(), 4250,
                      "T1891.a 900：常规回 1/4=1250（实测 " +
-                         std::to_string(ctx.getPet(0).hp) + "）");
+                         std::to_string(ctx.getPet(0).hp()) + "）");
         }
         // b) hp 800（16% < 1/3）→ 回 ×2 = 2500
         {
@@ -117,13 +117,13 @@ int main() {
                 make_party(mk_foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 800;
+            ctx.getPet(0).hp() = 800;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 3300,
+            CHECK_EQ(ctx.getPet(0).hp(), 3300,
                      "T1891.b 900：低体翻倍回 2500（实测 " +
-                         std::to_string(ctx.getPet(0).hp) + "）");
+                         std::to_string(ctx.getPet(0).hp()) + "）");
         }
         std::cout << "  [T1891] 900 低体翻倍回血 通过\n";
     }

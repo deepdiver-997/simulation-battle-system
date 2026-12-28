@@ -35,7 +35,7 @@ int probe_loss(int attack_round, int total_rounds) {
     BattleContext& ctx = b.ctx();
     sbs_srand(20261007);
     b.start();
-    const int foe0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+    const int foe0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
     for (int r = 1; r <= total_rounds; ++r) {
         b.submit_operation(0, r == attack_round ? BattleFsm::ActionType::SELECT_SKILL
                                                 : BattleFsm::ActionType::NONE,
@@ -43,7 +43,7 @@ int probe_loss(int attack_round, int total_rounds) {
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
     }
-    return foe0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+    return foe0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
 }
 
 }  // namespace

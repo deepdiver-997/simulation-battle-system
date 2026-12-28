@@ -67,7 +67,7 @@ EffectResult k341_711_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
         any_int_or(ctx->plugin_storage[cur_key], 0);
     ctx->plugin_storage.erase(cur_key);   // 当轮重计
     const ElfPet& self = ctx->getPet(owner);
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return EffectResult::kOk;
     }
     int pct = 50;

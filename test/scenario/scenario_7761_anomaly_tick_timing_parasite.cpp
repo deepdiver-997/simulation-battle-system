@@ -71,7 +71,7 @@ std::vector<StepRec> drive_one_round(scenario::ScenarioBattle& b) {
            && ctx.currentState != State::FINISHED) {
         const State pre = ctx.currentState;
         b.step();
-        rec.push_back({pre, b.pet(1).hp, b.pet(0).hp});
+        rec.push_back({pre, b.pet(1).hp(), b.pet(0).hp()});
         if (rec.size() > 200) break;  // 状态机单回合状态数有限，防御性上限
     }
     ctx.debug_step_mode = false;
@@ -104,7 +104,7 @@ int main() {
         const ApplyAnomalyResult r = apply_anomaly(&ctx, /*target=*/1, kPoison,
                                                    /*duration_rounds=*/9, /*actor=*/0);
         REQUIRE(r == ApplyAnomalyResult::SUCCESS);
-        const int hp_before = battle.pet(1).hp;
+        const int hp_before = battle.pet(1).hp();
         REQUIRE(hp_before == kMaxHp);
         const std::vector<StepRec> rec = drive_one_round(battle);
 
@@ -129,7 +129,7 @@ int main() {
             }
         }
         CHECK(first_start_seen, "T1 应记录到先手方行动开始步");
-        CHECK_EQ(battle.pet(0).hp, kMaxHp, "T1 先手方 HP 不变（无寄生回血）");
+        CHECK_EQ(battle.pet(0).hp(), kMaxHp, "T1 先手方 HP 不变（无寄生回血）");
         std::cout << "  [T1] 中毒 tick 落在受害者自身行动开始、恰扣 375 一次 通过" << std::endl;
     }
 
@@ -141,7 +141,7 @@ int main() {
         REQUIRE(apply_anomaly(&ctx, 1, kSleep, 9, 0) == ApplyAnomalyResult::SUCCESS);
         REQUIRE(apply_anomaly(&ctx, 1, kPoison, 9, 0) == ApplyAnomalyResult::SUCCESS);
         REQUIRE(ctx.has_active_abnormal_status(1, kSleep));
-        const int hp_before = battle.pet(1).hp;
+        const int hp_before = battle.pet(1).hp();
         const std::vector<StepRec> rec = drive_one_round(battle);
 
         const int drop = find_drop_step(rec, hp_before, kTick);
@@ -163,9 +163,9 @@ int main() {
         REQUIRE(r == ApplyAnomalyResult::SUCCESS);
         REQUIRE(ctx.has_active_abnormal_status(1, kParasitizeOpp));
         const std::vector<StepRec> rec = drive_one_round(battle);
-        CHECK_EQ(battle.pet(1).hp, kMaxHp,
+        CHECK_EQ(battle.pet(1).hp(), kMaxHp,
                  "T3 寄生 3 单独挂：受害者不掉血（3 无扣血档案）");
-        CHECK_EQ(battle.pet(0).hp, kMaxHp, "T3 施放方不回血");
+        CHECK_EQ(battle.pet(0).hp(), kMaxHp, "T3 施放方不回血");
         for (const StepRec& s : rec) {
             (void)s;  // 全程无 HP 变动已由上两条精确断言覆盖
         }
@@ -179,13 +179,13 @@ int main() {
         battle.start();
         // 先把施放方削 500 血（真伤直通），让"等量回血"可观测（满血回不上）。
         deal_damage(&ctx, /*target=*/0, 500, DamageKind::TRUE_DMG, /*actor=*/1);
-        REQUIRE(battle.pet(0).hp == kMaxHp - 500);
+        REQUIRE(battle.pet(0).hp() == kMaxHp - 500);
         const ApplyAnomalyResult r = apply_anomaly(&ctx, 1, kParasite, 9, 0);
         REQUIRE(r == ApplyAnomalyResult::SUCCESS);
         const std::vector<StepRec> rec = drive_one_round(battle);
-        CHECK_EQ(battle.pet(1).hp, kMaxHp - kTick,
+        CHECK_EQ(battle.pet(1).hp(), kMaxHp - kTick,
                  "T3b 寄生 4 受害者行动开始扣 max/8=375");
-        CHECK_EQ(battle.pet(0).hp, kMaxHp - 500 + kTick,
+        CHECK_EQ(battle.pet(0).hp(), kMaxHp - 500 + kTick,
                  "T3b 施放方按实际扣量回 375（恢复至对手）");
         (void)rec;
         std::cout << "  [T3b] 寄生 4 扣 375 + 对面等量回 375 通过" << std::endl;

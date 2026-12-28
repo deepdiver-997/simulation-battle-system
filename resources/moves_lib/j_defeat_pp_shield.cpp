@@ -54,7 +54,7 @@ bool j94_gate_pass(BattleContext* c, const EffectArgs& a) {
     if (me < 0 || me > 1 || j94_bucket_acting_side(c) != me) {
         return false;
     }
-    return c->getPet(1 - me).hp <= 0;
+    return c->getPet(1 - me).hp() <= 0;
 }
 
 // 1286 门探针：击败 → PP 全回。

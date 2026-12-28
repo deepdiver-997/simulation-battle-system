@@ -135,11 +135,11 @@ int main() {
                          scenario::make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 2600;   // 预留净增空间
+        ctx.getPet(0).hp() = 2600;   // 预留净增空间
         use0(b, /*foe_slot=*/1);   // R1 挂 1 回合转化窗口；守方拍打打过来
         const int taken = ctx.ws.raw_attack_damage[1];
         CHECK(taken > 0, "T3 前提：守方打出攻击伤害");
-        CHECK_EQ(ctx.getPet(0).hp, 2600 + taken, "T3 伤害转化为体力（净增口径）");
+        CHECK_EQ(ctx.getPet(0).hp(), 2600 + taken, "T3 伤害转化为体力（净增口径）");
         std::cout << "  [T3] 纯光结界 128 通过（taken=" << taken << "）\n";
     }
 
@@ -150,14 +150,14 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         use0(b, /*foe_slot=*/1);   // R1：无上天命剑（台账刚建，无历史 → 不附加）；守方拍打
-        const int foe_dealt = 3000 - ctx.getPet(0).hp;   // 守方 R1 打出的伤害 → 入台账
+        const int foe_dealt = 3000 - ctx.getPet(0).hp();   // 守方 R1 打出的伤害 → 入台账
         CHECK(foe_dealt > 0, "T4 前提：守方 R1 造成过伤害");
-        const int foe_hp_after_r1 = ctx.getPet(1).hp;
+        const int foe_hp_after_r1 = ctx.getPet(1).hp();
         // R2：再用无上天命剑 → 附加"对手上次伤害"固伤 + 红伤
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int drop_r2 = foe_hp_after_r1 - ctx.getPet(1).hp;
+        const int drop_r2 = foe_hp_after_r1 - ctx.getPet(1).hp();
         CHECK(drop_r2 > foe_dealt,
               "T4 R2 掉血 = 红伤 + 对手上次伤害固伤（" << drop_r2 << " > " << foe_dealt
               << "）");
@@ -176,19 +176,19 @@ int main() {
                          scenario::make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(1).hp = 1500;   // 守方残血（不致死：atk=300 power150 → ~500）
+        ctx.getPet(1).hp() = 1500;   // 守方残血（不致死：atk=300 power150 → ~500）
         use0(b, /*foe_slot=*/1);   // R1：未击败 → 864 arm；守方拍打（台账入账）
-        const int taken_r1 = 3000 - ctx.getPet(0).hp;
+        const int taken_r1 = 3000 - ctx.getPet(0).hp();
         CHECK(taken_r1 > 0, "T5 前提：守方 R1 造成过伤害");
-        CHECK(ctx.getPet(1).hp > 0, "T5 前提：未击败对手");
-        const int foe_hp = ctx.getPet(1).hp;
+        CHECK(ctx.getPet(1).hp() > 0, "T5 前提：未击败对手");
+        const int foe_hp = ctx.getPet(1).hp();
         // R2：攻方用属性技（不出红伤）；守方拍打攻击 → 落伤 taken_r2 → 被弹 1/2
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.drive();
-        const int taken_r2 = 3000 - ctx.getPet(0).hp - taken_r1;
+        const int taken_r2 = 3000 - ctx.getPet(0).hp() - taken_r1;
         CHECK(taken_r2 > 0, "T5 前提：R2 守方攻击落地");
-        const int reflected = foe_hp - ctx.getPet(1).hp;   // 守方 R2 总掉血（无红伤来源）
+        const int reflected = foe_hp - ctx.getPet(1).hp();   // 守方 R2 总掉血（无红伤来源）
         CHECK_EQ(reflected, taken_r2 / 2, "T5 反弹受到伤害的 1/2");
         std::cout << "  [T5] 无上天命剑 864 通过（taken_r2=" << taken_r2
                   << " reflected=" << reflected << "）\n";

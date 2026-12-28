@@ -191,7 +191,7 @@ int storage_int_local(BattleContext* ctx, int key, int def = 0) {
     if (it == ctx->plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -340,7 +340,7 @@ EffectResult effect_1908_split_percent_damage(BattleContext* ctx, const EffectAr
     const int pool = max_hp_of(ctx, owner);
     set_storage_int_local(ctx, key1908(owner, 3), pool);
     // 生存门（2295 口径）：目标已倒 → 整条跳过（不掷、不造粉伤）。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, key1908(owner, 0), -1);
         set_storage_int_local(ctx, key1908(owner, 1), -1);
         set_storage_int_local(ctx, key1908(owner, 2), 0);
@@ -382,9 +382,9 @@ int k428_2121_attempt_drain(BattleContext* ctx, int owner, int opp, int pct) {
     if (amount <= 0 || !g_core || !g_core->deal_pink_damage) {
         return 0;
     }
-    const int before = ctx->getPet(opp).hp;
+    const int before = ctx->getPet(opp).hp();
     (void)g_core->deal_pink_damage(ctx, opp, amount, DamageKind::FIXED, owner);
-    const int received = before - ctx->getPet(opp).hp;
+    const int received = before - ctx->getPet(opp).hp();
     if (received > 0 && g_core->heal_amount) {
         (void)g_core->heal_amount(ctx, owner, received);   // 吸取 = 按体力实际变化回
     }
@@ -412,12 +412,12 @@ EffectResult k428_2121_extend_tick(BattleContext* ctx, const EffectArgs& args) {
     }
     set_storage_int_local(ctx, key2121(owner, 3), ctx->roundCount);
     // 己方在场精灵本体门：换宠即断（slot 门）+ 原宠存活门。
-    if (ctx->on_stage[owner] != slot || ctx->getPet(owner).hp <= 0) {
+    if (ctx->on_stage[owner] != slot || ctx->getPet(owner).hp() <= 0) {
         set_storage_int_local(ctx, key2121(owner, 2), 0);
         return EffectResult::kOk;
     }
     // "未击败对手"门（延续轮同样守）。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, key2121(owner, 0), -1);
         set_storage_int_local(ctx, key2121(owner, 1), -1);
         set_storage_int_local(ctx, key2121(owner, 2), 0);
@@ -462,10 +462,10 @@ EffectResult k428_2121_probe(BattleContext* ctx, const EffectArgs& args) {
     if (!used_skill_this_round(ctx, owner)) {
         return EffectResult::kOk;   // 被控/嗑药回合不结算（1892 同款门）
     }
-    if (ctx->on_stage[owner] != slot || ctx->getPet(owner).hp <= 0) {
+    if (ctx->on_stage[owner] != slot || ctx->getPet(owner).hp() <= 0) {
         return EffectResult::kOk;   // 武装后本回合内换宠/倒下（防御性；正常不触）
     }
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         // "未击败对手"门闭：攻击击败了对手 → 不吸取、不延续。
         set_storage_int_local(ctx, key2121(owner, 0), -1);
         set_storage_int_local(ctx, key2121(owner, 1), -1);

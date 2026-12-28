@@ -80,11 +80,11 @@ int main() {
             CHECK_EQ(stat_change(&ctx, 0, 0, 2), StatChangeResult::SUCCESS,
                      "T1690.a 前置：自身 +2 攻");
             CHECK_EQ(clear_stat_boosts(&ctx, 0), 1, "T1690.a 前置：消除 1 项提升（E13）");
-            const int hp0 = ctx.getPet(0).hp;
+            const int hp0 = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 拍打
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 对手拍打
             b.drive();
-            const int taken = hp0 - ctx.getPet(0).hp;
+            const int taken = hp0 - ctx.getPet(0).hp();
             CHECK(taken >= 58 && taken <= 69,
                   "T1690.a 1057：对手 920 窗被断 → R2 承伤原带（实测 " +
                       std::to_string(taken) + "，带 [58,69]）");
@@ -98,11 +98,11 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int hp0 = ctx.getPet(0).hp;
+            const int hp0 = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
             b.drive();
-            const int taken = hp0 - ctx.getPet(0).hp;
+            const int taken = hp0 - ctx.getPet(0).hp();
             CHECK(taken >= 87 && taken <= 103,
                   "T1690.b 1057 门：无提升消失 → 对手窗未断（实测 " +
                       std::to_string(taken) + "，带 [87,103]）");

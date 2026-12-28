@@ -210,11 +210,11 @@ EffectResult k848_enter_pp_cut(BattleContext* ctx, const SoulNodeArgs& a) {
     const HostRow row = host_row(ctx, a, 848);
     const int denom = db_at(row, 0, k848DenomFallback);   // db[0] = 2（1/2）
     const int cut = db_at(row, 1, k848CutFallback);       // db[1] = 2
-    if (denom <= 0 || cut <= 0 || max_hp <= 0 || self.hp <= 0) {
+    if (denom <= 0 || cut <= 0 || max_hp <= 0 || self.hp() <= 0) {
         return EffectResult::kOk;
     }
     // "大于1/2"：hp > max/denom ⟺ hp×denom > max（先乘后除防截断，K370 口径）。
-    if (self.hp * denom <= max_hp) {
+    if (self.hp() * denom <= max_hp) {
         return EffectResult::kOk;   // 恰等于 1/2 → 不触发（严格大于）
     }
     (void)g_core->pp_reduce(ctx, 1 - owner, cut);
@@ -353,7 +353,7 @@ EffectResult k918_round_end_fixed_heal(BattleContext* ctx, const SoulNodeArgs& a
     }
     const ElfPet& self = ctx->getPet(owner);
     const ElfPet& foe = ctx->getPet(1 - owner);
-    if (self.hp <= 0 || foe.hp <= 0) {
+    if (self.hp() <= 0 || foe.hp() <= 0) {
         return EffectResult::kOk;
     }
     const int amount = def_sum(self) * pct / 100;
@@ -380,10 +380,10 @@ EffectResult k1430_round_start_pp(BattleContext* ctx, const SoulNodeArgs& a) {
     const int cut_full = db_at(row, 0, k1430FullFallback);    // db[0] = 2
     const int cut_part = db_at(row, 1, k1430NotFallback);     // db[1] = 1
     const int max_hp = resolve_pet_max_hp(self);
-    if (max_hp <= 0 || self.hp <= 0) {
+    if (max_hp <= 0 || self.hp() <= 0) {
         return EffectResult::kOk;
     }
-    const int cut = (self.hp >= max_hp) ? cut_full : cut_part;
+    const int cut = (self.hp() >= max_hp) ? cut_full : cut_part;
     if (cut <= 0) {
         return EffectResult::kOk;
     }
@@ -409,7 +409,7 @@ EffectResult k1430_round_end_heal(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     const ElfPet& self = ctx->getPet(owner);
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return EffectResult::kOk;
     }
     const int amount = choose_soul_range(*ctx, 1430, 0, owner, owner, lo, hi);

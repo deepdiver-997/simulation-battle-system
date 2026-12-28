@@ -102,7 +102,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         ctx.plugin_storage[kMoniPubNz + 0] = 3;
-        ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp = 1;   // 下一击必杀
+        ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp() = 1;   // 下一击必杀
         one_round(b);
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);   // 守方替补
         CHECK_EQ(nz_of(ctx), 2, "T3 击败对手：回合结束时损失 1 层（3→2）");

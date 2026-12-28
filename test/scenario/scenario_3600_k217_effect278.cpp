@@ -36,9 +36,9 @@ std::pair<int, int> probe_lifesteal(int attack_round, int total_rounds) {
     BattleContext& ctx = b.ctx();
     sbs_srand(20261007);
     b.start();
-    ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp = 50000;
-    const int foe0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
-    const int my0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+    ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp() = 50000;
+    const int foe0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
+    const int my0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
     for (int r = 1; r <= total_rounds; ++r) {
         b.submit_operation(0, r == attack_round ? BattleFsm::ActionType::SELECT_SKILL
                                                 : BattleFsm::ActionType::NONE,
@@ -46,8 +46,8 @@ std::pair<int, int> probe_lifesteal(int attack_round, int total_rounds) {
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
     }
-    const int loss = foe0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
-    const int gain = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp - my0;
+    const int loss = foe0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
+    const int gain = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp() - my0;
     return {loss, gain};
 }
 

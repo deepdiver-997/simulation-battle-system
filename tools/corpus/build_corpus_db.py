@@ -29,7 +29,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-DEFAULT_JSONL = REPO / "reference/scrape/out/all_posts_final.jsonl"
+DEFAULT_JSONL = REPO / "private/reference/scrape/out/all_posts_final.jsonl"
 DEFAULT_DB = REPO / "build/corpus_search.sqlite"
 
 # 语料里已证实（有出处）的种子别名；后续由 LLM 扫描增量入库。

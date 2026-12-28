@@ -11,7 +11,7 @@
 //    消耗 1 层插入 40 真伤 → 残留 1 血被扣死。
 //
 // 官方依据：effect_icon 2028/1985 tips + 语料 idx=140/149/190。
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/pet_factory.h>
 #include <plugin/core_api.h>
@@ -36,7 +36,7 @@ int pub_get(BattleContext& x, int key) {
     if (it == x.plugin_storage.end()) {
         return 0;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : 0;
 }
 
@@ -90,7 +90,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int foe_hp_after_r1_hit = x.getPet(1).hp;
+        const int foe_hp_after_r1_hit = x.getPet(1).hp();
         CHECK(foe_hp_after_r1_hit > 0, "G1.1 先手攻击未击杀");
         if (foe_hp_after_r1_hit > 0 && foe_hp_after_r1_hit >= 1200) {
             std::cout << "  [G1] 提示：先手后体力=" << foe_hp_after_r1_hit
@@ -105,7 +105,7 @@ int main() {
         CHECK(x.extra_spirits[0].size() < 2 || x.extra_spirits[0][1].state != ExtraSpiritState::ALIVE,
               "G1.2 玄祖已死亡");
         // 延后口径的存活断言：若跌破线发生在对手行动期，印记本轮不再结算
-        if (x.getPet(1).hp > 0) {
+        if (x.getPet(1).hp() > 0) {
             std::cout << "  [G1] 对手回合结束后存活（斩杀延后成立）" << std::endl;
         }
 
@@ -113,7 +113,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(x.getPet(1).hp, 0, "G1.3 下回合印记结算：对手被消耗全部体力致死");
+        CHECK_EQ(x.getPet(1).hp(), 0, "G1.3 下回合印记结算：对手被消耗全部体力致死");
     }
 
     // ═══ G2. 混地蛊跳机盖 ══════════════════════════════════════════
@@ -137,7 +137,7 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         ElfPet& gaia = x.getPet(1);
-        CHECK_EQ(gaia.hp, 0, "G2 机盖残留 1 血被蛊扣死（跳机盖复刻成立）");
+        CHECK_EQ(gaia.hp(), 0, "G2 机盖残留 1 血被蛊扣死（跳机盖复刻成立）");
         CHECK_EQ(pub_get(x, kDiwangPubGu + 1), 0, "G2 蛊消耗 1 层");
     }
 

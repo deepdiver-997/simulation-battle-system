@@ -56,13 +56,13 @@ int main() {
             make_party(mk_pet(2, "对手", {kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa}, 100, 1)));
         b.start();
         BattleContext& ctx = b.ctx();
-        int prev = ctx.getPet(1).hp;
+        int prev = ctx.getPet(1).hp();
         for (int r = 0; r < 4; ++r) {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 载体连打
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = prev - ctx.getPet(1).hp;
-            prev = ctx.getPet(1).hp;
+            const int loss = prev - ctx.getPet(1).hp();
+            prev = ctx.getPet(1).hp();
             CHECK_EQ(loss, 400,
                      "T2810.a 1027：R" + std::to_string(r + 1) + " 固伤 400 精确（属性技"
                      "无红伤，实测 " + std::to_string(loss) + "）");
@@ -78,13 +78,13 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         (void)stat_change(&ctx, 0, 0, 2);   // 自身攻击 +2（有提升）
-        int prev = ctx.getPet(1).hp;
+        int prev = ctx.getPet(1).hp();
         for (int r = 0; r < 2; ++r) {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = prev - ctx.getPet(1).hp;
-            prev = ctx.getPet(1).hp;
+            const int loss = prev - ctx.getPet(1).hp();
+            prev = ctx.getPet(1).hp();
             CHECK(loss <= 3,
                   "T2810.b 1027 对照：有提升无固伤（R" + std::to_string(r + 1) + " 实测 " +
                       std::to_string(loss) + "）");

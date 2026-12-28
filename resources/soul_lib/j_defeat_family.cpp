@@ -199,7 +199,7 @@ inline bool defeat_attributed_to(const BattleEvent& ev, int side) {
 }
 
 // 持有者宿主槽的 soulmark_storage（host_slot 战斗内不变，bind_soulmark_args 约定）。
-inline std::map<int, std::any>& host_storage(BattleContext* ctx, int side, int host_slot) {
+inline FlatStorage& host_storage(BattleContext* ctx, int side, int host_slot) {
     return ctx->seerRobot[side].elfPets[host_slot].soulmark_storage;
 }
 
@@ -215,7 +215,7 @@ inline bool j324_executed_skill_is_attack(const BattleContext* ctx, int owner) {
 // 受援者/持有者的体力上限（numericalBase 为面板口径，heal 管线同源）。
 inline int j324_pet_max_hp(const ElfPet& pet) {
     const int mh = pet.numericalBase[NumericalPropertyIndex::HP];
-    return mh > 0 ? mh : std::max(1, pet.hp);
+    return mh > 0 ? mh : std::max(1, pet.hp());
 }
 
 
@@ -401,7 +401,7 @@ void j324_support_heal_watch(BattleContext* ctx, int side, int mark_id, int audi
                 return;   // 持有者不在背包（含消逝）不支援
             }
             const ElfPet& holder = c->seerRobot[side].elfPets[holder_slot];
-            if (holder.hp <= 0) {
+            if (holder.hp() <= 0) {
                 return;   // "自身存活于出战背包时"：阵亡不支援
             }
             if (holder_slot == c->on_stage[side]) {
@@ -410,7 +410,7 @@ void j324_support_heal_watch(BattleContext* ctx, int side, int mark_id, int audi
             // 受援者 = 同队在场精灵（击败者本人）。
             const int aided_slot = c->on_stage[side];
             const ElfPet& aided = c->seerRobot[side].elfPets[aided_slot];
-            if (aided.hp <= 0) {
+            if (aided.hp() <= 0) {
                 return;   // 受援者已倒（异常兜底，正常击败时受援者活着）
             }
             // K449 2574 场地盾（「{0}回合内，双方的在场精灵无法成为场下精灵的
@@ -482,7 +482,7 @@ EffectResult j380_arm(BattleContext* ctx, const SoulNodeArgs& a) {
             }
             for (int slot = 0; slot < 6; ++slot) {
                 const ElfPet& pet = c->seerRobot[side].elfPets[slot];
-                if (pet.hp > 0) {
+                if (pet.hp() > 0) {
                     continue;   // 活着无需复活
                 }
                 if (c->is_vanished(side, slot)) {

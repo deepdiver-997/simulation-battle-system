@@ -124,12 +124,12 @@ int main() {
                                  make_party(plain_foe(/*speed=*/300)));
                 sbs_srand(7);
                 b.start();
-                b.ctx().seerRobot[0].elfPets[0].hp = 50000;   // 留恢复空间
+                b.ctx().seerRobot[0].elfPets[0].hp() = 50000;   // 留恢复空间
                 round_actions(b, /*attack=*/true);            // 后手执行 → 回血
                 if (side == 0) {
-                    marked_after = b.ctx().getPet(0).hp;
+                    marked_after = b.ctx().getPet(0).hp();
                 } else {
-                    plain_after = b.ctx().getPet(0).hp;
+                    plain_after = b.ctx().getPet(0).hp();
                 }
             }
             const int expect = kMaxHp / presets[row];

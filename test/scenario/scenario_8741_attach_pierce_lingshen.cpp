@@ -22,7 +22,7 @@
 //
 // MUT：摘除 [2.7] attach_pierced → A/B 红；摘除 [3.1] 穿透反弹 → C 前半红；
 // 摘除③拦截 → D 红。golden 链入库。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <vector>
 
@@ -102,7 +102,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -215,17 +215,17 @@ int main() {
 
         // D1 拦截：留存 + 变神灵系 + 移除最后一项记录（免控位）→ ④ mask 刷新
         ElfPet& sp = ctx.seerRobot[1].elfPets[ctx.find_pet_with_soulmark(1, 2567)];
-        sp.hp = 0;   // defeat_pet 契约：hp<=0 才问询拦截器
+        sp.hp() = 0;   // defeat_pet 契约：hp<=0 才问询拦截器
         REQUIRE(defeat_pet(&ctx, 1, 0, 0, DefeatCause::DAMAGE) == DefeatResult::INTERCEPTED);
-        CHECK_EQ(sp.hp, 1, "D1 ★ ③致死拦截：留存（口径待实测，取机盖先例）");
+        CHECK_EQ(sp.hp(), 1, "D1 ★ ③致死拦截：留存（口径待实测，取机盖先例）");
         // ④"场下才生效"：SP 在场 → condition false（不 armed 是正确行为）
         CHECK(!ctx.rule_center_.has_attach_pierce(&ctx, 1, kPierceAnomaly, ctx.roundCount),
               "D2a ④门：SP 在场 → 穿透不 armed（场下才生效）");
 
         // D3 一次门 + 神灵系：SP 留在场（不切场——登场会重置一次门），再次致死不拦 → 真死
-        sp.hp = 0;
+        sp.hp() = 0;
         REQUIRE(defeat_pet(&ctx, 1, 0, 0, DefeatCause::DAMAGE) == DefeatResult::DEFEATED);
-        CHECK_EQ(sp.hp, 0, "D3 ★ 神灵系 + 一次门耗尽 → 第二次致死不再拦（未切场）");
+        CHECK_EQ(sp.hp(), 0, "D3 ★ 神灵系 + 一次门耗尽 → 第二次致死不再拦（未切场）");
         std::cout << "  [D] ③拦截/形态翻转/记录移除/一次门（未切场不重置） 通过\n";
     }
     {
@@ -248,7 +248,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         ElfPet& sp = ctx.seerRobot[1].elfPets[ctx.find_pet_with_soulmark(1, 2567)];
-        sp.hp = 0;
+        sp.hp() = 0;
         REQUIRE(defeat_pet(&ctx, 1, 0, 0, DefeatCause::DAMAGE) == DefeatResult::INTERCEPTED);
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
@@ -308,7 +308,7 @@ int main() {
 
         // F2 真致死：把对手打到 0（直接漏斗语义）→ 不发 viewed（HP_EXHAUSTED 正序）
         viewed_log.clear();
-        ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp = 0;
+        ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp() = 0;
         REQUIRE(defeat_pet(&ctx, 0, ctx.on_stage[0], 1, DefeatCause::DAMAGE)
                 == DefeatResult::DEFEATED);
         b.drive();
@@ -324,7 +324,7 @@ int main() {
         // G ④场域门：SP 场下 + 场域开启 → 凭证失效；关闭 → 恢复
         //   前置：先拦截一次（移除免控记录）→ 切场下（凭证 armed）
         ElfPet& sp_g = ctx.seerRobot[1].elfPets[ctx.find_pet_with_soulmark(1, 2567)];
-        sp_g.hp = 0;
+        sp_g.hp() = 0;
         REQUIRE(defeat_pet(&ctx, 1, 0, 0, DefeatCause::DAMAGE) == DefeatResult::INTERCEPTED);
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
@@ -366,18 +366,18 @@ int main() {
         ElfPet& sp = ctx.seerRobot[1].elfPets[ctx.find_pet_with_soulmark(1, 2567)];
 
         // H1 对照（非神灵系）：粉伤照落
-        const int hp0 = sp.hp;
+        const int hp0 = sp.hp();
         REQUIRE(deal_pink_damage(&ctx, 1, 500, DamageKind::FIXED, /*actor=*/0)
                 == FixedDamageResult::SUCCESS);
-        CHECK_EQ(sp.hp, hp0 - 500, "H1 对照：非神灵系 → 免粉票不命中 → 粉伤照落");
+        CHECK_EQ(sp.hp(), hp0 - 500, "H1 对照：非神灵系 → 免粉票不命中 → 粉伤照落");
 
         // H2 ③拦截 → 神灵系（免控位被移除，bit2 免粉仍在）→ 免粉票命中 → 粉伤为 0
-        sp.hp = 0;
+        sp.hp() = 0;
         REQUIRE(defeat_pet(&ctx, 1, 0, 0, DefeatCause::DAMAGE) == DefeatResult::INTERCEPTED);
-        const int hp1 = sp.hp;
+        const int hp1 = sp.hp();
         REQUIRE(deal_pink_damage(&ctx, 1, 500, DamageKind::FIXED, 0)
                 == FixedDamageResult::SUCCESS);
-        CHECK_EQ(sp.hp, hp1, "H2 ★ ②免粉半边：神灵系 + 免粉记录在位 → 粉伤被免（票命中）");
+        CHECK_EQ(sp.hp(), hp1, "H2 ★ ②免粉半边：神灵系 + 免粉记录在位 → 粉伤被免（票命中）");
         std::cout << "  [H] ②免粉半边（神灵系条件票 × 管线消费） 通过\n";
     }
 
@@ -400,10 +400,10 @@ int main() {
         // ⚠️ HP 是 per-slot：1 侧在场宠 = elfPets[on_stage[1]]（slot0），别读错槽。
         ElfPet& defender = ctx.getPet(1);
         // I1 基线：无穿透 → 免粉命中 → 落 0
-        const int hp0 = defender.hp;
+        const int hp0 = defender.hp();
         REQUIRE(deal_pink_damage(&ctx, 1, 500, DamageKind::FIXED, /*actor=*/0)
                 == FixedDamageResult::SUCCESS);
-        CHECK_EQ(defender.hp, hp0, "I1 基线：免粉票命中 → 粉伤为 0");
+        CHECK_EQ(defender.hp(), hp0, "I1 基线：免粉票命中 → 粉伤为 0");
 
         // I2 施加方持免粉穿透 → 票本段不查不消费 → 照落
         grant_pierce(b, 0, kPiercePink);
@@ -411,14 +411,14 @@ int main() {
               "I2 白盒：穿透票武装可查（actor=0 侧）");
         REQUIRE(deal_pink_damage(&ctx, 1, 500, DamageKind::FIXED, 0)
                 == FixedDamageResult::SUCCESS);
-        CHECK_EQ(defender.hp, hp0 - 500,
+        CHECK_EQ(defender.hp(), hp0 - 500,
                  "I2 ★ 免粉穿透：施加方凭证 → 免粉票被跳过 → 照落本体");
 
         // I3 穿透不消费票：折除凭证后再打 → 免粉票还在（未被 I2 白扣）→ 照免
         grant_pierce(b, 0, 0);
         REQUIRE(deal_pink_damage(&ctx, 1, 500, DamageKind::FIXED, 0)
                 == FixedDamageResult::SUCCESS);
-        CHECK_EQ(defender.hp, hp0 - 500,
+        CHECK_EQ(defender.hp(), hp0 - 500,
                  "I3 ★ 穿透不消费对手票：折除凭证 → 免粉恢复（票未被穿透段扣掉）");
         std::cout << "  [I] ④免粉穿透（管线缝直测 + 不消费对手票） 通过\n";
     }
@@ -451,26 +451,26 @@ int main() {
 
         // J1 SP 造成真致死（对手压到致死边缘 → SP 红伤击杀路径）→ 授 DAMAGE counts=1
         //   （deal_damage 直调 emits TAKE_DAMAGE；致死漏斗不经 FSM，对手躺 0 血即可）
-        foe.hp = 1;
+        foe.hp() = 1;
         deal_damage(&ctx, 0, 9999, DamageKind::NORMAL, /*actor=*/1);   // void 原语
-        CHECK(foe.hp <= 0, "J1 前置：SP 造成真致死（目标 hp<=0）");
+        CHECK(foe.hp() <= 0, "J1 前置：SP 造成真致死（目标 hp<=0）");
         CHECK(ctx.is_immune(1, ImmunityType::DAMAGE, ctx.currentState),
               "J2 ★ ⑤致死半边：真致死 → SP 获得下1次攻击免伤票（counts=1）");
 
         // J3 对手**真实攻击**（免伤票由攻击管线 BLOCK 阶段消费——deal_damage 直调
         //   不走管线相，必须走 FSM 出手）→ SP 不掉血
-        foe.hp = kMaxHp;   // 复原对手（直调未走死亡漏斗，无尸体状态）
-        const int sp_hp = sp.hp;
+        foe.hp() = kMaxHp;   // 复原对手（直调未走死亡漏斗，无尸体状态）
+        const int sp_hp = sp.hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 对手拍打 SP
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        CHECK_EQ(sp.hp, sp_hp, "J3 ★ 免伤票消费：对手攻击被 BLOCK 相挡下（SP 不掉血）");
+        CHECK_EQ(sp.hp(), sp_hp, "J3 ★ 免伤票消费：对手攻击被 BLOCK 相挡下（SP 不掉血）");
 
         // J4 票已耗 → 下回合再击照落
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        CHECK(sp.hp < sp_hp, "J4 一次性：免伤票耗尽后再击照落");
+        CHECK(sp.hp() < sp_hp, "J4 一次性：免伤票耗尽后再击照落");
         std::cout << "  [J] ⑤免疫下1次攻击（真致死授票 × 攻击管线消费 × 一次性） 通过\n";
     }
 
@@ -498,24 +498,24 @@ int main() {
         CHECK_EQ(ctx.ws.eff_fixed_resist_pct[0], 100, "K 前置：eff = clamp(35+50+100) = 100");
 
         // K1 常态：eff=100 全免 → 落 0
-        const int hp0 = defender.hp;
+        const int hp0 = defender.hp();
         REQUIRE(deal_pink_damage(&ctx, 0, 500, DamageKind::FIXED, /*actor=*/1)
                 == FixedDamageResult::SUCCESS);
-        CHECK_EQ(defender.hp, hp0, "K1 常态：三层合成 eff=100 → 粉伤全免");
+        CHECK_EQ(defender.hp(), hp0, "K1 常态：三层合成 eff=100 → 粉伤全免");
 
         // K2 星皇二段档：ignore_top → 读 clamp(35+50)=85 → 落 75（天尊式临时层被忽略、
         //   魂印层照常生效——语料推断面）
         ctx.ws.ignore_top_resist[1] = true;
         REQUIRE(deal_pink_damage(&ctx, 0, 500, DamageKind::FIXED, 1)
                 == FixedDamageResult::SUCCESS);
-        CHECK_EQ(defender.hp, hp0 - 75,
+        CHECK_EQ(defender.hp(), hp0 - 75,
                  "K2 ★ 二段档：忽略顶层 → clamp(base 35 + mid 50)=85 → 落 75");
 
         // K3 SP④档：两层全穿 → 读 base 35 → 落 325（"自带的 35% 不受影响"）
         grant_pierce(b, 1, kPierceResistBoost);
         REQUIRE(deal_pink_damage(&ctx, 0, 500, DamageKind::FIXED, 1)
                 == FixedDamageResult::SUCCESS);
-        CHECK_EQ(defender.hp, hp0 - 75 - 325,
+        CHECK_EQ(defender.hp(), hp0 - 75 - 325,
                  "K3 ★ SP④档：无视提升 = 回落本体 base 35 → 落 325");
 
         // K4 全折除 → 常态恢复（eff=100 全免；查询式无残留）
@@ -523,7 +523,7 @@ int main() {
         grant_pierce(b, 1, 0);
         REQUIRE(deal_pink_damage(&ctx, 0, 500, DamageKind::FIXED, 1)
                 == FixedDamageResult::SUCCESS);
-        CHECK_EQ(defender.hp, hp0 - 75 - 325, "K4 ★ 旗标/凭证全折除 → 常态 eff=100 恢复全免");
+        CHECK_EQ(defender.hp(), hp0 - 75 - 325, "K4 ★ 旗标/凭证全折除 → 常态 eff=100 恢复全免");
         std::cout << "  [K] 三层模型三档读取（常态/二段/SP④ × 本体不动 × 无残留） 通过\n";
     }
 

@@ -108,7 +108,7 @@ EffectResult soulmark_2378_arm_zhaxikes(BattleContext* ctx, const EffectArgs& ar
             // 连锁：对方所有**当前体力与原秒杀前体力(ev.amount)相等**的存活宠一并归零。
             for (int slot = 0; slot < 6; ++slot) {
                 ElfPet& pet = wctx->seerRobot[ev.target].elfPets[slot];
-                if (pet.hp <= 0 || pet.hp != ev.amount) {
+                if (pet.hp() <= 0 || pet.hp() != ev.amount) {
                     continue;
                 }
                 // 场下宠直写（不走原语：避免连锁递归；二命复活口径待做）。
@@ -118,7 +118,7 @@ EffectResult soulmark_2378_arm_zhaxikes(BattleContext* ctx, const EffectArgs& ar
                 if (wctx->off_field_stats_protected(ev.target, slot)) {
                     continue;
                 }
-                pet.hp = 0;
+                pet.hp() = 0;
             }
             // 击败+2 层已迁往击杀时点节点 soulmark_2378_defeat_bonus（2026-09-20：
             // 主体化 + 槽级归因——原 watcher 边级"+2"会把队友击败也算给咤，且阿尔忒弥斯
@@ -166,7 +166,7 @@ EffectResult soulmark_2378_defeat_bonus(BattleContext* ctx, const EffectArgs& ar
     auto& zha_storage = ctx->seerRobot[owner].elfPets[subject_slot].soulmark_storage;
     int kills = 0;
     if (auto it = zha_storage.find(kZhaStatBoostKey); it != zha_storage.end()) {
-        if (const int* p = std::any_cast<int>(&it->second)) {
+        if (const int* p = storage_cast<int>(&it->second)) {
             kills = *p;
         }
     }
@@ -194,7 +194,7 @@ EffectResult soulmark_2378_stat_boost_rewrite(BattleContext* ctx, const EffectAr
     const auto& storage = ctx->seerRobot[owner].elfPets[subject_slot].soulmark_storage;
     int kills = 0;
     if (auto it = storage.find(kZhaStatBoostKey); it != storage.end()) {
-        if (const int* p = std::any_cast<int>(&it->second)) {
+        if (const int* p = storage_cast<int>(&it->second)) {
             kills = *p;
         }
     }
@@ -275,7 +275,7 @@ EffectResult soulmark_2378_opp_skill_round_end(BattleContext* ctx, const EffectA
         return EffectResult::kOk;
     }
     ElfPet& me = ctx->seerRobot[owner].elfPets[ctx->on_stage[owner]];
-    if (me.hp <= 0) {
+    if (me.hp() <= 0) {
         return EffectResult::kOk;
     }
     if (!zha_opponent_used_skill(ctx, owner)) {
@@ -283,7 +283,7 @@ EffectResult soulmark_2378_opp_skill_round_end(BattleContext* ctx, const EffectA
     }
     const int max_hp = me.numericalBase[NumericalPropertyIndex::HP];
     const int opp = 1 - owner;
-    if (max_hp > 0 && me.hp >= max_hp) {
+    if (max_hp > 0 && me.hp() >= max_hp) {
         // 满体力双消：两件事并列执行，消回合的成败不影响消提升（模板无"成功则"子句）。
         if (g_core && g_core->break_round_effects) {
             (void)g_core->break_round_effects(ctx, opp);
@@ -296,7 +296,7 @@ EffectResult soulmark_2378_opp_skill_round_end(BattleContext* ctx, const EffectA
     // 不满体力：护盾 + 护罩各 = 已损失体力值 50%（向下取整），随后回血 = 盾罩之和。
     // 魂印专属优先级（kSoulShieldPriority，吸收时先于普通盾被消耗）；同 source 反复
     // 获得按**新条目**累加（Bank 8 槽上限，超出的静默丢弃——官方叠加口径无实证，见交接）。
-    const int grant = (max_hp - me.hp) / 2;
+    const int grant = (max_hp - me.hp()) / 2;
     if (grant > 0) {
         me.shield_bank_.add(ShieldBank::kSoulShieldPriority, grant, kZhaShieldSourceId,
                             /*duration=*/0);
@@ -426,7 +426,7 @@ EffectResult soulmark_2386_arm_liumeng(BattleContext* ctx, const EffectArgs& arg
             if (it == st.end()) {
                 return;
             }
-            const auto h = std::any_cast<LiumengHopeState>(it->second);
+            const auto h = storage_cast<LiumengHopeState>(it->second);
             if (h.matured) {
                 return;   // 已为"希望"：己方免疫秒杀，此事件正常到不了这里
             }
@@ -463,7 +463,7 @@ EffectResult soulmark_2386_grow_liumeng(BattleContext* ctx, const EffectArgs& ar
     if (it == storage.end()) {
         return EffectResult::kOk;   // 希冀之种已被摧毁
     }
-    LiumengHopeState& hs = std::any_cast<LiumengHopeState&>(it->second);
+    LiumengHopeState& hs = storage_cast<LiumengHopeState&>(it->second);
     if (hs.matured) {
         return EffectResult::kOk;
     }

@@ -44,7 +44,7 @@
 // sbs_srand 固定序列仅为复现基座；无概率裸跑。对手侧一律无还手（NONE 或低速
 // 填充刀），我方技能 must_hit=1 短路命中率链。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <vector>
 
@@ -78,7 +78,7 @@ constexpr int kPoolObs   = 2092074000;   // T2 恒等观测票落点（场景私
 int audit_int(BattleContext& ctx, int base, int owner, int slot, int def = -99) {
     const auto it = ctx.plugin_storage.find(base + owner * 16 + slot);
     if (it == ctx.plugin_storage.end()) return def;
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 int a1116(BattleContext& ctx, int owner, int slot) { return audit_int(ctx, kAudit1116, owner, slot); }
@@ -229,7 +229,7 @@ int main() {
         const auto get = [&](int slot) {
             const auto it = ctx.plugin_storage.find(key0 + slot);
             if (it == ctx.plugin_storage.end()) return -99;
-            const int* v = std::any_cast<int>(&it->second);
+            const int* v = storage_cast<int>(&it->second);
             return v ? *v : -99;
         };
         CHECK_EQ(get(0), 42, "T2 核心：非限制池大小=42（44 全池 ⊖ 瘫痪19/凝滞32）");

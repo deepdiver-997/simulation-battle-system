@@ -82,10 +82,10 @@ int main() {
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 50000;   // < 对手 99999 → 翻倍
-            const int h0 = ctx.getPet(0).hp;
+            ctx.getPet(0).hp() = 50000;   // < 对手 99999 → 翻倍
+            const int h0 = ctx.getPet(0).hp();
             play_self(b, 0);
-            gain_low = ctx.getPet(0).hp - h0;   // min(66666, 49999) = 49999
+            gain_low = ctx.getPet(0).hp() - h0;   // min(66666, 49999) = 49999
         }
         int gain_normal = 0;
         {
@@ -93,11 +93,11 @@ int main() {
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 50000;
-            ctx.getPet(1).hp = 100;     // 对手更低 → 不翻倍
-            const int h0 = ctx.getPet(0).hp;
+            ctx.getPet(0).hp() = 50000;
+            ctx.getPet(1).hp() = 100;     // 对手更低 → 不翻倍
+            const int h0 = ctx.getPet(0).hp();
             play_self(b, 0);
-            gain_normal = ctx.getPet(0).hp - h0;   // 33333
+            gain_normal = ctx.getPet(0).hp() - h0;   // 33333
         }
         CHECK_EQ(gain_low, 49999, "T1 低体（相对对手）翻倍 2/3 → 钳满 49999");
         CHECK_EQ(gain_normal, 33333, "T1 对照（自身血更高）→ 1/3");
@@ -113,12 +113,12 @@ int main() {
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 30000;   // < 99999/2 → 翻倍
-            const int h0 = ctx.getPet(0).hp;
-            const int o0 = ctx.getPet(1).hp;
+            ctx.getPet(0).hp() = 30000;   // < 99999/2 → 翻倍
+            const int h0 = ctx.getPet(0).hp();
+            const int o0 = ctx.getPet(1).hp();
             play_self(b, 0);
-            gain = ctx.getPet(0).hp - h0;         // 33333×2 钳 69999
-            opp_delta = o0 - ctx.getPet(1).hp;    // 粉伤 69999 + 红伤 1~2
+            gain = ctx.getPet(0).hp() - h0;         // 33333×2 钳 69999
+            opp_delta = o0 - ctx.getPet(1).hp();    // 粉伤 69999 + 红伤 1~2
         }
         CHECK_EQ(gain, 66666, "T2 低体翻倍 → 回 66666（2×33333，30000+66666 不触顶）");
         CHECK(opp_delta >= 66666 && opp_delta <= 66668, "T2 等量粉伤 66666（载体属性技无红伤）");
@@ -134,12 +134,12 @@ int main() {
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = kMaxHp - 1000;
-            const int h0 = ctx.getPet(0).hp;
-            const int o0 = ctx.getPet(1).hp;
+            ctx.getPet(0).hp() = kMaxHp - 1000;
+            const int h0 = ctx.getPet(0).hp();
+            const int o0 = ctx.getPet(1).hp();
             play_self(b, 0);
-            gain = ctx.getPet(0).hp - h0;
-            opp_delta = o0 - ctx.getPet(1).hp;
+            gain = ctx.getPet(0).hp() - h0;
+            opp_delta = o0 - ctx.getPet(1).hp();
         }
         CHECK_EQ(gain, 300, "T3 回 300 点");
         CHECK(opp_delta >= 301 && opp_delta <= 310, "T3 等量固定伤 300（+红伤，atk=1/p=160 有浮动）");
@@ -155,12 +155,12 @@ int main() {
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = kMaxHp - 1000;   // 非满 → 回血路
-            const int h0 = ctx.getPet(0).hp;
-            const int o0 = ctx.getPet(1).hp;
+            ctx.getPet(0).hp() = kMaxHp - 1000;   // 非满 → 回血路
+            const int h0 = ctx.getPet(0).hp();
+            const int o0 = ctx.getPet(1).hp();
             play_self(b, 0);
-            gain_a = ctx.getPet(0).hp - h0;     // 钳 1000
-            opp_a = o0 - ctx.getPet(1).hp;      // 粉 1000 + 红 1~2
+            gain_a = ctx.getPet(0).hp() - h0;     // 钳 1000
+            opp_a = o0 - ctx.getPet(1).hp();      // 粉 1000 + 红 1~2
         }
         int opp_b = 0;
         {
@@ -168,9 +168,9 @@ int main() {
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            const int o0 = ctx.getPet(1).hp;    // 满体力 → 转变 1/4 粉伤
+            const int o0 = ctx.getPet(1).hp();    // 满体力 → 转变 1/4 粉伤
             play_self(b, 0);
-            opp_b = o0 - ctx.getPet(1).hp;      // 粉 24999 + 红 1~2
+            opp_b = o0 - ctx.getPet(1).hp();      // 粉 24999 + 红 1~2
         }
         CHECK_EQ(gain_a, 1000, "T4 非满 → 回血钳 1000");
         CHECK(opp_a >= 1000 && opp_a <= 1002, "T4 等量粉伤 1000（载体属性技无红伤）");
@@ -187,12 +187,12 @@ int main() {
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = kMaxHp - 500;       // 非满 → 自身回血
-            ctx.seerRobot[0].elfPets[1].hp = 98999;  // bench 预置 -1000
-            const int h0 = ctx.getPet(0).hp;
+            ctx.getPet(0).hp() = kMaxHp - 500;       // 非满 → 自身回血
+            ctx.seerRobot[0].elfPets[1].hp() = 98999;  // bench 预置 -1000
+            const int h0 = ctx.getPet(0).hp();
             play_self(b, 0);
-            gain_a = ctx.getPet(0).hp - h0;        // 钳 500
-            bench_a = ctx.seerRobot[0].elfPets[1].hp;   // 不动
+            gain_a = ctx.getPet(0).hp() - h0;        // 钳 500
+            bench_a = ctx.seerRobot[0].elfPets[1].hp();   // 不动
         }
         int bench_b = 0;
         {
@@ -200,9 +200,9 @@ int main() {
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.seerRobot[0].elfPets[1].hp = 98999;    // 满体力 → 场下 +100
+            ctx.seerRobot[0].elfPets[1].hp() = 98999;    // 满体力 → 场下 +100
             play_self(b, 0);
-            bench_b = ctx.seerRobot[0].elfPets[1].hp;  // 98999+100
+            bench_b = ctx.seerRobot[0].elfPets[1].hp();  // 98999+100
         }
         CHECK_EQ(gain_a, 500, "T5 非满 → 自身回血钳 500");
         CHECK_EQ(bench_a, 98999, "T5 非满 → 场下不动");
@@ -218,10 +218,10 @@ int main() {
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 40000;   // < 对手 99999 → 350
-            const int h0 = ctx.getPet(0).hp;
+            ctx.getPet(0).hp() = 40000;   // < 对手 99999 → 350
+            const int h0 = ctx.getPet(0).hp();
             play_self(b, 0);
-            gain_a = ctx.getPet(0).hp - h0;
+            gain_a = ctx.getPet(0).hp() - h0;
         }
         int gain_b = 0;
         {
@@ -229,11 +229,11 @@ int main() {
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 50000;
-            ctx.getPet(1).hp = 30000;   // 自身更高 → 280
-            const int h0 = ctx.getPet(0).hp;
+            ctx.getPet(0).hp() = 50000;
+            ctx.getPet(1).hp() = 30000;   // 自身更高 → 280
+            const int h0 = ctx.getPet(0).hp();
             play_self(b, 0);
-            gain_b = ctx.getPet(0).hp - h0;
+            gain_b = ctx.getPet(0).hp() - h0;
         }
         CHECK_EQ(gain_a, 350, "T6 低体 → 提升 350");
         CHECK_EQ(gain_b, 280, "T6 对照 → 280");
@@ -250,12 +250,12 @@ int main() {
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = kMaxHp - 300;
-            const int h0 = ctx.getPet(0).hp;
-            const int o0 = ctx.getPet(1).hp;
+            ctx.getPet(0).hp() = kMaxHp - 300;
+            const int h0 = ctx.getPet(0).hp();
+            const int o0 = ctx.getPet(1).hp();
             play_self(b, 0);
-            gain = ctx.getPet(0).hp - h0;
-            opp_delta = o0 - ctx.getPet(1).hp;
+            gain = ctx.getPet(0).hp() - h0;
+            opp_delta = o0 - ctx.getPet(1).hp();
             red = ctx.ws.raw_attack_damage[0];
         }
         CHECK_EQ(gain, 233, "T7 吸 233 点");
@@ -272,10 +272,10 @@ int main() {
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 50000;   // > 1/2 → 正常吸取
-            const int h0 = ctx.getPet(0).hp;
+            ctx.getPet(0).hp() = 50000;   // > 1/2 → 正常吸取
+            const int h0 = ctx.getPet(0).hp();
             play_self(b, 0);
-            gain_a = ctx.getPet(0).hp - h0;   // 33333
+            gain_a = ctx.getPet(0).hp() - h0;   // 33333
         }
         int gain_b = 0;
         int opp_b = 0;
@@ -284,12 +284,12 @@ int main() {
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 30000;   // < 1/2 → 转变粉伤 66666
-            const int h0 = ctx.getPet(0).hp;
-            const int o0 = ctx.getPet(1).hp;
+            ctx.getPet(0).hp() = 30000;   // < 1/2 → 转变粉伤 66666
+            const int h0 = ctx.getPet(0).hp();
+            const int o0 = ctx.getPet(1).hp();
             play_self(b, 0);
-            gain_b = ctx.getPet(0).hp - h0;
-            opp_b = o0 - ctx.getPet(1).hp;
+            gain_b = ctx.getPet(0).hp() - h0;
+            opp_b = o0 - ctx.getPet(1).hp();
         }
         CHECK_EQ(gain_a, 33333, "T8 正常吸取 1/3");
         CHECK_EQ(gain_b, 0, "T8 低体 → 不回血");
@@ -306,12 +306,12 @@ int main() {
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 30000;   // < 99999/3 → 转变吸取
-            const int h0 = ctx.getPet(0).hp;
-            const int o0 = ctx.getPet(1).hp;
+            ctx.getPet(0).hp() = 30000;   // < 99999/3 → 转变吸取
+            const int h0 = ctx.getPet(0).hp();
+            const int o0 = ctx.getPet(1).hp();
             play_self(b, 0);
-            gain_a = ctx.getPet(0).hp - h0;   // 0（不恢复）
-            opp_a = o0 - ctx.getPet(1).hp;    // 吸 300 + 红 1~2
+            gain_a = ctx.getPet(0).hp() - h0;   // 0（不恢复）
+            opp_a = o0 - ctx.getPet(1).hp();    // 吸 300 + 红 1~2
         }
         int gain_b = 0;
         {
@@ -319,10 +319,10 @@ int main() {
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = kMaxHp - 1000;   // 非低 → 回 300
-            const int h0 = ctx.getPet(0).hp;
+            ctx.getPet(0).hp() = kMaxHp - 1000;   // 非低 → 回 300
+            const int h0 = ctx.getPet(0).hp();
             play_self(b, 0);
-            gain_b = ctx.getPet(0).hp - h0;
+            gain_b = ctx.getPet(0).hp() - h0;
         }
         CHECK_EQ(gain_a, 300, "T9 低体 → 转变吸取（吸血自愈 300，非 heal 路径）");
         CHECK(opp_a >= 300 && opp_a <= 302, "T9 转变吸取 300（+红伤）");
@@ -339,12 +339,12 @@ int main() {
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 19999;   // 33333 + 24999 不触顶
-            const int h0 = ctx.getPet(0).hp;
-            const int o0 = ctx.getPet(1).hp;
+            ctx.getPet(0).hp() = 19999;   // 33333 + 24999 不触顶
+            const int h0 = ctx.getPet(0).hp();
+            const int o0 = ctx.getPet(1).hp();
             play_self(b, 0);
-            gain = ctx.getPet(0).hp - h0;       // 33333 + 24999 = 58332
-            opp_delta = o0 - ctx.getPet(1).hp;  // 吸 24999 + 红 1~2
+            gain = ctx.getPet(0).hp() - h0;       // 33333 + 24999 = 58332
+            opp_delta = o0 - ctx.getPet(1).hp();  // 吸 24999 + 红 1~2
         }
         CHECK_EQ(gain, 58332, "T10 回 33333 + 回末吸取回 24999");
         CHECK(opp_delta >= 24999 && opp_delta <= 25001, "T10 对手掉 24999（+红伤）");
@@ -361,10 +361,10 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             ctx.ability_levels[1][0] = 2;           // 对手有强化 → 触发
-            ctx.getPet(0).hp = kMaxHp - 40000;      // 33333 + 250 不触顶
-            const int h0 = ctx.getPet(0).hp;
+            ctx.getPet(0).hp() = kMaxHp - 40000;      // 33333 + 250 不触顶
+            const int h0 = ctx.getPet(0).hp();
             play_self(b, 0);
-            gain_ok = ctx.getPet(0).hp - h0;        // 33333 + 250
+            gain_ok = ctx.getPet(0).hp() - h0;        // 33333 + 250
             shield_ok = ctx.getPet(1).shield_bank_.quantity_of(2007);
         }
         int gain_ctl = 0;
@@ -374,10 +374,10 @@ int main() {
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = kMaxHp - 40000;      // 无强化 → 只回血
-            const int h0 = ctx.getPet(0).hp;
+            ctx.getPet(0).hp() = kMaxHp - 40000;      // 无强化 → 只回血
+            const int h0 = ctx.getPet(0).hp();
             play_self(b, 0);
-            gain_ctl = ctx.getPet(0).hp - h0;
+            gain_ctl = ctx.getPet(0).hp() - h0;
             shield_ctl = ctx.getPet(1).shield_bank_.quantity_of(2007);
         }
         CHECK_EQ(gain_ok, 33583, "T11 回 33333 + 吸 250");
@@ -396,9 +396,9 @@ int main() {
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.seerRobot[0].elfPets[1].hp = 98999;   // 满体力 → 场下 +120
+            ctx.seerRobot[0].elfPets[1].hp() = 98999;   // 满体力 → 场下 +120
             play_self(b, 0);
-            bench_a = ctx.seerRobot[0].elfPets[1].hp;
+            bench_a = ctx.seerRobot[0].elfPets[1].hp();
         }
         int gain_b = 0;
         int bench_b = 0;
@@ -407,12 +407,12 @@ int main() {
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = kMaxHp - 40000;   // 非满 → 正常吸取
-            ctx.seerRobot[0].elfPets[1].hp = 98999;
-            const int h0 = ctx.getPet(0).hp;
+            ctx.getPet(0).hp() = kMaxHp - 40000;   // 非满 → 正常吸取
+            ctx.seerRobot[0].elfPets[1].hp() = 98999;
+            const int h0 = ctx.getPet(0).hp();
             play_self(b, 0);
-            gain_b = ctx.getPet(0).hp - h0;      // 33333
-            bench_b = ctx.seerRobot[0].elfPets[1].hp;
+            gain_b = ctx.getPet(0).hp() - h0;      // 33333
+            bench_b = ctx.seerRobot[0].elfPets[1].hp();
         }
         CHECK_EQ(bench_a, 99119, "T12 满体 → 场下 +120");
         CHECK_EQ(gain_b, 33333, "T12 非满 → 吸取 1/3");

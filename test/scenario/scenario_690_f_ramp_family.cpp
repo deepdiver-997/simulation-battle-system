@@ -52,7 +52,7 @@ constexpr int k782UsesKeyBase = 990578200;    // +owner*40000 + skill_id%40000�
 
 int storage_int(BattleContext& ctx, int key) {
     const auto it = ctx.plugin_storage.find(key);
-    return it == ctx.plugin_storage.end() ? -1 : std::any_cast<int>(it->second);
+    return it == ctx.plugin_storage.end() ? -1 : storage_cast<int>(it->second);
 }
 
 ElfPet nightmare_carrier(int speed) {
@@ -187,7 +187,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         CHECK_EQ(ctx.getPet(0).skills[0].priority, 0, "TC 前提：载体固有先制 0");
         for (int r = 1; r <= 6; ++r) {
-            const int before = ctx.getPet(1).hp;
+            const int before = ctx.getPet(1).hp();
             drive_round(b, 0, -1);
             const int pct = std::min((r - 1) * 20, 80);   // 首用无加成，封顶 +80 个百分点
             const int expect_view = 160 + 160 * pct / 100;
@@ -198,7 +198,7 @@ int main() {
             CHECK_EQ(count, r, "TC 核心：连用计数 " << r);
             // 通用增伤/护盾白板：对手掉血 = 裸伤台账（威力视图已进伤害公式）。
             const int raw = ctx.ws.raw_attack_damage[0];
-            CHECK_EQ(before - ctx.getPet(1).hp, raw,
+            CHECK_EQ(before - ctx.getPet(1).hp(), raw,
                      "TC 核心：第 " << r << " 回合掉血=裸伤（裸 " << raw << "）");
             CHECK_EQ(ctx.ws.raw_attack_damage[1], 0, "TC 前提：对手无干扰出手");
         }

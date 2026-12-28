@@ -67,15 +67,15 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 武装
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 对手拍打
         b.drive();
-        const int hp_after_r1 = ctx.getPet(0).hp;
+        const int hp_after_r1 = ctx.getPet(0).hp();
         CHECK_EQ(hp_after_r1, kMaxHp,
                  "T1720 1314：第 1 击转化为体力（净伤 0，实测损 " +
                      std::to_string(kMaxHp - hp_after_r1) + "）");
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 拍打
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 对手拍打
         b.drive();
-        const int taken_r2 = kMaxHp - ctx.getPet(0).hp - (kMaxHp - hp_after_r1) * 0;
-        const int loss_r2 = hp_after_r1 - ctx.getPet(0).hp;
+        const int taken_r2 = kMaxHp - ctx.getPet(0).hp() - (kMaxHp - hp_after_r1) * 0;
+        const int loss_r2 = hp_after_r1 - ctx.getPet(0).hp();
         CHECK(loss_r2 >= 58 && loss_r2 <= 69,
               "T1720 1314：第 2 击预算耗尽真掉（实测 " + std::to_string(loss_r2) +
                   "，带 [58,69]）");
@@ -94,18 +94,18 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 先手出技
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 对手拍打
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, kMaxHp,
+            CHECK_EQ(ctx.getPet(0).hp(), kMaxHp,
                      "T1721.a 138：自身免伤（实测损 " +
-                         std::to_string(kMaxHp - ctx.getPet(0).hp) + "）");
-            const int foe_loss = kMaxHp - ctx.getPet(1).hp;
+                         std::to_string(kMaxHp - ctx.getPet(0).hp()) + "）");
+            const int foe_loss = kMaxHp - ctx.getPet(1).hp();
             CHECK(foe_loss >= 29 && foe_loss <= 34,
                   "T1721.a 138：反弹 1/2 免疫量（实测 " + std::to_string(foe_loss) +
                       "，带 [29,34]）");
-            const int hp0 = ctx.getPet(0).hp;
+            const int hp0 = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 拍打
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 对手拍打
             b.drive();
-            const int taken_r2 = hp0 - ctx.getPet(0).hp;
+            const int taken_r2 = hp0 - ctx.getPet(0).hp();
             CHECK(taken_r2 >= 58 && taken_r2 <= 69,
                   "T1721.a 138：窗过期 R2 承伤回带（实测 " + std::to_string(taken_r2) + "）");
         }
@@ -118,10 +118,10 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int taken = kMaxHp - ctx.getPet(0).hp;
+            const int taken = kMaxHp - ctx.getPet(0).hp();
             CHECK(taken >= 58 && taken <= 69,
                   "T1721.b 138 门：后手不武装（实测承伤 " + std::to_string(taken) + "）");
-            CHECK_EQ(ctx.getPet(1).hp, kMaxHp, "T1721.b 138 门：无反弹（对手满血）");
+            CHECK_EQ(ctx.getPet(1).hp(), kMaxHp, "T1721.b 138 门：无反弹（对手满血）");
         }
         std::cout << "  [T1721] 138 先手免反 通过\n";
     }

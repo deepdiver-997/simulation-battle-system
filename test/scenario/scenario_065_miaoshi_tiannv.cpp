@@ -179,7 +179,7 @@ int main() {
                 if (it == pet.soulmark_storage.end()) {
                     return -1;
                 }
-                return std::any_cast<int>(it->second);   // soulmark_storage 是 int→any
+                return storage_cast<int>(it->second);   // soulmark_storage 是 int→any
             }
             return -1;
         };
@@ -239,21 +239,21 @@ int main() {
               "T9 拒赦怒威：以混沌系(222)结算");
         CHECK(ctx.ws.preemptive_level[0] >= 1, "T9 拒赦怒威：所有技能先制+1");
         // 伤害提升 100%：AMP 加法槽——打一回合，对比无条件对照 ×2
-        const int hp_before = b.pet(1).hp;
+        const int hp_before = b.pet(1).hp();
         ctx.seed_rng(20260916);
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int dmg_mode2 = hp_before - b.pet(1).hp;
+        const int dmg_mode2 = hp_before - b.pet(1).hp();
         ScenarioBattle ctrl = make_battle(miaoshi_pet(), enemy_pet(0, CommonTrait{}));
         ctrl.start();
         // 对照：无两态标记（mode=0）打同技能
-        const int hp_ctrl = ctrl.pet(1).hp;
+        const int hp_ctrl = ctrl.pet(1).hp();
         ctrl.ctx().seed_rng(20260916);
         ctrl.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         ctrl.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         ctrl.drive();
-        const int dmg_ctrl = hp_ctrl - ctrl.pet(1).hp;
+        const int dmg_ctrl = hp_ctrl - ctrl.pet(1).hp();
         CHECK(dmg_ctrl > 0, "T9 前提：对照组有伤害");
         CHECK_EQ(dmg_mode2, dmg_ctrl * 2, "T9 拒赦怒威：伤害 ×2（提升100%，AMP 加法）");
         std::cout << "T9 PASS 拒赦怒威态（先制+1/必暴/混沌系/伤害×2）\n";

@@ -104,7 +104,7 @@ void rider_dispatch(BattleContext* c, int mark_id, int owner, int opp, int pct_r
         if (!roll_soul_percent(*c, mark_id, 0, owner, opp, pct)) {
             return;
         }
-        if (c->getPet(opp).hp <= 0) {
+        if (c->getPet(opp).hp() <= 0) {
             return;   // 存活门（J23 36 同款）
         }
         if (g_core && g_core->force_hp_to_zero) {

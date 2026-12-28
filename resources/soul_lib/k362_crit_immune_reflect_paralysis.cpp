@@ -109,7 +109,7 @@ EffectResult k362_786_arm_block(BattleContext* ctx, const SoulNodeArgs& a) {
     if (it == pet.soulmark_storage.end()) {
         it = pet.soulmark_storage.emplace(kEpochKey, int{-1}).first;
     }
-    if (int* epoch = std::any_cast<int>(&it->second)) {
+    if (int* epoch = storage_cast<int>(&it->second)) {
         if (*epoch == ctx->pipeline_valid_id[owner]) {
             return EffectResult::kOk;
         }
@@ -158,7 +158,7 @@ EffectResult k362_786_arm_block(BattleContext* ctx, const SoulNodeArgs& a) {
                 if (pit == host.soulmark_storage.end()) {
                     host.soulmark_storage.emplace(kPrioPendingKey, int{1});
                 } else {
-                    if (int* v = std::any_cast<int>(&pit->second)) {
+                    if (int* v = storage_cast<int>(&pit->second)) {
                         *v = 1;
                     }
                 }
@@ -236,7 +236,7 @@ EffectResult k362_786_move_right(BattleContext* ctx, const SoulNodeArgs& a) {
     if (it == st.end()) {
         return EffectResult::kOk;
     }
-    int* pending = std::any_cast<int>(&it->second);
+    int* pending = storage_cast<int>(&it->second);
     if (!pending || *pending != 1) {
         return EffectResult::kOk;
     }

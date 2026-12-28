@@ -31,7 +31,7 @@
 //     sixteenths(16)）审计暴击=1、实归零=2、对手 PP 总量精确 -2×拍打35；未暴腿
 //     （默认 crit=0）门闭 PP 零变化；变体 37966 [1] → 实归零=1。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <vector>
 
@@ -78,7 +78,7 @@ constexpr int kAudit2308 = 1023080000;
 int audit_int(BattleContext& ctx, int base, int owner, int slot, int def = -99) {
     const auto it = ctx.plugin_storage.find(base + owner * 16 + slot);
     if (it == ctx.plugin_storage.end()) return def;
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 int a2080(BattleContext& ctx, int o, int s)  { return audit_int(ctx, kAudit2080, o, s); }
@@ -121,7 +121,7 @@ void run_cast(ScenarioBattle& b, int skill_index, unsigned seed) {
 std::array<ElfPet, 6> foe_party_dead(int dead_count, std::array<int, 5> skills) {
     std::array<ElfPet, 6> party = scenario::make_party(foe(skills));
     for (int i = 1; i <= dead_count && i < 6; ++i) {
-        party[i].hp = 0;   // 场下位（on_stage=0）；只压当前体力
+        party[i].hp() = 0;   // 场下位（on_stage=0）；只压当前体力
     }
     return party;
 }
@@ -218,7 +218,7 @@ int main() {
     //   实参/实扣 120000 精确（PERCENT_VALUE 档；无护罩/抗性全落地）。
     {
         auto fp = scenario::make_party(foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa}));
-        fp[0].hp = 300000;   // 只压当前体力（坑集 §4）
+        fp[0].hp() = 300000;   // 只压当前体力（坑集 §4）
         ScenarioBattle b(scenario::make_party(caster({k36059, kPaiDa, kPaiDa, kPaiDa, kPaiDa})),
                          fp);
         b.start();
@@ -249,7 +249,7 @@ int main() {
     // T7 变体载体腿（38436 [30]）：lost=300000 → 90000 精确。
     {
         auto fp = scenario::make_party(foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa}));
-        fp[0].hp = 300000;
+        fp[0].hp() = 300000;
         ScenarioBattle b(scenario::make_party(caster({k38436, kPaiDa, kPaiDa, kPaiDa, kPaiDa})),
                          fp);
         b.start();
@@ -264,7 +264,7 @@ int main() {
     // T8 变体载体腿（38158 [30]，lost=450000）：实参 135000 精确。
     {
         auto fp = scenario::make_party(foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa}));
-        fp[0].hp = 150000;
+        fp[0].hp() = 150000;
         ScenarioBattle b(scenario::make_party(caster({k38158, kPaiDa, kPaiDa, kPaiDa, kPaiDa})),
                          fp);
         b.start();
@@ -294,7 +294,7 @@ int main() {
     // T10 半血腿（37917）：5 步 → 150 精确。
     {
         auto fp = scenario::make_party(foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa}));
-        fp[0].hp = 300000;
+        fp[0].hp() = 300000;
         ScenarioBattle b(scenario::make_party(caster({k37917, kPaiDa, kPaiDa, kPaiDa, kPaiDa})),
                          fp);
         b.start();
@@ -309,7 +309,7 @@ int main() {
     //   0 步如实零附档（floor 语义逐点锁定）。
     {
         auto fp = scenario::make_party(foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa}));
-        fp[0].hp = 60000;
+        fp[0].hp() = 60000;
         ScenarioBattle b(scenario::make_party(caster({k37917, kPaiDa, kPaiDa, kPaiDa, kPaiDa})),
                          fp);
         b.start();
@@ -320,7 +320,7 @@ int main() {
     }
     {
         auto fp = scenario::make_party(foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa}));
-        fp[0].hp = 59999;
+        fp[0].hp() = 59999;
         ScenarioBattle b(scenario::make_party(caster({k37917, kPaiDa, kPaiDa, kPaiDa, kPaiDa})),
                          fp);
         b.start();

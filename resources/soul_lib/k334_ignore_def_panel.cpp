@@ -36,7 +36,7 @@ EffectResult k334_668_enter(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     ElfPet& foe = ctx->getPet(opp);
-    if (foe.hp <= 0) {
+    if (foe.hp() <= 0) {
         return EffectResult::kOk;
     }
     const int dedup_key = kAppliedKeyBase + opp * 8 + foe_slot;

@@ -10,7 +10,7 @@
 // （std::any 存自定义类型跨 dylib typeinfo 不统一必炸——kongyuan/tianqi 同款坑）。
 //
 // ⚠️ 新增键先 grep 全库 plugin_storage 键段（15810000 起 8 位段，无既有占用）。
-#include <map>
+#include <utils/flat_storage.h>
 
 namespace qiling {
 
@@ -21,12 +21,12 @@ namespace qiling {
 //    同键，bool 撞 int → bad_any_cast（交接文档「plugin_storage 键段会撞」坑再现）。
 constexpr int kExilePublishBase = 15820000;   // + side (0/1)
 
-inline int exile_mask(const std::map<int, std::any>& storage, int side) {
+inline int exile_mask(const FlatStorage& storage, int side) {
     const auto it = storage.find(kExilePublishBase + side);
-    return it == storage.end() ? 0 : std::any_cast<int>(it->second);
+    return it == storage.end() ? 0 : storage_cast<int>(it->second);
 }
 
-inline void publish_exile_mask(std::map<int, std::any>& storage, int side, int mask) {
+inline void publish_exile_mask(FlatStorage& storage, int side, int mask) {
     storage[kExilePublishBase + side] = mask;
 }
 
@@ -41,12 +41,12 @@ inline void publish_exile_mask(std::map<int, std::any>& storage, int side, int m
 //    错开（撞键坑已两次，见上）。
 constexpr int kShenyinStacksPublishBase = 15830000;   // + side (0/1)
 
-inline int shenyin_stacks(const std::map<int, std::any>& storage, int side) {
+inline int shenyin_stacks(const FlatStorage& storage, int side) {
     const auto it = storage.find(kShenyinStacksPublishBase + side);
-    return it == storage.end() ? 0 : std::any_cast<int>(it->second);
+    return it == storage.end() ? 0 : storage_cast<int>(it->second);
 }
 
-inline void publish_shenyin_stacks(std::map<int, std::any>& storage, int side, int stacks) {
+inline void publish_shenyin_stacks(FlatStorage& storage, int side, int stacks) {
     storage[kShenyinStacksPublishBase + side] = stacks;
 }
 

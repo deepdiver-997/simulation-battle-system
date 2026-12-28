@@ -120,7 +120,7 @@ EffectResult effect_1098_trigger(BattleContext* ctx, const EffectArgs& args) {
     if (owner < 0 || owner > 1 || !used_skill_this_round(ctx, owner)) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(1 - owner).hp <= 0) {
+    if (ctx->getPet(1 - owner).hp() <= 0) {
         return EffectResult::kOk;   // "对手体力值高于0"
     }
     if (!roll_skill_percent(*ctx, 1098, 0, owner, owner, kTriggerPct)) {

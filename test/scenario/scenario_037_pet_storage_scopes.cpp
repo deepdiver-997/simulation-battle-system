@@ -62,18 +62,18 @@ int call_497(BattleContext& ctx, int owner, int target) {
     Effect e = EffectFactory::getInstance().getEffect(
         497, EffectArgs(std::vector<int>{owner, target, /*base=*/100, /*step=*/100, /*cap=*/400}));
     CHECK(e.logic != nullptr, "effect 497 应已在 moves_lib 注册");
-    const int before = ctx.getPet(target).hp;
+    const int before = ctx.getPet(target).hp();
     e.logic(&ctx, e.args);
-    return before - ctx.getPet(target).hp;
+    return before - ctx.getPet(target).hp();
 }
 
 // 打一回合（真实走技能），返回对手掉血。
 int strike(scenario::ScenarioBattle& b) {
-    const int before = b.ctx().getPet(1).hp;
+    const int before = b.ctx().getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    return before - b.ctx().getPet(1).hp;
+    return before - b.ctx().getPet(1).hp();
 }
 
 // 我方切走再切回（下场 → on_stage_storage 被清）。

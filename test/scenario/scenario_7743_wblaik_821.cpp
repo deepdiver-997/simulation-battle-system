@@ -47,7 +47,7 @@ constexpr int kAttachCnt821 = 998210000 + 60;
 
 int audit_of(BattleContext& ctx, int key) {
     const auto it = ctx.plugin_storage.find(key);
-    return it == ctx.plugin_storage.end() ? -1 : std::any_cast<int>(it->second);
+    return it == ctx.plugin_storage.end() ? -1 : storage_cast<int>(it->second);
 }
 
 // 持印者（=闪避方/攻击方）：atk300/def300（攻击值面板=300，M9 固伤锚）、速度 300
@@ -78,20 +78,20 @@ ElfPet foe_pet() {
 
 // R1：对手打持印者（闪避观测）→ 返回持印者掉血（0=闪避）。
 int foe_attack(ScenarioBattle& b) {
-    const int hp0 = b.ctx().getPet(0).hp;
+    const int hp0 = b.ctx().getPet(0).hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    return hp0 - b.ctx().getPet(0).hp;
+    return hp0 - b.ctx().getPet(0).hp();
 }
 
 // R2：持印者打对手 → 返回对手掉血。
 int holder_attack(ScenarioBattle& b) {
-    const int hp0 = b.ctx().getPet(1).hp;
+    const int hp0 = b.ctx().getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
-    return hp0 - b.ctx().getPet(1).hp;
+    return hp0 - b.ctx().getPet(1).hp();
 }
 
 // 短局探针（K7190/K7500 式）：新局 R1 对手打持印者 → <是否闪避>。

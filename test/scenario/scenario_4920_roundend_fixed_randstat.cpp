@@ -68,12 +68,12 @@ int main() {
     ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
     b.start();
     BattleContext& ctx = b.ctx();
-    const int foe0 = ctx.getPet(1).hp;
+    const int foe0 = ctx.getPet(1).hp();
 
     idle_round(b);   // R1
-    CHECK_EQ(ctx.getPet(1).hp, foe0 - 200,
+    CHECK_EQ(ctx.getPet(1).hp(), foe0 - 200,
              "T4920 690：R1 附加固伤恰 200（实测 -" +
-                 std::to_string(foe0 - ctx.getPet(1).hp) + "）");
+                 std::to_string(foe0 - ctx.getPet(1).hp()) + "）");
     int sum = 0;
     int raised = 0;
     for (int i = 0; i < 6; ++i) {
@@ -89,9 +89,9 @@ int main() {
                  std::to_string(raised) + "）");
 
     idle_round(b);   // R2
-    CHECK_EQ(ctx.getPet(1).hp, foe0 - 400,
+    CHECK_EQ(ctx.getPet(1).hp(), foe0 - 400,
              "T4920 690：R2 再 -200（实测 -" +
-                 std::to_string(foe0 - ctx.getPet(1).hp) + "）");
+                 std::to_string(foe0 - ctx.getPet(1).hp()) + "）");
     sum = 0;
     for (int i = 0; i < 6; ++i) {
         sum += ctx.ability_levels[0][i];

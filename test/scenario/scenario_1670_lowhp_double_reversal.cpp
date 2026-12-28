@@ -67,16 +67,16 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 挨刀
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int hp_low = ctx.getPet(0).hp;
+            const int hp_low = ctx.getPet(0).hp();
             CHECK(hp_low < 14000 && hp_low > 2000,
                   "T1670.a 前置：缺口已开（hp=" + std::to_string(hp_low) + "）");
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 兽纹威颜
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK(ctx.getPet(0).hp < ctx.getPet(1).hp, "T1670.a 前置：自身仍低于对手");
-            CHECK_EQ(ctx.getPet(0).hp - hp_low, 20000 / 3,
+            CHECK(ctx.getPet(0).hp() < ctx.getPet(1).hp(), "T1670.a 前置：自身仍低于对手");
+            CHECK_EQ(ctx.getPet(0).hp() - hp_low, 20000 / 3,
                      "T1670.a 1015：低血 → 回 max/3（实测 +" +
-                         std::to_string(ctx.getPet(0).hp - hp_low) + "）");
+                         std::to_string(ctx.getPet(0).hp() - hp_low) + "）");
         }
         {   // (b) 对照：自身 hp 高于对手 → 不回（R1 拍打先削对手血）
             ScenarioBattle b(
@@ -89,15 +89,15 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R1 拍打削对手
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK(ctx.getPet(0).hp > ctx.getPet(1).hp,
-                  "T1670.b 前置：自身 hp 更高（" + std::to_string(ctx.getPet(0).hp) + " vs " +
-                      std::to_string(ctx.getPet(1).hp) + "）");
+            CHECK(ctx.getPet(0).hp() > ctx.getPet(1).hp(),
+                  "T1670.b 前置：自身 hp 更高（" + std::to_string(ctx.getPet(0).hp()) + " vs " +
+                      std::to_string(ctx.getPet(1).hp()) + "）");
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 兽纹威颜
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 99998,
+            CHECK_EQ(ctx.getPet(0).hp(), 99998,
                      "T1670.b 1015 门：自身不低血不回血（hp=" +
-                         std::to_string(ctx.getPet(0).hp) + "）");
+                         std::to_string(ctx.getPet(0).hp()) + "）");
         }
         std::cout << "  [T1670] 1015 低血门 通过\n";
     }

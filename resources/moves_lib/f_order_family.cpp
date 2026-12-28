@@ -117,6 +117,6 @@ EffectResult effect_1472_boost_cond_damage_up(BattleContext* ctx, const EffectAr
 
 }  // namespace
 
-SKILL_EFFECT(186, effect_186_second_mover_stat_up);
+SKILL_EFFECT_AUDITED(186, effect_186_second_mover_stat_up);
 SKILL_EFFECT(1344, effect_1344_all_stats_up_second_double);
 SKILL_EFFECT(1472, effect_1472_boost_cond_damage_up);

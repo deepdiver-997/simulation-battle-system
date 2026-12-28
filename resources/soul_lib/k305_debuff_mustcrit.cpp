@@ -33,7 +33,7 @@ EffectResult k305_290_skill_effect(BattleContext* ctx, const SoulNodeArgs& a) {
     }
     const int owner = a.owner;
     const int opp = 1 - owner;
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;
     }
     bool debuffed = false;

@@ -76,7 +76,7 @@ int flag_get(ElfPet& pet, int key) {
     if (it == pet.soulmark_storage.end()) {
         return 0;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : 0;
 }
 
@@ -134,7 +134,7 @@ EffectResult soulmark_351_round_end(BattleContext* ctx, const EffectArgs& args) 
     }
     const int opp = 1 - owner;
     ElfPet& host = ctx->seerRobot[owner].elfPets[ctx->on_stage[owner]];
-    if (host.hp <= 0) {
+    if (host.hp() <= 0) {
         return EffectResult::kOk;
     }
     const int hits = flag_get(host, k351GrindCountKey);
@@ -145,7 +145,7 @@ EffectResult soulmark_351_round_end(BattleContext* ctx, const EffectArgs& args) 
     const HostRow row = host_row(ctx, args, 351);
     const int denom = db_at(row, 1, 5);
     ElfPet& foe = ctx->seerRobot[opp].elfPets[ctx->on_stage[opp]];
-    if (foe.hp <= 0) {
+    if (foe.hp() <= 0) {
         return EffectResult::kOk;   // 对手已倒：磨血空转
     }
     const int grind = resolve_pet_max_hp(foe) / denom;

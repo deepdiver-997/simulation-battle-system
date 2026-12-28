@@ -62,11 +62,11 @@ int main() {
         BattleContext& ctx = b.ctx();
         sbs_srand(20260916);
         b.start();
-        const int hp1 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+        const int hp1 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        CHECK(hp1 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp > 0,
+        CHECK(hp1 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp() > 0,
               "B 1057 载体攻击正常（记档子句不影响主流程）");
         CHECK_EQ(static_cast<int>(ctx.currentState),
                  static_cast<int>(State::OPERATION_CHOOSE_SKILL_MEDICAMENT),

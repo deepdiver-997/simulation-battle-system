@@ -82,7 +82,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 致命爆破
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            d_boost = 100000 - ctx.getPet(1).hp;   // 对手掉血=该击最终伤害（AMP_EXTRA 在管线内，raw 台账看不到）
+            d_boost = 100000 - ctx.getPet(1).hp();   // 对手掉血=该击最终伤害（AMP_EXTRA 在管线内，raw 台账看不到）
             CHECK_EQ(ctx.ability_level(0, 0), 0, "T1 攻击等级未动（排除公式噪声）");
         }
         int d_plain = 0;
@@ -95,7 +95,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            d_plain = 100000 - ctx.getPet(1).hp;
+            d_plain = 100000 - ctx.getPet(1).hp();
         }
         CHECK(d_boost > d_plain, "T1 核心：处于能力提升状态 → 伤害提升");
         const double ratio = static_cast<double>(d_boost) / d_plain;
@@ -120,7 +120,7 @@ int main() {
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
             paralyzed = ctx.has_active_abnormal_status(1, kCrippled);
-            d_hit = 100000 - ctx.getPet(1).hp;
+            d_hit = 100000 - ctx.getPet(1).hp();
             CHECK(paralyzed, "T2 核心：50% 瘫痪落地（种子触发分支）");
         }
         // 未触发对照：种子 SC 使 rand#1 >= 50 → 无瘫痪、无 1048 增伤
@@ -135,7 +135,7 @@ int main() {
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
             CHECK(!ctx.has_active_abnormal_status(1, kCrippled), "T2 对照：未触发无瘫痪");
-            d_miss = 100000 - ctx.getPet(1).hp;
+            d_miss = 100000 - ctx.getPet(1).hp();
         }
         // 1048（已有实现）："对手处于异常状态→额外提升100%"——756 在列首先施加，
         // 同一击的 1048 判定必须看见新异常（数据层序=执行序）→ 伤害 ≈2 倍。

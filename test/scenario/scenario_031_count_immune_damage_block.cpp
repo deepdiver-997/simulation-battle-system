@@ -54,11 +54,11 @@ void grant_count_immune(scenario::ScenarioBattle& battle, int counts) {
 
 // 跑一回合（双方都出 1 号位技能），返回守方本回合掉血。
 int attack_round(scenario::ScenarioBattle& battle) {
-    const int hp_before = battle.ctx().getPet(1).hp;
+    const int hp_before = battle.ctx().getPet(1).hp();
     battle.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     battle.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     battle.drive();
-    return hp_before - battle.ctx().getPet(1).hp;
+    return hp_before - battle.ctx().getPet(1).hp();
 }
 
 int damage_guard_suppress_bits() {

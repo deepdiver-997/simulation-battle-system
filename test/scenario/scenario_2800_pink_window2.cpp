@@ -63,14 +63,14 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
         const int base = 5000 + ctx.ws.battle_attrs[0][NumericalPropertyIndex::SPEED];
-        int prev = ctx.getPet(1).hp;
+        int prev = ctx.getPet(1).hp();
         const int expect[3] = {base * 20 / 100, base * 30 / 100, base * 40 / 100};
         for (int r = 0; r < 3; ++r) {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = prev - ctx.getPet(1).hp;
-            prev = ctx.getPet(1).hp;
+            const int loss = prev - ctx.getPet(1).hp();
+            prev = ctx.getPet(1).hp();
             CHECK(loss >= expect[r] + 1 && loss <= expect[r] + 3,
                   "T2800 853：第 " + std::to_string(r + 1) + " 打粉 " +
                       std::to_string(expect[r]) + "+红伤带（实测 " +
@@ -90,16 +90,16 @@ int main() {
                 make_party(mk_pet(2, "对手", {kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa}, 100, 1)));
             b.start();
             BattleContext& ctx = b.ctx();
-            int prev = ctx.getPet(1).hp;
+            int prev = ctx.getPet(1).hp();
             for (int r = 0; r < kRounds; ++r) {
                 b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
                 b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
                 b.drive();
-                const int loss = prev - ctx.getPet(1).hp;
+                const int loss = prev - ctx.getPet(1).hp();
                 if (loss >= 30000) {
                     ++ticks;   // 33333 ± 红伤
                 }
-                prev = ctx.getPet(1).hp;
+                prev = ctx.getPet(1).hp();
             }
         }
         CHECK(ticks >= 10 && ticks <= 26,

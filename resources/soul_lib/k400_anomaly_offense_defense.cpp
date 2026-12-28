@@ -407,7 +407,7 @@ EffectResult k400_1474_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
     }
     const int count = read_int(ctx, k1474FixCount + owner);
     ctx->plugin_storage.erase(k1474FixCount + owner);   // 旗每回合消费不残留（K1040 口径）
-    if (count <= 0 || ctx->getPet(owner).hp <= 0) {
+    if (count <= 0 || ctx->getPet(owner).hp() <= 0) {
         return EffectResult::kOk;                       // 阵亡不结（K367 口径）
     }
     const HostRow row = host_row(ctx, a, 1474);

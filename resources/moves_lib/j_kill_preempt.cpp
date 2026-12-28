@@ -85,7 +85,7 @@ EffectResult j301_kill_gate(BattleContext* ctx, const EffectArgs& args) {
     if (self < 0 || self > 1 || j301_bucket_acting_side(ctx) != self) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(1 - self).hp > 0) {
+    if (ctx->getPet(1 - self).hp() > 0) {
         j301_set_storage(ctx, kGateAuditBase + self, 0);
         return EffectResult::kOk;   // 击败门未开
     }

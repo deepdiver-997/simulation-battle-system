@@ -70,24 +70,24 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int foe_loss = 99999 - ctx.getPet(1).hp;
+        const int foe_loss = 99999 - ctx.getPet(1).hp();
         CHECK(foe_loss >= 300,
               "T1770.a 1387：盾破 → 反噬 300 固伤（对手累计掉 " +
                   std::to_string(foe_loss) + "）");
-        CHECK(ctx.getPet(0).hp < kMaxHp,
+        CHECK(ctx.getPet(0).hp() < kMaxHp,
               "T1770.a 前置：护盾已破、溢出穿血（我方血 " +
-                  std::to_string(ctx.getPet(0).hp) + "）");
-        const int self_hp_r2 = ctx.getPet(0).hp;
+                  std::to_string(ctx.getPet(0).hp()) + "）");
+        const int self_hp_r2 = ctx.getPet(0).hp();
         // R3：再被击 → 无二次反噬（一次性），护盾已空继续掉血
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK(ctx.getPet(0).hp < self_hp_r2,
+        CHECK(ctx.getPet(0).hp() < self_hp_r2,
               "T1770.b 1387：盾空后再击继续掉血（" + std::to_string(self_hp_r2) + "→" +
-                  std::to_string(ctx.getPet(0).hp) + "）");
-        CHECK(99999 - ctx.getPet(1).hp - foe_loss <= 60,
+                  std::to_string(ctx.getPet(0).hp()) + "）");
+        CHECK(99999 - ctx.getPet(1).hp() - foe_loss <= 60,
               "T1770.b 1387：无二次反噬（对手本轮仅吃我方拍打，实测掉 " +
-                  std::to_string(99999 - ctx.getPet(1).hp - foe_loss) + "）");
+                  std::to_string(99999 - ctx.getPet(1).hp() - foe_loss) + "）");
         std::cout << "  [T1770] 1387 盾破反噬 通过\n";
     }
 
@@ -101,12 +101,12 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             set_crit_sixteenths(ctx.getPet(0), 16);
-            ctx.getPet(0).hp = 4000;                  // 预置缺口（防回吸钳制）
+            ctx.getPet(0).hp() = 4000;                  // 预置缺口（防回吸钳制）
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int gain = ctx.getPet(0).hp - 4000;
-            const int foe_loss = 99999 - ctx.getPet(1).hp;
+            const int gain = ctx.getPet(0).hp() - 4000;
+            const int foe_loss = 99999 - ctx.getPet(1).hp();
             CHECK(ctx.crit_happened[0], "T1771.a 前置：必暴已打出");
             CHECK(foe_loss >= 200 && foe_loss <= 306,
                   "T1771.a 1659：吸取区间 [200,300]+红伤（实测掉 " +
@@ -121,12 +121,12 @@ int main() {
                 make_party(mk_foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 4000;
+            ctx.getPet(0).hp() = 4000;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int gain = ctx.getPet(0).hp - 4000;
-            const int foe_loss = 99999 - ctx.getPet(1).hp;
+            const int gain = ctx.getPet(0).hp() - 4000;
+            const int foe_loss = 99999 - ctx.getPet(1).hp();
             CHECK(!ctx.crit_happened[0], "T1771.b 前置：零暴");
             CHECK(foe_loss >= 200 && foe_loss <= 306,
                   "T1771.b 1659 对照：固伤区间 [200,300]+红伤（实测掉 " +

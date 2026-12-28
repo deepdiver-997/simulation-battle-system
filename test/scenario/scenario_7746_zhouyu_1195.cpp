@@ -49,7 +49,7 @@ constexpr int kEntryRound1195 = 991195000 + 20;
 
 int audit_of(BattleContext& ctx, int key) {
     const auto it = ctx.plugin_storage.find(key);
-    return it == ctx.plugin_storage.end() ? -1 : std::any_cast<int>(it->second);
+    return it == ctx.plugin_storage.end() ? -1 : storage_cast<int>(it->second);
 }
 
 ElfPet mark_pet(int mark_id, int monster_id, std::vector<int> args,
@@ -97,19 +97,19 @@ void pass_round(ScenarioBattle& b) {
 }
 
 int holder_attack(ScenarioBattle& b) {
-    const int hp0 = b.ctx().getPet(1).hp;
+    const int hp0 = b.ctx().getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
-    return hp0 - b.ctx().getPet(1).hp;
+    return hp0 - b.ctx().getPet(1).hp();
 }
 
 int foe_attack(ScenarioBattle& b) {
-    const int hp0 = b.ctx().getPet(0).hp;
+    const int hp0 = b.ctx().getPet(0).hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    return hp0 - b.ctx().getPet(0).hp;
+    return hp0 - b.ctx().getPet(0).hp();
 }
 
 }  // namespace
@@ -222,8 +222,8 @@ int main() {
                              make_party(foe_pet()));
             b.start();
             b.ctx().plugin_storage[kPendingBurn1195 + 0] = 0;   // 白盒关 pending
-            b.ctx().getPet(0).hp = 90000;   // 高体档
-            b.ctx().getPet(1).hp = 50000;
+            b.ctx().getPet(0).hp() = 90000;   // 高体档
+            b.ctx().getPet(1).hp() = 50000;
             d1 = holder_attack(b);
         }
         CHECK(d0 >= 85 && d0 <= 104,
@@ -242,8 +242,8 @@ int main() {
             ScenarioBattle b(make_party(mark_pet(1195, 3617, {1, 100, 5, 50, 50, 1})),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 50000;   // 等号档对照
-            b.ctx().getPet(1).hp = 50000;
+            b.ctx().getPet(0).hp() = 50000;   // 等号档对照
+            b.ctx().getPet(1).hp() = 50000;
             d0 = foe_attack(b);
         }
         {
@@ -251,8 +251,8 @@ int main() {
             ScenarioBattle b(make_party(mark_pet(1195, 3617, {1, 100, 5, 50, 50, 1})),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 1000;    // 低体档
-            b.ctx().getPet(1).hp = 50000;
+            b.ctx().getPet(0).hp() = 1000;    // 低体档
+            b.ctx().getPet(1).hp() = 50000;
             d_low = foe_attack(b);
         }
         CHECK_EQ(d_low, d0 / 2,
@@ -270,8 +270,8 @@ int main() {
                              make_party(foe_pet()));
             b.start();
             b.ctx().plugin_storage[kPendingBurn1195 + 0] = 0;   // 白盒关 pending
-            b.ctx().getPet(0).hp = 50000;
-            b.ctx().getPet(1).hp = 50000;
+            b.ctx().getPet(0).hp() = 50000;
+            b.ctx().getPet(1).hp() = 50000;
             d0 = foe_attack(b);   // 等号：无分支基线
         }
         {
@@ -280,8 +280,8 @@ int main() {
                              make_party(foe_pet()));
             b.start();
             b.ctx().plugin_storage[kPendingBurn1195 + 0] = 0;
-            b.ctx().getPet(0).hp = 90000;
-            b.ctx().getPet(1).hp = 50000;
+            b.ctx().getPet(0).hp() = 90000;
+            b.ctx().getPet(1).hp() = 50000;
             d_hi = holder_attack(b);
         }
         {
@@ -290,8 +290,8 @@ int main() {
                              make_party(foe_pet()));
             b.start();
             b.ctx().plugin_storage[kPendingBurn1195 + 0] = 0;
-            b.ctx().getPet(0).hp = 1000;
-            b.ctx().getPet(1).hp = 50000;
+            b.ctx().getPet(0).hp() = 1000;
+            b.ctx().getPet(1).hp() = 50000;
             d_low = foe_attack(b);
         }
         CHECK_EQ(d_hi, d0 * 180 / 100,
@@ -322,14 +322,14 @@ int main() {
             b.ctx().is_boss_challenge = true;   // start 前置位（注册口判据）
             b.start();
             b.ctx().plugin_storage[kPendingBurn1195 + 0] = 0;
-            b.ctx().getPet(0).hp = 90000;
-            b.ctx().getPet(1).hp = 50000;
+            b.ctx().getPet(0).hp() = 90000;
+            b.ctx().getPet(1).hp() = 50000;
             d_amp = holder_attack(b);
             CHECK_EQ(d_amp, d0, "T7749.a boss 局：③增伤停（实测 " +
                                     std::to_string(d_amp) + " vs 对照 " +
                                     std::to_string(d0) + "）");
             // ③减伤停：低体挨打全额（同局续 R2）
-            b.ctx().getPet(0).hp = 1000;
+            b.ctx().getPet(0).hp() = 1000;
             d_red = foe_attack(b);
             CHECK(d_red >= 85 && d_red <= 104,
                   "T7749.a boss 局：③减伤停（全额带 [85,104]，实测 " +
@@ -358,7 +358,7 @@ int main() {
             b.ctx().is_boss_challenge = true;
             b.start();
             b.ctx().plugin_storage[kPendingBurn1195 + 0] = 0;   // 关 pending（纯净②③）
-            b.ctx().getPet(0).hp = 1000;   // 低体档：boss 局 ③减伤停 → R2 挨打全额
+            b.ctx().getPet(0).hp() = 1000;   // 低体档：boss 局 ③减伤停 → R2 挨打全额
             pass_round(b);                 // R1（rc=0：周期未到）
             d_red = foe_attack(b);         // R2：③停旁证（焚烬尚未落地）
             CHECK(d_red >= 85 && d_red <= 104,

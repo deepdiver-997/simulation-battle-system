@@ -63,13 +63,13 @@ int main() {
             ScenarioBattle b(make_party(mk_self()), make_party(mk_foe()));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 2000;
+            ctx.getPet(0).hp() = 2000;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 2000 + kDrain,
+            CHECK_EQ(ctx.getPet(0).hp(), 2000 + kDrain,
                      "T5430.a 1371：未满→吸 max/3=1000（self hp 实测 " +
-                         std::to_string(ctx.getPet(0).hp) + "，应 3000）");
+                         std::to_string(ctx.getPet(0).hp()) + "，应 3000）");
         }
         {   // (b) 自身满血 → 不吸
             ScenarioBattle b(make_party(mk_self()), make_party(mk_foe()));
@@ -78,9 +78,9 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, kSelfMax,
+            CHECK_EQ(ctx.getPet(0).hp(), kSelfMax,
                      "T5430.b 1371 对照：满血门闭（self hp 实测 " +
-                         std::to_string(ctx.getPet(0).hp) + "，应 5000）");
+                         std::to_string(ctx.getPet(0).hp()) + "，应 5000）");
         }
         std::cout << "  [T5430] 1371 未满吸取 + 满血门闭 通过\n";
     }

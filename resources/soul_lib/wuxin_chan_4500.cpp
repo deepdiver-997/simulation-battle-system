@@ -52,7 +52,7 @@ EffectResult soulmark_4500_arm_off_field_protect(BattleContext* ctx, const Effec
     if (!storage.count(kWuxinChanMarkId)) {
         storage[kWuxinChanMarkId] = WuxinRuntime{};
     }
-    WuxinRuntime& rt = std::any_cast<WuxinRuntime&>(storage[kWuxinChanMarkId]);
+    WuxinRuntime& rt = storage_cast<WuxinRuntime&>(storage[kWuxinChanMarkId]);
 
     // ① 授票（覆盖键 = (owner, 4500, OFF_FIELD_PROTECT)：重激活刷新不追加）。
     rt.grant_sid = ctx->rule_center_.grant_off_field_protect(
@@ -75,7 +75,7 @@ EffectResult soulmark_4500_arm_off_field_protect(BattleContext* ctx, const Effec
                 if (!st.count(kWuxinChanMarkId)) {
                     return;
                 }
-                WuxinRuntime& rt = std::any_cast<WuxinRuntime&>(st[kWuxinChanMarkId]);
+                WuxinRuntime& rt = storage_cast<WuxinRuntime&>(st[kWuxinChanMarkId]);
                 if (rt.grant_sid > 0) {
                     wctx->rule_center_.revoke(rt.grant_sid);
                     rt.grant_sid = 0;

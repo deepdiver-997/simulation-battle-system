@@ -81,7 +81,7 @@ constexpr int kOfficialStatToSlot[6] = {0, 2, 1, 3, 4, 5};
 // "复活/真2命：触发就可不死"，与残留体力免死相区分）。Arming 条件在 SKILL_EFFECT
 // 判"先出手"（acting_side_is_first；后手用堕世不武装——官方"先出手时"限定）。
 // 拦截时点在死亡漏斗内（先手方被后手打死 → SECOND_MOVER_DEATH 漏斗询问拦截器），
-// 早于"对手技能结算完"的字面时点，但可观察结果一致：宠物**留在场上**、体力=最大。
+// 早于"对手技能结算完"的字面时点，但仍强制留场；硬封恢复时仅留 1 HP，否则回满。
 // 比起"OLD_ROUND_END 补写体力"有两个优点：①死亡补位不会先把它换下场（官方"强制
 // 存活"的直义）；②不依赖死亡流程后续时点仍可达。
 // 已知口径取态：actor==对手才拦（"对手使用技能后"——自己烧血/自爆不复活，保守取严，
@@ -115,7 +115,9 @@ EffectResult effect_561_arm_first_mover_revive(BattleContext* ctx, const EffectA
             return false;   // 非对手所致（自爆/自耗）不复活——保守取严，见头注
         }
         ElfPet& pet = c->seerRobot[side].elfPets[slot];
-        pet.hp = std::max(1, pet.numericalBase[NumericalPropertyIndex::HP]);
+        // 生存地板恒留 1；"回满"那一腿是恢复，强封回血时只剩地板。
+        pet.hp() = c->is_heal_blocked_all(side, slot)
+            ? 1 : std::max(1, pet.numericalBase[NumericalPropertyIndex::HP]);
         return true;   // 契约：拦下必须把 hp 写回 >0，否则视为未拦下
     };
     g_core->register_death_interceptor(ctx, ic);
@@ -319,7 +321,7 @@ EffectResult effect_1011_window(BattleContext* ctx, const EffectArgs& args) {
                 if (it == c->plugin_storage.end()) {
                     it = c->plugin_storage.emplace(k1011PendingBase + self, 0).first;
                 }
-                return std::any_cast<int&>(it->second);
+                return storage_cast<int&>(it->second);
             }();
             slot_ref += taken;
         });
@@ -353,7 +355,7 @@ EffectResult effect_1011_block_tick_settle(BattleContext* ctx, const EffectArgs&
     if (ctx->roundCount < start || ctx->roundCount >= expire) {
         return EffectResult::kOk;   // 窗口已过（防御性；正常路径 pending 当回合清）
     }
-    if (ctx->seerRobot[opp].elfPets[ctx->on_stage[opp]].hp > 0) {
+    if (ctx->seerRobot[opp].elfPets[ctx->on_stage[opp]].hp() > 0) {
         (void)g_core->fixed_damage(ctx, opp, pending);
     }
     return EffectResult::kOk;
@@ -380,7 +382,7 @@ EffectResult effect_495_kill_flush(BattleContext* ctx, const EffectArgs& args) {
         return EffectResult::kOk;
     }
     ElfPet& target = ctx->seerRobot[opp].elfPets[ctx->on_stage[opp]];
-    if (target.hp <= 0) {
+    if (target.hp() <= 0) {
         return EffectResult::kOk;   // 已被本次攻击打死：无需再秒
     }
     if (!g_core->has_active_anomaly(ctx, opp, anomaly)) {
@@ -393,6 +395,11 @@ EffectResult effect_495_kill_flush(BattleContext* ctx, const EffectArgs& args) {
 }
 
 EffectResult effect_495_paralysis_kill(BattleContext* ctx, const EffectArgs& args) {
+    // Tagged ticks keep the registered cast identity across cloning.
+    if (args.int_count == 5 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 5) {
+        return effect_495_kill_flush(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 4) {
         return EffectResult::kOk;
     }
@@ -404,7 +411,7 @@ EffectResult effect_495_paralysis_kill(BattleContext* ctx, const EffectArgs& arg
                                    args.int_args[3], ctx->roundCount};
     for (const State st :
          {State::BATTLE_FIRST_AFTER_ACTION, State::BATTLE_SECOND_AFTER_ACTION}) {
-        Effect e(495, 0, owner, -1, EffectArgs(payload), &effect_495_kill_flush);
+        Effect e(495, 0, owner, -1, EffectArgs(payload, {0}, {5}), &effect_495_paralysis_kill);
         auto ce = std::make_unique<ContinuousEffect>(e, st, owner, /*duration=*/-1,
                                                      ctx->roundCount);
         ce->source_id_ = 495;
@@ -435,6 +442,11 @@ EffectResult effect_835_reverse_flush(BattleContext* ctx, const EffectArgs& args
 }
 
 EffectResult effect_835_reverse_own_drops_heal(BattleContext* ctx, const EffectArgs& args) {
+    // Tagged ticks keep the registered cast identity across cloning.
+    if (args.int_count == 2 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 2) {
+        return effect_835_reverse_flush(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 1) {
         return EffectResult::kOk;
     }
@@ -445,7 +457,7 @@ EffectResult effect_835_reverse_own_drops_heal(BattleContext* ctx, const EffectA
     const std::vector<int> payload{owner, ctx->roundCount};
     for (const State st :
          {State::BATTLE_FIRST_AFTER_ACTION, State::BATTLE_SECOND_AFTER_ACTION}) {
-        Effect e(835, 0, owner, -1, EffectArgs(payload), &effect_835_reverse_flush);
+        Effect e(835, 0, owner, -1, EffectArgs(payload, {0}, {2}), &effect_835_reverse_own_drops_heal);
         auto ce = std::make_unique<ContinuousEffect>(e, st, owner, /*duration=*/-1,
                                                      ctx->roundCount);
         ce->source_id_ = 835;
@@ -473,6 +485,10 @@ EffectResult effect_868_tick_preempt_down(BattleContext* ctx, const EffectArgs& 
 }
 
 EffectResult effect_868_clear_boosts_preempt_down(BattleContext* ctx, const EffectArgs& args) {
+    if (args.int_count == 3 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 3) {
+        return effect_868_tick_preempt_down(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 3 || !g_core || !g_core->clear_stat_boosts) {
         return EffectResult::kOk;
     }
@@ -485,8 +501,14 @@ EffectResult effect_868_clear_boosts_preempt_down(BattleContext* ctx, const Effe
     if (g_core->clear_stat_boosts(ctx, target) <= 0) {
         return EffectResult::kOk;   // 消除失败（无提升/被免消除挡下）→ 后续不触发
     }
-    register_next_rounds_effect(ctx, State::BATTLE_FIRST_MOVE_RIGHT, owner, 868,
-                                /*rounds=*/1, {target, 0, down}, &effect_868_tick_preempt_down);
+    constexpr State timing = State::BATTLE_FIRST_MOVE_RIGHT;
+    constexpr int rounds = 1;
+    Effect tick(868, 0, owner, rounds, EffectArgs({target, 0, down}, {0}, {3}),
+                &effect_868_clear_boosts_preempt_down);
+    const int start = ctx->round_effect_start_round(owner, rounds, EffectWindowKind::NextRounds);
+    ContinuousEffect node(std::move(tick), timing, owner, rounds, start);
+    node.source_id_ = 868;
+    ctx->register_skill_effect(timing, owner, std::move(node));
     return EffectResult::kOk;
 }
 
@@ -714,6 +736,11 @@ EffectResult effect_1655_round_end_tick(BattleContext* ctx, const EffectArgs& ar
 }
 
 EffectResult effect_1655_window(BattleContext* ctx, const EffectArgs& args) {
+    // Tagged ticks keep the registered cast identity across cloning.
+    if (args.int_count == 5 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 5) {
+        return effect_1655_round_end_tick(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 5) {
         return EffectResult::kOk;
     }
@@ -722,10 +749,16 @@ EffectResult effect_1655_window(BattleContext* ctx, const EffectArgs& args) {
     if (owner < 0 || owner > 1 || rounds <= 0) {
         return EffectResult::kOk;
     }
-    register_round_effect(ctx, State::BATTLE_ROUND_END, owner, 1655, rounds,
-                          {args.int_args[0], args.int_args[1], args.int_args[2],
-                           args.int_args[3], args.int_args[4]},
-                          &effect_1655_round_end_tick);
+    const auto kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(1655) : EffectWindowKind::InRounds;
+    const int start = ctx->round_effect_start_round(owner, rounds, kind);
+    const auto timing = State::BATTLE_ROUND_END;
+    Effect effect(1655, 0, owner, rounds,
+                  EffectArgs({owner, args.int_args[1], rounds, args.int_args[3], args.int_args[4]}, {0}, {5}),
+                  &effect_1655_window);
+    ContinuousEffect node(std::move(effect), timing, owner, rounds, start);
+    node.source_id_ = 1655;
+    ctx->register_skill_effect(timing, owner, std::move(node));
     return EffectResult::kOk;
 }
 
@@ -785,9 +818,9 @@ EffectResult effect_2274_restore_pp_drain(BattleContext* ctx, const EffectArgs& 
     }
     (void)g_core->pp_restore(ctx, owner, /*amount=*/999, /*only_empty=*/false);
     ElfPet& tgt = ctx->getPet(target);
-    const int before = tgt.hp;
+    const int before = tgt.hp();
     (void)g_core->fixed_damage(ctx, target, deficit * per_point);
-    const int dealt = before - tgt.hp;
+    const int dealt = before - tgt.hp();
     if (dealt > 0) {
         g_core->heal_amount(ctx, owner, dealt);
     }
@@ -799,20 +832,20 @@ EffectResult effect_2274_restore_pp_drain(BattleContext* ctx, const EffectArgs& 
 // ── 效果注册（静态自注册：dlopen 时进本 dylib 的表）────────────────────────
 SKILL_EFFECT(561, effect_561_arm_first_mover_revive);
 SKILL_EFFECT(916, effect_916_anomaly_or_full_heal);
-SKILL_EFFECT(756, effect_756_chance_anomaly);
-SKILL_EFFECT(842, effect_842_boost_amp_extra);
+SKILL_EFFECT_AUDITED(756, effect_756_chance_anomaly);
+SKILL_EFFECT_AUDITED(842, effect_842_boost_amp_extra);
 SKILL_EFFECT(948, effect_948_drain_boosts_anomaly);
 SKILL_EFFECT(595, effect_595_anomaly_or_stat_vector);
 SKILL_EFFECT(1011, effect_1011_window);
-SKILL_EFFECT(495, effect_495_paralysis_kill);
-SKILL_EFFECT(835, effect_835_reverse_own_drops_heal);
-SKILL_EFFECT(868, effect_868_clear_boosts_preempt_down);
+SKILL_EFFECT_AUDITED(495, effect_495_paralysis_kill);
+SKILL_EFFECT_AUDITED(835, effect_835_reverse_own_drops_heal);
+SKILL_EFFECT_AUDITED(868, effect_868_clear_boosts_preempt_down);
 SKILL_EFFECT(1123, effect_1123_drain_boosts_preempt_up);
 SKILL_EFFECT(938, effect_938_all_stats_down);
 SKILL_EFFECT(731, effect_731_crit_next_must_crit);
 SKILL_EFFECT(982, effect_982_boost_scaled_anomaly);
 SKILL_EFFECT(1367, effect_1367_random_anomalies_or_seal);
 SKILL_EFFECT(1293, effect_1293_count_armor);
-SKILL_EFFECT(1655, effect_1655_window);
+SKILL_EFFECT_AUDITED(1655, effect_1655_window);
 SKILL_EFFECT(2009, effect_2009_conditional_seal_attribute);
 SKILL_EFFECT(2274, effect_2274_restore_pp_drain);

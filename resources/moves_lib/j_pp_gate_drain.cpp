@@ -36,9 +36,9 @@ void j68_drain_points(BattleContext* ctx, int owner, int opp, int points) {
     if (!g_core || !g_core->fixed_damage || !g_core->heal_amount || !ctx) {
         return;
     }
-    const int before = ctx->getPet(opp).hp;
+    const int before = ctx->getPet(opp).hp();
     (void)g_core->fixed_damage(ctx, opp, points);
-    const int dealt = before - ctx->getPet(opp).hp;
+    const int dealt = before - ctx->getPet(opp).hp();
     if (dealt > 0) {
         (void)g_core->heal_amount(ctx, owner, dealt);
     }

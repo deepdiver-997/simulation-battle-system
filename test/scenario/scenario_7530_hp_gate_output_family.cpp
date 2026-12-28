@@ -16,7 +16,7 @@
 //     无附加/无减伤/无回复/无封属/无先制加成。
 //   - 手术窗：NONE 回合 submit→step_past(BATTLE_ROUND_START)（快照已落、回合末
 //     未到）→ 改 hp → drive（scenario_001 单步模式同款；禁 while(!FINISHED)）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <functional>
 #include <iostream>
@@ -102,11 +102,11 @@ void holder_attack(ScenarioBattle& b) {
 }
 
 int foe_attack(ScenarioBattle& b) {
-    const int hp0 = b.ctx().getPet(0).hp;
+    const int hp0 = b.ctx().getPet(0).hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    return hp0 - b.ctx().getPet(0).hp;   // 掉血 0 = 被闪避
+    return hp0 - b.ctx().getPet(0).hp();   // 掉血 0 = 被闪避
 }
 
 // 对手出一记属性技（高速移动）→ 返回对手速度等级（4670/7510 同款观测）。
@@ -141,7 +141,7 @@ int stor_of(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -1;
@@ -173,7 +173,7 @@ int main() {
                              make_party(foe_pet()));
             b.start();
             holder_attack(b);   // R1：红伤 + 附加 25000（max100000×25%）
-            loss_a1 = kMaxHp - b.ctx().getPet(1).hp;
+            loss_a1 = kMaxHp - b.ctx().getPet(1).hp();
         }
         {
             sbs_srand(7531);
@@ -209,7 +209,7 @@ int main() {
                              make_party(foe_pet()));
             b.start();
             holder_attack(b);
-            loss_a1 = kMaxHp - b.ctx().getPet(1).hp;
+            loss_a1 = kMaxHp - b.ctx().getPet(1).hp();
         }
         {
             sbs_srand(7531);
@@ -218,7 +218,7 @@ int main() {
                              make_party(foe_pet()));
             b.start();
             holder_attack(b);
-            loss_c1 = kMaxHp - b.ctx().getPet(1).hp;
+            loss_c1 = kMaxHp - b.ctx().getPet(1).hp();
         }
         CHECK_EQ(loss_c1 - loss_a1, 5000,
                  "T7531 1020 行≠宏：row1031 附加 30%（30000）- row732 25%（25000）"
@@ -229,13 +229,13 @@ int main() {
         ScenarioBattle d(make_party(mark_pet(1020, 3421, {25, 2, 50, 2, 4, 1}, 300)),
                          make_party(foe_pet()));
         d.start();
-        d.ctx().getPet(0).hp = 40000;   // 低体档
-        const int foe_hp0 = d.ctx().getPet(1).hp;
+        d.ctx().getPet(0).hp() = 40000;   // 低体档
+        const int foe_hp0 = d.ctx().getPet(1).hp();
         holder_attack(d);
-        CHECK_EQ(d.ctx().getPet(0).hp, 65000,
+        CHECK_EQ(d.ctx().getPet(0).hp(), 65000,
                  "T7531 1020③ 低体战阶末恢复 max1/4（40000+25000=65000 精确，实测 " +
-                     std::to_string(d.ctx().getPet(0).hp) + "）");
-        const int foe_loss = foe_hp0 - d.ctx().getPet(1).hp;
+                     std::to_string(d.ctx().getPet(0).hp()) + "）");
+        const int foe_loss = foe_hp0 - d.ctx().getPet(1).hp();
         CHECK(in_band(foe_loss - 50000, 85, 104),
               "T7531 1020③ 等量粉伤：附加 25000（DETECT）+ 回合末等量 25000 = 50000"
               "（实测 loss=" + std::to_string(foe_loss) + "）");
@@ -245,7 +245,7 @@ int main() {
         ScenarioBattle e(make_party(mark_pet(1020, 3421, {25, 2, 50, 2, 4, 1}, 300)),
                          make_party(foe_pet()));
         e.start();
-        e.ctx().getPet(0).hp = kMaxHp / 2;
+        e.ctx().getPet(0).hp() = kMaxHp / 2;
         e.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         e.ctx().debug_step_mode = true;
         e.submit_operation(1, BattleFsm::ActionType::NONE, -1);
@@ -255,9 +255,9 @@ int main() {
                  "T7531 门对照：恰 1/2 不减伤（ws 槽实测 " +
                      std::to_string(e.ctx().ws.damage_reduce_add[0][0]) + "）");
         e.drive();
-        CHECK_EQ(e.ctx().getPet(0).hp, kMaxHp / 2,
+        CHECK_EQ(e.ctx().getPet(0).hp(), kMaxHp / 2,
                  "T7531 门对照：恰 1/2 不回复（实测 hp=" +
-                     std::to_string(e.ctx().getPet(0).hp) + "）");
+                     std::to_string(e.ctx().getPet(0).hp()) + "）");
         std::cout << "  [T7531] 1020 行差位+低体回复+门对照 通过\n";
     }
 
@@ -268,15 +268,15 @@ int main() {
                          make_party(foe_pet()));
         b.ctx().is_boss_challenge = true;
         b.start();
-        b.ctx().getPet(0).hp = 40000;   // 低体档：boss 局 ③ 也不得回复
-        const int foe_hp0 = b.ctx().getPet(1).hp;
+        b.ctx().getPet(0).hp() = 40000;   // 低体档：boss 局 ③ 也不得回复
+        const int foe_hp0 = b.ctx().getPet(1).hp();
         holder_attack(b);
-        const int foe_loss = foe_hp0 - b.ctx().getPet(1).hp;
+        const int foe_loss = foe_hp0 - b.ctx().getPet(1).hp();
         CHECK(in_band(foe_loss, 85, 104),
               "T7532 boss：无附加（raw 带，实测 " + std::to_string(foe_loss) + "）");
-        CHECK_EQ(b.ctx().getPet(0).hp, 40000,
+        CHECK_EQ(b.ctx().getPet(0).hp(), 40000,
                  "T7532 boss：低体不回复（实测 hp=" +
-                     std::to_string(b.ctx().getPet(0).hp) + "）");
+                     std::to_string(b.ctx().getPet(0).hp()) + "）");
         const int raw2 = foe_attack(b);
         CHECK(in_band(raw2, 85, 104),
               "T7532 boss：高体减伤不生效（R2 raw 带，实测 " +
@@ -295,7 +295,7 @@ int main() {
             b.start();
             b.ctx().ability_levels[0][kHitSlot] = 2;   // 命中槽强化（不动伤害公式）
             holder_attack(b);
-            d_boost = kMaxHp - b.ctx().getPet(1).hp;   // 有强化：amp×1.5、④ 闭
+            d_boost = kMaxHp - b.ctx().getPet(1).hp();   // 有强化：amp×1.5、④ 闭
         }
         {
             sbs_srand(7535);
@@ -304,7 +304,7 @@ int main() {
                              make_party(foe_pet(false, 100)));
             b.start();   // 同结构无强化对照：③ 闭、④ 开（减少 33333）
             holder_attack(b);
-            d_noboost = kMaxHp - b.ctx().getPet(1).hp;
+            d_noboost = kMaxHp - b.ctx().getPet(1).hp();
         }
         CHECK_EQ(d_boost, (d_noboost - 33333) * 150 / 100,
                  "T7533 1264③ 有强化攻击伤害+50%（db[4]=50 同 seed 精确；对照局 red="
@@ -333,13 +333,13 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(1264, 3685, {2, 1, 2, 4, 50, 3, 1}, 100)),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 40000;   // 低体档（<1/2）
-        const int foe_hp0 = b.ctx().getPet(1).hp;
+        b.ctx().getPet(0).hp() = 40000;   // 低体档（<1/2）
+        const int foe_hp0 = b.ctx().getPet(1).hp();
         holder_attack(b);
-        CHECK_EQ(b.ctx().getPet(0).hp, 65000,
+        CHECK_EQ(b.ctx().getPet(0).hp(), 65000,
                  "T7534 1264② 吸取对手 max1/4 回自身（40000+25000=65000 精确，实测 " +
-                     std::to_string(b.ctx().getPet(0).hp) + "）");
-        const int foe_loss = foe_hp0 - b.ctx().getPet(1).hp;
+                     std::to_string(b.ctx().getPet(0).hp()) + "）");
+        const int foe_loss = foe_hp0 - b.ctx().getPet(1).hp();
         CHECK(in_band(foe_loss - 58333, 85, 104),
               "T7534 1264②④ 吸取 25000 + 无强化减少 33333（100000/3）= 58333"
               "（实测 loss=" + std::to_string(foe_loss) + "）");
@@ -353,12 +353,12 @@ int main() {
                                               100)),
                          make_party(foe_pet()));
         g.start();
-        g.ctx().getPet(0).hp = 40000;
+        g.ctx().getPet(0).hp() = 40000;
         holder_attack(g);
-        CHECK_EQ(g.ctx().getPet(0).hp, 98333,
+        CHECK_EQ(g.ctx().getPet(0).hp(), 98333,
                  "T7534 行≠宏 row973：吸取动词旗 → 回复 25000+33333=58333"
                  "（40000+58333=98333 精确，实测 " +
-                     std::to_string(g.ctx().getPet(0).hp) + "）");
+                     std::to_string(g.ctx().getPet(0).hp()) + "）");
         std::cout << "  [T7534] 1264 低体吸取+减少+row973 差位 通过\n";
     }
 
@@ -368,13 +368,13 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(1264, 3685, {2, 1, 2, 4, 50, 3, 1}, 100)),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = kMaxHp / 2;   // 恰 1/2：高/低体两门均闭
-        const int foe_hp0 = b.ctx().getPet(1).hp;
+        b.ctx().getPet(0).hp() = kMaxHp / 2;   // 恰 1/2：高/低体两门均闭
+        const int foe_hp0 = b.ctx().getPet(1).hp();
         holder_attack(b);
-        CHECK_EQ(b.ctx().getPet(0).hp, kMaxHp / 2,
+        CHECK_EQ(b.ctx().getPet(0).hp(), kMaxHp / 2,
                  "T7535 等号：无吸取回复（实测 hp=" +
-                     std::to_string(b.ctx().getPet(0).hp) + "）");
-        const int foe_loss = foe_hp0 - b.ctx().getPet(1).hp;
+                     std::to_string(b.ctx().getPet(0).hp()) + "）");
+        const int foe_loss = foe_hp0 - b.ctx().getPet(1).hp();
         CHECK(in_band(foe_loss - 33333, 85, 104),
               "T7535 等号：高/低体门闭（无先制支附加/无吸取）但无强化减少 1/3 照常"
               "（loss-33333 入 raw 带，实测 " + std::to_string(foe_loss) + "）");
@@ -388,16 +388,16 @@ int main() {
                          make_party(foe_pet()));
         c.ctx().is_boss_challenge = true;
         c.start();
-        c.ctx().getPet(0).hp = 40000;
-        const int foe_hp0b = c.ctx().getPet(1).hp;
+        c.ctx().getPet(0).hp() = 40000;
+        const int foe_hp0b = c.ctx().getPet(1).hp();
         holder_attack(c);
-        const int foe_loss_b = foe_hp0b - c.ctx().getPet(1).hp;
+        const int foe_loss_b = foe_hp0b - c.ctx().getPet(1).hp();
         CHECK(in_band(foe_loss_b, 85, 104),
               "T7535 boss：无吸取/减少附加（raw 带，实测 " +
                   std::to_string(foe_loss_b) + "）");
-        CHECK_EQ(c.ctx().getPet(0).hp, 40000,
+        CHECK_EQ(c.ctx().getPet(0).hp(), 40000,
                  "T7535 boss：无回复（实测 hp=" +
-                     std::to_string(c.ctx().getPet(0).hp) + "）");
+                     std::to_string(c.ctx().getPet(0).hp()) + "）");
         CHECK_EQ(static_cast<int>(c.ctx().preemptive_right),
                  static_cast<int>(PreemptiveRight::SEER_ROBOT_2),
                  "T7535 boss：先制节点不跑 → 对手先手");
@@ -421,7 +421,7 @@ int main() {
                                               100)),
                          make_party(foe_pet(true)));
         c.start();
-        c.ctx().getPet(0).hp = 80000;   // 未满
+        c.ctx().getPet(0).hp() = 80000;   // 未满
         const int lv2 = foe_uses_attr(c);
         CHECK(lv2 > 0, "T7536 1470① 对照：未满不封属（速度等级实测 " +
                            std::to_string(lv2) + "）");
@@ -432,13 +432,13 @@ int main() {
                                               100)),
                          make_party(foe_pet()));
         e.start();
-        e.ctx().getPet(0).hp = 80000;
-        const int foe_hp0 = e.ctx().getPet(1).hp;
+        e.ctx().getPet(0).hp() = 80000;
+        const int foe_hp0 = e.ctx().getPet(1).hp();
         holder_attack(e);
         CHECK_EQ(static_cast<int>(e.ctx().preemptive_right),
                  static_cast<int>(PreemptiveRight::SEER_ROBOT_1),
                  "T7536 1470② 未满全技先制+1：speed 100 vs 300 翻盘先手");
-        const int foe_loss = foe_hp0 - e.ctx().getPet(1).hp;
+        const int foe_loss = foe_hp0 - e.ctx().getPet(1).hp();
         CHECK(in_band(foe_loss - 10000, 85, 104),
               "T7536 1470② 附加自身已损50%（20000×50%=10000 FIXED）：loss-10000"
               " 入 raw 带（实测 loss=" + std::to_string(foe_loss) + "）");
@@ -516,7 +516,7 @@ int main() {
                                                  {50, 1, 50, 50, 1, 50, 1}, 100)),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 80000;   // 未满（封属支闭，面干净）
+            b.ctx().getPet(0).hp() = 80000;   // 未满（封属支闭，面干净）
             foe_attack(b);   // R1：受击掷 50% 害怕
             const bool feared = b.ctx().has_active_abnormal_status(1, kFear);
             bool all_dropped = true;
@@ -550,7 +550,7 @@ int main() {
                                                  {50, 1, 50, 50, 1, 50, 1}, 100)),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 80000;
+            b.ctx().getPet(0).hp() = 80000;
             foe_attack(b);
             CHECK(b.ctx().has_active_abnormal_status(1, kFear),
                   "T7538 支A seed " + std::to_string(seed_fear) + "：对手害怕落地");
@@ -572,7 +572,7 @@ int main() {
                                                  {50, 1, 50, 50, 1, 50, 1}, 100)),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 80000;
+            b.ctx().getPet(0).hp() = 80000;
             foe_attack(b);
             CHECK(!b.ctx().has_active_abnormal_status(1, kFear),
                   "T7538 支B seed " + std::to_string(seed_curse) + "：未触发无害怕");
@@ -595,7 +595,7 @@ int main() {
                                                  {50, 1, 50, 50, 1, 50, 1}, 100)),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 80000;
+            b.ctx().getPet(0).hp() = 80000;
             foe_attack(b);
             holder_attack(b);
             CHECK(!b.ctx().has_active_abnormal_status(1, kCurse),
@@ -617,7 +617,7 @@ int main() {
                              make_party(foe_pet()));
             b.start();
             pass_round(b);   // R1：快照=现值 → 等于档
-            const int own0 = b.ctx().getPet(0).hp;
+            const int own0 = b.ctx().getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
             b.ctx().debug_step_mode = true;
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -628,7 +628,7 @@ int main() {
                      "T7539 等于档：下回合受攻伤-50%（ws 槽精确，实测 " +
                          std::to_string(b.ctx().ws.damage_reduce_add[0][0]) + "）");
             b.drive();
-            loss_eq = own0 - b.ctx().getPet(0).hp;   // R2 掉血 = red×0.5
+            loss_eq = own0 - b.ctx().getPet(0).hp();   // R2 掉血 = red×0.5
         }
         {
             sbs_srand(7543);
@@ -637,7 +637,7 @@ int main() {
                              make_party(foe_pet()));
             b.start();
             none_round_surgery(b, [&]() {
-                b.ctx().getPet(0).hp -= 1;   // 手术破等号 → 低于档（无减伤戳）
+                b.ctx().getPet(0).hp() -= 1;   // 手术破等号 → 低于档（无减伤戳）
             });
             loss_ctrl = foe_attack(b);   // R2：raw
         }
@@ -653,14 +653,14 @@ int main() {
                                                   100)),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 90000;
+            b.ctx().getPet(0).hp() = 90000;
             none_round_surgery(b, [&]() {
-                b.ctx().getPet(0).hp += 5000;   // 95000 > 快照 90000 → 高于档
+                b.ctx().getPet(0).hp() += 5000;   // 95000 > 快照 90000 → 高于档
             });
             CHECK_EQ(stor_of(b, k1530AmpPct), 50, "T7539 高于档：增伤戳 50");
             CHECK_EQ(stor_of(b, k1530AmpUntil), 1, "T7539 高于档：until=下回合");
             holder_attack(b);   // R2：攻击伤害 ×1.5
-            loss_amp = kMaxHp - b.ctx().getPet(1).hp;
+            loss_amp = kMaxHp - b.ctx().getPet(1).hp();
         }
         {
             sbs_srand(7544);
@@ -668,10 +668,10 @@ int main() {
                                                   100)),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 90000;
+            b.ctx().getPet(0).hp() = 90000;
             pass_round(b);   // 对照：等于档（减伤戳只防不攻，R2 自攻 raw）
             holder_attack(b);
-            loss_amp_ctrl = kMaxHp - b.ctx().getPet(1).hp;
+            loss_amp_ctrl = kMaxHp - b.ctx().getPet(1).hp();
         }
         CHECK_EQ(loss_amp, loss_amp_ctrl * 150 / 100,
                  "T7539 高于档同 seed 精确：对照 " + std::to_string(loss_amp_ctrl) +
@@ -685,14 +685,14 @@ int main() {
                              make_party(foe_pet()));
             b.start();
             foe_attack(b);   // R1：自身掉血 → 低于档
-            b.ctx().getPet(0).hp = 50000;   // 压血防吸取回复触顶（own 差 ~95 就满）
-            const int own0 = b.ctx().getPet(0).hp;
-            const int foe_hp0 = b.ctx().getPet(1).hp;
+            b.ctx().getPet(0).hp() = 50000;   // 压血防吸取回复触顶（own 差 ~95 就满）
+            const int own0 = b.ctx().getPet(0).hp();
+            const int foe_hp0 = b.ctx().getPet(1).hp();
             holder_attack(b);   // R2：吸取 33333（100000/3）
-            CHECK_EQ(b.ctx().getPet(0).hp - own0, 33333,
+            CHECK_EQ(b.ctx().getPet(0).hp() - own0, 33333,
                      "T7539 低于档：吸取对手 max1/3 回自身（+33333 精确，实测 +" +
-                         std::to_string(b.ctx().getPet(0).hp - own0) + "）");
-            const int foe_loss = foe_hp0 - b.ctx().getPet(1).hp;
+                         std::to_string(b.ctx().getPet(0).hp() - own0) + "）");
+            const int foe_loss = foe_hp0 - b.ctx().getPet(1).hp();
             CHECK(in_band(foe_loss - 33333, 85, 104),
                   "T7539 低于档：吸取打手 33333（loss-33333 入 raw 带，实测 " +
                       std::to_string(foe_loss) + "）");
@@ -705,7 +705,7 @@ int main() {
                                                   100)),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 20000;   // < 33333
+            b.ctx().getPet(0).hp() = 20000;   // < 33333
             pass_round(b);
             CHECK_EQ(stor_of(b, k1530PlAmount), 3, "T7539 低体：先制戳 +3");
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -743,7 +743,7 @@ int main() {
                              make_party(foe_pet()));
             b.ctx().is_boss_challenge = true;
             b.start();
-            b.ctx().getPet(0).hp = 20000;
+            b.ctx().getPet(0).hp() = 20000;
             pass_round(b);
             CHECK(!has_stor(b, k1530PlAmount), "T7539 boss：无先制戳");
             const int raw2 = foe_attack(b);

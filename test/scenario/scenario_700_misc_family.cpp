@@ -84,7 +84,7 @@ ElfPet make_carrier(int id, const char* name, const std::array<int, 5>& skills, 
 
 int storage_int(BattleContext& ctx, int key) {
     const auto it = ctx.plugin_storage.find(key);
-    return it == ctx.plugin_storage.end() ? -1 : std::any_cast<int>(it->second);
+    return it == ctx.plugin_storage.end() ? -1 : storage_cast<int>(it->second);
 }
 
 void drive_round(ScenarioBattle& b, int slot0, int slot1) {
@@ -161,9 +161,9 @@ int main() {
         scenario::set_crit_sixteenths(ctx.getPet(0), 1);
         std::vector<int> deltas;
         for (int r = 0; r < 40; ++r) {
-            const int before = ctx.getPet(1).hp;
+            const int before = ctx.getPet(1).hp();
             drive_round(b, 0, -1);
-            deltas.push_back(before - ctx.getPet(1).hp);
+            deltas.push_back(before - ctx.getPet(1).hp());
             CHECK_EQ(ctx.ws.crit_rate_add[0], 12.5f,
                      "TA2 前提：每用 15517 窗口即时刷新（+12.5）");
         }
@@ -215,14 +215,14 @@ int main() {
         // ⚠️ 首 mover 提交 NONE 会短路整回合（should_skip_action_flow 直接跳
         // EXTRA_ACTION，对手不再出手）——铺场不能用 NONE。
         drive_round(b, 1, 0);
-        const int hp_after_r1 = ctx.getPet(0).hp;
+        const int hp_after_r1 = ctx.getPet(0).hp();
         CHECK(hp_after_r1 > 0 && hp_after_r1 < 2000, "TC 前提：R1 掉血铺场");
-        CHECK(ctx.getPet(1).hp > 0, "TC 前提：R1 拍打未击杀（铺场不抢戏）");
+        CHECK(ctx.getPet(1).hp() > 0, "TC 前提：R1 拍打未击杀（铺场不抢戏）");
         const int opp_slot = ctx.on_stage[1];   // 击杀后 on_stage 会切到下一只，先记槽位
         drive_round(b, 0, -1);   // R2：一锤定江山击杀（300 面板×150 威力 ≫ 250 血）
-        CHECK(ctx.seerRobot[1].elfPets[opp_slot].hp <= 0,
+        CHECK(ctx.seerRobot[1].elfPets[opp_slot].hp() <= 0,
               "TC 前提：R2 击败对手在场宠（被击败槽位 hp<=0）");
-        CHECK_EQ(ctx.getPet(0).hp, 2000,
+        CHECK_EQ(ctx.getPet(0).hp(), 2000,
                  "TC 核心：击败对手当回合恢复全部体力（AFTER_ACTION 桥，恰满 max）");
         std::cout << "  [TC] 672 击败回满 通过\n";
     }
@@ -236,10 +236,10 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         drive_round(b, 1, 0);   // R1：拍打铺场 + 对手打我
-        const int hp_after_r1 = ctx.getPet(0).hp;
+        const int hp_after_r1 = ctx.getPet(0).hp();
         drive_round(b, 0, -1);   // R2：一锤定江山，未击败（对手 9999 血）
-        CHECK(ctx.getPet(1).hp > 0, "TC2 前提：对手存活");
-        CHECK_EQ(ctx.getPet(0).hp, hp_after_r1, "TC2 核心：未击败 → 不回血");
+        CHECK(ctx.getPet(1).hp() > 0, "TC2 前提：对手存活");
+        CHECK_EQ(ctx.getPet(0).hp(), hp_after_r1, "TC2 核心：未击败 → 不回血");
         std::cout << "  [TC2] 672 未击败不回（对照）通过\n";
     }
 
@@ -255,23 +255,23 @@ int main() {
         BattleContext& ctx = b.ctx();
         drive_round(b, 0, -1);   // R1：异元幻空斩 100% 上流血(16)
         CHECK(ctx.has_active_abnormal_status(1, kBloodLea), "TD 前提：R1 对手陷入流血");
-        ctx.getPet(0).hp = 1000;   // 铺低血（017/T2a 直写同款），观察回复
+        ctx.getPet(0).hp() = 1000;   // 铺低血（017/T2a 直写同款），观察回复
         // 分步驱动（001 同款：op0 常规、开 debug_step 后收 op1 再 step_past）：
         // 红伤落地后拍 HP 快照——resolvedDamage 会在回合末被 dot 等结算覆盖，不能
         // drive 完再读（首轮实证）；D 从 HP 差反推（对手 NONE，无干扰）。
         // 分步驱动（001 同款）：AFTER_ACTION 桶处理完拍快照——伤害与回血都发生在
         // AFTER_ACTION 状态内（PROBE 实证），resolvedDamage 到回合末会被覆盖，
         // 快照点 D 用对手 HP 差反推（对手 NONE 无干扰、流血 dot 在更晚的扣减点）。
-        const int opp_before = ctx.getPet(1).hp;
+        const int opp_before = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // 圣虎凌天爪
         ctx.debug_step_mode = true;
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.step_past(State::BATTLE_FIRST_AFTER_ACTION);
-        const int damage_dealt = opp_before - ctx.getPet(1).hp;
+        const int damage_dealt = opp_before - ctx.getPet(1).hp();
         CHECK(damage_dealt > 0, "TD 前提：R2 造成红伤");
         CHECK_EQ(ctx.resolvedDamage.final, damage_dealt,
                  "TD 快照：resolvedDamage.final == 对手 HP 差（口径一致）");
-        CHECK_EQ(ctx.getPet(0).hp, 1000 + damage_dealt / 2,
+        CHECK_EQ(ctx.getPet(0).hp(), 1000 + damage_dealt / 2,
                  "TD 核心：回复造成伤害的 50%（1000 + D/2，管线后 final 口径）");
         ctx.debug_step_mode = false;
         b.drive();   // 跑完回合收尾
@@ -286,10 +286,10 @@ int main() {
                                               /*speed=*/100, /*atk=*/10, /*hp=*/99999)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         drive_round(b, 0, -1);   // 对手无异常：圣虎凌天爪直击
-        CHECK(ctx.getPet(1).hp < 99999, "TD2 前提：造成红伤");
-        CHECK_EQ(ctx.getPet(0).hp, 1000, "TD2 核心：无异常 → 不恢复");
+        CHECK(ctx.getPet(1).hp() < 99999, "TD2 前提：造成红伤");
+        CHECK_EQ(ctx.getPet(0).hp(), 1000, "TD2 核心：无异常 → 不恢复");
         std::cout << "  [TD2] 671 无异常不回（对照）通过\n";
     }
 
@@ -319,7 +319,7 @@ int main() {
                                               /*speed=*/200, /*atk=*/10, /*hp=*/9999)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1400;   // < 3000/2 → 严格低于 1/2
+        ctx.getPet(0).hp() = 1400;   // < 3000/2 → 严格低于 1/2
         drive_round(b, 0, 0);
         CHECK_EQ(ctx.ws.preemptive_level[0], 2, "TE2 核心：低血先制+2 写入 preemptive_level");
         CHECK_EQ(ctx.preemptive_right, PreemptiveRight::SEER_ROBOT_1,
@@ -338,26 +338,26 @@ int main() {
                                               /*speed=*/100, /*atk=*/10, /*hp=*/99999)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 5000;   // 留回复空间
+        ctx.getPet(0).hp() = 5000;   // 留回复空间
         // R1：先手用 25108 → 首跳吸 200（对手掉 200 精确、自身回 200）
-        int opp_before = ctx.getPet(1).hp;
+        int opp_before = ctx.getPet(1).hp();
         drive_round(b, 0, -1);
-        CHECK_EQ(opp_before - ctx.getPet(1).hp, 200, "TF 核心：R1 首跳吸取 200（FIXED 粉伤无浮动）");
-        CHECK_EQ(ctx.getPet(0).hp, 5200, "TF 核心：R1 自身回复 200");
+        CHECK_EQ(opp_before - ctx.getPet(1).hp(), 200, "TF 核心：R1 首跳吸取 200（FIXED 粉伤无浮动）");
+        CHECK_EQ(ctx.getPet(0).hp(), 5200, "TF 核心：R1 自身回复 200");
         // R2/R3：窗口 tick（FIRST_ACTION_START 桶：先手+出手双条件由桶守门自带）；
         // filler 蓄气=属性技无红伤 → 对手掉血恰为吸取值。
         for (int r = 2; r <= 3; ++r) {
-            opp_before = ctx.getPet(1).hp;
+            opp_before = ctx.getPet(1).hp();
             drive_round(b, 1, -1);
-            CHECK_EQ(opp_before - ctx.getPet(1).hp, 200,
+            CHECK_EQ(opp_before - ctx.getPet(1).hp(), 200,
                      "TF 核心：R" << r << " 窗口 tick 吸取 200（先出手即吸，与用什么技能无关）");
-            CHECK_EQ(ctx.getPet(0).hp, 5000 + r * 200, "TF 核心：R" << r << " 自身累计回 "
+            CHECK_EQ(ctx.getPet(0).hp(), 5000 + r * 200, "TF 核心：R" << r << " 自身累计回 "
                                                                     << r * 200);
         }
         // R4：3 回合窗过期 → 不吸
-        opp_before = ctx.getPet(1).hp;
+        opp_before = ctx.getPet(1).hp();
         drive_round(b, 1, -1);
-        CHECK_EQ(opp_before - ctx.getPet(1).hp, 0, "TF 核心：R4 窗口过期不吸");
+        CHECK_EQ(opp_before - ctx.getPet(1).hp(), 0, "TF 核心：R4 窗口过期不吸");
         std::cout << "  [TF] 923 先手吸取 200×3 + 过期 通过\n";
     }
 
@@ -371,15 +371,15 @@ int main() {
                                               /*speed=*/100, /*atk=*/10, /*hp=*/9999)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 500;   // 已损 500
+        ctx.getPet(0).hp() = 500;   // 已损 500
         drive_round(b, 0, -1);    // R1 末（回合扣减点）：回 500*50% = 250
-        CHECK_EQ(ctx.getPet(0).hp, 750, "TG 核心：R1 回 250（500→750）");
+        CHECK_EQ(ctx.getPet(0).hp(), 750, "TG 核心：R1 回 250（500→750）");
         drive_round(b, 1, -1);    // R2 末：回 250*50% = 125
-        CHECK_EQ(ctx.getPet(0).hp, 875, "TG 核心：R2 回 125（750→875）");
+        CHECK_EQ(ctx.getPet(0).hp(), 875, "TG 核心：R2 回 125（750→875）");
         drive_round(b, 1, -1);    // R3 末：回 125*50% = 62（整数截断）
-        CHECK_EQ(ctx.getPet(0).hp, 937, "TG 核心：R3 回 62（875→937，125*50/100=62）");
+        CHECK_EQ(ctx.getPet(0).hp(), 937, "TG 核心：R3 回 62（875→937，125*50/100=62）");
         drive_round(b, 1, -1);    // R4：3 回合窗过期
-        CHECK_EQ(ctx.getPet(0).hp, 937, "TG 核心：R4 过期不回");
+        CHECK_EQ(ctx.getPet(0).hp(), 937, "TG 核心：R4 过期不回");
         std::cout << "  [TG] 762 已损 50% 回复（750/875/937 + 过期）通过\n";
     }
 
@@ -428,9 +428,9 @@ int main() {
                                               /*speed=*/100, /*atk=*/10, /*hp=*/9999)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 800;    // < 3000/3 → 回满分支
+        ctx.getPet(0).hp() = 800;    // < 3000/3 → 回满分支
         drive_round(b, 0, -1);
-        CHECK_EQ(ctx.getPet(0).hp, 3000, "TI 核心：低于 1/3 → 回满");
+        CHECK_EQ(ctx.getPet(0).hp(), 3000, "TI 核心：低于 1/3 → 回满");
         std::cout << "  [TI] 1075 低血回满 通过\n";
     }
     {
@@ -442,9 +442,9 @@ int main() {
                                               /*speed=*/100, /*atk=*/10, /*hp=*/9999)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1800;   // ≥ 1/3 → 回 1/3 分支（1800 + 1000 = 2800 < max，可观察）
+        ctx.getPet(0).hp() = 1800;   // ≥ 1/3 → 回 1/3 分支（1800 + 1000 = 2800 < max，可观察）
         drive_round(b, 0, -1);
-        CHECK_EQ(ctx.getPet(0).hp, 2800, "TI2 核心：不低于 1/3 → 回最大体力 1/3（1800+1000）");
+        CHECK_EQ(ctx.getPet(0).hp(), 2800, "TI2 核心：不低于 1/3 → 回最大体力 1/3（1800+1000）");
         std::cout << "  [TI2] 1075 常规回 1/3 通过\n";
     }
 
@@ -458,7 +458,7 @@ int main() {
                                               /*speed=*/100, /*atk=*/10, /*hp=*/99999)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 100;   // 低于对手（99999）
+        ctx.getPet(0).hp() = 100;   // 低于对手（99999）
         drive_round(b, 0, -1);
         CHECK_EQ(static_cast<int>(ctx.ws.skill_power_view[0].value), 180,
                  "TJ 核心：HP 低于对手 → 威力视图翻倍（90→180）");
@@ -475,7 +475,7 @@ int main() {
                                               /*speed=*/100, /*atk=*/10, /*hp=*/99999)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(1).hp = 50;   // 对手低于自己 → 不翻倍（对手存活：atk 150 打 50 血会致死？
+        ctx.getPet(1).hp() = 50;   // 对手低于自己 → 不翻倍（对手存活：atk 150 打 50 血会致死？
         // 拍打面 150 攻×90 威力 ≫ 50 —— 会击杀，但威力视图在伤害结算前已定，
         // 断言读的是当回合视图与裸伤，死亡流程不影响（TC 已验证 AFTER_ACTION 桥存活性）。
         drive_round(b, 0, -1);

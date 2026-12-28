@@ -84,7 +84,7 @@ bool j12_gate_pass(BattleContext* c, const EffectArgs& a) {
     if (me < 0 || me > 1 || j12_bucket_acting_side(c) != me) {
         return false;
     }
-    return c->getPet(1 - me).hp > 0;
+    return c->getPet(1 - me).hp() > 0;
 }
 
 // ── 门挂载（897 同构）：FIRST/SECOND 双侧各挂一条探针，duration=1 只在用技当回合
@@ -169,7 +169,7 @@ EffectResult j12_956_postskill_fixed_tick(BattleContext* c, const EffectArgs& a)
     if (j12_bucket_acting_side(c) != self || !used_skill_this_round(c, self)) {
         return EffectResult::kOk;
     }
-    if (c->getPet(opp).hp <= 0) {
+    if (c->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;   // 对手已被本回合攻击击倒：无附加对象
     }
     // 天敌翻倍在结算时点判（R+1 场上对手为准，1530/464 判据）。

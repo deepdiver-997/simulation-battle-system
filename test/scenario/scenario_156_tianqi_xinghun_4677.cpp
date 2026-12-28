@@ -15,6 +15,7 @@
 // 587 的"造成致命伤害时对手剩余1点体力"（主语不明，保守未实现，见 moves_lib 文件头）。
 #include <cstdlib>
 #include <iostream>
+#include <stdexcept>
 
 #include <abnormal-system/abnormal-types.h>
 #include <entities/pet_factory.h>
@@ -22,6 +23,7 @@
 #include <fsm/state.h>
 #include <primitives/battle_primitives.h>
 
+#include "chance_probe_mode.h"
 #include "scenario_harness.h"
 
 namespace {
@@ -84,9 +86,9 @@ int main() {
                          scenario::make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         use0(b);   // 守方锋利不回打
-        CHECK_EQ(ctx.getPet(0).hp, 1000 + 750, "T1 先手：恢复 1/4 体力");
+        CHECK_EQ(ctx.getPet(0).hp(), 1000 + 750, "T1 先手：恢复 1/4 体力");
         std::cout << "  [T1] 群星救赎 565 通过\n";
     }
 
@@ -110,9 +112,9 @@ int main() {
         BattleContext& ctx = b.ctx();
         use0(b);   // 宙之哲（属性技）挂 AMP
         // 测试侧直调粉伤原语：100 固定粉伤 → 管线 AMP ×1.3 = 130
-        const int before = ctx.getPet(1).hp;
+        const int before = ctx.getPet(1).hp();
         (void)deal_pink_damage(&ctx, 1, 100, DamageKind::FIXED, 0);
-        CHECK_EQ(before - ctx.getPet(1).hp, 130, "T3 粉伤 100 → 130（AMP +30%）");
+        CHECK_EQ(before - ctx.getPet(1).hp(), 130, "T3 粉伤 100 → 130（AMP +30%）");
         std::cout << "  [T3] 宙之哲 1469 通过\n";
     }
 
@@ -134,6 +136,54 @@ int main() {
               "T4 分支相容：闪避或 PP 归零（dodged=" << dodged << " zeroed=" << zeroed
               << "）");
         std::cout << "  [T4] 残星稀落 1235 通过\n";
+    }
+
+    // 1235 首次释放与后续回合复用同一判定，只有时点、回合不同。
+    if (scenario::run_chance_probes()) {
+        struct SampleWindow final : ChanceResolver {
+            const BattleContext& ctx;
+            mutable SbsRng before;
+            std::vector<ChancePoint> points;
+            explicit SampleWindow(const BattleContext& ctx) : ctx(ctx), before(ctx.rng()) {}
+            bool should_enumerate(const ChancePoint& p) const override {
+                if (p.kind == ChanceSiteKind::NativeSkill && p.rule_id == 1235) before = ctx.rng();
+                return false;
+            }
+            int choose(const ChancePoint&) override { throw std::logic_error("sample-only resolver"); }
+            void record_sample(const ChancePoint& p, int id) override {
+                if (p.kind != ChanceSiteKind::NativeSkill || p.rule_id != 1235) return;
+                points.push_back(p);
+                CHECK(p.actor == 0 && p.target == 1 && p.subsite_id == 0 && p.percent == 70,
+                      "1235 identifies the same caster/foe dodge-or-PP rule");
+                const bool natural = before.next() % 100 < 70;
+                CHECK_EQ(id, int(natural), "1235 keeps the legacy modulo mapping");
+                CHECK_EQ(ctx.rng().state(), before.state(), "the gate consumes one draw, before any PP slot choice");
+            }
+        };
+        ScenarioBattle b(scenario::make_party(xinghun(kCanXing)), scenario::make_party(foe_pet()));
+        auto& ctx = b.ctx();
+        ctx.seed_rng(20260927);
+        b.start();
+        const int round = ctx.roundCount;
+        SampleWindow sample(ctx);
+        ctx.binary_chance_replay.emplace().weighted_resolver = &sample;
+        use0(b);
+        CHECK_EQ(sample.points.size(), 1u, "1235 rolls once on the casting round");
+        CHECK(sample.points[0].state == State::BATTLE_FIRST_SKILL_EFFECT && sample.points[0].round == round,
+              "first roll is in the caster's skill-effect state");
+        for (int offset = 1; offset <= 3; ++offset) {
+            b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
+            b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
+            b.drive();
+            const auto expected = static_cast<std::size_t>(1 + std::min(offset, 2));
+            CHECK_EQ(sample.points.size(), expected, "1235 ticks without recasting and stops after expiry");
+            if (offset < 3) {
+                const auto& p = sample.points.back();
+                CHECK(p.state == State::BATTLE_ROUND_START && p.round == round + offset,
+                      "later 1235 rolls are attributed to the registered round-start window");
+            }
+        }
+        ctx.binary_chance_replay.reset();
     }
 
     //========== T5 律理虚浮 2145：解除自身异常附加给对手 + 命中效果失效 ==========
@@ -171,10 +221,10 @@ int main() {
         BattleContext& ctx = b.ctx();
         use0(b);
         // 对手恢复 100 点 → 实际 70
-        ctx.getPet(1).hp = 3000;
+        ctx.getPet(1).hp() = 3000;
         const HealResult r = heal_amount(&ctx, 1, 100);
         (void)r;
-        CHECK_EQ(ctx.getPet(1).hp, 3070, "T7 减疗 30%：恢复 100 → 实际 70");
+        CHECK_EQ(ctx.getPet(1).hp(), 3070, "T7 减疗 30%：恢复 100 → 实际 70");
         std::cout << "  [T7] 天宙告缚 761 通过\n";
     }
 
@@ -191,8 +241,8 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.drive();
-        CHECK(ctx.getPet(0).hp > 0, "T8 免死：未阵亡");
-        CHECK_EQ(ctx.getPet(0).hp, 3000, "T8 体力等于最大体力");
+        CHECK(ctx.getPet(0).hp() > 0, "T8 免死：未阵亡");
+        CHECK_EQ(ctx.getPet(0).hp(), 3000, "T8 体力等于最大体力");
         std::cout << "  [T8] 归星化魄 561 通过\n";
     }
 
@@ -238,14 +288,14 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0); // R1 武装窗口
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1); // 保证存活到 R2
         b.drive();
-        const int foe_hp = ctx.getPet(1).hp;
-        CHECK(ctx.getPet(0).hp > 0, "T10 前置：自身存活");
+        const int foe_hp = ctx.getPet(1).hp();
+        CHECK(ctx.getPet(0).hp() > 0, "T10 前置：自身存活");
         // R2：守方大攻击致死 → 对手 -500 真伤 + 疲惫
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.drive();
-        CHECK(ctx.getPet(0).hp <= 0, "T10 前提：自身被击败");
-        CHECK(ctx.getPet(1).hp < foe_hp, "T10 对手损失体力（-500 真伤）");
+        CHECK(ctx.getPet(0).hp() <= 0, "T10 前提：自身被击败");
+        CHECK(ctx.getPet(1).hp() < foe_hp, "T10 对手损失体力（-500 真伤）");
         CHECK(ctx.has_active_abnormal_status(1, kFatigue), "T10 对手疲惫 3 回合");
         std::cout << "  [T10] 谜空净魂 587+524 通过\n";
     }

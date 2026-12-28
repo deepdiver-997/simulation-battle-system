@@ -57,12 +57,12 @@ ElfPet plain_mark_pet() {
 // 印主出手一次 → 返回对手掉血。对手 hp 可配（低血/满血两种门况）。
 int mark_strike(ScenarioBattle& b, int foe_hp) {
     BattleContext& ctx = b.ctx();
-    ctx.getPet(1).hp = foe_hp;
-    const int hp0 = ctx.getPet(1).hp;
+    ctx.getPet(1).hp() = foe_hp;
+    const int hp0 = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
-    return hp0 - ctx.getPet(1).hp;
+    return hp0 - ctx.getPet(1).hp();
 }
 
 ElfPet foe_pet() {

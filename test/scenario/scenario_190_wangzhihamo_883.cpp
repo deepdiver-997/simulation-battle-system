@@ -83,7 +83,7 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);  // 替补登场
         const int reduced = max_hp_of_slot(ctx, 1, 1);
         CHECK_EQ(reduced, kBase - kBase / 10, "T1 替补登场吃 10%（击杀那击也累积）");
-        CHECK_EQ(ctx.seerRobot[1].elfPets[1].hp, reduced,
+        CHECK_EQ(ctx.seerRobot[1].elfPets[1].hp(), reduced,
                  "T1 登场宠当前体力同步压到新上限");
         std::cout << "  [T1] 命中累积→登场落地通过（" << kBase << " → " << reduced
                   << "）\n";
@@ -99,7 +99,7 @@ int main() {
         for (int r = 0; r < 5; ++r) {
             round_attack_vs(b, BattleFsm::ActionType::SELECT_SKILL, 1);
         }
-        ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp = 1;
+        ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp() = 1;
         round_attack_vs(b, BattleFsm::ActionType::SELECT_SKILL, 1);   // 击杀
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);
         const int expected = kBase - kBase * 40 / 100;
@@ -120,7 +120,7 @@ int main() {
         CHECK(static_cast<int>(ctx.ws.skill_exec_result[0])
                   == static_cast<int>(SkillExecResult::SKILL_INVALID),
               "T3 前提：我方本击被 884 判无效（SKILL_INVALID）");
-        ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp = 1;
+        ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp() = 1;
         round_attack_vs(b, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 击杀
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);
         const int expected = kBase - kBase / 10;
@@ -157,13 +157,13 @@ int main() {
         for (int r = 0; r < 4; ++r) {
             round_attack_vs(b, BattleFsm::ActionType::SELECT_SKILL, 0);
         }
-        ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp = 1;
+        ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp() = 1;
         round_attack_vs(b, BattleFsm::ActionType::SELECT_SKILL, 0);   // 第 5 击杀（pp 恰好 5）
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);
         const int expected = kBase - kBase * 52 / 100;
         CHECK_EQ(max_hp_of_slot(ctx, 1, 1), expected,
                  "T5 19230 切片 [13,52]：4 击封顶 52%，第 5 击不超限");
-        CHECK_EQ(ctx.seerRobot[1].elfPets[1].hp, max_hp_of_slot(ctx, 1, 1),
+        CHECK_EQ(ctx.seerRobot[1].elfPets[1].hp(), max_hp_of_slot(ctx, 1, 1),
                  "T5 登场宠当前体力压到新上限");
         std::cout << "  [T5] 19230 集成通过（替补上限 " << max_hp_of_slot(ctx, 1, 1)
                   << " / 基准 " << kBase << "）\n";

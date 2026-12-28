@@ -77,8 +77,8 @@ void no_state(Fight& f) {
         for (const auto& [st,per_side]:f.ctx().skills_effects.all()) {
             (void)st;
             for (const auto& [key,e]:per_side[side]) { (void)key;
-                if (e->getEffectId()==2181 && !e->isActionOneShot() && e->isRoundEffect()
-                    && !e->isExpired(f.ctx().roundCount) && e->valid_id_==f.ctx().round_effect_valid_id[side]) ++n;
+                if (e.getEffectId()==2181 && !e.isActionOneShot() && e.isRoundEffect()
+                    && !e.isExpired(f.ctx().roundCount) && e.valid_id_==f.ctx().round_effect_valid_id[side]) ++n;
             }
         }
         CHECK_EQ(n,0,"2181一次性无伪驻留窗");

@@ -50,7 +50,7 @@ EffectResult effect_831_selfhp_pink(BattleContext* ctx, const EffectArgs& args) 
     const int pct = args.int_args[2];
     EFFECT_ARG_GUARD(owner >= 0 && owner <= 1 && opp >= 0 && opp <= 1, 831, args,
                      "需要 owner/target ∈ {0,1}");
-    if (pct > 0 && g_core->deal_pink_damage && ctx->getPet(opp).hp > 0) {
+    if (pct > 0 && g_core->deal_pink_damage && ctx->getPet(opp).hp() > 0) {
         (void)g_core->deal_pink_damage(ctx, opp, j7_pink_amount(ctx, owner, pct),
                                        DamageKind::PERCENT_VALUE, owner);
     }
@@ -68,7 +68,7 @@ EffectResult effect_839_selfhp_pink_heal(BattleContext* ctx, const EffectArgs& a
     EFFECT_ARG_GUARD(owner >= 0 && owner <= 1 && opp >= 0 && opp <= 1, 839, args,
                      "需要 owner/target ∈ {0,1}");
     const int amount = j7_pink_amount(ctx, owner, pct);
-    if (amount <= 0 || !g_core->deal_pink_damage || ctx->getPet(opp).hp <= 0) {
+    if (amount <= 0 || !g_core->deal_pink_damage || ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;
     }
     (void)g_core->deal_pink_damage(ctx, opp, amount, DamageKind::PERCENT_VALUE, owner);
@@ -89,13 +89,13 @@ EffectResult effect_852_selfhp_pink_heal_double(BattleContext* ctx, const Effect
     const int denom = args.int_args[3];
     EFFECT_ARG_GUARD(owner >= 0 && owner <= 1 && opp >= 0 && opp <= 1, 852, args,
                      "需要 owner/target ∈ {0,1}");
-    if (pct <= 0 || !g_core->deal_pink_damage || ctx->getPet(opp).hp <= 0) {
+    if (pct <= 0 || !g_core->deal_pink_damage || ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;
     }
     // 翻倍判定一次性求值（动作前）：体力 < 最大体力 1/{denom}（严格小于）→ 双翻
     bool doubled = false;
     if (denom > 0) {
-        doubled = ctx->getPet(owner).hp < max_hp_of(ctx, owner) / denom;
+        doubled = ctx->getPet(owner).hp() < max_hp_of(ctx, owner) / denom;
     }
     // 双翻 = 百分比先翻倍再取整（{pct}×2 → max×2pct/100），非"整除后×2"
     //（99999×30%=29999→×2=59998 ≠ 99999×60%=59999，场景 T922.b 钉死该口径）
@@ -120,7 +120,7 @@ EffectResult effect_1206_growing_pink(BattleContext* ctx, const EffectArgs& args
     const int cap = args.int_args[4];
     EFFECT_ARG_GUARD(owner >= 0 && owner <= 1 && opp >= 0 && opp <= 1, 1206, args,
                      "需要 owner/target ∈ {0,1}");
-    if (base <= 0 || !g_core->deal_pink_damage || ctx->getPet(opp).hp <= 0) {
+    if (base <= 0 || !g_core->deal_pink_damage || ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;
     }
     // 递增档：已用次数 n → 本次 pct = min(base + growth×n, cap)；用后 n+1
@@ -149,7 +149,7 @@ EffectResult effect_1697_pink_or_true(BattleContext* ctx, const EffectArgs& args
     const int pct = args.int_args[2];
     EFFECT_ARG_GUARD(owner >= 0 && owner <= 1 && opp >= 0 && opp <= 1, 1697, args,
                      "需要 owner/target ∈ {0,1}");
-    if (pct <= 0 || ctx->getPet(opp).hp <= 0) {
+    if (pct <= 0 || ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;
     }
     const int amount = j7_pink_amount(ctx, owner, pct);
@@ -174,7 +174,7 @@ EffectResult j7_pink_heal_mark_cond(BattleContext* ctx, const EffectArgs& args, 
     const int opp = args.int_args[1];
     const int pct = args.int_args[2];
     const int amount = j7_pink_amount(ctx, owner, pct);
-    if (amount <= 0 || !g_core->deal_pink_damage || ctx->getPet(opp).hp <= 0) {
+    if (amount <= 0 || !g_core->deal_pink_damage || ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;
     }
     (void)g_core->deal_pink_damage(ctx, opp, amount, DamageKind::PERCENT_VALUE, owner);
@@ -206,10 +206,10 @@ EffectResult effect_1765_pink_heal_mark(BattleContext* ctx, const EffectArgs& ar
     return j7_pink_heal_mark_cond(ctx, args, 1765);   // 印记恒无 → 常径（见头注记档）
 }
 
-SKILL_EFFECT(831, effect_831_selfhp_pink);
+SKILL_EFFECT_AUDITED(831, effect_831_selfhp_pink);
 SKILL_EFFECT(839, effect_839_selfhp_pink_heal);
-SKILL_EFFECT(852, effect_852_selfhp_pink_heal_double);
-SKILL_EFFECT(1206, effect_1206_growing_pink);
+SKILL_EFFECT_AUDITED(852, effect_852_selfhp_pink_heal_double);
+SKILL_EFFECT_AUDITED(1206, effect_1206_growing_pink);
 SKILL_EFFECT(1697, effect_1697_pink_or_true);
 SKILL_EFFECT(1648, effect_1648_pink_heal_crack);
 SKILL_EFFECT(1765, effect_1765_pink_heal_mark);

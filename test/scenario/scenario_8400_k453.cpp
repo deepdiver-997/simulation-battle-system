@@ -19,7 +19,7 @@
 //   - 击杀驱动 = 970 同款（foe NONE 不还手 + 事前把对手在场宠 hp 直改为 1）；
 //     死切 = 023 同款（CHOOSE_AFTER_DEATH 提交 CHOOSE_PET）。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <db/official_data_repository.h>
@@ -53,7 +53,7 @@ int max_hp_of_pet(const ElfPet& p) {
 int stor(const ElfPet& pet, int key) {
     const auto it = pet.on_stage_storage.find(key);
     return it == pet.on_stage_storage.end() ? 0
-           : std::any_cast<int>(it->second);   // 场景白盒：键值只由本族写入
+           : storage_cast<int>(it->second);   // 场景白盒：键值只由本族写入
 }
 
 // make_pet 的带覆盖变体： carrier 槽用 Skills(id, monster, overrides) 构造。
@@ -81,8 +81,8 @@ ElfPet make_pet_with_overrides(int id, const std::string& name,
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -103,8 +103,8 @@ ElfPet drain_pet(int id, const std::string& name, int speed, int atk, int hp) {
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -114,12 +114,12 @@ ElfPet plain_pet(int id, const std::string& name, int speed, int atk, int hp) {
 
 // 把对手在场宠 hp 直改（击杀驱动前奏；970/023 同款白盒突变）
 void set_onstage_hp(ScenarioBattle& b, int side, int v) {
-    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp = v;
+    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp() = v;
 }
 
 // 把在场宠 hp/技能 PP 压损（制造"回满可观测缺口"）
 void damage_pet(ElfPet& p, int hp, int pp_loss) {
-    p.hp = hp;
+    p.hp() = hp;
     for (Skills& s : p.skills) {
         if (s.maxPP > 0 && s.pp >= 0) {
             s.pp = std::max(0, s.maxPP - pp_loss);
@@ -133,7 +133,7 @@ int next_replacement_slot(ScenarioBattle& b, int side) {
         if (slot == b.ctx().on_stage[side]) {
             continue;
         }
-        if (b.ctx().seerRobot[side].elfPets[slot].hp > 0) {
+        if (b.ctx().seerRobot[side].elfPets[slot].hp() > 0) {
             return slot;
         }
     }
@@ -147,7 +147,7 @@ void run_round(ScenarioBattle& b, BattleFsm::ActionType a0, int i0,
     b.submit_operation(1, a1, i1);
     b.drive();
     if (b.state() == State::CHOOSE_AFTER_DEATH) {
-        const int dead_side = b.ctx().getPet(0).hp <= 0 ? 0 : 1;
+        const int dead_side = b.ctx().getPet(0).hp() <= 0 ? 0 : 1;
         b.submit_operation(dead_side, BattleFsm::ActionType::CHOOSE_PET,
                            next_replacement_slot(b, dead_side));
         b.drive();
@@ -259,7 +259,7 @@ int main() {
         CHECK(ctx.getPet(0).skills[2].pp < ctx.getPet(0).skills[2].maxPP, "前置：PP 有缺口");
         set_onstage_hp(b, 1, 1);                     // 击杀驱动
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(ctx.getPet(0).hp, max_hp_of_pet(ctx.getPet(0)),
+        CHECK_EQ(ctx.getPet(0).hp(), max_hp_of_pet(ctx.getPet(0)),
                  "T8404 击败后体力回满");
         for (int i = 0; i < 5; ++i) {
             CHECK_EQ(ctx.getPet(0).skills[i].pp, ctx.getPet(0).skills[i].maxPP,
@@ -282,7 +282,7 @@ int main() {
             set_onstage_hp(b, 1, 1);
             // 用 1 号拍打杀（38488 不出手 → 不武装）
             run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1, BattleFsm::ActionType::NONE, 0);
-            CHECK_EQ(ctx.getPet(0).hp, 300, "T8405.a 未武装击败：不恢复");
+            CHECK_EQ(ctx.getPet(0).hp(), 300, "T8405.a 未武装击败：不恢复");
             CHECK_EQ(stor(ctx.getPet(0), kAuditCountKey), 0, "T8405.a 无武装票");
         }
         {   // 武装但未击败（对手 99999 吃 4800）：不恢复
@@ -293,8 +293,8 @@ int main() {
             BattleContext& ctx = b.ctx();
             damage_pet(ctx.getPet(0), 300, 4);
             run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
-            CHECK(ctx.getPet(1).hp > 0, "T8405.b 前置：对手存活");
-            CHECK_EQ(ctx.getPet(0).hp, 300, "T8405.b 武装未击败：不恢复");
+            CHECK(ctx.getPet(1).hp() > 0, "T8405.b 前置：对手存活");
+            CHECK_EQ(ctx.getPet(0).hp(), 300, "T8405.b 武装未击败：不恢复");
             CHECK_EQ(stor(ctx.getPet(0), kAuditCountKey), 1, "T8405.b 武装票在（未消耗）");
             CHECK_EQ(ctx.event_center_.watch_count(EventType::EVENT_OPPONENT_DEFEATED), 1,
                      "T8405.b watcher 挂 1");
@@ -318,20 +318,20 @@ int main() {
         damage_pet(ctx.getPet(0), 300, 4);
         set_onstage_hp(b, 1, 1);
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1, BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(ctx.getPet(0).hp, max_hp_of_pet(ctx.getPet(0)), "T8406 R2 第一次击败回满");
+        CHECK_EQ(ctx.getPet(0).hp(), max_hp_of_pet(ctx.getPet(0)), "T8406 R2 第一次击败回满");
         CHECK_EQ(ctx.getPet(0).skills[2].pp, ctx.getPet(0).skills[2].maxPP, "T8406 R2 PP 回满");
         CHECK_EQ(stor(ctx.getPet(0), kAuditCountKey), 1, "T8406 R2 计数 2→1");
         // R3 第二次击败 → 恢复 #2（每次分别恢复）
         damage_pet(ctx.getPet(0), 300, 4);
         set_onstage_hp(b, 1, 1);
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1, BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(ctx.getPet(0).hp, max_hp_of_pet(ctx.getPet(0)), "T8406 R3 第二次击败也回满");
+        CHECK_EQ(ctx.getPet(0).hp(), max_hp_of_pet(ctx.getPet(0)), "T8406 R3 第二次击败也回满");
         CHECK_EQ(stor(ctx.getPet(0), kAuditCountKey), 0, "T8406 R3 计数 1→0");
         // R4 第三次击败 → 不触发
         damage_pet(ctx.getPet(0), 300, 4);
         set_onstage_hp(b, 1, 1);
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1, BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(ctx.getPet(0).hp, 300, "T8406 R4 第三次击败：不恢复");
+        CHECK_EQ(ctx.getPet(0).hp(), 300, "T8406 R4 第三次击败：不恢复");
         CHECK(ctx.getPet(0).skills[2].pp < ctx.getPet(0).skills[2].maxPP,
               "T8406 R4 PP 也不恢复");
         CHECK_EQ(stor(ctx.getPet(0), kAuditCountKey), 0, "T8406 R4 计数保持 0");
@@ -350,7 +350,7 @@ int main() {
                  "T8406b 无 watcher");
         set_onstage_hp(b, 1, 1);
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1, BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(ctx.getPet(0).hp, 300, "T8406b N=0 击败不恢复");
+        CHECK_EQ(ctx.getPet(0).hp(), 300, "T8406b N=0 击败不恢复");
         std::cout << "  [T8406b] 2456 N=0 不武装 通过\n";
     }
 
@@ -381,7 +381,7 @@ int main() {
         damage_pet(ctx.getPet(0), 300, 4);
         set_onstage_hp(b, 1, 1);
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1, BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(ctx.getPet(0).hp, 300, "T8407 队友击败不消耗 A 的票（票已清）");
+        CHECK_EQ(ctx.getPet(0).hp(), 300, "T8407 队友击败不消耗 A 的票（票已清）");
         CHECK_EQ(stor(ctx.seerRobot[0].elfPets[0], kAuditCountKey), 0, "T8407 A 票保持空");
         // R4：A 换回、不再施放 → 不复活旧票；A 用拍打击败 → 不恢复
         run_round(b, BattleFsm::ActionType::CHOOSE_PET, 0, BattleFsm::ActionType::NONE, 0);
@@ -390,11 +390,11 @@ int main() {
         damage_pet(ctx.getPet(0), 300, 4);
         set_onstage_hp(b, 1, 1);
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1, BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(ctx.getPet(0).hp, 300, "T8407 回场未施放：击败不恢复");
+        CHECK_EQ(ctx.getPet(0).hp(), 300, "T8407 回场未施放：击败不恢复");
         // R5：A 重施放 38488（本回合直接击败 hp=1 对手）→ 新票武装并当场触发
         set_onstage_hp(b, 1, 1);
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(ctx.getPet(0).hp, max_hp_of_pet(ctx.getPet(0)),
+        CHECK_EQ(ctx.getPet(0).hp(), max_hp_of_pet(ctx.getPet(0)),
                  "T8407 重施放武装 + 当回合击败触发恢复");
         std::cout << "  [T8407] 2456 换宠清/队友不串/回场不复活/重施放重武装 通过\n";
     }
@@ -418,7 +418,7 @@ int main() {
         // R2：己方击败对手 → 己方恢复、对手票随死 irrelevant
         set_onstage_hp(b, 1, 1);
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1, BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(ctx.getPet(0).hp, max_hp_of_pet(ctx.getPet(0)), "T8408 己方击败→己方回满");
+        CHECK_EQ(ctx.getPet(0).hp(), max_hp_of_pet(ctx.getPet(0)), "T8408 己方击败→己方回满");
         // R3：对手替补武装 → 己方 NONE
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(stor(ctx.getPet(1), kAuditCountKey), 1, "T8408 对手替补武装");
@@ -426,7 +426,7 @@ int main() {
         damage_pet(ctx.getPet(1), 50000, 4);
         set_onstage_hp(b, 0, 1);
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 1);
-        CHECK_EQ(ctx.getPet(1).hp, max_hp_of_pet(ctx.getPet(1)),
+        CHECK_EQ(ctx.getPet(1).hp(), max_hp_of_pet(ctx.getPet(1)),
                  "T8408 对手击败→对手回满");
         std::cout << "  [T8408] 2456 镜像双边武装 通过\n";
     }
@@ -443,7 +443,7 @@ int main() {
                            /*counts=*/0, /*source_id=*/8401);
         set_onstage_hp(b, 1, 1);
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(ctx.getPet(0).hp, 300, "T8409 封回血：体力不恢复");
+        CHECK_EQ(ctx.getPet(0).hp(), 300, "T8409 封回血：体力不恢复");
         CHECK_EQ(ctx.getPet(0).skills[2].pp, ctx.getPet(0).skills[2].maxPP,
                  "T8409 PP 不受封回血：照回满");
         CHECK_EQ(ctx.getPet(0).skills[4].pp, ctx.getPet(0).skills[4].maxPP,
@@ -483,8 +483,8 @@ int main() {
             WatcherScope::TEAM, ctx.watcher_valid_id[1]);
         set_onstage_hp(b, 1, 1);
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
-        CHECK(ctx.getPet(0).hp > 0, "T8410 前置：武装宠被内核同归保护存活");
-        CHECK_EQ(ctx.getPet(0).hp, max_hp_of_pet(ctx.getPet(0)),
+        CHECK(ctx.getPet(0).hp() > 0, "T8410 前置：武装宠被内核同归保护存活");
+        CHECK_EQ(ctx.getPet(0).hp(), max_hp_of_pet(ctx.getPet(0)),
                  "T8410 同归存活者击败成立 → 恢复生效（hp=1→满）");
         CHECK_EQ(ctx.getPet(0).skills[2].pp, ctx.getPet(0).skills[2].maxPP,
                  "T8410 PP 恢复生效");
@@ -556,7 +556,7 @@ int main() {
         damage_pet(ctx.getPet(0), 300, 4);
         set_onstage_hp(b, 1, 1);
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1, BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(ctx.getPet(0).hp, max_hp_of_pet(ctx.getPet(0)), "T8412 击败恢复生效");
+        CHECK_EQ(ctx.getPet(0).hp(), max_hp_of_pet(ctx.getPet(0)), "T8412 击败恢复生效");
         CHECK_EQ(stor(ctx.getPet(0), kAuditCountKey), 1,
                  "T8412 一次击败只耗一次（2→1 非双 watcher 连扣到 0）");
         std::cout << "  [T8412] 2456 同场连续重施放 通过\n";
@@ -581,7 +581,7 @@ int main() {
         struct Obs { int type; int hp0; bool notified0; };   // type: 0=DEATH 1=OPP_DEFEATED
         std::vector<Obs> timeline;
         auto record = [&timeline, &ctx](int type) {
-            timeline.push_back({type, ctx.getPet(0).hp,
+            timeline.push_back({type, ctx.getPet(0).hp(),
                                 ctx.pet_death_notified[0][ctx.on_stage[0]]});
         };
         // 亡语：对手死亡时（ev.target==1）用合法原语击倒击败方（once，真漏斗触发不手 emit）
@@ -624,7 +624,7 @@ int main() {
                  "T8413 窗口证据：OPPONENT_DEFEATED 投递时击败方 hp=0");
         CHECK(!timeline[1].notified0,
               "T8413 窗口证据：该时点击败方未登记（heal_impl 登记门拦不住）");
-        CHECK_EQ(ctx.getPet(0).hp, 0,
+        CHECK_EQ(ctx.getPet(0).hp(), 0,
                  "T8413 存活门：亡语击倒者不回血（保持 0，死亡切换前）");
         CHECK_EQ(ctx.getPet(0).skills[2].pp, pp_gap_slot2,
                  "T8413 存活门：PP 不恢复");
@@ -632,7 +632,7 @@ int main() {
                  "T8413 存活门：票不消费（死亡切换前审计）");
         // 双方死切收尾（亡语把击败方也打倒了：先 0 号方后 1 号方）
         while (b.state() == State::CHOOSE_AFTER_DEATH) {
-            const int dead = ctx.getPet(0).hp <= 0 ? 0 : 1;
+            const int dead = ctx.getPet(0).hp() <= 0 ? 0 : 1;
             b.submit_operation(dead, BattleFsm::ActionType::CHOOSE_PET,
                                next_replacement_slot(b, dead));
             b.drive();

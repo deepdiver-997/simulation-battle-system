@@ -64,7 +64,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         for (int slot = 0; slot < 6; ++slot) {
-            ctx.seerRobot[1].elfPets[slot].hp = 99999;   // 对手全队整数血好算
+            ctx.seerRobot[1].elfPets[slot].hp() = 99999;   // 对手全队整数血好算
         }
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 载体
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
@@ -77,9 +77,9 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(1).hp, 99999 - 33333,
+        CHECK_EQ(ctx.getPet(1).hp(), 99999 - 33333,
                  "T2050.a 1779：对手切换 → 吸下只 1/3=33333（实测 " +
-                     std::to_string(ctx.getPet(1).hp) + "）");
+                     std::to_string(ctx.getPet(1).hp()) + "）");
         // R4：对手再切 → 计数耗尽不吸（再空转一拍供派发）
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 2);
@@ -87,9 +87,9 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(1).hp, 99999,
+        CHECK_EQ(ctx.getPet(1).hp(), 99999,
                  "T2050.b 1779：计数耗尽 → 新登场宠不被吸（实测 " +
-                     std::to_string(ctx.getPet(1).hp) + "）");
+                     std::to_string(ctx.getPet(1).hp()) + "）");
         std::cout << "  [T2050] 1779 切换追击 通过\n";
     }
 
@@ -105,11 +105,11 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 挂反馈
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int foe_hp1 = ctx.getPet(1).hp;
+            const int foe_hp1 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 我方拍打
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 对手攻击
             b.drive();
-            const int foe_loss = foe_hp1 - ctx.getPet(1).hp;
+            const int foe_loss = foe_hp1 - ctx.getPet(1).hp();
             CHECK(foe_loss >= 230 && foe_loss <= 255,
                   "T2051.a 855：受击反馈 50%（对手掉 " + std::to_string(foe_loss) +
                       " = 拍打~2 + 反馈）");
@@ -124,11 +124,11 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 挂反馈
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int foe_hp1 = ctx.getPet(1).hp;
+            const int foe_hp1 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 拍打
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int foe_loss = foe_hp1 - ctx.getPet(1).hp;
+            const int foe_loss = foe_hp1 - ctx.getPet(1).hp();
             CHECK(foe_loss <= 5,
                   "T2051.b 855 对照：未受击无反馈（实测掉 " +
                       std::to_string(foe_loss) + "）");

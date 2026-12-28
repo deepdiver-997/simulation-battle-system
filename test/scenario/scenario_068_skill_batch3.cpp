@@ -124,13 +124,13 @@ int main() {
         a.start();
         round_of(a);
         CHECK_EQ(a.ctx().ws.skill_power_view[0].value, 260, "F1) 先手威力应 ×2（130→260）");
-        const int dmg_fast = 4000 - a.pet(1).hp;
+        const int dmg_fast = 4000 - a.pet(1).hp();
 
         ScenarioBattle b = make_battle(attacker(k40, /*speed=*/50), quiet_defender(/*speed=*/100));
         b.start();
         round_of(b);
         CHECK_EQ(b.ctx().ws.skill_power_view[0].value, 130, "F1) 后手不翻倍（130）");
-        const int dmg_slow = 4000 - b.pet(1).hp;
+        const int dmg_slow = 4000 - b.pet(1).hp();
 
         CHECK(dmg_fast > dmg_slow, "F1) 先手伤害应显著更高");
         std::cout << "F1 PASS 40 先手 ×2（伤害 " << dmg_fast << " vs " << dmg_slow << "）\n";
@@ -155,7 +155,7 @@ int main() {
         ScenarioBattle b = make_battle(attacker(k93), quiet_defender());
         b.start();
         round_of(b);
-        const int loss = 4000 - b.pet(1).hp;
+        const int loss = 4000 - b.pet(1).hp();
         // 红伤 = 0.84×(200/100)×120+2 ≈ 204 ×浮动[0.851,1.0] → [173,204]；命中 10% 掷点
         // 则再 -100。固定种子下结果唯一，两种合法区间都覆盖：
         const bool with_fixed = (loss >= 273 && loss <= 304);    // 红伤 + 100 固伤
@@ -169,23 +169,23 @@ int main() {
     {
         ScenarioBattle b = make_battle(attacker(k101), quiet_defender());
         b.start();
-        b.pet(0).hp = 1000;
+        b.pet(0).hp() = 1000;
         round_of(b);
-        const int dmg = 4000 - b.pet(1).hp;
+        const int dmg = 4000 - b.pet(1).hp();
         CHECK(dmg > 0, "H1) 前提：有伤害");
-        CHECK_EQ(b.pet(0).hp, 1000 + dmg * 50 / 100, "H1) 回血 = 最终红伤 × 50%");
+        CHECK_EQ(b.pet(0).hp(), 1000 + dmg * 50 / 100, "H1) 回血 = 最终红伤 × 50%");
         std::cout << "H1a PASS 101 吸血 50%（伤 " << dmg << " → 回 " << dmg / 2 << "）\n";
 
         // 封回血：吸不到
         ScenarioBattle b2 = make_battle(attacker(k101), quiet_defender());
         b2.start();
-        b2.pet(0).hp = 1000;
+        b2.pet(0).hp() = 1000;
         b2.ctx().grant_immunity(/*owner=*/0, ImmunityType::HEAL_BLOCK, coverage_all(),
                                 /*anomaly_mask=*/0, /*duration_rounds=*/3,
                                 /*source_id=*/999068, /*soul_immunity=*/false,
                                 EffectScope::ON_STAGE, /*counts=*/0, /*source_effect_id=*/999068);
         round_of(b2);
-        CHECK_EQ(b2.pet(0).hp, 1000, "H1) 封回血时吸血应无效");
+        CHECK_EQ(b2.pet(0).hp(), 1000, "H1) 封回血时吸血应无效");
         std::cout << "H1b PASS 封回血挡吸血\n";
     }
 
@@ -195,10 +195,10 @@ int main() {
         ScenarioBattle b = make_battle(attacker(k597), quiet_defender(), meds);
         b.start();
         round_of(b);   // 用技能 → 吸取对手 max/8=500
-        CHECK_EQ(b.pet(1).hp, 3500, "M1) 前提：出招回合吸取生效");
-        const int opp_hp = b.pet(1).hp;
+        CHECK_EQ(b.pet(1).hp(), 3500, "M1) 前提：出招回合吸取生效");
+        const int opp_hp = b.pet(1).hp();
         medicine_round(b, 0);   // 嗑药：完全跳过出手 → 每回合吸取不结算
-        CHECK_EQ(b.pet(1).hp, opp_hp, "M1) ★ 嗑药回合 597 不应吸取（嗑药跳过出手）");
+        CHECK_EQ(b.pet(1).hp(), opp_hp, "M1) ★ 嗑药回合 597 不应吸取（嗑药跳过出手）");
         std::cout << "M1 PASS 嗑药回合吸取不结算\n";
     }
 

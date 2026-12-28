@@ -94,7 +94,7 @@ int main() {
                                      /*duration=*/0);
         drive_round(b, 0, 0);
         const int raw = ctx.ws.raw_attack_damage[0];
-        const int loss = 9999 - ctx.getPet(1).hp;
+        const int loss = 9999 - ctx.getPet(1).hp();
         CHECK(raw > 0, "TB 前提：攻击伤害落地");
         CHECK(loss >= 2 * raw - 1 && loss <= 2 * raw + 1,
               "TB 核心：有护罩 → 攻击伤害翻倍（掉血=2×裸伤）");
@@ -140,9 +140,9 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         ctx.ability_levels[1][0] = 2;   // 对手强化：致死时不消除
-        ctx.getPet(1).hp = 3000;        // 压低血量保证一击致死（3000 攻实测一击 ~3765）
+        ctx.getPet(1).hp() = 3000;        // 压低血量保证一击致死（3000 攻实测一击 ~3765）
         drive_round(b, 0, 0);
-        CHECK(ctx.getPet(1).hp <= 0, "TE 前提：对手已被击败（实际 hp=" << ctx.getPet(1).hp << "）");
+        CHECK(ctx.getPet(1).hp() <= 0, "TE 前提：对手已被击败（实际 hp=" << ctx.getPet(1).hp() << "）");
         CHECK_EQ(ctx.ability_levels[1][0], 2, "TE 核心：击败对手 → 不消除其能力提升");
         std::cout << "  [TE] 击败不消除 通过\n";
     }

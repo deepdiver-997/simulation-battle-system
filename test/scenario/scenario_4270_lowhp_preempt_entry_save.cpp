@@ -85,7 +85,7 @@ int main() {
         round_ops(b, 0);   // R2：上轮账本燃 → 先制+2 翻转
         CHECK_EQ(ctx.preemptive_right, PreemptiveRight::SEER_ROBOT_1,
                  "T4270 347：R2 FMR 先制+2 翻转 pr（印主先）");
-        ctx.getPet(1).hp = 500000;   // R3 前压对手血 → R3 末不再记账（血序反转）
+        ctx.getPet(1).hp() = 500000;   // R3 前压对手血 → R3 末不再记账（血序反转）
         round_ops(b, 0);   // R3：仍燃 R2 账本；末盘 hp0(≈999995) < 500000 不成立 → 不记账
         CHECK_EQ(ctx.preemptive_right, PreemptiveRight::SEER_ROBOT_1,
                  "T4270 347：R3 仍燃 R2 账本（先制+2）");
@@ -103,13 +103,13 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         round_ops(b, 1);   // R1（登场回合）：致死 → 保留 1 点
-        CHECK_EQ(ctx.getPet(0).hp, 1,
+        CHECK_EQ(ctx.getPet(0).hp(), 1,
                  "T4271 347：登场首回合致死 → 残留 1 点（实测 hp=" +
-                     std::to_string(ctx.getPet(0).hp) + "）");
+                     std::to_string(ctx.getPet(0).hp()) + "）");
         round_ops(b, 1);   // R2：再致死 → 非首回合不救
-        CHECK_EQ(ctx.getPet(0).hp, 0,
+        CHECK_EQ(ctx.getPet(0).hp(), 0,
                  "T4271 347：次回合致死 → 免死窗口已过，死亡成立（实测 hp=" +
-                     std::to_string(ctx.getPet(0).hp) + "）");
+                     std::to_string(ctx.getPet(0).hp()) + "）");
         std::cout << "  [T4271] 首战免死窗口 通过\n";
     }
 
@@ -120,7 +120,7 @@ int main() {
                          make_party(foe_pet(/*atk=*/300)));
         b.start();
         round_ops(b, 1);
-        CHECK_EQ(b.ctx().getPet(0).hp, 0,
+        CHECK_EQ(b.ctx().getPet(0).hp(), 0,
                  "T4272 347：无印对照 → 致死直接死亡");
         std::cout << "  [T4272] 无印对照 通过\n";
     }

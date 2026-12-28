@@ -91,7 +91,7 @@ EffectResult effect_1801_last_round_untouched_pink(BattleContext* ctx, const Eff
         return EffectResult::kOk;   // 门：上回合受过攻击伤害
     }
     const int pink = max_hp_of(ctx, target) / denom;
-    if (pink <= 0 || ctx->getPet(target).hp <= 0) {
+    if (pink <= 0 || ctx->getPet(target).hp() <= 0) {
         ctx->plugin_storage[kAudit1801 + owner] = 0;
         return EffectResult::kOk;
     }
@@ -120,7 +120,7 @@ EffectResult j263_1631_round_end(BattleContext* ctx, const EffectArgs& args) {
         return EffectResult::kOk;   // 门：本回合已受攻击伤害
     }
     const int pink = max_hp_of(ctx, target) / denom;
-    if (pink <= 0 || ctx->getPet(target).hp <= 0) {
+    if (pink <= 0 || ctx->getPet(target).hp() <= 0) {
         ctx->plugin_storage[kAudit1631 + owner] = -1;
         return EffectResult::kOk;
     }

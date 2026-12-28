@@ -75,15 +75,15 @@ int main() {
                          scenario::make_party(foe({kHarmless, kHarmless, kHarmless, kHarmless, kHarmless})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(1).hp = 30000;   // 预伤：给"恢复对方全部体力"一个可观察的起点
+        ctx.getPet(1).hp() = 30000;   // 预伤：给"恢复对方全部体力"一个可观察的起点
         use_fifth(b);
         CHECK(ctx.getPet(0).skills[4].is_locked, "T1 核心：废除此技能 → is_locked");
         CHECK_EQ(ctx.getPet(0).skills[4].pp, 0, "T1 核心：消耗此技能的全部PP值（5→0）");
         CHECK_EQ(get_curse_stacks_slot(&ctx, 0, ctx.on_stage[0]), 5,
                  "T1 核心：获得等量魔王咒怨（= 使用前剩余 PP 5；★ 时点锁：早于 AFTER_ACTION 扣 1）");
-        CHECK(ctx.getPet(1).hp >= 99999,
+        CHECK(ctx.getPet(1).hp() >= 99999,
               "T1 核心：恢复对方精灵的全部体力（30000→99999+；再吃本次威力 0 攻击的最低伤害 1 点）");
-        CHECK(ctx.getPet(1).hp > 0, "T1 5 层不高于 5 → 不秒杀");
+        CHECK(ctx.getPet(1).hp() > 0, "T1 5 层不高于 5 → 不秒杀");
         std::cout << "  [T1] 2295 主路径（废除+回满+PP→5层）通过\n";
     }
 
@@ -97,7 +97,7 @@ int main() {
         // 垫底 1 层（模拟魂印途径已获层）→ 本技 +5 = 6 > 5 → 秒杀
         add_curse_stacks_slot(&ctx, 0, ctx.on_stage[0], 1);
         use_fifth(b);
-        CHECK(ctx.getPet(1).hp <= 0, "T2 核心：6 > 5 层 → 秒杀对手（保底伤害或补刀致死）");
+        CHECK(ctx.getPet(1).hp() <= 0, "T2 核心：6 > 5 层 → 秒杀对手（保底伤害或补刀致死）");
         CHECK_EQ(get_curse_stacks_slot(&ctx, 0, ctx.on_stage[0]), 6, "T2 层数 1+5=6");
         CHECK(ctx.getPet(0).skills[4].is_locked, "T2 前提：本技同样废除");
 
@@ -121,13 +121,13 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         use_fifth(b);   // 5 层：不击败（pending 从未置位）
-        CHECK(ctx.getPet(1).hp > 0, "T4 前置：对手存活");
+        CHECK(ctx.getPet(1).hp() > 0, "T4 前置：对手存活");
         // 双方纯换宠（无攻击 → 无击败可能；也不受咒怨 3%/层保底掷点扰动）
         b.submit_operation(0, BattleFsm::ActionType::CHOOSE_PET, 1);
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);
         b.drive();
         CHECK_EQ(ctx.on_stage[1], 1, "T4 前置：对方已换宠");
-        CHECK(ctx.getPet(1).hp > 0, "T4 前置：新出战精灵满血在场");
+        CHECK(ctx.getPet(1).hp() > 0, "T4 前置：新出战精灵满血在场");
         CHECK(!ctx.has_active_abnormal_status(1, kCurse),
               "T4 核心：未击败 → 对方下只出战精灵不被诅咒");
         std::cout << "  [T4] 698 未击败反例 通过\n";

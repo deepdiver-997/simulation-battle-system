@@ -76,7 +76,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         drive_round(b, 0, 0);
         const int raw = ctx.ws.raw_attack_damage[0];
-        const int loss = 9999 - ctx.getPet(1).hp;
+        const int loss = 9999 - ctx.getPet(1).hp();
         CHECK(raw > 0, "TA 前提：攻击伤害落地");
         CHECK(loss >= 2 * raw - 1 && loss <= 2 * raw + 1,
               "TA 核心：对手无回合类 → 增伤 +100%（掉血=2×裸伤）");
@@ -103,7 +103,7 @@ int main() {
         CHECK(ctx.has_active_abnormal_status(1, static_cast<int>(AbnormalStatusId::Fear)),
               "TB 核心：消除成功 → 100% 害怕落地");
         const int raw = ctx.ws.raw_attack_damage[0];
-        const int loss = 9999 - ctx.getPet(1).hp;
+        const int loss = 9999 - ctx.getPet(1).hp();
         CHECK(loss == raw, "TB：消除分支不增伤（掉血=裸伤）");
         std::cout << "  [TB] 消除 + 害怕 + 不增伤 通过\n";
     }
@@ -119,7 +119,7 @@ int main() {
         ScenarioBattle b(team, foes);
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 5000;   // 预留吸血空间（+3333 不触顶）
+        ctx.getPet(0).hp() = 5000;   // 预留吸血空间（+3333 不触顶）
         drive_round(b, 0, 0);      // R1：天决神威一击击败 weak（探针置 arm）
         REQUIRE(ctx.currentState == State::CHOOSE_AFTER_DEATH);   // 对方倒地等补位
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);
@@ -127,9 +127,9 @@ int main() {
         b.drive();
         CHECK_EQ(ctx.on_stage[1], 1, "TC 前置：对方下只精灵已出战");
         const int drain_next = 9000 / 3;   // 吸取量按新宠最大体力 1/3
-        CHECK_EQ(ctx.getPet(1).hp, 9000 - drain_next,
+        CHECK_EQ(ctx.getPet(1).hp(), 9000 - drain_next,
                  "TC 核心：新宠登场即被吸取其最大体力 1/3（3000）");
-        CHECK_EQ(ctx.getPet(0).hp, 5000 + drain_next, "TC 核心：己方在场等量回复 3000");
+        CHECK_EQ(ctx.getPet(0).hp(), 5000 + drain_next, "TC 核心：己方在场等量回复 3000");
         std::cout << "  [TC] 击败 → 对方下只登场吸取 通过（吸 " << kDrain << "）\n";
     }
 

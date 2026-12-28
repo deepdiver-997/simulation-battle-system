@@ -33,7 +33,7 @@ K218Runtime& k218_runtime(BattleContext* ctx, int owner) {
     if (!storage.count(kMarkId)) {
         storage[kMarkId] = K218Runtime{};
     }
-    return std::any_cast<K218Runtime&>(storage[kMarkId]);
+    return storage_cast<K218Runtime&>(storage[kMarkId]);
 }
 
 // ① enter：记登场回合。

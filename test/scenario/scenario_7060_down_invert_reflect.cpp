@@ -60,7 +60,7 @@ std::pair<int, int> foe_strike(ScenarioBattle& b) {
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
     BattleContext& ctx = b.ctx();
-    return {kMaxHp - ctx.getPet(0).hp, kMaxHp - ctx.getPet(1).hp};
+    return {kMaxHp - ctx.getPet(0).hp(), kMaxHp - ctx.getPet(1).hp()};
 }
 
 }  // namespace

@@ -101,7 +101,7 @@ int batch_b_defeated_foe_slot(const BattleContext* ctx, int owner) {
     }
     const int foe = 1 - owner;
     const int foe_slot = ctx->on_stage[foe];
-    if (ctx->seerRobot[foe].elfPets[foe_slot].hp > 0) {
+    if (ctx->seerRobot[foe].elfPets[foe_slot].hp() > 0) {
         return -1;
     }
     if (ctx->last_damage_actor[foe][foe_slot] != owner) {
@@ -216,6 +216,11 @@ EffectResult effect_1_after_action(BattleContext* ctx, const EffectArgs& args) {
 }
 
 EffectResult effect_1_drain_half(BattleContext* ctx, const EffectArgs& args) {
+    // Tagged ticks keep the registered cast identity across cloning.
+    if (args.int_count == 3 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 3) {
+        return effect_1_after_action(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 2) {
         return EffectResult::kOk;
     }
@@ -226,7 +231,7 @@ EffectResult effect_1_drain_half(BattleContext* ctx, const EffectArgs& args) {
     const std::vector<int> payload{owner, 1 - owner, ctx->roundCount};
     for (const State st :
          {State::BATTLE_FIRST_AFTER_ACTION, State::BATTLE_SECOND_AFTER_ACTION}) {
-        Effect e(1, 0, owner, -1, EffectArgs(payload), &effect_1_after_action);
+        Effect e(1, 0, owner, -1, EffectArgs(payload, {0}, {3}), &effect_1_drain_half);
         auto ce = std::make_unique<ContinuousEffect>(e, st, owner, /*duration=*/-1,
                                                      ctx->roundCount);
         ce->source_id_ = 1;
@@ -405,6 +410,11 @@ EffectResult effect_66_kill_probe(BattleContext* ctx, const EffectArgs& args) {
 }
 
 EffectResult effect_66_heal_on_kill(BattleContext* ctx, const EffectArgs& args) {
+    // Only our timed node carries this vector tag; the DB cast uses flat Args.
+    if (args.int_count == 3 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 3) {
+        return effect_66_kill_probe(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 3) {
         return EffectResult::kOk;
     }
@@ -412,8 +422,8 @@ EffectResult effect_66_heal_on_kill(BattleContext* ctx, const EffectArgs& args) 
     if (owner < 0 || owner > 1) {
         return EffectResult::kOk;
     }
-    Effect e(66, 0, owner, 1, EffectArgs(std::vector<int>{owner, 1 - owner, args.int_args[2]}),
-             &effect_66_kill_probe);
+    Effect e(66, 0, owner, 1, EffectArgs({owner, 1 - owner, args.int_args[2]}, {0}, {3}),
+             &effect_66_heal_on_kill);
     auto ce = std::make_unique<ContinuousEffect>(e, State::BATTLE_OPPONENT_DEFEAT_STATUS,
                                                  owner, /*duration=*/1, ctx->roundCount);
     ce->source_id_ = 66;
@@ -478,7 +488,7 @@ EffectResult effect_67_cut_next_on_kill(BattleContext* ctx, const EffectArgs& ar
                 if (it == c->plugin_storage.end()) {
                     return;
                 }
-                const int* armed = std::any_cast<int>(&it->second);
+                const int* armed = storage_cast<int>(&it->second);
                 if (!armed || *armed == 0) {
                     return;
                 }
@@ -520,7 +530,7 @@ EffectResult effect_89_lifesteal_window(BattleContext* ctx, const EffectArgs& ar
                 (void)g_core->heal_amount(c, owner, ev.amount / denom);
             }
         },
-        WatcherScope::TEAM);
+        WatcherScope::TEAM, 0, 0, BattleCallbackCopy::Audited);
     return EffectResult::kOk;
 }
 
@@ -593,6 +603,11 @@ EffectResult effect_106_special_miss_tick(BattleContext* ctx, const EffectArgs& 
 }
 
 EffectResult effect_106_special_miss(BattleContext* ctx, const EffectArgs& args) {
+    // The owned group is only present on the original MOVE_RIGHT tick.
+    if (args.int_count == 2 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 2) {
+        return effect_106_special_miss_tick(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 3) {
         return EffectResult::kOk;
     }
@@ -607,8 +622,14 @@ EffectResult effect_106_special_miss(BattleContext* ctx, const EffectArgs& args)
     if (!ctx->is_second_mover(owner)) {
         effect_106_special_miss_tick(ctx, EffectArgs(std::vector<int>{owner, 1 - owner}));
     }
-    register_round_effect(ctx, State::BATTLE_FIRST_MOVE_RIGHT, owner, 106, rounds,
-                          {owner, 1 - owner}, &effect_106_special_miss_tick);
+    constexpr State trigger = State::BATTLE_FIRST_MOVE_RIGHT;
+    const auto kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(106) : EffectWindowKind::InRounds;
+    const int start = ctx->round_effect_start_round(owner, rounds, kind);
+    Effect e(106, 0, owner, rounds, EffectArgs({owner, 1 - owner}, {0}, {2}), &effect_106_special_miss);
+    ContinuousEffect node(std::move(e), trigger, owner, rounds, start);
+    node.source_id_ = 106;
+    ctx->register_skill_effect(trigger, owner, std::move(node));
     return EffectResult::kOk;
 }
 
@@ -639,7 +660,7 @@ EffectResult effect_128_damage_to_hp(BattleContext* ctx, const EffectArgs& args)
                 (void)g_core->heal_amount(c, owner, ev.amount * 2);   // 见文件头口径注
             }
         },
-        WatcherScope::TEAM);
+        WatcherScope::TEAM, 0, 0, BattleCallbackCopy::Audited);
     return EffectResult::kOk;
 }
 
@@ -770,7 +791,7 @@ EffectResult effect_185_carry_status_on_kill(BattleContext* ctx, const EffectArg
                 if (it == c->plugin_storage.end()) {
                     return;
                 }
-                const int* armed = std::any_cast<int>(&it->second);
+                const int* armed = storage_cast<int>(&it->second);
                 if (!armed || *armed == 0) {
                     return;
                 }
@@ -824,6 +845,11 @@ EffectResult effect_440_pp_cost_tick(BattleContext* ctx, const EffectArgs& args)
 }
 
 EffectResult effect_440_pp_cost_window(BattleContext* ctx, const EffectArgs& args) {
+    // Tagged ticks keep the registered cast identity across cloning.
+    if (args.int_count == 4 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 4) {
+        return effect_440_pp_cost_tick(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 4) {
         return EffectResult::kOk;
     }
@@ -836,9 +862,15 @@ EffectResult effect_440_pp_cost_window(BattleContext* ctx, const EffectArgs& arg
     // 首出手方当回合就生效；后手方写了也无消费点（ws 随下回合 reset，无害）。
     effect_440_pp_cost_tick(ctx, EffectArgs(std::vector<int>{owner, 1 - owner, rounds,
                                                              args.int_args[3]}));
-    register_round_effect(ctx, State::BATTLE_ROUND_START, owner, 440, rounds,
-                          {owner, 1 - owner, rounds, args.int_args[3]},
-                          &effect_440_pp_cost_tick);
+    const auto kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(440) : EffectWindowKind::InRounds;
+    const int start = ctx->round_effect_start_round(owner, rounds, kind);
+    const auto timing = State::BATTLE_ROUND_START;
+    Effect effect(440, 0, owner, rounds, EffectArgs({owner, 1 - owner, rounds, args.int_args[3]}, {0}, {4}),
+                  &effect_440_pp_cost_window);
+    ContinuousEffect node(std::move(effect), timing, owner, rounds, start);
+    node.source_id_ = 440;
+    ctx->register_skill_effect(timing, owner, std::move(node));
     return EffectResult::kOk;
 }
 
@@ -883,6 +915,10 @@ EffectResult effect_599_category_reduce_tick(BattleContext* ctx, const EffectArg
 }
 
 EffectResult effect_599_category_reduce(BattleContext* ctx, const EffectArgs& args) {
+    if (args.int_count == 5 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 5) {
+        return effect_599_category_reduce_tick(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 5) {
         return EffectResult::kOk;
     }
@@ -897,9 +933,16 @@ EffectResult effect_599_category_reduce(BattleContext* ctx, const EffectArgs& ar
             EffectArgs(std::vector<int>{owner, 1 - owner, rounds, args.int_args[3],
                                         args.int_args[4]}));
     }
-    register_round_effect(ctx, State::BATTLE_FIRST_MOVE_RIGHT, owner, 599, rounds,
-                          {owner, 1 - owner, rounds, args.int_args[3], args.int_args[4]},
-                          &effect_599_category_reduce_tick);
+    const auto timing = State::BATTLE_FIRST_MOVE_RIGHT;
+    const auto kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(599) : EffectWindowKind::InRounds;
+    const int start = ctx->round_effect_start_round(owner, rounds, kind);
+    Effect e(599, 0, owner, rounds,
+             EffectArgs({owner, 1 - owner, rounds, args.int_args[3], args.int_args[4]}, {0}, {5}),
+             &effect_599_category_reduce);
+    ContinuousEffect node(std::move(e), timing, owner, rounds, start);
+    node.source_id_ = 599;
+    ctx->register_skill_effect(timing, owner, std::move(node));
     return EffectResult::kOk;
 }
 
@@ -922,6 +965,11 @@ EffectResult effect_620_crit_up_tick(BattleContext* ctx, const EffectArgs& args)
 }
 
 EffectResult effect_620_crit_up_window(BattleContext* ctx, const EffectArgs& args) {
+    // Tagged ticks keep the registered cast identity across cloning.
+    if (args.int_count == 4 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 4) {
+        return effect_620_crit_up_tick(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 4) {
         return EffectResult::kOk;
     }
@@ -936,9 +984,15 @@ EffectResult effect_620_crit_up_window(BattleContext* ctx, const EffectArgs& arg
         effect_620_crit_up_tick(ctx,
             EffectArgs(std::vector<int>{owner, 1 - owner, rounds, args.int_args[3]}));
     }
-    register_round_effect(ctx, State::BATTLE_ROUND_START, owner, 620, rounds,
-                          {owner, 1 - owner, rounds, args.int_args[3]},
-                          &effect_620_crit_up_tick);
+    const auto timing = State::BATTLE_ROUND_START;
+    const auto kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(620) : EffectWindowKind::InRounds;
+    const int start = ctx->round_effect_start_round(owner, rounds, kind);
+    Effect effect(620, 0, owner, rounds, EffectArgs({owner, 1 - owner, rounds, args.int_args[3]}, {0}, {4}),
+                  &effect_620_crit_up_window);
+    ContinuousEffect node(std::move(effect), timing, owner, rounds, start);
+    node.source_id_ = 620;
+    ctx->register_skill_effect(timing, owner, std::move(node));
     return EffectResult::kOk;
 }
 
@@ -1127,7 +1181,7 @@ EffectResult effect_1039_heal_tick(BattleContext* ctx, const EffectArgs& args) {
         || !used_skill_this_round(ctx, owner)) {
         return EffectResult::kOk;
     }
-    if (low_denom > 0 && ctx->getPet(owner).hp < max_hp_of(ctx, owner) / low_denom) {
+    if (low_denom > 0 && ctx->getPet(owner).hp() < max_hp_of(ctx, owner) / low_denom) {
         (void)g_core->heal_amount(ctx, owner, max_hp_of(ctx, owner));   // 直接回满（clamp）
         return EffectResult::kOk;
     }
@@ -1136,6 +1190,10 @@ EffectResult effect_1039_heal_tick(BattleContext* ctx, const EffectArgs& args) {
 }
 
 EffectResult effect_1039_heal_window(BattleContext* ctx, const EffectArgs& args) {
+    if (args.int_count == 5 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 5) {
+        return effect_1039_heal_tick(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 5) {
         return EffectResult::kOk;
     }
@@ -1144,12 +1202,15 @@ EffectResult effect_1039_heal_window(BattleContext* ctx, const EffectArgs& args)
     if (owner < 0 || owner > 1 || rounds <= 0) {
         return EffectResult::kOk;
     }
-    const std::vector<int> payload{owner, 1 - owner, rounds, args.int_args[3],
-                                   args.int_args[4]};
-    register_round_effect(ctx, State::BATTLE_FIRST_AFTER_ACTION, owner, 1039, rounds,
-                          payload, &effect_1039_heal_tick);
-    register_round_effect(ctx, State::BATTLE_SECOND_AFTER_ACTION, owner, 1039, rounds,
-                          payload, &effect_1039_heal_tick);
+    const auto kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(1039) : EffectWindowKind::InRounds;
+    const int start = ctx->round_effect_start_round(owner, rounds, kind);
+    for (State timing : {State::BATTLE_FIRST_AFTER_ACTION, State::BATTLE_SECOND_AFTER_ACTION}) {
+        Effect e(1039, 0, owner, rounds, EffectArgs({owner, 1 - owner, rounds, args.int_args[3], args.int_args[4]}, {0}, {5}), &effect_1039_heal_window);
+        ContinuousEffect node(std::move(e), timing, owner, rounds, start);
+        node.source_id_ = 1039;
+        ctx->register_skill_effect(timing, owner, std::move(node));
+    }
     return EffectResult::kOk;
 }
 
@@ -1187,8 +1248,8 @@ EffectResult effect_606_hp_compare_power(BattleContext* ctx, const EffectArgs& a
     if (owner < 0 || owner > 1 || opp < 0 || opp > 1) {
         return EffectResult::kOk;
     }
-    const int mine = ctx->getPet(owner).hp;
-    const int theirs = ctx->getPet(opp).hp;
+    const int mine = ctx->getPet(owner).hp();
+    const int theirs = ctx->getPet(opp).hp();
     bool hit = false;
     if (code == 0) {
         hit = mine > theirs;    // "若体力高于对手"（迅捷浮影/黑兽掠草击实证）
@@ -1258,6 +1319,11 @@ EffectResult effect_1010_damage_up_tick(BattleContext* ctx, const EffectArgs& ar
 }
 
 EffectResult effect_1010_clear_then_damage_up(BattleContext* ctx, const EffectArgs& args) {
+    // Only the owned next-round group enters the existing AMP tick.
+    if (args.int_count == 4 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 4) {
+        return effect_1010_damage_up_tick(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 4 || !g_core) {
         return EffectResult::kOk;
     }
@@ -1270,9 +1336,13 @@ EffectResult effect_1010_clear_then_damage_up(BattleContext* ctx, const EffectAr
     if (!g_core->clear_stat_boosts || g_core->clear_stat_boosts(ctx, opp) <= 0) {
         return EffectResult::kOk;   // "消除成功"门槛
     }
-    register_next_rounds_effect(ctx, State::BATTLE_ROUND_START, owner, 1010, rounds,
-                                {owner, opp, rounds, args.int_args[3]},
-                                &effect_1010_damage_up_tick);
+    constexpr State trigger = State::BATTLE_ROUND_START;
+    const int start = ctx->round_effect_start_round(owner, rounds, EffectWindowKind::NextRounds);
+    Effect e(1010, 0, owner, rounds, EffectArgs({owner, opp, rounds, args.int_args[3]}, {0}, {4}),
+             &effect_1010_clear_then_damage_up);
+    auto ce = std::make_unique<ContinuousEffect>(std::move(e), trigger, owner, rounds, start);
+    ce->source_id_ = 1010;
+    ctx->register_skill_effect(trigger, owner, std::move(ce));
     return EffectResult::kOk;
 }
 
@@ -1417,7 +1487,7 @@ EffectResult effect_807_fixed_from_foe_last(BattleContext* ctx, const EffectArgs
     int last = 0;
     if (const auto it = ctx->plugin_storage.find(kLedger807Base + owner);
         it != ctx->plugin_storage.end()) {
-        if (const int* v = std::any_cast<int>(&it->second)) {
+        if (const int* v = storage_cast<int>(&it->second)) {
             last = *v;
         }
     }
@@ -1528,7 +1598,7 @@ EffectResult effect_765_boost_ban(BattleContext* ctx, const EffectArgs& args) {
             }
             (void)g_core->stat_change(c, opp, ev.stat_index, -ev.level_delta);   // 回退
         },
-        WatcherScope::TEAM);
+        WatcherScope::TEAM, 0, 0, BattleCallbackCopy::Audited);
     return EffectResult::kOk;
 }
 
@@ -1632,6 +1702,11 @@ EffectResult effect_1235_dodge_tick(BattleContext* ctx, const EffectArgs& args) 
 }
 
 EffectResult effect_1235_dodge_window(BattleContext* ctx, const EffectArgs& args) {
+    // Tagged ticks keep the registered cast identity across cloning.
+    if (args.int_count == 5 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 5) {
+        return effect_1235_dodge_tick(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 5) {
         return EffectResult::kOk;
     }
@@ -1642,9 +1717,16 @@ EffectResult effect_1235_dodge_window(BattleContext* ctx, const EffectArgs& args
     }
     effect_1235_dodge_tick(ctx, EffectArgs(std::vector<int>{
         owner, 1 - owner, rounds, args.int_args[3], args.int_args[4]}));
-    register_round_effect(ctx, State::BATTLE_ROUND_START, owner, 1235, rounds,
-                          {owner, 1 - owner, rounds, args.int_args[3], args.int_args[4]},
-                          &effect_1235_dodge_tick);
+    const auto kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(1235) : EffectWindowKind::InRounds;
+    const int start = ctx->round_effect_start_round(owner, rounds, kind);
+    const auto timing = State::BATTLE_ROUND_START;
+    Effect effect(1235, 0, owner, rounds,
+                  EffectArgs({owner, 1 - owner, rounds, args.int_args[3], args.int_args[4]}, {0}, {5}),
+                  &effect_1235_dodge_window);
+    ContinuousEffect node(std::move(effect), timing, owner, rounds, start);
+    node.source_id_ = 1235;
+    ctx->register_skill_effect(timing, owner, std::move(node));
     return EffectResult::kOk;
 }
 
@@ -1761,6 +1843,11 @@ EffectResult effect_2145_hit_invalid_tick(BattleContext* ctx, const EffectArgs& 
 }
 
 EffectResult effect_2145_transfer_anomalies(BattleContext* ctx, const EffectArgs& args) {
+    // The owned vector tag distinguishes the runtime payload from the three-int cast.
+    if (args.int_count == 3 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 3) {
+        return effect_2145_hit_invalid_tick(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 3 || !g_core) {
         return EffectResult::kOk;
     }
@@ -1801,8 +1888,15 @@ EffectResult effect_2145_transfer_anomalies(BattleContext* ctx, const EffectArgs
                                  /*hit_invalid=*/true, /*chance_pct=*/100,
                                  /*consumed_when_pierced=*/false);
     }
-    register_round_effect(ctx, State::BATTLE_FIRST_MOVE_RIGHT, owner, 2145, rounds,
-                          {owner, opp, rounds}, &effect_2145_hit_invalid_tick);
+    constexpr auto timing = State::BATTLE_FIRST_MOVE_RIGHT;
+    const auto window_kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(2145) : EffectWindowKind::InRounds;
+    const int start_round = ctx->round_effect_start_round(owner, rounds, window_kind);
+    Effect tick(2145, 0, owner, rounds, EffectArgs({owner, opp, rounds}, {0}, {3}),
+                &effect_2145_transfer_anomalies);
+    ContinuousEffect node(std::move(tick), timing, owner, rounds, start_round);
+    node.source_id_ = 2145;
+    ctx->register_skill_effect(timing, owner, std::move(node));
     return EffectResult::kOk;
 }
 
@@ -1828,6 +1922,11 @@ EffectResult effect_761_heal_reduce_tick(BattleContext* ctx, const EffectArgs& a
 }
 
 EffectResult effect_761_heal_reduce(BattleContext* ctx, const EffectArgs& args) {
+    // Tagged ticks keep the registered cast identity across cloning.
+    if (args.int_count == 6 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 6) {
+        return effect_761_heal_reduce_tick(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 4) {
         return EffectResult::kOk;
     }
@@ -1840,9 +1939,15 @@ EffectResult effect_761_heal_reduce(BattleContext* ctx, const EffectArgs& args) 
     }
     const int orig = ctx->heal_mod_pct[opp];
     ctx->heal_mod_pct[opp] = orig - pct;   // 授予即生效（首手当回合）
-    register_round_effect(ctx, State::BATTLE_ROUND_START, owner, 761, rounds + 1,
-                          {owner, opp, rounds, pct, orig, ctx->roundCount},
-                          &effect_761_heal_reduce_tick);
+    const auto timing = State::BATTLE_ROUND_START;
+    const auto kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(761) : EffectWindowKind::InRounds;
+    const int start = ctx->round_effect_start_round(owner, rounds + 1, kind);
+    Effect effect(761, 0, owner, rounds + 1, EffectArgs({owner, opp, rounds, pct, orig, ctx->roundCount}, {0}, {6}),
+                  &effect_761_heal_reduce);
+    ContinuousEffect node(std::move(effect), timing, owner, rounds + 1, start);
+    node.source_id_ = 761;
+    ctx->register_skill_effect(timing, owner, std::move(node));
     return EffectResult::kOk;
 }
 
@@ -1878,7 +1983,7 @@ EffectResult effect_561_dodge_death(BattleContext* ctx, const EffectArgs& args) 
                                   if (it == c->plugin_storage.end()) {
                                       return false;
                                   }
-                                  const int* arm = std::any_cast<int>(&it->second);
+                                  const int* arm = storage_cast<int>(&it->second);
                                   if (!arm || *arm != c->roundCount) {
                                       return false;
                                   }
@@ -1946,14 +2051,14 @@ EffectResult effect_727_restore_levels(BattleContext* ctx, const EffectArgs& arg
     if (!batch_b_is_first_side(ctx, owner)) {
         const auto rit = ctx->plugin_storage.find(kSnap727Round + owner);
         if (rit != ctx->plugin_storage.end()) {
-            if (const int* snap_round = std::any_cast<int>(&rit->second)) {
+            if (const int* snap_round = storage_cast<int>(&rit->second)) {
                 if (*snap_round == ctx->roundCount - 1) {
                     for (int i = 0; i < BattleContext::kAbilityLevelSlotCount; ++i) {
                         const auto sit = ctx->plugin_storage.find(kSnap727Base + owner * 10 + i);
                         if (sit == ctx->plugin_storage.end()) {
                             continue;
                         }
-                        if (const int* v = std::any_cast<int>(&sit->second)) {
+                        if (const int* v = storage_cast<int>(&sit->second)) {
                             // 快照恢复钳 ±6（官方等级域；防脏存储越界，night fuzz #9 家族）
                             const int lv = std::clamp(*v, -6, 6);
                             ctx->ability_levels[owner][i] = lv;
@@ -2077,13 +2182,17 @@ EffectResult effect_877_first_all_up(BattleContext* ctx, const EffectArgs& args)
 // （涤罪之锋 [1,3]）──
 // "双倍"口径：吸取（整体搬运）成功后，自身再把获得的每档等级**再+一次**（等效双倍收益）。
 EffectResult effect_1207_double_drain(BattleContext* ctx, const EffectArgs& args) {
+    // Owned tick tag: the native cast payload has four ints and no such slice.
+    if (args.int_count == 3 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 3) {
+        return jiyuan_priority_down_tick(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 4 || !g_core
         || !g_core->transfer_stat_boosts) {
         return EffectResult::kOk;
     }
     const int owner = args.int_args[0];
     const int opp = args.int_args[1];
-    const int rounds = args.int_args[2];
     const int down = args.int_args[3];
     if (owner < 0 || owner > 1 || opp < 0 || opp > 1 || down <= 0) {
         return EffectResult::kOk;
@@ -2104,9 +2213,14 @@ EffectResult effect_1207_double_drain(BattleContext* ctx, const EffectArgs& args
             }
         }
     }
-    register_next_rounds_effect(ctx, State::BATTLE_FIRST_MOVE_RIGHT, owner, 1207,
-                                /*rounds=*/1, {owner, opp, down},
-                                &jiyuan_priority_down_tick);
+    constexpr auto timing = State::BATTLE_FIRST_MOVE_RIGHT;
+    constexpr int duration = 1;  // Preserve the legacy one-round NextRounds window.
+    const int start = ctx->round_effect_start_round(owner, duration, EffectWindowKind::NextRounds);
+    Effect tick(1207, 0, owner, duration, EffectArgs({owner, opp, down}, {0}, {3}),
+                &effect_1207_double_drain);
+    ContinuousEffect node(std::move(tick), timing, owner, duration, start);
+    node.source_id_ = 1207;
+    ctx->register_skill_effect(timing, owner, std::move(node));
     return EffectResult::kOk;
 }
 
@@ -2223,6 +2337,11 @@ EffectResult effect_187_heal_tick(BattleContext* ctx, const EffectArgs& args) {
 }
 
 EffectResult effect_187_heal_window(BattleContext* ctx, const EffectArgs& args) {
+    // The grouped round-end payload is distinct from the four-int DB cast.
+    if (args.int_count == 4 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 4) {
+        return effect_187_heal_tick(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 4) {
         return EffectResult::kOk;
     }
@@ -2231,9 +2350,16 @@ EffectResult effect_187_heal_window(BattleContext* ctx, const EffectArgs& args) 
     if (owner < 0 || owner > 1 || rounds <= 0) {
         return EffectResult::kOk;
     }
-    register_round_effect(ctx, State::BATTLE_ROUND_END, owner, 187, rounds,
-                          {owner, 1 - owner, rounds, args.int_args[3]},
-                          &effect_187_heal_tick);
+    const auto timing = State::BATTLE_ROUND_END;
+    const auto kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(187)
+        : EffectWindowKind::InRounds;
+    const int start = ctx->round_effect_start_round(owner, rounds, kind);
+    Effect effect(187, 0, owner, rounds, EffectArgs({owner, 1 - owner, rounds, args.int_args[3]}, {0}, {4}),
+                  &effect_187_heal_window);
+    ContinuousEffect node(std::move(effect), timing, owner, rounds, start);
+    node.source_id_ = 187;
+    ctx->register_skill_effect(timing, owner, std::move(node));
     return EffectResult::kOk;
 }
 
@@ -2259,6 +2385,11 @@ EffectResult effect_502_direct_cut_tick(BattleContext* ctx, const EffectArgs& ar
 }
 
 EffectResult effect_502_direct_cut_window(BattleContext* ctx, const EffectArgs& args) {
+    // This owned group is reserved for the original round-end cut.
+    if (args.int_count == 4 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 4) {
+        return effect_502_direct_cut_tick(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 4) {
         return EffectResult::kOk;
     }
@@ -2267,9 +2398,15 @@ EffectResult effect_502_direct_cut_window(BattleContext* ctx, const EffectArgs& 
     if (owner < 0 || owner > 1 || rounds <= 0) {
         return EffectResult::kOk;
     }
-    register_round_effect(ctx, State::BATTLE_ROUND_END, owner, 502, rounds,
-                          {owner, 1 - owner, rounds, args.int_args[3]},
-                          &effect_502_direct_cut_tick);
+    constexpr State trigger = State::BATTLE_ROUND_END;
+    const auto kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(502) : EffectWindowKind::InRounds;
+    const int start = ctx->round_effect_start_round(owner, rounds, kind);
+    Effect e(502, 0, owner, rounds, EffectArgs({owner, 1 - owner, rounds, args.int_args[3]}, {0}, {4}),
+             &effect_502_direct_cut_window);
+    ContinuousEffect node(std::move(e), trigger, owner, rounds, start);
+    node.source_id_ = 502;
+    ctx->register_skill_effect(trigger, owner, std::move(node));
     return EffectResult::kOk;
 }
 
@@ -2290,7 +2427,7 @@ EffectResult effect_1154_extra_fixed_tick(BattleContext* ctx, const EffectArgs& 
         return EffectResult::kOk;
     }
     int dmg = amount;
-    if (ctx->getPet(owner).hp < ctx->getPet(opp).hp) {
+    if (ctx->getPet(owner).hp() < ctx->getPet(opp).hp()) {
         dmg *= 2;   // "若自身体力低于对手则造成的固定伤害翻倍"（{2}=0 条件码）
     }
     if (g_core->fixed_damage) {
@@ -2300,6 +2437,11 @@ EffectResult effect_1154_extra_fixed_tick(BattleContext* ctx, const EffectArgs& 
 }
 
 EffectResult effect_1154_extra_fixed_window(BattleContext* ctx, const EffectArgs& args) {
+    // Tagged ticks keep the registered cast identity across cloning.
+    if (args.int_count == 4 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 4) {
+        return effect_1154_extra_fixed_tick(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 4) {
         return EffectResult::kOk;
     }
@@ -2308,9 +2450,15 @@ EffectResult effect_1154_extra_fixed_window(BattleContext* ctx, const EffectArgs
     if (owner < 0 || owner > 1 || rounds <= 0) {
         return EffectResult::kOk;
     }
-    register_round_effect(ctx, State::BATTLE_ROUND_END, owner, 1154, rounds,
-                          {owner, 1 - owner, rounds, args.int_args[3]},
-                          &effect_1154_extra_fixed_tick);
+    const auto kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(1154) : EffectWindowKind::InRounds;
+    const int start = ctx->round_effect_start_round(owner, rounds, kind);
+    const auto timing = State::BATTLE_ROUND_END;
+    Effect effect(1154, 0, owner, rounds, EffectArgs({owner, 1 - owner, rounds, args.int_args[3]}, {0}, {4}),
+                  &effect_1154_extra_fixed_window);
+    ContinuousEffect node(std::move(effect), timing, owner, rounds, start);
+    node.source_id_ = 1154;
+    ctx->register_skill_effect(timing, owner, std::move(node));
     return EffectResult::kOk;
 }
 
@@ -2397,6 +2545,10 @@ EffectResult effect_871_floor_tick(BattleContext* ctx, const EffectArgs& args) {
 }
 
 EffectResult effect_871_floor_window(BattleContext* ctx, const EffectArgs& args) {
+    if (args.int_count == 3 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 3) {
+        return effect_871_floor_tick(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 3) {
         return EffectResult::kOk;
     }
@@ -2405,9 +2557,13 @@ EffectResult effect_871_floor_window(BattleContext* ctx, const EffectArgs& args)
     if (owner < 0 || owner > 1 || rounds <= 0) {
         return EffectResult::kOk;
     }
-    register_next_rounds_effect(ctx, State::BATTLE_FIRST_MOVE_RIGHT, owner, 871, rounds,
-                                {owner, 1 - owner, args.int_args[3]},
-                                &effect_871_floor_tick);
+    constexpr State timing = State::BATTLE_FIRST_MOVE_RIGHT;
+    Effect tick(871, 0, owner, rounds, EffectArgs({owner, 1 - owner, args.int_args[3]}, {0}, {3}),
+                &effect_871_floor_window);
+    const int start = ctx->round_effect_start_round(owner, rounds, EffectWindowKind::NextRounds);
+    ContinuousEffect node(std::move(tick), timing, owner, rounds, start);
+    node.source_id_ = 871;
+    ctx->register_skill_effect(timing, owner, std::move(node));
     return EffectResult::kOk;
 }
 
@@ -2428,6 +2584,11 @@ EffectResult effect_540_must_crit_tick(BattleContext* ctx, const EffectArgs& arg
 }
 
 EffectResult effect_540_second_must_crit(BattleContext* ctx, const EffectArgs& args) {
+    // The owned group is only for the existing next-round critical tick.
+    if (args.int_count == 3 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 3) {
+        return effect_540_must_crit_tick(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 3) {
         return EffectResult::kOk;
     }
@@ -2437,13 +2598,21 @@ EffectResult effect_540_second_must_crit(BattleContext* ctx, const EffectArgs& a
         return EffectResult::kOk;   // 仅后手触发
     }
     ctx->ws.must_crit[owner] = true;   // 尽力覆盖本次攻击（掷点已过则惠及后续）
-    register_next_rounds_effect(ctx, State::BATTLE_ROUND_START, owner, 540, rounds,
-                                {owner, 1 - owner, rounds}, &effect_540_must_crit_tick);
+    constexpr State trigger = State::BATTLE_ROUND_START;
+    const int start = ctx->round_effect_start_round(owner, rounds, EffectWindowKind::NextRounds);
+    Effect e(540, 0, owner, rounds, EffectArgs({owner, 1 - owner, rounds}, {0}, {3}), &effect_540_second_must_crit);
+    ContinuousEffect node(std::move(e), trigger, owner, rounds, start);
+    node.source_id_ = 540;
+    ctx->register_skill_effect(trigger, owner, std::move(node));
     return EffectResult::kOk;
 }
 
 // ── 723 —— 后出手时令对手下{0}回合先制-{1}（流沙封魂阵 [1,3]）──
 EffectResult effect_723_second_priority_down(BattleContext* ctx, const EffectArgs& args) {
+    if (args.int_count == 3 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 3) {
+        return jiyuan_priority_down_tick(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 4) {
         return EffectResult::kOk;
     }
@@ -2457,8 +2626,12 @@ EffectResult effect_723_second_priority_down(BattleContext* ctx, const EffectArg
     if (batch_b_is_first_side(ctx, owner)) {
         return EffectResult::kOk;   // 仅后手
     }
-    register_next_rounds_effect(ctx, State::BATTLE_FIRST_MOVE_RIGHT, owner, 723, rounds,
-                                {owner, opp, down}, &jiyuan_priority_down_tick);
+    const auto timing = State::BATTLE_FIRST_MOVE_RIGHT;
+    const int start = ctx->round_effect_start_round(owner, rounds, EffectWindowKind::NextRounds);
+    Effect e(723, 0, owner, rounds, EffectArgs({owner, opp, down}, {0}, {3}), &effect_723_second_priority_down);
+    ContinuousEffect node(std::move(e), timing, owner, rounds, start);
+    node.source_id_ = 723;
+    ctx->register_skill_effect(timing, owner, std::move(node));
     return EffectResult::kOk;
 }
 
@@ -2639,7 +2812,7 @@ EffectResult effect_799_heal_percent(BattleContext* ctx, const EffectArgs& args)
         return EffectResult::kOk;
     }
     int heal = max_hp_of(ctx, owner) / denom;
-    if (low_denom > 0 && ctx->getPet(owner).hp < max_hp_of(ctx, owner) / low_denom) {
+    if (low_denom > 0 && ctx->getPet(owner).hp() < max_hp_of(ctx, owner) / low_denom) {
         heal *= 2;   // "效果翻倍"
     }
     if (g_core->heal_amount) {
@@ -2743,7 +2916,7 @@ EffectResult effect_1463_dodge_death(BattleContext* ctx, const EffectArgs& args)
                                   if (it == c->plugin_storage.end()) {
                                       return false;
                                   }
-                                  const int* arm = std::any_cast<int>(&it->second);
+                                  const int* arm = storage_cast<int>(&it->second);
                                   if (!arm || *arm != c->roundCount) {
                                       return false;
                                   }
@@ -2754,7 +2927,7 @@ EffectResult effect_1463_dodge_death(BattleContext* ctx, const EffectArgs& args)
                                   (void)g_core->heal_amount(c, owner, max_hp_of(c, owner));
                                   (void)g_core->dispel_active_anomalies(c, owner);
                                   (void)g_core->clear_stat_drops(c, owner);
-                                  return c->getPet(owner).hp > 0;
+                                  return c->getPet(owner).hp() > 0;
                               }});
     Effect off(1463, 0, owner, -1, EffectArgs(std::vector<int>{owner}),
                [](BattleContext* c, const EffectArgs& a) -> EffectResult {
@@ -2832,38 +3005,38 @@ EffectResult effect_1868_switch_branch(BattleContext* ctx, const EffectArgs& arg
 }  // namespace
 
 // ── 效果注册（共享批）─────────────────────────────────────────────────
-SKILL_EFFECT(1, effect_1_drain_half);
-SKILL_EFFECT(38, effect_38_reduce_max_hp);
+SKILL_EFFECT_AUDITED(1, effect_1_drain_half);
+SKILL_EFFECT_AUDITED(38, effect_38_reduce_max_hp);
 SKILL_EFFECT(55, effect_55_reverse_element);
-SKILL_EFFECT(63, effect_63_reflect_drops);
+SKILL_EFFECT_AUDITED(63, effect_63_reflect_drops);
 SKILL_EFFECT(64, effect_64_status_amp);
-SKILL_EFFECT(66, effect_66_heal_on_kill);
+SKILL_EFFECT_AUDITED(66, effect_66_heal_on_kill);
 SKILL_EFFECT(67, effect_67_cut_next_on_kill);
-SKILL_EFFECT(89, effect_89_lifesteal_window);
+SKILL_EFFECT_AUDITED(89, effect_89_lifesteal_window);
 SKILL_EFFECT(94, effect_94_petrify);
 SKILL_EFFECT(102, effect_102_paralyze_power);
-SKILL_EFFECT(106, effect_106_special_miss);
-SKILL_EFFECT(128, effect_128_damage_to_hp);
-SKILL_EFFECT(155, effect_155_rest_full);
+SKILL_EFFECT_AUDITED(106, effect_106_special_miss);
+SKILL_EFFECT_AUDITED(128, effect_128_damage_to_hp);
+SKILL_EFFECT_AUDITED(155, effect_155_rest_full);
 SKILL_EFFECT(165, effect_165_def_spdef_window);
 SKILL_EFFECT(185, effect_185_carry_status_on_kill);
-SKILL_EFFECT(198, effect_198_random_drops);
-SKILL_EFFECT(440, effect_440_pp_cost_window);
-SKILL_EFFECT(599, effect_599_category_reduce);
-SKILL_EFFECT(620, effect_620_crit_up_window);
-SKILL_EFFECT(626, effect_626_random_boosts);
+SKILL_EFFECT_AUDITED(198, effect_198_random_drops);
+SKILL_EFFECT_AUDITED(440, effect_440_pp_cost_window);
+SKILL_EFFECT_AUDITED(599, effect_599_category_reduce);
+SKILL_EFFECT_AUDITED(620, effect_620_crit_up_window);
+SKILL_EFFECT_AUDITED(626, effect_626_random_boosts);
 SKILL_EFFECT(660, effect_660_clear_and_heal);
-SKILL_EFFECT(931, effect_931_drain_then_pp_zero);
+SKILL_EFFECT_AUDITED(931, effect_931_drain_then_pp_zero);
 
 // ── 效果注册（第二批 A：151~154 精灵解锁）───────────────────────────
-SKILL_EFFECT(111, effect_111_level_scaled_extra);
+SKILL_EFFECT_AUDITED(111, effect_111_level_scaled_extra);
 SKILL_EFFECT(880, effect_880_break_rounds_priority_up);
 SKILL_EFFECT(884, effect_884_seal_next_skill);
-SKILL_EFFECT(1039, effect_1039_heal_window);
+SKILL_EFFECT_AUDITED(1039, effect_1039_heal_window);
 SKILL_EFFECT(788, effect_788_clear_then_anomaly_immune);
 SKILL_EFFECT(606, effect_606_hp_compare_power);
 SKILL_EFFECT(1176, effect_1176_chance_multiply);
-SKILL_EFFECT(1010, effect_1010_clear_then_damage_up);
+SKILL_EFFECT_AUDITED(1010, effect_1010_clear_then_damage_up);
 // SKILL_EFFECT(868, effect_868_break_boosts_priority_down);  // 去重：两版语义等价，保留 batch_a 版（先落地）
 SKILL_EFFECT(864, effect_864_reflect_if_no_kill);
 SKILL_EFFECT(807, effect_807_fixed_from_foe_last);
@@ -2871,43 +3044,43 @@ SKILL_EFFECT(861, effect_861_pp_down_window);
 // SKILL_EFFECT(756, effect_756_chance_anomaly);  // 去重：保留 batch_a 版（apply_anomaly_checked 申报原语，亮节闸门管辖——本文件 batch_b_apply_anomaly 未走闸门）
 
 // ── 效果注册（第二批 B：155~159 精灵解锁）───────────────────────────
-SKILL_EFFECT(438, effect_438_chance_heal);
-SKILL_EFFECT(765, effect_765_boost_ban);
+SKILL_EFFECT_AUDITED(438, effect_438_chance_heal);
+SKILL_EFFECT_AUDITED(765, effect_765_boost_ban);
 SKILL_EFFECT(1500, effect_1500_combo_cap);
 SKILL_EFFECT(1528, effect_1528_true_damage);
 SKILL_EFFECT(1529, effect_1529_clear_then_true);
-SKILL_EFFECT(1530, effect_1530_predator_true);
-SKILL_EFFECT(1235, effect_1235_dodge_window);
+SKILL_EFFECT_AUDITED(1530, effect_1530_predator_true);
+SKILL_EFFECT_AUDITED(1235, effect_1235_dodge_window);
 // SKILL_EFFECT(1655, effect_1655_pp_restore_window);  // 去重：保留 batch_a 版（族群血源官方文本"降低对手所有技能{1}点PP并恢复自身{2}点"——effect_info 模板截断，本版按模板字面漏了对手 PP 削减半边）
 SKILL_EFFECT(1469, effect_1469_pink_amp);
 SKILL_EFFECT(565, effect_565_first_heal);
-SKILL_EFFECT(148, effect_148_second_drop);
-SKILL_EFFECT(2145, effect_2145_transfer_anomalies);
-SKILL_EFFECT(761, effect_761_heal_reduce);
+SKILL_EFFECT_AUDITED(148, effect_148_second_drop);
+SKILL_EFFECT_AUDITED(2145, effect_2145_transfer_anomalies);
+SKILL_EFFECT_AUDITED(761, effect_761_heal_reduce);
 // SKILL_EFFECT(561, effect_561_dodge_death);  // 去重：保留 batch_a 版（官方"自身体力等于最大体力"=回满+状态语义 sees_hp_consume；本版 sees_hp_consume=false 漏"消耗体力"路径）
 SKILL_EFFECT(727, effect_727_restore_levels);
 SKILL_EFFECT(587, effect_587_defeat_punish);
 SKILL_EFFECT(524, effect_524_defeat_fatigue);
 SKILL_EFFECT(1140, effect_1140_attack_punish);
-SKILL_EFFECT(877, effect_877_first_all_up);
-SKILL_EFFECT(1207, effect_1207_double_drain);
+SKILL_EFFECT_AUDITED(877, effect_877_first_all_up);
+SKILL_EFFECT_AUDITED(1207, effect_1207_double_drain);
 SKILL_EFFECT(1171, effect_1171_reduce_if_no_kill);
 SKILL_EFFECT(126, effect_126_atk_speed_window);
-SKILL_EFFECT(187, effect_187_heal_window);
-SKILL_EFFECT(502, effect_502_direct_cut_window);
-SKILL_EFFECT(1154, effect_1154_extra_fixed_window);
+SKILL_EFFECT_AUDITED(187, effect_187_heal_window);
+SKILL_EFFECT_AUDITED(502, effect_502_direct_cut_window);
+SKILL_EFFECT_AUDITED(1154, effect_1154_extra_fixed_window);
 SKILL_EFFECT(1351, effect_1351_hood_seal);
-SKILL_EFFECT(1138, effect_1138_break_branch);
-SKILL_EFFECT(871, effect_871_floor_window);
-SKILL_EFFECT(540, effect_540_second_must_crit);
-SKILL_EFFECT(723, effect_723_second_priority_down);
+SKILL_EFFECT_AUDITED(1138, effect_1138_break_branch);
+SKILL_EFFECT_AUDITED(871, effect_871_floor_window);
+SKILL_EFFECT_AUDITED(540, effect_540_second_must_crit);
+SKILL_EFFECT_AUDITED(723, effect_723_second_priority_down);
 SKILL_EFFECT(834, effect_834_boost_lost_watch);
 SKILL_EFFECT(1770, effect_1770_war_soul);
-SKILL_EFFECT(1025, effect_1025_drain_heal);
+SKILL_EFFECT_AUDITED(1025, effect_1025_drain_heal);
 SKILL_EFFECT(983, effect_983_register_probe);
 SKILL_EFFECT(1099, effect_1099_clear_then_immune);
 SKILL_EFFECT(799, effect_799_heal_percent);
-SKILL_EFFECT(1568, effect_1568_ignore_shield);
+SKILL_EFFECT_AUDITED(1568, effect_1568_ignore_shield);
 SKILL_EFFECT(1113, effect_1113_clear_self_boosts);
 SKILL_EFFECT(2144, effect_2144_switch_lock_both);
 SKILL_EFFECT(1603, effect_1603_chance_pp_down);

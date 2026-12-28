@@ -26,7 +26,7 @@
 //     no-op，monster 4671）；{0} 变档腿 = EffectParamOverride（装配期官方覆盖基建，
 //     K453/K458 同款）；38378 荣光·盛阳礼赞 [1794,2175,2203]（无效补偿探针，
 //     K455 同款）；36478 炽霆灼击 [855]|[50]（纯链反馈，自亡门腿）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <iostream>
 #include <vector>
@@ -67,7 +67,7 @@ int audit_int(BattleContext& ctx, int key, int def) {
     if (it == ctx.plugin_storage.end()) {
         return def;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : def;
 }
 int a2226(BattleContext& ctx, int owner, int slot) {
@@ -79,7 +79,7 @@ int pet_storage_int(BattleContext& ctx, int side, int key, int def = 0) {
     if (it == ctx.getPet(side).on_stage_storage.end()) {
         return def;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : def;
 }
 int a2027(BattleContext& ctx, int owner, int slot) {
@@ -105,8 +105,8 @@ ElfPet pet_with(int id, const char* name, const std::array<int, 5>& moves, int s
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{}, CommonTrait{},
-                  base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0, /*is_locked=*/false,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{}, CommonTrait{},
+                  base, /*initial_hp=*/hp, /*cover=*/0, /*is_locked=*/false,
                   std::move(skills));
 }
 
@@ -135,8 +135,8 @@ ElfPet override_pet(int id, const char* name, int carrier, int effect_id, int mo
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{}, CommonTrait{},
-                  base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0, /*is_locked=*/false,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{}, CommonTrait{},
+                  base, /*initial_hp=*/hp, /*cover=*/0, /*is_locked=*/false,
                   std::move(skills));
 }
 
@@ -160,7 +160,7 @@ std::array<ElfPet, 6> three_pet_party(const ElfPet& lead, const ElfPet& sub, con
 }
 
 void set_onstage_hp(ScenarioBattle& b, int side, int v) {
-    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp = v;
+    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp() = v;
 }
 
 // 替补槽 PP 直设（ENTER 消费观测面——新登场宠的 PP 从这里读）。
@@ -176,7 +176,7 @@ int next_replacement_slot(ScenarioBattle& b, int side) {
         if (slot == b.ctx().on_stage[side]) {
             continue;
         }
-        if (b.ctx().seerRobot[side].elfPets[slot].hp > 0) {
+        if (b.ctx().seerRobot[side].elfPets[slot].hp() > 0) {
             return slot;
         }
     }
@@ -190,7 +190,7 @@ void run_round(ScenarioBattle& b, BattleFsm::ActionType a0, int i0, BattleFsm::A
     b.submit_operation(1, a1, i1);
     b.drive();
     while (b.state() == State::CHOOSE_AFTER_DEATH) {
-        const int dead = b.ctx().getPet(0).hp <= 0 ? 0 : 1;
+        const int dead = b.ctx().getPet(0).hp() <= 0 ? 0 : 1;
         b.submit_operation(dead, BattleFsm::ActionType::CHOOSE_PET,
                            next_replacement_slot(b, dead));
         b.drive();
@@ -328,10 +328,10 @@ int main() {
         CHECK_EQ(ctx.rule_center_.hit_invalid_remaining(0, 0), 0, "T8500.d 未授票");
         // 无票对照：对手真攻击照常落地（拍打 atk300/def100 raw ∈ [87,102]，坑集锚）。
         set_onstage_hp(b, 0, 500);
-        const int hp0 = ctx.getPet(0).hp;
+        const int hp0 = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK(ctx.getPet(0).hp < hp0, "T8500.d 无票对照：对手攻击伤害照常落地");
-        CHECK(ctx.getPet(0).hp >= hp0 - 104, "T8500.d 对照腿伤害在 [87,102] 带内（下界）");
+        CHECK(ctx.getPet(0).hp() < hp0, "T8500.d 无票对照：对手攻击伤害照常落地");
+        CHECK(ctx.getPet(0).hp() >= hp0 - 104, "T8500.d 对照腿伤害在 [87,102] 带内（下界）");
         std::cout << "  [T8500.d] 2226 无可解负测+无票对照 通过\n";
     }
 
@@ -353,9 +353,9 @@ int main() {
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
         CHECK_EQ(ctx.rule_center_.hit_invalid_remaining(0, 0), 1, "T8500.e1 R1 票在");
         set_onstage_hp(b, 0, 300);
-        const int hp0 = ctx.getPet(0).hp;
+        const int hp0 = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK_EQ(ctx.getPet(0).hp, hp0, "T8500.e1 免疫趟：白板归零（kFullNull 伤害不落地）");
+        CHECK_EQ(ctx.getPet(0).hp(), hp0, "T8500.e1 免疫趟：白板归零（kFullNull 伤害不落地）");
         CHECK(!has_1794_flag(ctx, 1),
               "T8500.e1 1794 连武装都不发生（效果节点整支被 nullify 过滤——非 SKILL_INVALID 实证）");
         CHECK_EQ(ctx.ws.skill_exec_result[1], SkillExecResult::HIT,
@@ -388,14 +388,14 @@ int main() {
         CHECK_EQ(ctx.rule_center_.hit_invalid_remaining(0, 0), 1, "T8500.e2 票在");
         set_onstage_hp(b, 0, 300);
         set_onstage_hp(b, 1, 300);
-        const int hp0 = ctx.getPet(0).hp;
-        const int hp1 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(0).hp();
+        const int hp1 = ctx.getPet(1).hp();
         // R3：探针槽1（38378 acc0）必 miss → 武装旗消费（回血 1/2 max）+ ③层不消费。
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 1);
-        CHECK_EQ(ctx.getPet(0).hp, hp0, "T8500.e2 miss 无伤");
+        CHECK_EQ(ctx.getPet(0).hp(), hp0, "T8500.e2 miss 无伤");
         CHECK(!has_1794_flag(ctx, 1),
               "T8500.e2 真无效/miss 趟：SKILL_INVALID 面真实发出（武装旗被消费）");
-        CHECK_EQ(ctx.getPet(1).hp, hp1 + kMaxHp / 2,
+        CHECK_EQ(ctx.getPet(1).hp(), hp1 + kMaxHp / 2,
                  "T8500.e2 miss 趟 1794 回血 1/2 max（精确值——SKILL_INVALID 实证）");
         CHECK_EQ(ctx.ws.skill_exec_result[1], SkillExecResult::SKILL_INVALID,
                  "T8500.e2 resolution=SKILL_INVALID（对照 e1 的 HIT）");
@@ -413,10 +413,10 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         // 满血观测（38378 power160 一击 ~300+，压 300 血会被打死走补位——hp 断言读错宠）。
-        const int hp0 = ctx.getPet(0).hp;
+        const int hp0 = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK(ctx.getPet(0).hp < hp0, "T8500.e3 无票对照：伤害照常落地");
-        CHECK(ctx.getPet(0).hp > 0, "T8500.e3 无票对照：满血观测不被一击打死");
+        CHECK(ctx.getPet(0).hp() < hp0, "T8500.e3 无票对照：伤害照常落地");
+        CHECK(ctx.getPet(0).hp() > 0, "T8500.e3 无票对照：满血观测不被一击打死");
         CHECK(has_1794_flag(ctx, 1), "T8500.e3 无票对照：正常命中趟 1794 武装旗在");
         CHECK_EQ(ctx.rule_center_.hit_invalid_remaining(0, 0), 0, "T8500.e3 无票前置自证");
         std::cout << "  [T8500.e3] 2226 无票对照腿 通过\n";
@@ -437,15 +437,15 @@ int main() {
         CHECK_EQ(a2226(ctx, 0, 3), 2, "T8500.f {0} 回显=2（override 装配生效）");
         CHECK_EQ(ctx.rule_center_.hit_invalid_remaining(0, 0), 2, "T8500.f 票=2");
         set_onstage_hp(b, 0, 300);
-        const int hp0 = ctx.getPet(0).hp;
+        const int hp0 = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK_EQ(ctx.getPet(0).hp, hp0, "T8500.f 第 1 次攻击被免（白板）");
+        CHECK_EQ(ctx.getPet(0).hp(), hp0, "T8500.f 第 1 次攻击被免（白板）");
         CHECK_EQ(ctx.rule_center_.hit_invalid_remaining(0, 0), 1, "T8500.f 消耗后票=1");
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK_EQ(ctx.getPet(0).hp, hp0, "T8500.f 第 2 次攻击被免（白板）");
+        CHECK_EQ(ctx.getPet(0).hp(), hp0, "T8500.f 第 2 次攻击被免（白板）");
         CHECK_EQ(ctx.rule_center_.hit_invalid_remaining(0, 0), 0, "T8500.f 消耗后票=0");
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK(ctx.getPet(0).hp < hp0, "T8500.f 第 3 次攻击照常落地（票尽）");
+        CHECK(ctx.getPet(0).hp() < hp0, "T8500.f 第 3 次攻击照常落地（票尽）");
         std::cout << "  [T8500.f] 2226 {0}=2 逐次消耗 通过\n";
     }
 
@@ -505,7 +505,7 @@ int main() {
         //     （side0 hp 不动）。镜像腿①：side0 的票防的就是 side1 这一击。
         set_onstage_hp(b, 0, 300);
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK_EQ(ctx.getPet(0).hp, 300, "T8500.h R2 side0 被打被免（side0 的票——镜像腿①）");
+        CHECK_EQ(ctx.getPet(0).hp(), 300, "T8500.h R2 side0 被打被免（side0 的票——镜像腿①）");
         CHECK_EQ(ctx.rule_center_.hit_invalid_remaining(0, 0), 0, "T8500.h R2 side0 票被消费");
         CHECK_EQ(ctx.rule_center_.hit_invalid_remaining(1, 0), 0, "T8500.h R2 side1 门关未授");
         // R3：side1 重中异常 → side1 cast（side0 已无票 → 正常命中趟）：自身门开授
@@ -520,7 +520,7 @@ int main() {
         //     （side1 hp 不动）。镜像腿②：side1 的票防的就是 side0 这一击。
         set_onstage_hp(b, 1, 300);
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(ctx.getPet(1).hp, 300, "T8500.h R4 side1 被打被免（side1 的票——镜像腿②）");
+        CHECK_EQ(ctx.getPet(1).hp(), 300, "T8500.h R4 side1 被打被免（side1 的票——镜像腿②）");
         CHECK_EQ(ctx.rule_center_.hit_invalid_remaining(1, 0), 0, "T8500.h R4 side1 票被消费");
         CHECK_EQ(ctx.rule_center_.hit_invalid_remaining(0, 0), 0, "T8500.h R4 side0 门关未授");
         std::cout << "  [T8500.h] 2226 镜像+双方独立 通过\n";
@@ -564,7 +564,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         set_bench_pp(b, 1, 1, {10, 11, 12, 13, 14});
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
-        CHECK(ctx.seerRobot[1].elfPets[0].hp <= 0, "T8500.j 前置：原在场宠被击败");
+        CHECK(ctx.seerRobot[1].elfPets[0].hp() <= 0, "T8500.j 前置：原在场宠被击败");
         CHECK_EQ(ctx.on_stage[1], 1, "T8500.j 下只精灵已出战（death-replacement 漏斗补位）");
         CHECK_EQ(a2027(ctx, 0, 8), 1, "T8500.j 桥判定=击败立票");
         CHECK_EQ(a2027(ctx, 0, 1), 1, "T8500.j 累计立票=1");
@@ -603,7 +603,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         set_bench_pp(b, 1, 1, {10, 11, 12, 13, 14});
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
-        CHECK(ctx.getPet(1).hp > 0, "T8500.k 前置：对手存活（未击败）");
+        CHECK(ctx.getPet(1).hp() > 0, "T8500.k 前置：对手存活（未击败）");
         CHECK_EQ(a2027(ctx, 0, 8), 0, "T8500.k 桥判定=未击败（门关）");
         CHECK_EQ(a2027(ctx, 0, 1), -1,
                  "T8500.k 未立票（击败负测——slot1 仅在立票时写入，-1=立票路径从未走）");

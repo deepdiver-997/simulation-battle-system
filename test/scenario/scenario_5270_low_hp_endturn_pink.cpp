@@ -9,7 +9,7 @@
 //     · (c) 严格门：双方 hp 相等（99999==99999）→ 不触发（绝对值断言）。
 //   - 粉伤是 PERCENT_VALUE 档（走粉伤相），观测对手 hp 前后差。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/pet_factory.h>
 #include <entities/numerical-properties.h>
@@ -55,7 +55,7 @@ int audit(BattleContext& ctx) {
     if (it == ctx.plugin_storage.end()) {
         return -1;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -1;
@@ -65,12 +65,12 @@ int run_once(int owner_hp, int foe_hp, bool& triggered) {
     ScenarioBattle b(make_party(mk_owner(owner_hp)), make_party(mk_foe(foe_hp)));
     b.start();
     BattleContext& ctx = b.ctx();
-    const int before = ctx.getPet(1).hp;
+    const int before = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.drive();
     triggered = (audit(ctx) == 24999);
-    return before - ctx.getPet(1).hp;
+    return before - ctx.getPet(1).hp();
 }
 
 }  // namespace

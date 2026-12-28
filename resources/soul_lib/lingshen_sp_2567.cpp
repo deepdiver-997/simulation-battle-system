@@ -82,7 +82,7 @@ VesselStorage* vessel_of(BattleContext* ctx, int owner) {
     }
     auto& storage = ctx->seerRobot[owner].elfPets[h].soulmark_storage;
     const auto it = storage.find(kVesselKey);
-    return it == storage.end() ? nullptr : std::any_cast<VesselStorage>(&it->second);
+    return it == storage.end() ? nullptr : storage_cast<VesselStorage>(&it->second);
 }
 
 // 已移除记录 → ④穿透 mask（bit3 第4项无锚点，不映射——记档）
@@ -119,7 +119,7 @@ void refresh_pierce(BattleContext* ctx, int owner) {
             }
             const int h = c->find_mark_in_roster(owner, 2567);
 
-            if (h < 0 || c->seerRobot[owner].elfPets[h].hp <= 0) {
+            if (h < 0 || c->seerRobot[owner].elfPets[h].hp() <= 0) {
                 return false;   // 存活于出战背包前提
             }
             if (h == c->on_stage[owner]) {
@@ -161,7 +161,7 @@ void refresh_immunities(BattleContext* ctx, int owner) {
                 if (it == holder.soulmark_storage.end()) {
                     return false;
                 }
-                const auto* st = std::any_cast<const VesselStorage>(&it->second);
+                const auto* st = storage_cast<const VesselStorage>(&it->second);
                 return st && st->divine_form && (st->records_present & (1 << bit)) != 0;
             });
     }
@@ -216,7 +216,7 @@ EffectResult sp2567_deploy(BattleContext* ctx, const EffectArgs& args) {
                         }
                         // 免疫致死：挡伤。存留值口径待实测（取机盖先例留 1——
                         // "保留1点体力防流程卡死"的通用化先例）。
-                        c->seerRobot[side].elfPets[slot].hp = 1;
+                        c->seerRobot[side].elfPets[slot].hp() = 1;
                         st->divine_form = true;
                         st->lethal_used_this_visit = true;
                         // 移除最后一项记录（"最后一项"= 最早登记的未移除项——登记顺序
@@ -253,7 +253,7 @@ EffectResult sp2567_deploy(BattleContext* ctx, const EffectArgs& args) {
                 if (t_slot < 0 || t_slot >= 6) {
                     return;
                 }
-                if (wctx->seerRobot[tgt].elfPets[t_slot].hp > 0) {
+                if (wctx->seerRobot[tgt].elfPets[t_slot].hp() > 0) {
                     // 未真致死 → viewed 语义信号（真致死走 HP_EXHAUSTED 正序，不双发）
                     BattleEvent v{EventType::EVENT_LETHAL_DAMAGE_TAKEN, owner, tgt,
                                   ev.amount, static_cast<int>(wctx->currentState)};

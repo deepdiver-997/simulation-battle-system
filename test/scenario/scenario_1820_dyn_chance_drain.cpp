@@ -67,7 +67,7 @@ int main() {
                 make_party(mk_foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 750;                   // 已损 85% → 4 档 → 80+20=100
+            ctx.getPet(0).hp() = 750;                   // 已损 85% → 4 档 → 80+20=100
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
@@ -81,7 +81,7 @@ int main() {
                 make_party(mk_foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 750;
+            ctx.getPet(0).hp() = 750;
             ctx.grant_immunity(1, ImmunityType::ANOMALY, coverage_all(),
                                /*anomaly_mask=*/0, /*duration_rounds=*/3,
                                /*source_id=*/93, /*soul_immunity=*/false,
@@ -105,13 +105,13 @@ int main() {
                 make_party(mk_foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa}, 300)));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 4000;                  // 预置缺口（防回吸钳制）
+            ctx.getPet(0).hp() = 4000;                  // 预置缺口（防回吸钳制）
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 4300,
+            CHECK_EQ(ctx.getPet(0).hp(), 4300,
                      "T1821.a 1189：后手吸取 300（实测 " +
-                         std::to_string(ctx.getPet(0).hp) + "）");
+                         std::to_string(ctx.getPet(0).hp()) + "）");
         }
         // b) 先手对照：不吸
         {
@@ -120,13 +120,13 @@ int main() {
                 make_party(mk_foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa}, 100)));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 4000;
+            ctx.getPet(0).hp() = 4000;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 4000,
+            CHECK_EQ(ctx.getPet(0).hp(), 4000,
                      "T1821.b 1189 对照：先手门关不吸（实测 " +
-                         std::to_string(ctx.getPet(0).hp) + "）");
+                         std::to_string(ctx.getPet(0).hp()) + "）");
         }
         std::cout << "  [T1821] 1189 后手吸取 通过\n";
     }

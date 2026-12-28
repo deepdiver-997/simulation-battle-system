@@ -86,7 +86,7 @@ EffectResult soulmark_883_round_start(BattleContext* ctx, const EffectArgs& args
         return EffectResult::kOk;
     }
     const ElfPet& self = ctx->getPet(owner);
-    const bool full = self.hp > 0 && self.hp == resolve_pet_max_hp(self);
+    const bool full = self.hp() > 0 && self.hp() == resolve_pet_max_hp(self);
     ctx->plugin_storage[kPendingBase + owner] = full ? 1 : 0;
     return EffectResult::kOk;
 }

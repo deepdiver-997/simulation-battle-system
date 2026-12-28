@@ -26,7 +26,7 @@
 //     miss 腿专用 loose 构造（must_hit 保持 DB 0）+ 对手闪避魂印。
 //   - 半血观测防 clamp（坑集 §9）：满血构造 + set_onstage_hp 单独压当前体力
 //     （坑集 §4）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <string>
 
@@ -70,12 +70,12 @@ constexpr int kMaxHp = 99999;
 
 int stor(BattleContext& ctx, int key) {
     const auto it = ctx.plugin_storage.find(key);
-    return it == ctx.plugin_storage.end() ? 0 : std::any_cast<int>(it->second);
+    return it == ctx.plugin_storage.end() ? 0 : storage_cast<int>(it->second);
 }
 int slot(BattleContext& ctx, int base, int side, int n) { return stor(ctx, base + side * 16 + n); }
 
 int onstage_hp(ScenarioBattle& b, int side) {
-    return b.ctx().getPet(side).hp;
+    return b.ctx().getPet(side).hp();
 }
 
 // 满血构造 + 载体槽 0（其余拍打）。hit_forced=true → accuracy=100/must_hit=1
@@ -99,8 +99,8 @@ ElfPet carrier_pet(int id, const std::string& name, int carrier_move, int speed,
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = kMaxHp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/kMaxHp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/kMaxHp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -110,7 +110,7 @@ ElfPet plain_pet(int id, const std::string& name, int speed, int atk, SoulMark m
 }
 
 void set_onstage_hp(ScenarioBattle& b, int side, int v) {
-    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp = v;
+    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp() = v;
 }
 
 // 一回合：双方提交操作；若停死切则给阵亡方补位后继续（8400 同款）。
@@ -120,11 +120,11 @@ void run_round(ScenarioBattle& b, BattleFsm::ActionType a0, int i0,
     b.submit_operation(1, a1, i1);
     b.drive();
     if (b.state() == State::CHOOSE_AFTER_DEATH) {
-        const int dead_side = b.ctx().getPet(0).hp <= 0 ? 0 : 1;
+        const int dead_side = b.ctx().getPet(0).hp() <= 0 ? 0 : 1;
         int slot_idx = -1;
         for (int s = 0; s < 6; ++s) {
             if (s != b.ctx().on_stage[dead_side]
-                && b.ctx().seerRobot[dead_side].elfPets[s].hp > 0) {
+                && b.ctx().seerRobot[dead_side].elfPets[s].hp() > 0) {
                 slot_idx = s;
                 break;
             }

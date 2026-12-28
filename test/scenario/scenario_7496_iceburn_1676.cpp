@@ -13,7 +13,7 @@
 //   - 落地互锚：冰封=15 / 害怕=6；args 变体（30/1/3/40/1/1）→ pending 3/1；
 //   - 统计带：40 回合己先手冰封 ≈20 [8,32]。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 #include <vector>
@@ -83,7 +83,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -248,7 +248,7 @@ int main() {
         b.start();
         b.ctx().seed_rng(7516);
         for (int r = 0; r < 40; ++r) {
-            b.ctx().getPet(1).hp = kMaxHp;   // 冻伤 DOT 防打死
+            b.ctx().getPet(1).hp() = kMaxHp;   // 冻伤 DOT 防打死
             own_hit_round(b);
         }
         const int lands = read_key(b, 993957010);

@@ -18,7 +18,7 @@ EffectResult defense_boost_heal(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     const auto& self = ctx->getPet(a.owner);
-    if (self.hp <= 0 || (ctx->ability_levels[a.owner][2] <= 0 &&
+    if (self.hp() <= 0 || (ctx->ability_levels[a.owner][2] <= 0 &&
                         ctx->ability_levels[a.owner][3] <= 0)) {
         return EffectResult::kOk;
     }

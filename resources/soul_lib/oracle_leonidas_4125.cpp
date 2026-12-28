@@ -42,7 +42,7 @@ OracleRuntime& oracle_rt(BattleContext* ctx, int side) {
     if (it == storage.end()) {
         it = storage.emplace(key, OracleRuntime{}).first;
     }
-    return std::any_cast<OracleRuntime&>(it->second);
+    return storage_cast<OracleRuntime&>(it->second);
 }
 
 int sundial_layers(BattleContext* ctx, int side) {
@@ -221,7 +221,9 @@ EffectResult oracle_round_start(BattleContext* ctx, const EffectArgs& args) {
     if (pp_loss >= threshold && st.pp_restore_budget > 0 && !st.pp_restored_this_round) {
         --st.pp_restore_budget;
         st.pp_restored_this_round = true;
-        host.hp = resolve_pet_max_hp(host);
+        if (!ctx->is_heal_blocked_all(side, ctx->on_stage[side])) {
+            host.hp() = resolve_pet_max_hp(host);
+        }
         for (Skills& sk : host.skills) {
             if (sk.pp >= 0 && sk.maxPP > 0) {
                 sk.pp = sk.maxPP;

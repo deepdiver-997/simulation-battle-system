@@ -37,7 +37,7 @@ int aint(BattleContext& ctx, int owner, int slot, int def = 0) {
     if (it == ctx.plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -84,7 +84,7 @@ int main() {
                         scenario::make_party(foe({kZero, kZero, kZero, kZero, kZero})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         ctx.seed_rng(2124480732);   // 第 3 抽=80（闭式解；第 1/2 抽=双方伤害浮动）
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -97,7 +97,7 @@ int main() {
         CHECK_EQ(aint(ctx, 0, 9), 0, "T1 实际账置 0");
         CHECK_EQ(aint(ctx, 0, 10, -1), 6, "T1 拒绝原因=6（入口掷点失败）");
         CHECK_EQ(aint(ctx, 0, 4), 1, "T1 事件合格（进了掷点）");
-        CHECK(ctx.getPet(0).hp >= 998 && ctx.getPet(0).hp <= 1000,
+        CHECK(ctx.getPet(0).hp() >= 998 && ctx.getPet(0).hp() <= 1000,
               "T1 hp=1000-伤害(0~2)，零治疗");
         std::cout << "  [T1] P=80 门失败边界（r=80） 通过\n";
     }
@@ -108,7 +108,7 @@ int main() {
                         scenario::make_party(foe({kZero, kZero, kZero, kZero, kZero})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         ctx.seed_rng(916808717);   // 第 3 抽=79
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -131,7 +131,7 @@ int main() {
                         scenario::make_party(foe({22638, kZero, kZero, kZero, kZero})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         ctx.seed_rng(424242);
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -151,7 +151,7 @@ int main() {
         CHECK_EQ(aint(ctx, 0, 12), 2, "T3 治疗尝试累计=2");
         CHECK_EQ(aint(ctx, 0, 8), 300, "T3 最后一次名义=300（r=50）");
         CHECK_EQ(aint(ctx, 0, 9), 300, "T3 最后一次实际=300");
-        CHECK(ctx.getPet(0).hp >= 1496 && ctx.getPet(0).hp <= 1500,
+        CHECK(ctx.getPet(0).hp() >= 1496 && ctx.getPet(0).hp() <= 1500,
               "T3 hp=1000-两次伤害(各0~2)+200+300");
         std::cout << "  [T3] 多事件累积 通过\n";
     }
@@ -162,7 +162,7 @@ int main() {
                         scenario::make_party(foe({22638, kZero, kZero, kZero, kZero})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         ctx.seed_rng(424242);
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);

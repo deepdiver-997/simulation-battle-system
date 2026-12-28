@@ -132,7 +132,7 @@ EffectResult effect_455_per_hp_lost(BattleContext* ctx, const EffectArgs& args) 
     if (!g_core || !g_core->deal_pink_damage) {
         return EffectResult::kOk;
     }
-    const int lost = max_hp_of(ctx, owner) - ctx->getPet(owner).hp;
+    const int lost = max_hp_of(ctx, owner) - ctx->getPet(owner).hp();
     if (lost <= 0) {
         return EffectResult::kOk;   // 满血（或异常态）：无损失可折算
     }
@@ -171,7 +171,7 @@ EffectResult effect_1004_round_tick(BattleContext* ctx, const EffectArgs& args) 
                 return;
             }
             // "使用时若自身体力高于对手则效果翻倍"：命中结算点现读双方当前体力。
-            const int gain = (c->getPet(self).hp > c->getPet(opp).hp) ? amount * 2 : amount;
+            const int gain = (c->getPet(self).hp() > c->getPet(opp).hp()) ? amount * 2 : amount;
             g_core->deal_pink_damage(c, opp, gain, DamageKind::FIXED, self);
         },
         WatcherScope::TEAM);

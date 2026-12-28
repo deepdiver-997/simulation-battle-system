@@ -16,7 +16,8 @@
 //     不补事件会漏琼华之庇类监听方）；
 //   - 攻伤提升50% = ws.damage_add_pct[owner] += 50（当回合窗，每回合 reset、
 //     管线 AMP 段按 bucket_owner 现读——battleContext.cpp :745）；
-//   - 盾/罩 = pet.shield/pet.cover 直写取 max（"无法叠加"）。
+//   - 罩 = pet.cover 直写取 max（"无法叠加"）。P3-A 只退役无游戏性读者的旧盾记账；
+//     1896 真实护盾疑似未接线，留待独立玩法修复，不在本次改变承伤。
 //
 // 三查记录（2026-10-05）：①内核无 1896 硬编码；②effect_info 同 id 技能空间模板；
 // ③registry 无 1896，未合并分支无实现。
@@ -100,14 +101,13 @@ EffectResult soulmark_1896_round_start(BattleContext* ctx, const EffectArgs& arg
     const int pp_slots = db_at(row, 0, 3);
     const int pp_delta = db_at(row, 1, 1);
     const int amp_pct = db_at(row, 2, 0);
-    const int base_shield = db_at(row, 3, 0);
     const int base_cover = db_at(row, 4, 200);
     const int extra = db_at(row, 6, 0);
     const int foe = ctx->opponent(owner);
     ElfPet& self = ctx->getPet(owner);
     const int self_max = resolve_pet_max_hp(self);
 
-    if (self_max > 0 && self.hp == self_max) {
+    if (self_max > 0 && self.hp() == self_max) {
         // 满体：对手 PP -N + 当回合攻伤提升
         if (pp_delta > 0 && g_core && g_core->pp_reduce
             && pp_slots >= static_cast<int>(ctx->getPet(foe).skills.size())) {
@@ -120,15 +120,10 @@ EffectResult soulmark_1896_round_start(BattleContext* ctx, const EffectArgs& arg
         }
         return EffectResult::kOk;
     }
-    // 未满：盾/罩（无法叠加 → max）；<1/2 额外并入总额
-    int shield = base_shield;
+    // 未满：罩（无法叠加 → max）；<1/2 额外并入总额。旧盾记账已退役。
     int cover = base_cover;
-    if (self_max > 0 && self.hp * 2 < self_max) {
-        shield += extra;
+    if (self_max > 0 && self.hp() * 2 < self_max) {
         cover += extra;
-    }
-    if (shield > 0) {
-        self.shield = std::max(self.shield, shield);
     }
     if (cover > 0) {
         self.cover = std::max(self.cover, cover);

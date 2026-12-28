@@ -158,7 +158,7 @@ EffectResult effect_2351_undeathed_bridge(BattleContext* ctx, const EffectArgs& 
     if (self < 0 || self > 1 || opp < 0 || opp > 1 || amount <= 0 || switch_rounds <= 0) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         std::fprintf(stderr, "[2351dbg] bridge: foe dead rc=%d\n", ctx->roundCount);
         return EffectResult::kOk;   // 击败了对手 → 两支都不给
     }

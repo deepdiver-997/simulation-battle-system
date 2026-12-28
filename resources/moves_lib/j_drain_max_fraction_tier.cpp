@@ -45,8 +45,8 @@ EffectResult effect_1263_drain_max_fraction_tier(BattleContext* ctx, const Effec
         return EffectResult::kOk;
     }
     // 档位门：当前体力绝对值严格小于（相等 → 常规档）。
-    const int self_hp = ctx->getPet(owner).hp;
-    const int opp_hp = ctx->getPet(opp).hp;
+    const int self_hp = ctx->getPet(owner).hp();
+    const int opp_hp = ctx->getPet(opp).hp();
     const int denom = (self_hp < opp_hp) ? denom_low : denom_normal;
     (void)g_core->drain_hp(ctx, /*actor=*/owner, /*target=*/opp, denom);
     return EffectResult::kOk;

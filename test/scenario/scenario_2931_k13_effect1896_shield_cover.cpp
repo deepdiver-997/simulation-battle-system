@@ -1,7 +1,8 @@
 #include <utils/sbs_rand.h>
 // 场景 2931 —— K13 effect 1896 未满分支（盾/罩 + <1/2 额外 + 克罗恩全量 PP）
 //
-// 断言口径：
+// P3-A：旧盾记账断言退役（字段无游戏性读者）；本场景保留全部罩值、不叠加与 PP 覆盖。
+// 断言口径（仅罩值与 PP 仍由本场景守护）：
 //   A 图托尔斯未满（40% 体）→ 盾 300 / 罩 300（200+100 额外并入）。
 //   B 未满但 ≥1/2（60%）→ 盾 200 / 罩 200（无额外）。
 //   C 不叠加：两回合后仍 300/300（max 语义，非累加）。
@@ -37,19 +38,18 @@ ElfPet dummy_pet() {
                               /*speed=*/50, /*atk=*/10, /*hp=*/1000000);
 }
 
-struct ShieldProbe {
-    int shield = 0;
+struct CoverProbe {
     int cover = 0;
 };
 
-ShieldProbe probe_shield(std::vector<int> db_args, int monster_id, int hp_pct_permille,
+CoverProbe probe_cover(std::vector<int> db_args, int monster_id, int hp_pct_permille,
                          int rounds) {
     ScenarioBattle b(scenario::make_party(holder_pet(std::move(db_args), monster_id)),
                      scenario::make_party(dummy_pet()));
     BattleContext& ctx = b.ctx();
     sbs_srand(20261004);
     b.start();
-    ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp =
+    ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp() =
         1000000 * hp_pct_permille / 1000;
     for (int r = 0; r < rounds; ++r) {
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
@@ -57,7 +57,7 @@ ShieldProbe probe_shield(std::vector<int> db_args, int monster_id, int hp_pct_pe
         b.drive();
     }
     const ElfPet& p = ctx.seerRobot[0].elfPets[ctx.on_stage[0]];
-    return {p.shield, p.cover};
+    return {p.cover};
 }
 
 }  // namespace
@@ -70,26 +70,22 @@ int main() {
 
     // A 图托尔斯 <1/2：盾 300 / 罩 300
     {
-        const ShieldProbe p = probe_shield({3, 1, 50, 200, 200, 2, 100, 1}, 4311, 400, 1);
-        CHECK_EQ(p.shield, 300, "A1 <1/2 → 盾 200+100");
+        const CoverProbe p = probe_cover({3, 1, 50, 200, 200, 2, 100, 1}, 4311, 400, 1);
         CHECK_EQ(p.cover, 300, "A2 <1/2 → 罩 200+100");
     }
     // B 图托尔斯 ≥1/2：盾 200 / 罩 200
     {
-        const ShieldProbe p = probe_shield({3, 1, 50, 200, 200, 2, 100, 1}, 4311, 600, 1);
-        CHECK_EQ(p.shield, 200, "B1 ≥1/2 → 盾 200");
+        const CoverProbe p = probe_cover({3, 1, 50, 200, 200, 2, 100, 1}, 4311, 600, 1);
         CHECK_EQ(p.cover, 200, "B2 ≥1/2 → 罩 200");
     }
     // C 不叠加（两回合仍 300/300）
     {
-        const ShieldProbe p = probe_shield({3, 1, 50, 200, 200, 2, 100, 1}, 4311, 400, 2);
-        CHECK_EQ(p.shield, 300, "C1 两回合不叠加（盾）");
+        const CoverProbe p = probe_cover({3, 1, 50, 200, 200, 2, 100, 1}, 4311, 400, 2);
         CHECK_EQ(p.cover, 300, "C2 两回合不叠加（罩）");
     }
     // D 克罗恩：<1/2 → 盾150/罩350；满体 → 全 PP-2
     {
-        const ShieldProbe p = probe_shield({5, 2, 0, 0, 200, 2, 150, 1}, 4609, 400, 1);
-        CHECK_EQ(p.shield, 150, "D1 克罗恩 <1/2 → 盾 0+150");
+        const CoverProbe p = probe_cover({5, 2, 0, 0, 200, 2, 150, 1}, 4609, 400, 1);
         CHECK_EQ(p.cover, 350, "D2 克罗恩 <1/2 → 罩 200+150");
     }
     {

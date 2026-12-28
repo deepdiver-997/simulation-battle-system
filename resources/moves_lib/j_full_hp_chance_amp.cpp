@@ -55,7 +55,7 @@ EffectResult effect_1525_full_hp_chance_amp(BattleContext* ctx, const EffectArgs
         return EffectResult::kOk;
     }
     int chance = chance_arg;
-    if (ctx->getPet(owner).hp == max_hp_of(ctx, owner)) {
+    if (ctx->getPet(owner).hp() == max_hp_of(ctx, owner)) {
         chance = std::min(100, chance_arg * 2);   // "出手时自身为满体力则概率翻倍"
     }
     set_storage_int(ctx, k1525ChanceBase + owner, chance);

@@ -52,7 +52,7 @@ EffectResult k339_708_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
     }
     const int owner = a.owner;
     const ElfPet& self = ctx->getPet(owner);
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return EffectResult::kOk;
     }
     const int max_hp = resolve_pet_max_hp(self);
@@ -62,9 +62,9 @@ EffectResult k339_708_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
     int preempt = 1;
     int amp = 50;
     k339_read_row(ctx, owner, preempt, amp);
-    if (self.hp * 2 < max_hp) {
+    if (self.hp() * 2 < max_hp) {
         ctx->plugin_storage[kGateKeyBase + owner] = ctx->roundCount;   // 低体账本
-    } else if (self.hp * 2 > max_hp) {
+    } else if (self.hp() * 2 > max_hp) {
         ctx->ws.damage_add_pct[owner] += static_cast<float>(amp);   // 高体增伤
     }
     return EffectResult::kOk;

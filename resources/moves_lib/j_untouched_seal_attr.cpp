@@ -41,7 +41,7 @@ constexpr int kFlagAuditBase = 991031201;  // +owner：本次读到的旗
 bool j297_hit_flag(const BattleContext* ctx, int side) {
     const auto it = ctx->plugin_storage.find(
         static_cast<unsigned long long>(kFlagAnyBase + ctx->roundCount * 2 + side));
-    return it != ctx->plugin_storage.end() && std::any_cast<int>(it->second) != 0;
+    return it != ctx->plugin_storage.end() && storage_cast<int>(it->second) != 0;
 }
 
 void j297_set_storage(BattleContext* ctx, int key, int value) {

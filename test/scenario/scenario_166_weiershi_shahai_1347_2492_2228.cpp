@@ -128,12 +128,12 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int hp_r1 = ctx.getPet(1).hp;
+        const int hp_r1 = ctx.getPet(1).hp();
         // R2：断窗成功 + 两档全 miss → 当次攻击伤害翻倍
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.drive();
-        const int hp_r2 = ctx.getPet(1).hp;
+        const int hp_r2 = ctx.getPet(1).hp();
         CHECK(!ctx.has_round_effects(1), "T3 前置：断窗成功");
         CHECK(!ctx.has_active_abnormal_status(1, 2), "T3 前置：烧伤被免疫（miss 支路）");
         // R3：窗已断 → 2498 整条不触发（无翻倍）；防御等级两轮相同（-1，反转于 R2 生效）
@@ -141,7 +141,7 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.drive();
         const int loss_double = hp_r1 - hp_r2;
-        const int loss_normal = hp_r2 - ctx.getPet(1).hp;
+        const int loss_normal = hp_r2 - ctx.getPet(1).hp();
         CHECK(loss_double > loss_normal * 8 / 5,
               "T3 核心：当次攻击伤害翻倍（2x 远超 ±8% 红伤随机噪声）");
         std::cout << "  [T3] 2498 全 miss 翻倍 通过（double=" << loss_double
@@ -162,18 +162,18 @@ int main() {
         b.drive();
         // 探针（roundCount=2，窗内）：对手源的 100 点粉伤 → 落 20
         {
-            const int hp0 = ctx.getPet(0).hp;
+            const int hp0 = ctx.getPet(0).hp();
             (void)deal_pink_damage(&ctx, 0, 100, DamageKind::FIXED, 1);
-            CHECK_EQ(hp0 - ctx.getPet(0).hp, 20, "T4 核心：窗内对手固伤 -80%（100→20）");
+            CHECK_EQ(hp0 - ctx.getPet(0).hp(), 20, "T4 核心：窗内对手固伤 -80%（100→20）");
         }
         // R2：窗口过期（R1 起算 2 回合 → R3 探针恢复）
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.drive();
         {
-            const int hp0 = ctx.getPet(0).hp;
+            const int hp0 = ctx.getPet(0).hp();
             (void)deal_pink_damage(&ctx, 0, 100, DamageKind::FIXED, 1);
-            CHECK_EQ(hp0 - ctx.getPet(0).hp, 100, "T4 核心：窗外恢复全额（100）");
+            CHECK_EQ(hp0 - ctx.getPet(0).hp(), 100, "T4 核心：窗外恢复全额（100）");
         }
         std::cout << "  [T4] 2228 固伤减 80% 窗 通过\n";
     }

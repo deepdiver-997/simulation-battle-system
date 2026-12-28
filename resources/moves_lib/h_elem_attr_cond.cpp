@@ -143,7 +143,7 @@ EffectResult effect_152_attr_use_anomaly_window(BattleContext* ctx, const Effect
             g_core->apply_anomaly_checked(c, user, anomaly, random_anomaly_duration(), self,
                                           chance, ChanceSource::Skill);
         },
-        WatcherScope::TEAM);
+        WatcherScope::TEAM, 0, 0, BattleCallbackCopy::Audited);
     return EffectResult::kOk;
 }
 
@@ -194,5 +194,5 @@ EffectResult effect_526_attr_success_pink_window(BattleContext* ctx, const Effec
 }  // namespace
 
 SKILL_EFFECT(65, effect_65_elem_power_window)
-SKILL_EFFECT(152, effect_152_attr_use_anomaly_window)
+SKILL_EFFECT_AUDITED(152, effect_152_attr_use_anomaly_window)
 SKILL_EFFECT(526, effect_526_attr_success_pink_window)

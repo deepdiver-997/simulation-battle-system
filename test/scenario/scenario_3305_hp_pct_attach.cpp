@@ -65,9 +65,9 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(plain_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int foe0 = ctx.getPet(1).hp;
+        const int foe0 = ctx.getPet(1).hp();
         hit_round(b);
-        const int loss = foe0 - ctx.getPet(1).hp;
+        const int loss = foe0 - ctx.getPet(1).hp();
         CHECK_EQ(loss, ctx.ws.raw_attack_damage[0] + 9999,
                  "T3305 259：首攻附加 10%×99999=9999 固定（raw 差账精确）");
         std::cout << "  [T3305] 满血档附加 通过\n";
@@ -79,11 +79,11 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         hit_round(b);
-        const int hp_after_r1 = ctx.getPet(1).hp;
+        const int hp_after_r1 = ctx.getPet(1).hp();
         REQUIRE(hp_after_r1 > 0);
-        const int foe1 = ctx.getPet(1).hp;
+        const int foe1 = ctx.getPet(1).hp();
         hit_round(b);
-        const int loss2 = foe1 - ctx.getPet(1).hp;
+        const int loss2 = foe1 - ctx.getPet(1).hp();
         CHECK_EQ(loss2, ctx.ws.raw_attack_damage[0] + hp_after_r1 / 10,
                  "T3306 259：次攻按当前体力现值 floor(hp/10) 重算");
         std::cout << "  [T3306] 现值重算 通过\n";

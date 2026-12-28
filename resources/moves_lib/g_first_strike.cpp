@@ -98,7 +98,7 @@ int g836_selected_carrier_bonus(BattleContext* ctx, int owner, int effect_id) {
         return 0;
     }
     for (const official_data::SkillEffectRecord& rec :
-         skills[static_cast<std::size_t>(slot)].rawEffectRecords) {
+         skills[static_cast<std::size_t>(slot)].rawEffectRecords()) {
         if (rec.effect_id != effect_id) {
             continue;
         }
@@ -124,7 +124,7 @@ EffectResult effect_836_priority_tick(BattleContext* ctx, const EffectArgs& args
         return EffectResult::kOk;   // 非载体技 / 切片非法：无先制可加
     }
     // "自身体力高于对手"= 当前体力严格大于（935 同判；比较的是在场双方本回合选中期体力）。
-    if (ctx->getPet(owner).hp <= ctx->getPet(1 - owner).hp) {
+    if (ctx->getPet(owner).hp() <= ctx->getPet(1 - owner).hp()) {
         return EffectResult::kOk;
     }
     ctx->ws.preemptive_level[owner] += bonus;
@@ -158,6 +158,6 @@ void carry_836_arm_priority_watcher(BattleContext* ctx, int owner, int skill_slo
 
 }  // namespace
 
-SKILL_EFFECT(792, effect_792_first_strike_seal_attack)
+SKILL_EFFECT_AUDITED(792, effect_792_first_strike_seal_attack)
 SKILL_EFFECT(1284, effect_1284_first_strike_seal_attribute)
 CARRY_EFFECT(836, carry_836_arm_priority_watcher)

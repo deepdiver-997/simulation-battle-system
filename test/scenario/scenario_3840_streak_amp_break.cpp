@@ -54,11 +54,11 @@ ElfPet plain_pet() {
 
 // 印主出一技（skill_idx），对手 NONE；返回对手本回合失血。
 int mark_uses(ScenarioBattle& b, int skill_idx) {
-    const int before = b.pet(1).hp;
+    const int before = b.pet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, skill_idx);
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.drive();
-    return before - b.pet(1).hp;
+    return before - b.pet(1).hp();
 }
 
 }  // namespace

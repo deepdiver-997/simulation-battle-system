@@ -65,6 +65,11 @@ EffectResult effect_486_pierce_tick(BattleContext* ctx, const EffectArgs& args) 
 
 // ── 486 —— 下{0}回合若自身使用技能则无视对手能力提升状态 ──
 EffectResult effect_486_ignore_boost_window(BattleContext* ctx, const EffectArgs& args) {
+    // Tagged ticks keep the registered cast identity across cloning.
+    if (args.int_count == 2 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 2) {
+        return effect_486_pierce_tick(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 3) {
         return EffectResult::kOk;
     }
@@ -77,9 +82,13 @@ EffectResult effect_486_ignore_boost_window(BattleContext* ctx, const EffectArgs
     // "下{0}回合"= NextRounds 起点（本回合不算）；双桶（先/后手出手都写）。
     // tick 在 BEFORE_SKILL_HIT 时点（先于同行动 ATTACK_DAMAGE），行动末随内核清——
     // 窗口 × 每次出手重新写，语义正好是"窗口期内每次出手都无视"。
-    for (State st : {State::BATTLE_FIRST_BEFORE_SKILL_HIT, State::BATTLE_SECOND_BEFORE_SKILL_HIT}) {
-        register_next_rounds_effect(ctx, st, owner, 486, rounds, {owner, target},
-                                    &effect_486_pierce_tick);
+    const int start = ctx->round_effect_start_round(owner, rounds, EffectWindowKind::NextRounds);
+    for (State timing : {State::BATTLE_FIRST_BEFORE_SKILL_HIT, State::BATTLE_SECOND_BEFORE_SKILL_HIT}) {
+        Effect effect(486, 0, owner, rounds, EffectArgs({owner, target}, {0}, {2}),
+                      &effect_486_ignore_boost_window);
+        ContinuousEffect node(std::move(effect), timing, owner, rounds, start);
+        node.source_id_ = 486;
+        ctx->register_skill_effect(timing, owner, std::move(node));
     }
     return EffectResult::kOk;
 }
@@ -94,6 +103,6 @@ EffectResult effect_494_ignore_boost_this_hit(BattleContext* ctx, const EffectAr
     return effect_ignore_boost_this_hit(ctx, args);
 }
 
-SKILL_EFFECT(195, effect_195_ignore_boost_this_hit)
-SKILL_EFFECT(494, effect_494_ignore_boost_this_hit)
-SKILL_EFFECT(486, effect_486_ignore_boost_window)
+SKILL_EFFECT_AUDITED(195, effect_195_ignore_boost_this_hit)
+SKILL_EFFECT_AUDITED(494, effect_494_ignore_boost_this_hit)
+SKILL_EFFECT_AUDITED(486, effect_486_ignore_boost_window)

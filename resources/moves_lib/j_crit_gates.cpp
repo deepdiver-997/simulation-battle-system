@@ -127,7 +127,7 @@ EffectResult effect_461_lowhp_persistent_crit(BattleContext* ctx, const EffectAr
     const int denom = args.int_args[2];
     EFFECT_ARG_GUARD(owner >= 0 && owner <= 1 && denom > 0, 461, args,
                      "需要 owner∈{0,1} 分母>0");
-    const int hp = ctx->getPet(owner).hp;
+    const int hp = ctx->getPet(owner).hp();
     const int max_hp = max_hp_of(ctx, owner);
     if (hp * denom >= max_hp) {
         return EffectResult::kOk;   // 低体门：hp >= max/{0} 不触发（整数直乘免截断）

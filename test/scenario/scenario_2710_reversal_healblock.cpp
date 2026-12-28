@@ -65,7 +65,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 载体
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        const int hp1 = ctx.getPet(1).hp;
+        const int hp1 = ctx.getPet(1).hp();
         if (run == 0) {
             CHECK_EQ(ctx.ability_levels[1][0], -2,
                      "T2710.a 前置：反转落地（foe slot0 实测 " +
@@ -74,7 +74,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);           // R2 self NONE
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 对手治疗
         b.drive();
-        const int d2 = ctx.getPet(1).hp - hp1;
+        const int d2 = ctx.getPet(1).hp() - hp1;
         if (run == 0) {
             CHECK_EQ(d2, 0,
                      "T2710.a 1675：封回血生效（R2 治疗无增量，实测 " +

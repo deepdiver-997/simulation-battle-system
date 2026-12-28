@@ -98,10 +98,10 @@ int main() {
     {
         scenario::ScenarioBattle b = make_battle(/*p0_hp=*/kMaxHp);
         b.start();
-        b.ctx().getPet(0).hp = 1000;   // 掉到 1000
+        b.ctx().getPet(0).hp() = 1000;   // 掉到 1000
         call_effect(b.ctx(), 43, {0, 1, /*分母=*/2});
-        CHECK_EQ(b.ctx().getPet(0).hp, 1000 + kMaxHp / 2, "C3) 恢复最大体力 1/2 → +1500");
-        std::cout << "  [C3] 轮回 effect 43：体力 1000 → " << b.ctx().getPet(0).hp
+        CHECK_EQ(b.ctx().getPet(0).hp(), 1000 + kMaxHp / 2, "C3) 恢复最大体力 1/2 → +1500");
+        std::cout << "  [C3] 轮回 effect 43：体力 1000 → " << b.ctx().getPet(0).hp()
                   << "（恢复 1/2 最大体力）\n";
     }
 
@@ -126,10 +126,10 @@ int main() {
         scenario::ScenarioBattle b = make_battle();
         b.start();
         idle_round(b);
-        const int h = b.ctx().getPet(1).hp;
+        const int h = b.ctx().getPet(1).hp();
         call_effect(b.ctx(), 29, {0, 1, /*值=*/200});
-        CHECK_EQ(h - b.ctx().getPet(1).hp, 200, "C5) 元素 effect 29：附加 200 点固定伤害");
-        std::cout << "  [C5] 元素 effect 29：对手掉 " << (h - b.ctx().getPet(1).hp) << "\n";
+        CHECK_EQ(h - b.ctx().getPet(1).hp(), 200, "C5) 元素 effect 29：附加 200 点固定伤害");
+        std::cout << "  [C5] 元素 effect 29：对手掉 " << (h - b.ctx().getPet(1).hp()) << "\n";
     }
 
     //========== C6 ★ effect 28：降低对方 1/{0} 的 hp ==========
@@ -137,12 +137,12 @@ int main() {
         scenario::ScenarioBattle b = make_battle();
         b.start();
         idle_round(b);
-        const int h = b.ctx().getPet(1).hp;
+        const int h = b.ctx().getPet(1).hp();
         call_effect(b.ctx(), 28, {0, 1, /*分母=*/8});
         // ★ 用 PERCENT_VALUE 传精确的 max/8 = 375；若用 PERCENT 只能传整数 12% → 360。
-        CHECK_EQ(h - b.ctx().getPet(1).hp, kMaxHp / 8,
+        CHECK_EQ(h - b.ctx().getPet(1).hp(), kMaxHp / 8,
                  "C6) ★ 圣灵魔闪光：掉**精确的** 1/8（375），不是 12%（360）");
-        std::cout << "  [C6] 圣灵魔闪光 effect 28：掉 " << (h - b.ctx().getPet(1).hp)
+        std::cout << "  [C6] 圣灵魔闪光 effect 28：掉 " << (h - b.ctx().getPet(1).hp())
                   << "（精确 1/8；整数百分比口径会得 360）\n";
     }
 
@@ -162,12 +162,12 @@ int main() {
         b.start();
         idle_round(b);
         call_effect(b.ctx(), 60, {0, 1, /*回合=*/3, /*值=*/30});
-        const int h0 = b.ctx().getPet(1).hp;
+        const int h0 = b.ctx().getPet(1).hp();
         idle_round(b);
-        CHECK_EQ(h0 - b.ctx().getPet(1).hp, 30, "C8) ★ 每回合附加 30 点固定伤害");
-        const int h1 = b.ctx().getPet(1).hp;
+        CHECK_EQ(h0 - b.ctx().getPet(1).hp(), 30, "C8) ★ 每回合附加 30 点固定伤害");
+        const int h1 = b.ctx().getPet(1).hp();
         idle_round(b);
-        CHECK_EQ(h1 - b.ctx().getPet(1).hp, 30, "C8) ★ 连续两回合各附加一次");
+        CHECK_EQ(h1 - b.ctx().getPet(1).hp(), 30, "C8) ★ 连续两回合各附加一次");
         std::cout << "  [C8] 旋灭裂空阵 effect 60：连续两回合各掉 30\n";
     }
 
@@ -176,13 +176,13 @@ int main() {
         scenario::ScenarioBattle b = make_battle();
         b.start();
         idle_round(b);
-        b.ctx().getPet(0).hp = 1000;
+        b.ctx().getPet(0).hp() = 1000;
         call_effect(b.ctx(), 77, {0, 1, /*回合=*/3, /*恢复=*/100});
         idle_round(b);
-        CHECK_EQ(b.ctx().getPet(0).hp, 1100, "C9) ★ 使用技能那回合恢复 100 点体力");
+        CHECK_EQ(b.ctx().getPet(0).hp(), 1100, "C9) ★ 使用技能那回合恢复 100 点体力");
         idle_round(b);
-        CHECK_EQ(b.ctx().getPet(0).hp, 1200, "C9) ★ 每回合用技能各恢复一次");
-        std::cout << "  [C9] 生命 effect 77：1000 → " << b.ctx().getPet(0).hp
+        CHECK_EQ(b.ctx().getPet(0).hp(), 1200, "C9) ★ 每回合用技能各恢复一次");
+        std::cout << "  [C9] 生命 effect 77：1000 → " << b.ctx().getPet(0).hp()
                   << "（每回合用技能 +100）\n";
     }
 
@@ -194,18 +194,18 @@ int main() {
         idle_round(c);
         round_with(c, /*p1_skill=*/0);
         CHECK(!c.ctx().crit_happened[1], "C10) 对照：没有圣光气 → 不暴击");
-        const int plain = kMaxHp - c.ctx().getPet(0).hp;
+        const int plain = kMaxHp - c.ctx().getPet(0).hp();
 
         // 实验组：圣光气（下2回合必定致命一击）
         scenario::ScenarioBattle b = make_battle();
         b.start();
         idle_round(b);
         call_effect(b.ctx(), 58, {1, 0, /*回合=*/2});   // p1 获得"必定暴击"
-        const int before = b.ctx().getPet(0).hp;
+        const int before = b.ctx().getPet(0).hp();
         round_with(b, /*p1_skill=*/0);
         CHECK(b.ctx().crit_happened[1],
               "C10) ★ 圣光气 → crit_rate==0 的技能**也**必定暴击");
-        const int crit = before - b.ctx().getPet(0).hp;
+        const int crit = before - b.ctx().getPet(0).hp();
         CHECK(crit > plain, "C10) ★ 暴击伤害高于未暴击（" + std::to_string(crit) + " > "
                             + std::to_string(plain) + "）");
         std::cout << "  [C10] 圣光气 effect 58：未暴 " << plain << " → 必暴 " << crit << "\n";
@@ -258,9 +258,9 @@ int main() {
         idle_round(b);
         call_effect(b.ctx(), 52, {0, 1, /*回合=*/2});
         // p0 速度 300 > p1 100 → p0 先手 → 本回合 p1 的技能应被拦下（伤害 0）
-        const int before = b.ctx().getPet(0).hp;
+        const int before = b.ctx().getPet(0).hp();
         round_with(b, /*p1_skill=*/0);   // p1 全力一击
-        const int taken = before - b.ctx().getPet(0).hp;
+        const int taken = before - b.ctx().getPet(0).hp();
         CHECK_EQ(taken, 0, "C12) ★ 虚无：本方先手 → 对手技能失效（全力一击打不出伤害）");
         std::cout << "  [C12] 虚无 effect 52：p0 先手 → p1 技能失效，掉 " << taken << "\n";
     }
@@ -274,9 +274,9 @@ int main() {
         round_with(b, /*p1_skill=*/0);
         const int taken = b.ctx().resolvedDamage.final;
         CHECK(taken > 0, "C13) 前置：本回合 p0 挨了红伤");
-        const int p1_before = b.ctx().getPet(1).hp;
+        const int p1_before = b.ctx().getPet(1).hp();
         call_effect(b.ctx(), 34, {0, 1, /*倍率=*/2});
-        const int reflected = p1_before - b.ctx().getPet(1).hp;
+        const int reflected = p1_before - b.ctx().getPet(1).hp();
         CHECK_EQ(reflected, taken * 2, "C13) ★ 弹伤 = 受到的红伤 × 2");
         std::cout << "  [C13] 能量 effect 34：受到 " << taken << " → 反弹 " << reflected
                   << "（×2，直写 hp）\n";
@@ -286,9 +286,9 @@ int main() {
         c.start();
         idle_round(c);
         c.ctx().ws.resolvedDamage = DamageSnapshot{};   // 模拟"本回合还没人造成伤害"
-        const int h = c.ctx().getPet(1).hp;
+        const int h = c.ctx().getPet(1).hp();
         call_effect(c.ctx(), 34, {0, 1, 2});
-        CHECK_EQ(h - c.ctx().getPet(1).hp, 0,
+        CHECK_EQ(h - c.ctx().getPet(1).hp(), 0,
                  "C13) ★ 自己先出手（管线里还没有对手造成的伤害）→ 弹 0");
         std::cout << "  [C13] 能量 effect 34：先出手时弹 0\n";
     }
@@ -300,22 +300,22 @@ int main() {
         idle_round(b);
         call_effect(b.ctx(), 816, {0, 1, /*次数=*/1});
         // p1 打 p0：p0 免疫本次伤害，并把**免疫量**以真伤还给 p1
-        const int p0_before = b.ctx().getPet(0).hp;
-        const int p1_before = b.ctx().getPet(1).hp;
+        const int p0_before = b.ctx().getPet(0).hp();
+        const int p1_before = b.ctx().getPet(1).hp();
         round_with(b, /*p1_skill=*/0);
-        CHECK_EQ(b.ctx().getPet(0).hp, p0_before, "C14) 免疫下 1 次攻击技能伤害 → p0 未掉血");
-        CHECK(b.ctx().getPet(1).hp < p1_before,
+        CHECK_EQ(b.ctx().getPet(0).hp(), p0_before, "C14) 免疫下 1 次攻击技能伤害 → p0 未掉血");
+        CHECK(b.ctx().getPet(1).hp() < p1_before,
               "C14) ★ 附加**免疫量**的真实伤害给攻击方");
-        const int reflected = p1_before - b.ctx().getPet(1).hp;
+        const int reflected = p1_before - b.ctx().getPet(1).hp();
         CHECK(reflected > 0, "C14) 反弹量 > 0");
         std::cout << "  [C14] 弦月锋华 effect 816：p0 免疫（掉 0）→ p1 被真伤 " << reflected << "\n";
 
         // 次数用完 → 第二次不再免疫
-        const int p0b = b.ctx().getPet(0).hp;
+        const int p0b = b.ctx().getPet(0).hp();
         round_with(b, /*p1_skill=*/0);
-        CHECK(b.ctx().getPet(0).hp < p0b, "C14) 次数用完 → 第二次攻击照常造成伤害");
+        CHECK(b.ctx().getPet(0).hp() < p0b, "C14) 次数用完 → 第二次攻击照常造成伤害");
         std::cout << "  [C14] 弦月锋华 effect 816：次数用完 → 第二次掉 "
-                  << (p0b - b.ctx().getPet(0).hp) << "（不再免疫）\n";
+                  << (p0b - b.ctx().getPet(0).hp()) << "（不再免疫）\n";
     }
 
     //========== C15 同生共死（effect 7）：老代码直写 hp = 真伤，不吃任何减免 ==========
@@ -323,14 +323,14 @@ int main() {
         scenario::ScenarioBattle b = make_battle();
         b.start();
         idle_round(b);
-        b.ctx().getPet(0).hp = 1000;                       // 自己 1000
+        b.ctx().getPet(0).hp() = 1000;                       // 自己 1000
         b.ctx().getPet(1).hood_bank_.add(0, 100000, 7, 0); // 对手厚护罩
         b.ctx().pink_reduce_pct[1] = 90;                   // 对手高额减粉
         call_effect(b.ctx(), 7, {0, 1});   // effect 7 = 同生共死（走 TRUE 伤害）
-        CHECK_EQ(b.ctx().getPet(1).hp, 1000,
+        CHECK_EQ(b.ctx().getPet(1).hp(), 1000,
                  "C15) ★ 真伤直通护罩/减粉 → 体力被拉到与自己相同（护罩没参与）");
         std::cout << "  [C15] 同生共死（effect 7，真伤口径）：对手体力 → "
-                  << b.ctx().getPet(1).hp << "（厚护罩 + 90% 减粉都不参与）\n";
+                  << b.ctx().getPet(1).hp() << "（厚护罩 + 90% 减粉都不参与）\n";
     }
 
     //========== C16 ★ 蚀砚之泪≥4滴 → 挡伤/弹伤失效（掩码抑制）==========
@@ -349,11 +349,11 @@ int main() {
         round_with(b, /*p1_skill=*/0);          // 让 p0 先挨一下，管线里有可弹的量
         CHECK(b.ctx().resolvedDamage.final > 0, "C16) 前置：p0 本回合挨了红伤");
         b.ctx().getPet(0).damage_suppress_mask |= kSuppressBits;   // 等价于挂了 ≥4 滴泪
-        const int h = b.ctx().getPet(1).hp;
+        const int h = b.ctx().getPet(1).hp();
         call_effect(b.ctx(), 34, {0, 1, /*倍率=*/2});
-        CHECK_EQ(h - b.ctx().getPet(1).hp, 0,
+        CHECK_EQ(h - b.ctx().getPet(1).hp(), 0,
                  "C16) ★ 泪≥4滴 → 34 弹伤失效（自检掩码，时点桶效果绕不过去）");
-        std::cout << "  [C16] 泪≥4滴：能量 effect 34 弹 " << (h - b.ctx().getPet(1).hp)
+        std::cout << "  [C16] 泪≥4滴：能量 effect 34 弹 " << (h - b.ctx().getPet(1).hp())
                   << "（被抑制）\n";
 
         // ② 816（注册在 `DamagePhase::BLOCK` → 管线自动跳过）
@@ -362,16 +362,16 @@ int main() {
         idle_round(c);
         call_effect(c.ctx(), 816, {0, 1, /*次数=*/1});
         c.ctx().getPet(0).damage_suppress_mask |= kSuppressBits;   // 先挂泪
-        const int c0 = c.ctx().getPet(0).hp;
+        const int c0 = c.ctx().getPet(0).hp();
         round_with(c, /*p1_skill=*/0);
-        CHECK(c.ctx().getPet(0).hp < c0,
+        CHECK(c.ctx().getPet(0).hp() < c0,
               "C16) ★ 泪≥4滴 → 管线里的 816 被跳过（不免疫、照常掉血）");
 
         // ③ 撤掉泪 → 816 仍然有效 ⇒ 次数**没被消耗**
         c.ctx().getPet(0).damage_suppress_mask &= ~kSuppressBits;
-        const int c1 = c.ctx().getPet(0).hp;
+        const int c1 = c.ctx().getPet(0).hp();
         round_with(c, /*p1_skill=*/0);
-        CHECK_EQ(c.ctx().getPet(0).hp, c1,
+        CHECK_EQ(c.ctx().getPet(0).hp(), c1,
                  "C16) ★ 撤掉泪 → 816 照常免疫 ⇒ 被抑制期间**次数没被消耗**");
         std::cout << "  [C16] 泪≥4滴：816 被跳过（该回合掉 " << (c0 - c1)
                   << "）；撤掉泪后仍能免疫（次数未被消耗）\n";

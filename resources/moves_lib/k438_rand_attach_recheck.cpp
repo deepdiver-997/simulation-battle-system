@@ -155,7 +155,7 @@ int storage_int_local(BattleContext* ctx, int key, int def = 0) {
     if (it == ctx->plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -233,7 +233,7 @@ EffectResult effect_1116_random_attach_or_break(BattleContext* ctx, const Effect
         return EffectResult::kOk;
     }
     // 生存门（K422 2295 / K435 130 口径）：目标已倒 → 整条跳过（含补偿）。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key(k1116AuditBase, owner, 9), 1);
         return EffectResult::kOk;
     }
@@ -273,7 +273,7 @@ EffectResult effect_1624_gate_random_attach(BattleContext* ctx, const EffectArgs
         set_storage_int_local(ctx, audit_key(k1624AuditBase, owner, 9), 2);
         return EffectResult::kOk;
     }
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key(k1624AuditBase, owner, 9), 1);
         return EffectResult::kOk;
     }
@@ -313,7 +313,7 @@ EffectResult effect_2074_random_nonrestriction_attach(BattleContext* ctx,
         set_storage_int_local(ctx, audit_key(k2074AuditBase, owner, 9), 2);
         return EffectResult::kOk;
     }
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key(k2074AuditBase, owner, 9), 1);
         return EffectResult::kOk;
     }

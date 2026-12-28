@@ -116,13 +116,13 @@ int main() {
         ScenarioBattle b(own, scenario::make_party(gaia()));
         b.start();
         BattleContext& x = b.ctx();
-        x.getPet(1).hp = 500;   // 致死命中：反弹量 = 全额红伤（~880，非截断的 500）
+        x.getPet(1).hp() = 500;   // 致死命中：反弹量 = 全额红伤（~880，非截断的 500）
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::USE_MEDICINE, 0);   // 盖亚不出手（防干扰）
         b.drive();
         CHECK(x.pet_death_notified[1][x.on_stage[1]],
               "A1 盖亚被攻击红伤打死（弹伤没救她：对面没死）");
-        const int atk_hp = x.getPet(0).hp;
+        const int atk_hp = x.getPet(0).hp();
         CHECK(atk_hp <= 4000 - 780, "A1：全额反弹下限（红伤 ≥780）");
         CHECK(atk_hp >= 4000 - 980, "A1：全额反弹上限（红伤 ≤980，非截断的 500）");
     }
@@ -136,12 +136,12 @@ int main() {
         ScenarioBattle b(own, scenario::make_party(gaia()));
         b.start();
         BattleContext& x = b.ctx();
-        x.getPet(1).hp = 500;
+        x.getPet(1).hp() = 500;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::USE_MEDICINE, 0);
         b.drive();
         CHECK(x.pet_death_notified[0][x.on_stage[0]], "A2 反弹 500 ≥ 攻击方 300 体力 → 被弹死");
-        CHECK_EQ(x.getPet(1).hp, 1, "A2 双同归 → 盖亚保留 1 点体力存活");
+        CHECK_EQ(x.getPet(1).hp(), 1, "A2 双同归 → 盖亚保留 1 点体力存活");
         CHECK(!x.pet_death_notified[1][x.on_stage[1]], "A2 盖亚未死（拦截器拦下）");
     }
 
@@ -154,7 +154,7 @@ int main() {
         ScenarioBattle b(own, scenario::make_party(gaia()));
         b.start();
         BattleContext& x = b.ctx();
-        x.getPet(1).hp = 500;
+        x.getPet(1).hp() = 500;
         // 封回血：HEAL_BLOCK 全时点覆盖 → "保留 1 点体力"在死亡判定时点拉不起来
         x.grant_immunity(1, ImmunityType::HEAL_BLOCK, coverage_all(), 0, /*duration_rounds=*/0);
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -162,7 +162,7 @@ int main() {
         b.drive();
         CHECK(x.pet_death_notified[1][x.on_stage[1]],
               "A3 封回血：盖亚保留 1 点失败，先死（死亡成立）");
-        CHECK_EQ(x.getPet(0).hp, 1, "A3 反同归：对面死亡判定里被拉 1 存活");
+        CHECK_EQ(x.getPet(0).hp(), 1, "A3 反同归：对面死亡判定里被拉 1 存活");
         CHECK(!x.pet_death_notified[0][x.on_stage[0]], "A3 对面未死（反同归拦下）");
         CHECK(x.plugin_storage.find(kGaiaPubReflectBase + 0) == x.plugin_storage.end(),
               "A3 反同归待决旗用后即撤");
@@ -180,11 +180,11 @@ int main() {
         ScenarioBattle b(own, scenario::make_party(gaia()));
         b.start();
         BattleContext& x = b.ctx();
-        x.getPet(1).hp = 400;   // 中毒回合末 tick = 1/8 上限 = 500 ≥ 400 → 当回合烧死
+        x.getPet(1).hp() = 400;   // 中毒回合末 tick = 1/8 上限 = 500 ≥ 400 → 当回合烧死
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(x.getPet(0).hp, 4000, "A4 粉伤斩杀不弹：攻击方一滴血没掉");
+        CHECK_EQ(x.getPet(0).hp(), 4000, "A4 粉伤斩杀不弹：攻击方一滴血没掉");
         CHECK(x.pet_death_notified[1][x.on_stage[1]], "A4 盖亚被毒伤打死且死亡成立");
     }
 
@@ -201,11 +201,11 @@ int main() {
         // 首回合挑战方中切会缓冲到房主输入到达才应用（2026-09-22 房主先登场规则）
         // → 压血**按槽位寻址**（1 号槽 = 进场的盖亚），不依赖切换的应用时点
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);   // 中切盖亚进场
-        x.seerRobot[1].elfPets[1].hp = 500;
+        x.seerRobot[1].elfPets[1].hp() = 500;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         CHECK(x.pet_death_notified[1][x.on_stage[1]], "A5 中切进场当回合被击杀（死亡成立）");
-        const int atk_hp_a5 = x.getPet(0).hp;
+        const int atk_hp_a5 = x.getPet(0).hp();
         CHECK(atk_hp_a5 <= 4000 - 780, "A5 全额反弹下限（红伤 ≥780）");
         CHECK(atk_hp_a5 >= 4000 - 980, "A5 全额反弹上限（红伤 ≤980）");
     }
@@ -220,15 +220,15 @@ int main() {
         b.start();
         BattleContext& x = b.ctx();
         const int max_hp = x.getPet(1).numericalBase[NumericalPropertyIndex::HP];
-        x.getPet(1).hp = max_hp - 3000;   // 压到 1/4：+1/3 后仍低于上限，断言不被钳满干扰
+        x.getPet(1).hp() = max_hp - 3000;   // 压到 1/4：+1/3 后仍低于上限，断言不被钳满干扰
         b.submit_operation(0, BattleFsm::ActionType::USE_MEDICINE, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 首回合出手：置梄
         b.drive();
-        CHECK_EQ(x.getPet(1).hp, max_hp - 3000, "B1 首回合还没出手过：回合开始不回血");
+        CHECK_EQ(x.getPet(1).hp(), max_hp - 3000, "B1 首回合还没出手过：回合开始不回血");
         b.submit_operation(0, BattleFsm::ActionType::USE_MEDICINE, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(x.getPet(1).hp, max_hp - 3000 + max_hp / 3,
+        CHECK_EQ(x.getPet(1).hp(), max_hp - 3000 + max_hp / 3,
                  "B1 出手过 → 次回合开始恢复 1/3 最大 HP");
         std::cout << "  [B] ×1/3 回血出手梄 通过\n";
     }
@@ -271,13 +271,13 @@ int main() {
         ScenarioBattle bC(c_own, scenario::make_party(gaia_kit({kPlain, kPlain, kPlain, kPlain, kPlain})));
         bC.start();
         BattleContext& xC = bC.ctx();
-        xC.getPet(1).hp = 200;
-        const int gaia_hp_c = xC.getPet(0).hp;
+        xC.getPet(1).hp() = 200;
+        const int gaia_hp_c = xC.getPet(0).hp();
         bC.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         bC.submit_operation(1, BattleFsm::ActionType::USE_MEDICINE, 0);   // 目标不出手
         bC.drive();
         CHECK(xC.pet_death_notified[1][xC.on_stage[1]], "C2 体力 200 < 300 → 秒杀死亡成立");
-        CHECK_EQ(xC.getPet(0).hp, gaia_hp_c, "C2 秒杀不是伤害（盖亚不掉血）");
+        CHECK_EQ(xC.getPet(0).hp(), gaia_hp_c, "C2 秒杀不是伤害（盖亚不掉血）");
 
         // C3 459 碎星机动拳：附加对手防御值 40% 的百分比伤害（护罩只吸粉伤 → 罩差值即附加量）
         std::array<ElfPet, 6> d_own = {gaia_kit({kStarFist, kPlain, kPlain, kPlain, kPlain},
@@ -327,13 +327,13 @@ int main() {
         CHECK(apply_anomaly(&xF, 0, kBleed, /*duration=*/-1, /*actor=*/1)
                   == ApplyAnomalyResult::SUCCESS,
               "C5 预置流血（非控制、名单外）");
-        xF.getPet(0).hp = xF.getPet(0).numericalBase[NumericalPropertyIndex::HP] - 2000;
+        xF.getPet(0).hp() = xF.getPet(0).numericalBase[NumericalPropertyIndex::HP] - 2000;
         bF.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         bF.submit_operation(1, BattleFsm::ActionType::USE_MEDICINE, 0);
         bF.drive();
         CHECK(!xF.has_active_abnormal_status(0, kBurn), "C5 烧伤被解除");
         CHECK(xF.has_active_abnormal_status(0, kBleed), "C5 名单外流血保留");
-        CHECK_EQ(xF.getPet(0).hp, xF.getPet(0).numericalBase[NumericalPropertyIndex::HP],
+        CHECK_EQ(xF.getPet(0).hp(), xF.getPet(0).numericalBase[NumericalPropertyIndex::HP],
                  "C5 逆转机甲回满体力（43 的 1/1 档）");
 
         // C6 894 圣甲气魄：吸取 200、体力低于对手翻倍 400（回血按结果口径）。
@@ -343,14 +343,14 @@ int main() {
         ScenarioBattle bG(g_own, scenario::make_party(filler(100)));
         bG.start();
         BattleContext& xG = bG.ctx();
-        xG.getPet(0).hp = 1000;   // 低于对手 4000 → 吸取翻倍 400
-        const int self_before_g = xG.getPet(0).hp;
+        xG.getPet(0).hp() = 1000;   // 低于对手 4000 → 吸取翻倍 400
+        const int self_before_g = xG.getPet(0).hp();
         bG.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         bG.submit_operation(1, BattleFsm::ActionType::USE_MEDICINE, 0);
         bG.drive();
-        CHECK_EQ(xG.getPet(0).hp, self_before_g + 400, "C6 吸取回血 = 实际落体力的 400");
+        CHECK_EQ(xG.getPet(0).hp(), self_before_g + 400, "C6 吸取回血 = 实际落体力的 400");
         // 550 = 吸取 400 + 60 窗口 tick 首跳 150（注册即在本回合桶内确定性地跳一次）
-        CHECK_EQ(xG.getPet(1).hp, xG.getPet(1).numericalBase[NumericalPropertyIndex::HP] - 550,
+        CHECK_EQ(xG.getPet(1).hp(), xG.getPet(1).numericalBase[NumericalPropertyIndex::HP] - 550,
                  "C6 对手掉 550 = 吸取 400 + 60 窗口首跳 150");
 
         // C7 806 霸威冠宇：对手用攻击技能 → 使用后自身全属性+1（属性技能不触发）
@@ -390,7 +390,7 @@ int main() {
         ScenarioBattle bJ(j_own, scenario::make_party(filler(100)));
         bJ.start();
         BattleContext& xJ = bJ.ctx();
-        xJ.getPet(1).hp = 2500;   // ≥300：456 不触发，走红伤击杀
+        xJ.getPet(1).hp() = 2500;   // ≥300：456 不触发，走红伤击杀
         bJ.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         bJ.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         bJ.drive();
@@ -432,20 +432,20 @@ int main() {
         CHECK(apply_anomaly_ancient(&x, 0, kParalysis, /*duration=*/-1, /*actor=*/1)
                   == ApplyAnomalyResult::SUCCESS,
               "D 克雷被控（主动毒通道，绕开限的弹控）");
-        const int crawford_hp = x.getPet(0).hp;
+        const int crawford_hp = x.getPet(0).hp();
         // 回合 3：中切盖亚（HP 1200）+ 被控克雷额外行动 → 核威强袭 600，非致死不弹
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);
-        x.getPet(1).hp = 1200;
+        x.getPet(1).hp() = 1200;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(x.getPet(1).hp, 600, "D 第一次核威 600（300×机械克制战斗 2×）");
-        CHECK_EQ(x.getPet(0).hp, crawford_hp, "D 非致死：盖亚不弹（只弹致命一击）");
+        CHECK_EQ(x.getPet(1).hp(), 600, "D 第一次核威 600（300×机械克制战斗 2×）");
+        CHECK_EQ(x.getPet(0).hp(), crawford_hp, "D 非致死：盖亚不弹（只弹致命一击）");
         // 回合 4：再一发 600 → 致死 → 死亡判定弹 600 真伤
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::USE_MEDICINE, 0);
         b.drive();
         CHECK(x.pet_death_notified[1][x.on_stage[1]], "D 第二次核威致死 → 盖亚死亡成立（没弹死克雷）");
-        CHECK_EQ(x.getPet(0).hp, crawford_hp - 600, "D 致死一击 → 反弹等量真伤 600");
+        CHECK_EQ(x.getPet(0).hp(), crawford_hp - 600, "D 致死一击 → 反弹等量真伤 600");
         std::cout << "  [D] ×双核威强袭中切机盖端到端 通过\n";
     }
 

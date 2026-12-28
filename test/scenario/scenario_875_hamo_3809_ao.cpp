@@ -27,6 +27,7 @@
 #include <abnormal-system/abnormal-types.h>
 #include <entities/pet_factory.h>
 
+#include "chance_probe_mode.h"
 #include "scenario_harness.h"
 
 namespace {
@@ -91,7 +92,7 @@ void submit(ScenarioBattle& b, int slot0, int slot1) {
 
 int flag_of(BattleContext& ctx) {
     auto it = ctx.plugin_storage.find(kSuppressFlagKey);
-    return it == ctx.plugin_storage.end() ? -1 : std::any_cast<int>(it->second);
+    return it == ctx.plugin_storage.end() ? -1 : storage_cast<int>(it->second);
 }
 
 }  // namespace
@@ -113,9 +114,36 @@ int main() {
             BattleContext& ctx = b.ctx();
             ctx.seed_rng(trial_seeds.next());
             b.start();
+            struct Observe final : ChanceResolver {
+                std::vector<int> suppression;
+                bool should_enumerate(const ChancePoint&) const override { return false; }
+                int choose(const ChancePoint&) override { throw std::logic_error("sample-only resolver"); }
+                void record_sample(const ChancePoint& p, int id) override {
+                    if (p.kind != ChanceSiteKind::SoulMark || p.rule_id != kMarkId) return;
+                    CHECK(p.actor == 0 && p.target == 1, "mark 1392 identifies the acting side and recipient");
+                    if (p.subsite_id == 0) {
+                        CHECK_EQ(p.percent, 50, "mark 1392 identifies its own suppression roll, not pet 3809");
+                        suppression.push_back(id);
+                    } else {
+                        CHECK(p.subsite_id == 1 && (p.range == ChanceRange{150, 300}),
+                              "fixed damage uses a separate range site of the same mark");
+                        CHECK(id >= 150 && id <= 300, "fixed damage samples within its range");
+                    }
+                }
+            } observed;
+            const bool sample_chance = scenario::run_chance_probes();
+            if (sample_chance) {
+                ctx.binary_chance_replay.emplace().weighted_resolver = &observed;
+            }
             submit(b, 0, 0);
             b.drive();
+            if (sample_chance) {
+                ctx.binary_chance_replay.reset();
+            }
             const int flag = flag_of(ctx);
+            if (sample_chance) {
+                CHECK(observed.suppression == std::vector<int>{flag}, "record the actual suppression flag once");
+            }
             if (flag == 1) {
                 // 对手先制 -1（100-1=99 < 100）→ 哈莫必先手（确定性条件断言）。
                 CHECK(ctx.preemptive_right == PreemptiveRight::SEER_ROBOT_1,
@@ -142,7 +170,7 @@ int main() {
         baseline.step_until(State::BATTLE_FIRST_ATTACK_DAMAGE);
         baseline.ctx().seed_rng(20261006);
         baseline.step_past(State::BATTLE_FIRST_ATTACK_DAMAGE);
-        const int base_damage = 1000000 - baseline.ctx().getPet(1).hp;
+        const int base_damage = 1000000 - baseline.ctx().getPet(1).hp();
         CHECK(base_damage > 0, "B 前置：非龙系无魂印对照造成伤害");
 
         int hit_count = 0;
@@ -166,7 +194,7 @@ int main() {
                       "B 非龙系：速度差决定先手");
                 ctx.seed_rng(20261006); // 掷点后才对齐伤害浮动
                 b.step_past(State::BATTLE_FIRST_ATTACK_DAMAGE);
-                const int damage = 1000000 - ctx.getPet(1).hp;
+                const int damage = 1000000 - ctx.getPet(1).hp();
                 CHECK(damage * 100 > base_damage * 131 && damage * 100 < base_damage * 178,
                       "B 掷中但非龙系：仅②增伤，不得叠①的75%压制");
             }
@@ -190,7 +218,7 @@ int main() {
             b.step_until(State::BATTLE_FIRST_ATTACK_DAMAGE);
             ctx.seed_rng(20261006); // 仅对齐伤害浮动，不覆盖魂印分支掷点
             b.drive();
-            baseline = 1000000 - ctx.getPet(1).hp;
+            baseline = 1000000 - ctx.getPet(1).hp();
         }
         CHECK(baseline > 0, "C 基线伤害 > 0");
         int flag1_seen = 0;
@@ -208,7 +236,7 @@ int main() {
             b.step_until(State::BATTLE_FIRST_ATTACK_DAMAGE);
             ctx.seed_rng(20261006); // 分支已确定，只同步红伤浮动
             b.drive();
-            const int dmg = 1000000 - ctx.getPet(1).hp;
+            const int dmg = 1000000 - ctx.getPet(1).hp();
             const double ratio = static_cast<double>(dmg) / baseline;
             if (flag_of(ctx) == 1) {
                 // 实测伤害浮动 ±10% 级 → 带宽 [0.90,1.29]（期望 1.125，实测 1.075-1.18）。
@@ -238,7 +266,7 @@ int main() {
                 b.start();
                 submit(b, 1, 0);
                 b.drive();
-                base_taken = 100000 - ctx.getPet(0).hp;
+                base_taken = 100000 - ctx.getPet(0).hp();
             }
             {   // dealt 基线：哈莫燕返，非龙系对手（①不适用）属性技
                 ScenarioBattle b(scenario::make_party(hamo(/*speed=*/300, /*marked=*/false)),
@@ -247,7 +275,7 @@ int main() {
                 b.start();
                 submit(b, 0, 1);
                 b.drive();
-                base_dealt = 1000000 - ctx.getPet(1).hp;
+                base_dealt = 1000000 - ctx.getPet(1).hp();
             }
         }
         CHECK(base_taken > 0 && base_dealt > 0, "D 基线伤害 > 0");
@@ -260,8 +288,8 @@ int main() {
             b.start();
             submit(b, 1, 0);
             b.drive();
-            const double taken = static_cast<double>(100000 - ctx.getPet(0).hp) / base_taken;
-            const int foe_loss = 1000000 - ctx.getPet(1).hp;
+            const double taken = static_cast<double>(100000 - ctx.getPet(0).hp()) / base_taken;
+            const int foe_loss = 1000000 - ctx.getPet(1).hp();
             CHECK(taken > 0.32 && taken < 0.68, "D 满体力：受伤比 ≈0.5（±15% 带宽）");
             CHECK(foe_loss >= 150 && foe_loss <= 300, "D taken 场：③固伤 150-300（仅固伤）");
             ScenarioBattle b2(scenario::make_party(hamo(/*speed=*/300, /*marked=*/true)),
@@ -271,7 +299,7 @@ int main() {
             submit(b2, 0, 1);
             b2.drive();
             const double dealt =
-                static_cast<double>(1000000 - ctx2.getPet(1).hp) / base_dealt;
+                static_cast<double>(1000000 - ctx2.getPet(1).hp()) / base_dealt;
             CHECK(dealt > 1.25 && dealt < 1.75, "D 满体力：伤害比 ≈1.5（±15% 带宽）");
         }
         // 50% 体力（steps=5）：受伤降低 0 → ≈1.0；伤害 +100% → ≈2.0。
@@ -282,12 +310,12 @@ int main() {
             b.start();
             submit(b, 1, 0);
             b.drive();
-            ctx.getPet(0).hp = 50000;   // 精确半血 → ROUND_START steps=5
-            const int hp_before = ctx.getPet(0).hp;
+            ctx.getPet(0).hp() = 50000;   // 精确半血 → ROUND_START steps=5
+            const int hp_before = ctx.getPet(0).hp();
             submit(b, 1, 0);
             b.drive();
             const double taken =
-                static_cast<double>(hp_before - ctx.getPet(0).hp) / base_taken;
+                static_cast<double>(hp_before - ctx.getPet(0).hp()) / base_taken;
             CHECK(taken > 0.8 && taken < 1.2, "D 50%体力：受伤比 ≈1.0（减伤归零）");
             ScenarioBattle b2(scenario::make_party(hamo(/*speed=*/300, /*marked=*/true)),
                               scenario::make_party(grass_foe()));
@@ -295,12 +323,12 @@ int main() {
             b2.start();
             submit(b2, 0, 1);
             b2.drive();
-            ctx2.getPet(0).hp = 50000;
-            const int foe_before = ctx2.getPet(1).hp;
+            ctx2.getPet(0).hp() = 50000;
+            const int foe_before = ctx2.getPet(1).hp();
             submit(b2, 0, 1);
             b2.drive();
             const double dealt =
-                static_cast<double>(foe_before - ctx2.getPet(1).hp) / base_dealt;
+                static_cast<double>(foe_before - ctx2.getPet(1).hp()) / base_dealt;
             CHECK(dealt > 1.7 && dealt < 2.3, "D 50%体力：伤害比 ≈2.0（+100%，±15% 带宽）");
         }
         std::cout << "  [D] 体力档：满体 0.5/1.5 → 半血 1.0/2.0（分场测）✓" << std::endl;
@@ -343,7 +371,7 @@ int main() {
         b.start();
         submit(b, 1, 0);   // 哈莫高速移动（不出伤），对手燕返 → 触发固伤
         b.drive();
-        const int loss = 1000000 - ctx.getPet(1).hp;
+        const int loss = 1000000 - ctx.getPet(1).hp();
         CHECK(loss >= 150 && loss <= 300, "F 战斗阶段结束固伤 150-300（fixed 无浮动）");
         std::cout << "  [F] 固伤：对手攻击技 → 战斗阶段结束掉血 " << loss << " ✓" << std::endl;
     }
@@ -367,7 +395,7 @@ int main() {
         b2.start();
         submit(b2, 1, 0);   // 对手燕返
         b2.drive();
-        const int loss = 1000000 - ctx2.getPet(1).hp;
+        const int loss = 1000000 - ctx2.getPet(1).hp();
         CHECK(loss == 0, "G boss：无战斗阶段结束固伤");
         std::cout << "  [G] boss 门：③ 失效（免控/固伤）、①② 照常 ✓" << std::endl;
     }

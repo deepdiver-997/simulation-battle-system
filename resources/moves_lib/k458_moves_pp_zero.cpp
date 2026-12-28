@@ -260,7 +260,7 @@ EffectResult effect_1494_full_hp_chance_random_pp_zero(BattleContext* ctx,
     EFFECT_ARG_GUARD(pct >= 0 && pct <= 100, 1494, args, "需要 概率 ∈ [0,100]");
     // 满体力门：cast 时点在位实时判读（hp=当前、numericalBase[HP]=最大，925 判据；
     // 无闩锁——非满不触发、回满再触发）。门闭 → 不掷不选（掷点也未发生）。
-    const bool full = ctx->getPet(self).hp >= max_hp_of(ctx, self);
+    const bool full = ctx->getPet(self).hp() >= max_hp_of(ctx, self);
     set_storage_int_local(ctx, audit_key_of(k1494AuditBase, self, 1), full ? 1 : 0);
     set_storage_int_local(ctx, audit_key_of(k1494AuditBase, self, 3), pct);
     set_storage_int_local(ctx, audit_key_of(k1494AuditBase, self, 5), slots);

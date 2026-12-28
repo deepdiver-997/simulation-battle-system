@@ -9,6 +9,7 @@
 #include <entities/soul_mark_manager.h>
 #include <entities/suit_manager.h>
 #include <fsm/battle_clone.h>
+#include <fsm/binary_chance.h>
 #include <fsm/local_battle_control.h>
 #include <nlohmann/json.hpp>
 
@@ -20,13 +21,14 @@
 #include <future>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <tuple>
 #include <utility>
 #include <vector>
 
-#include "scenario_harness.h"
 #include "chance_probe_mode.h"
+#include "scenario_harness.h"
 
 namespace {
 constexpr int kCaster = 0;
@@ -57,8 +59,8 @@ ElfPet fixture_pet(int pet_id, const Skills& move, int speed, int hp) {
     stats[NumericalPropertyIndex::DEFENSE] = 100;
     stats[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     stats[NumericalPropertyIndex::SPEED] = speed;
-    return ElfPet(pet_id, "clone fixture", {0, 0}, 0, Gender::NONE, {}, {},
-                  stats, hp, 0, 0, false, skills);
+    return ElfPet(pet_id, "clone fixture", {0, 0}, Gender::NONE, {}, {},
+                  stats, hp, 0, false, skills);
 }
 
 SeerRobot fixture(int pet_id, const Skills& move, int speed, bool with_reserve = false) {
@@ -128,8 +130,8 @@ const HitNodes& check_roots(const Skills& skill) {
                                   kBurn, kSilence, static_cast<int>(AbnormalStatusId::Flammable)};
     CHECK_EQ(skill.id, kMove, "use the DB-assembled move");
     CHECK_EQ(units.size(), statuses.size(), "1907 occurs four times in this move");
-    const auto hit = skill.effectBranches.find(SkillExecResult::HIT);
-    CHECK(hit != skill.effectBranches.end(), "1907 is registered on hit");
+    const auto hit = skill.effectBranches().find(SkillExecResult::HIT);
+    CHECK(hit != skill.effectBranches().end(), "1907 is registered on hit");
     CHECK_EQ(hit->second.size(), statuses.size(), "all four parsed clauses are registered");
     for (std::size_t i = 0; i < statuses.size(); ++i) {
         const Effect& effect = hit->second[i].effect;
@@ -236,7 +238,7 @@ TurnInput next_input(const BattleContext& ctx, bool quiet_caster = false) {
     CHECK(ctx.need_input() && !ctx.finish_flag, "script requires a decision");
     if (ctx.currentState == State::CHOOSE_AFTER_DEATH) {
         const int side = ctx.current_player_id_;
-        CHECK(side == kTarget && ctx.on_stage[side] == 0 && ctx.seerRobot[side].elfPets[1].hp > 0,
+        CHECK(side == kTarget && ctx.on_stage[side] == 0 && ctx.seerRobot[side].elfPets[1].hp() > 0,
               "only the target has a living reserve in slot 1");
         return {side, Action::CHOOSE_PET, BattleCloneAction::ChoosePet, 1};
     }
@@ -327,7 +329,7 @@ void test_whole_match(unsigned int seed) {
           "clone binds BattleContext references to its own workspace");
     for (const auto& robot : first.seerRobot) {
         for (const auto& pet : robot.elfPets) {
-            CHECK(&pet.hp == &pet.numericalProperties[NumericalPropertyIndex::HP],
+            CHECK(&pet.hp() == &pet.numericalProperties[NumericalPropertyIndex::HP],
                   "clone binds each ElfPet HP reference to its own stats");
         }
     }
@@ -358,7 +360,7 @@ void test_whole_match(unsigned int seed) {
         }
     }
     CHECK(after_death, "the match went through a forced replacement");
-    CHECK(!sibling->context().finish_flag && sibling->context().getPet(kCaster).hp < 1200 &&
+    CHECK(!sibling->context().finish_flag && sibling->context().getPet(kCaster).hp() < 1200 &&
               sibling->context().getPet(kCaster).skills[0].pp == sibling->context().getPet(kCaster).skills[0].maxPP,
           "the sibling took damage and did not cast; it did not just follow the reference script");
 }
@@ -389,11 +391,11 @@ std::array<SeerRobot, 2> registered_fixture() {
     return {SeerRobotFactory::create_robot(caster), SeerRobotFactory::create_robot(foe)};
 }
 
-Effect& sword_dance_effect(BattleContext& ctx) {
+const Effect& sword_dance_effect(BattleContext& ctx) {
     auto& move = ctx.getPet(kCaster).skills[0];
     CHECK_EQ(move.id, kSwordDance, "clone fixture uses the factory-built move");
-    const auto hit = move.effectBranches.find(SkillExecResult::HIT);
-    CHECK(hit != move.effectBranches.end() && hit->second.size() == 1, "Sword Dance has one HIT effect");
+    const auto hit = move.effectBranches().find(SkillExecResult::HIT);
+    CHECK(hit != move.effectBranches().end() && hit->second.size() == 1, "Sword Dance has one HIT effect");
     auto& effect = hit->second.front().effect;
     CHECK_EQ(effect.id, kSelfStatEffect, "DB move carries effect 4");
     CHECK(effect.logic && effect.logic == EffectFactory::getInstance().getEffect(kSelfStatEffect).logic &&
@@ -420,7 +422,7 @@ TurnInput registered_attack_input(const BattleContext& ctx) {
     CHECK(ctx.need_input() && !ctx.finish_flag, "factory match script requires a decision");
     if (ctx.currentState == State::CHOOSE_AFTER_DEATH) {
         CHECK(ctx.current_player_id_ == kTarget && ctx.on_stage[kTarget] == kReserveSlot &&
-                  ctx.seerRobot[kTarget].elfPets[0].hp > 0,
+                  ctx.seerRobot[kTarget].elfPets[0].hp() > 0,
               "only the switched-in reserve can need a replacement");
         return {kTarget, Action::CHOOSE_PET, BattleCloneAction::ChoosePet, 0};
     }
@@ -480,7 +482,7 @@ void test_registered_match() {
         if (step == kSwitchStep) {
             check_decision(baseline);
             CHECK(baseline.on_stage[kTarget] == kReserveSlot && baseline.getPet(kTarget).id == kReservePet &&
-                      baseline.seerRobot[kTarget].elfPets[0].hp > 0,
+                      baseline.seerRobot[kTarget].elfPets[0].hp() > 0,
                   "the living foe voluntarily switched to pet 120");
             CHECK_EQ(count_events_since(baseline, ends.back(), [](const BattleEvent& event) {
                 return event.type == EventType::EVENT_SWAP && event.actor == kTarget &&
@@ -531,7 +533,7 @@ void test_registered_match() {
     CHECK(reclone && knockout_winner(source.context()) == winner && knockout_winner(fork->context()) == winner &&
               knockout_winner(reclone->context()) == winner, "all serial replays agree on the knockout winner");
 
-    // The concurrent workers assert on separate tapes; keep the shared D16 stream serial.
+    // Keep the shared D16 stream serial; the concurrent battle tapes are compared below.
     if (!scenario::run_chance_probes()) return;
 
     // Rendezvous inside the first cast's event delivery, not merely before
@@ -600,10 +602,73 @@ void test_registered_match() {
     }
 }
 
+void test_native_percent(unsigned int seed, int percent) {
+    SourceBattle source({fixture(1, Skills(kSwordDance), 200), fixture(4, Skills(kBasicMove), 100)}, seed);
+    auto& ctx = source.context();
+    // Sword Dance's DB probability is 100. Vary only the gate argument and
+    // schedule its real registered effect at round end to isolate its RNG draw.
+    auto effect = sword_dance_effect(ctx);
+    CHECK(effect.args.int_count >= 5 && effect.args.int_args[3] == 100, "expected Sword Dance arguments");
+    effect.args.owned_int_args[3] = percent;
+    auto node = std::make_unique<ContinuousEffect>(std::move(effect), kSettlement, kCaster, 1, ctx.roundCount);
+    node->once_ = true;
+    ctx.register_skill_effect(kSettlement, kCaster, std::move(node));
+    const auto initial_rng = ctx.rng().state();
+    const auto initial_round = ctx.roundCount;
+    auto expected_rng = ctx.rng();
+    const bool natural = percent >= 100 || (percent > 0 && expected_rng.next() % 100 < percent);
+    const bool stochastic = percent > 0 && percent < 100;
+
+    struct Force final : ChanceResolver {
+        int outcome = 0;
+        std::vector<ChancePoint> calls;
+        int choose(const ChancePoint& p) override { calls.push_back(p); return outcome; }
+    };
+    for (int outcome : {0, 1}) {
+        Force force;
+        force.outcome = outcome;
+        auto branch = source.clone();
+        auto& child = branch->context();
+        child.binary_chance_replay.emplace().weighted_resolver = &force;
+        submit(*branch, kCaster, BattleCloneAction::Skip);
+        submit(*branch, kTarget, BattleCloneAction::Skip);
+        CHECK_EQ(force.calls.size(), stochastic ? 1u : 0u, "only a nontrivial native gate calls the resolver");
+        if (stochastic) {
+            const auto& p = force.calls.front();
+            const std::vector<ChanceOption> options{{1, static_cast<std::uint32_t>(percent)},
+                                                    {0, static_cast<std::uint32_t>(100 - percent)}};
+            CHECK(p.kind == ChanceSiteKind::NativeSkill && p.rule_id == kSelfStatEffect && p.subsite_id == 0 &&
+                      p.actor == kCaster && p.target == kCaster && p.percent == percent &&
+                      p.state == kSettlement && p.round == initial_round &&
+                      p.draw == ChanceDraw::LegacyModulo && p.options == options,
+                  "effect 4 identifies its self-buff site and original ticket intervals");
+        }
+        CHECK_EQ(child.ability_levels[kCaster][kAttackLevel], (stochastic ? outcome : natural) * 2,
+                 "only successful effect 4 raises Attack");
+        CHECK_EQ(child.rng().state(), expected_rng.state(), "forced and ordinary paths consume the same draw count");
+    }
+    CHECK(ctx.rng().state() == initial_rng && ctx.ability_levels[kCaster][kAttackLevel] == 0,
+          "forcing either sibling leaves the pending source intact");
+    auto legacy = source.clone();
+    legacy->context().binary_chance_replay.emplace();  // Empty parsed-only prefix must not intercept effect 4.
+    submit(*legacy, kCaster, BattleCloneAction::Skip);
+    submit(*legacy, kTarget, BattleCloneAction::Skip);
+    source.submit(kCaster, Action::NONE);
+    source.submit(kTarget, Action::NONE);
+    CHECK(ctx.ability_levels[kCaster][kAttackLevel] == natural * 2 && ctx.rng().state() == expected_rng.state(),
+          "ordinary native effect matches the old seeded roll_percent outcome and RNG");
+    CHECK(checkpoint(legacy->context()) == checkpoint(ctx) && legacy->context().binary_chance_replay->cursor == 0,
+          "parsed-only compatibility mode samples native gates normally");
+}
+
 void test_registered_effect_rejection() {
     SourceBattle source(registered_fixture(), kRegisteredSeed);
     auto& ctx = source.context();
-    auto& effect = sword_dance_effect(ctx);
+    // P1：体是共享不可变体，with_forked_body 写时复制会整体换体——任何指向旧体
+    // 节点的引用都会失效。这里只按值捕获校验量，需要完整 Effect 时用
+    // current_effect() 现读（两次 COW 之间引用有效）。
+    const EffectFn logic = sword_dance_effect(ctx).logic;
+    const int left_round0 = sword_dance_effect(ctx).left_round;
     const auto state = checkpoint(ctx);
     const auto reject = [&](const char* reason) {
         std::string error;
@@ -611,31 +676,54 @@ void test_registered_effect_rejection() {
               "effect 4 with " << reason << " must reject cloning the DB move: " << error);
         CHECK(checkpoint(ctx) == state, "rejected clone must not advance state or RNG");
     };
+    // P1（共享不可变体）：白盒破坏改走 with_forked_body 写时复制——只对本实例可见，
+    // 校验值与恢复值逐位一致，checkpoint 与克隆准入读到的都是本实例的新体。
+    auto& move = ctx.getPet(kCaster).skills[0];
+    const auto corrupt = [&](auto&& mutate) { move.with_forked_body(std::forward<decltype(mutate)>(mutate)); };
+    const auto hit_effect = [](SharedSkillBody& body) -> Effect& {
+        return body.effectBranches.at(SkillExecResult::HIT).front().effect;
+    };
+    const auto current_effect = [&]() -> const Effect& { return sword_dance_effect(ctx); };
 
     // Keep the DB id and arguments, but substitute an unregistered function.
-    const auto logic = effect.logic;
-    effect.logic = +[](BattleContext*, const EffectArgs&) { return EffectResult::kOk; };
+    corrupt([&hit_effect](SharedSkillBody& body) {
+        hit_effect(body).logic = +[](BattleContext*, const EffectArgs&) { return EffectResult::kOk; };
+    });
     reject("a different function");
-    effect.logic = logic;
+    corrupt([&hit_effect, &logic](SharedSkillBody& body) { hit_effect(body).logic = logic; });
 
     // Keep the registered function, but borrow a payload the clone cannot own.
     const int opaque = 0;
-    effect.args.extra = &opaque;
+    corrupt([&hit_effect, &opaque](SharedSkillBody& body) { hit_effect(body).args.extra = &opaque; });
     reject("an opaque extra pointer");
-    effect.args.extra = nullptr;
+    corrupt([&hit_effect](SharedSkillBody& body) { hit_effect(body).args.extra = nullptr; });
 
     // The real cast consumes its one-shot before the next decision. Schedule
     // a copy for round end to exercise the separate pending-bucket clone gate.
-    CHECK_EQ(effect.left_round, 0, "effect 4 is a one-shot from the skill definition");
-    auto pending = std::make_unique<ContinuousEffect>(effect, kSettlement, kCaster, 1, ctx.roundCount);
-    pending->once_ = true;
-    auto& pending_args = pending->getEffect()->args;
-    ctx.register_skill_effect(kSettlement, kCaster, std::move(pending));
-    pending_args.extra = &opaque;
+    CHECK_EQ(left_round0, 0, "effect 4 is a one-shot from the skill definition");
+    // P2：桶节点 = 共享不可变核 + 逐实例元数据（continuousEffect.h）——注册后
+    // Effect 面不再有可变句柄（"注册期定稿"由类型保证）。借用载荷的注入改在
+    // 注册**前**进行，准入拒绝路径（extra != nullptr → "timed effect"）保持不变；
+    // 拒绝后用同一同源键重注册干净条目（同源去重覆盖），原"复位后克隆可用"的
+    // 后续断言不受影响。
+    constexpr int kPendingSource = 424242;   // 本子测试专用来源（同键覆盖清桩）
+    {
+        Effect data = current_effect();
+        data.args.extra = &opaque;   // 借用载荷注入（P2 起必须在注册前——核注册期定稿）
+        auto pending = std::make_unique<ContinuousEffect>(std::move(data), kSettlement, kCaster, 1, ctx.roundCount);
+        pending->once_ = true;
+        pending->source_id_ = kPendingSource;
+        ctx.register_skill_effect(kSettlement, kCaster, std::move(pending));
+    }
     std::string error;
     CHECK(!source.try_clone(error) && error.find("timed effect") != std::string::npos,
           "an audited function still cannot borrow an opaque timed payload: " << error);
-    pending_args.extra = nullptr;
+    {
+        auto restore = std::make_unique<ContinuousEffect>(current_effect(), kSettlement, kCaster, 1, ctx.roundCount);
+        restore->once_ = true;
+        restore->source_id_ = kPendingSource;
+        ctx.register_skill_effect(kSettlement, kCaster, std::move(restore));
+    }
 
     auto fork = source.clone();
     auto& cloned = fork->context();
@@ -652,6 +740,7 @@ void test_registered_effect_rejection() {
 void test_pending_program_ownership() {
     std::weak_ptr<const ParsedEffectProgram> program;
     std::unique_ptr<BattleCloneBranch> fork;
+    constexpr int kPendingSource = 424243;   // 本子测试专用来源（同键覆盖换桩）
     {
         SourceBattle source(1u);  // No speed tie or cast; first probability roll is 7 (<25).
         auto& ctx = source.context();
@@ -662,11 +751,25 @@ void test_pending_program_ownership() {
         // Only the test trigger changes. Preserve official Effect::left_round,
         // its one-shot normalization, all DB args, and the anomaly duration.
         CHECK_EQ(pending.left_round, 0, "1907 is a one-shot skill effect");
-        auto node = std::make_unique<ContinuousEffect>(std::move(pending), kSettlement,
-                                                       kCaster, 1, ctx.roundCount);
-        node->once_ = true;
-        auto& args = node->getEffect()->args;
-        ctx.register_skill_effect(kSettlement, kCaster, std::move(node));
+        // P2：桶节点 = 共享不可变核 + 逐实例元数据（continuousEffect.h）——注册后
+        // Effect 面不再有可变句柄（"注册期定稿"由类型保证）。原"注册后改 args 触发
+        // 拒绝"的序列改为：每个准入状态一条 pre-registration 节点（同一模板拷贝）、
+        // 同一同源键注册覆盖前一条；最终干净条目留在桶里供克隆。
+        static const int kExternal = 0;
+        const auto arm_pending = [&](bool bad_root, bool borrowed) {
+            Effect effect_copy = pending;
+            if (bad_root) {
+                effect_copy.args.parsed_unit.root_index =
+                    static_cast<int>(effect_copy.args.parsed_unit.program->units().size());
+            }
+            effect_copy.args.extra = borrowed ? &kExternal : nullptr;
+            auto node = std::make_unique<ContinuousEffect>(std::move(effect_copy), kSettlement,
+                                                           kCaster, 1, ctx.roundCount);
+            node->once_ = true;
+            node->source_id_ = kPendingSource;
+            ctx.register_skill_effect(kSettlement, kCaster, std::move(node));
+        };
+        arm_pending(false, false);
         skill = Skills(kBasicMove);
         CHECK(skill.parsed_units().empty(), "the caster no longer carries the parsed program");
 
@@ -676,14 +779,11 @@ void test_pending_program_ownership() {
                   "invalid parsed timed effect must reject cloning: " << error);
         };
         const auto rng = ctx.rng().state();
-        const int root = args.parsed_unit.root_index;
-        args.parsed_unit.root_index = static_cast<int>(args.parsed_unit.program->units().size());
+        arm_pending(/*bad_root=*/true, false);
         reject();
-        args.parsed_unit.root_index = root;
-        const int external = 0;
-        args.extra = &external;
+        arm_pending(false, /*borrowed=*/true);
         reject();
-        args.extra = nullptr;
+        arm_pending(false, false);
         CHECK_EQ(ctx.rng().state(), rng, "rejected clones do not advance the source RNG");
 
         fork = source.clone();
@@ -717,6 +817,124 @@ void test_pending_program_ownership() {
     CHECK(ctx.has_active_abnormal_status(kTarget, kBurn), "the pending effect actually applied Burn");
     CHECK(ctx.skills_effects.empty_at(kSettlement, kCaster) && program.expired(),
           "removing the one-shot node also releases its program");
+}
+
+// Replay *from a decision*, never from the half-executed timing that threw.
+// Keep the disposable probe alive just long enough to inspect the frontier.
+std::optional<BinaryChancePoint> replay_turn(BattleCloneBranch& fresh, BattleCloneAction caster,
+                                             const std::vector<BinaryChanceChoice>& prefix) {
+    auto& replay = fresh.context().binary_chance_replay.emplace();
+    replay.prefix = prefix;
+    submit(fresh, kCaster, caster);
+    try {
+        submit(fresh, kTarget, BattleCloneAction::Skip);
+    } catch (const BinaryChanceNeeded& needed) {
+        CHECK_EQ(replay.cursor, prefix.size(), "only an exhausted prefix may yield");
+        return needed.point;
+    }
+    CHECK_EQ(replay.cursor, prefix.size(), "completed turn consumed the supplied prefix");
+    check_decision(fresh.context());
+    return std::nullopt;
+}
+
+void test_binary_burn() {
+    SourceBattle source(1u);
+    auto& ctx = source.context();
+    const auto& burn = check_roots(ctx.getPet(kCaster).skills[0])[1].effect;
+    auto node = std::make_unique<ContinuousEffect>(burn, kSettlement, kCaster, 1, ctx.roundCount);
+    node->once_ = true;
+    ctx.register_skill_effect(kSettlement, kCaster, std::move(node));
+    const auto before = checkpoint(ctx);
+    const auto tape_before = ctx.tape_.samples();
+    const auto rng_before = ctx.rng().state();
+    auto one_draw = ctx.rng();
+    CHECK(one_draw.next() % 100 < 25, "seed selects Burn in the ordinary run");
+
+    // Even at a *valid input decision*, a live replay cannot be cloned.
+    ctx.binary_chance_replay.emplace();
+    BinaryChancePoint endpoint;
+    CHECK(!ctx.roll_binary_percent(0, endpoint) && ctx.roll_binary_percent(100, endpoint),
+          "0 and 100 percent resolve directly even with an empty active prefix");
+    CHECK(ctx.rng().state() == rng_before && ctx.binary_chance_replay->cursor == 0,
+          "deterministic endpoints consume neither randomness nor replay choices");
+    std::string error;
+    CHECK(!source.try_clone(error) && !error.empty(), "active replay must reject a decision clone");
+    ctx.binary_chance_replay.reset();
+
+    auto probe = source.clone();
+    const auto point = replay_turn(*probe, BattleCloneAction::Skip, {});
+    const auto& stopped = probe->context();
+    CHECK(point && point->percent == 25 && point->root_index == 1 && point->unit_index == 1 &&
+              point->state == kSettlement && point->round == stopped.roundCount &&
+              point->actor == kCaster && point->target == kTarget,
+          "frontier identifies the live quarter-probability Burn root and participants");
+    CHECK(stopped.currentState == kSettlement && stopped.rng().state() == rng_before &&
+              !stopped.has_active_abnormal_status(kTarget, kBurn) &&
+              !stopped.ws.anomaly_applied_by_opponent[kTarget] &&
+              !stopped.skills_effects.empty_at(kSettlement, kCaster),
+          "yield precedes the draw, anomaly primitive, and removal of the one-shot");
+    CHECK(stopped.tape_.samples().size() > tape_before.size() &&
+              stopped.tape_.samples().back().state != static_cast<int>(kSettlement),
+          "preceding FSM timings ran, but the interrupted timing did not finish");
+    probe.reset();
+
+    auto yes = source.clone();
+    auto no = source.clone();
+    for (const bool outcome : {true, false}) {
+        auto& branch = outcome ? *yes : *no;
+        CHECK(!replay_turn(branch, BattleCloneAction::Skip, {{*point, outcome}}),
+              "one forced outcome suffices to complete the skip/skip turn");
+        const auto& child = branch.context();
+        CHECK(child.has_active_abnormal_status(kTarget, kBurn) == outcome &&
+                  child.skills_effects.empty_at(kSettlement, kCaster),
+              "the forced outcome controls Burn and consumes the pending node");
+        CHECK_EQ(count_events_since(child, tape_before.size(), [](const BattleEvent& event) {
+            return event.type == EventType::EVENT_ANOMALY_APPLIED && event.actor == kCaster &&
+                   event.target == kTarget && event.amount == kBurn;
+        }), outcome ? 1 : 0, "only the successful branch delivers the Burn event");
+        if (!outcome) CHECK_EQ(child.rng().state(), one_draw.state(), "forcing failure still consumes the draw");
+    }
+    CHECK(yes->context().has_active_abnormal_status(kTarget, kBurn) && checkpoint(ctx) == before &&
+              ctx.tape_.samples() == tape_before && !ctx.binary_chance_replay,
+          "running the negative sibling did not mutate the positive sibling or source");
+    source.submit(kCaster, Action::NONE);
+    source.submit(kTarget, Action::NONE);
+    CHECK(checkpoint(ctx) == checkpoint(yes->context()) && ctx.tape_.samples() == yes->context().tape_.samples(),
+          "forcing the natural Burn outcome reproduces ordinary state, RNG and tape");
+}
+
+void test_binary_cast_prefix() {
+    SourceBattle source(1234u);
+    auto& ctx = source.context();
+    const auto roots = check_roots(ctx.getPet(kCaster).skills[0]).size();
+    const auto initial = checkpoint(ctx);
+    std::vector<BinaryChanceChoice> prefix;
+    for (std::size_t i = 0; i < roots; ++i) {
+        auto probe = source.clone();
+        const auto point = replay_turn(*probe, BattleCloneAction::SelectSkill, prefix);
+        CHECK(point && point->percent == 25 && point->root_index == static_cast<int>(i) &&
+                  point->unit_index == point->root_index,
+              "same-percentage gates in one cast must identify the actual DB root " << i);
+        auto rng = probe->context().rng();  // Observe the next natural draw without consuming it.
+        prefix.push_back({*point, rng.next() % 100 < point->percent});
+    }
+    auto bad = prefix;
+    std::swap(bad[1].point, bad[2].point);
+    auto rejected = source.clone();
+    try {
+        replay_turn(*rejected, BattleCloneAction::SelectSkill, bad);
+        CHECK(false, "out-of-order prefix must be rejected, not applied to another 25% gate");
+    } catch (const BinaryChanceMismatch&) {
+        CHECK_EQ(rejected->context().binary_chance_replay->cursor, 1u, "only the valid first choice was consumed");
+    }
+    auto completed = source.clone();
+    CHECK(!replay_turn(*completed, BattleCloneAction::SelectSkill, prefix), "all four choices complete one cast");
+    CHECK(checkpoint(ctx) == initial, "multi-gate probes left the decision source untouched");
+    source.submit(kCaster, Action::SELECT_SKILL);
+    source.submit(kTarget, Action::NONE);
+    CHECK(checkpoint(completed->context()) == checkpoint(ctx) &&
+              completed->context().tape_.samples() == ctx.tape_.samples(),
+          "natural choices across all four frontiers reproduce the ordinary cast, including RNG and events");
 }
 
 void test_local_control() {
@@ -821,8 +1039,8 @@ void test_local_control_unverified_effect() {
     constexpr int kSpark = 10007;
     constexpr int kNativeBurn = 12;
     const Skills spark(kSpark);
-    const auto hit = spark.effectBranches.find(SkillExecResult::HIT);
-    CHECK(hit != spark.effectBranches.end() && hit->second.size() == 1, "Spark has one HIT effect");
+    const auto hit = spark.effectBranches().find(SkillExecResult::HIT);
+    CHECK(hit != spark.effectBranches().end() && hit->second.size() == 1, "Spark has one HIT effect");
     const auto& effect = hit->second.front().effect;
     CHECK(effect.id == kNativeBurn && effect.logic &&
               effect.logic == EffectFactory::getInstance().getEffect(kNativeBurn).logic &&
@@ -874,7 +1092,17 @@ int main(int argc, char** argv) {
         test_whole_match(seed);
     }
     test_pending_program_ownership();
+    if (scenario::run_chance_probes()) {
+        test_binary_burn();
+        test_binary_cast_prefix();
+    }
     test_registered_match();
+    if (scenario::run_chance_probes()) {
+        test_native_percent(1u, 25);   // Original modulo draw 7: success.
+        test_native_percent(10u, 25);  // Original modulo draw 70: failure.
+        test_native_percent(1u, 0);
+        test_native_percent(1u, 100);
+    }
     test_registered_effect_rejection();
     test_local_control();
     test_local_control_unverified_effect();

@@ -17,7 +17,7 @@
 //   - 统计带侧证：40 回合独立探针焚烬落地 ≈ 50% 期望（带外扩 ±3σ）；
 //   - 全部 submit_operation + drive() 有限回合，绝不 while(!FINISHED)。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 #include <vector>
@@ -102,7 +102,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -113,9 +113,9 @@ int probe_r2_amp(const std::vector<int>& args, const std::vector<int>& kind, int
     b.start();
     b.ctx().seed_rng(seed);
     foe_attack_round(b);   // R1：对手打我 → 我 100% 烧伤对手（R2 RS 采样门料）
-    const int hp0 = b.ctx().getPet(1).hp;
+    const int hp0 = b.ctx().getPet(1).hp();
     own_hit_round(b);      // R2：我攻（对手已带异常 → 增幅窗）
-    return hp0 - b.ctx().getPet(1).hp;
+    return hp0 - b.ctx().getPet(1).hp();
 }
 
 // 独立一局：R1 印主攻击 → 对手是否带上焚烬（自校准探针）。
@@ -170,13 +170,13 @@ int main() {
         b.ctx().seed_rng(seed);
         idle_round(b);         // R1：RS 采样（对手异常 → 置窗）
         CHECK_EQ(read_key(b, kMode), 1, "T7540b RS 采样：对手异常置窗");
-        const int hp0 = b.ctx().getPet(1).hp;
+        const int hp0 = b.ctx().getPet(1).hp();
         own_hit_round(b);      // R2：增幅窗内攻击
         const int amp_in = read_key(b, kAmpIn);
         const int amp_out = read_key(b, kAmpOut);
         CHECK(amp_in >= 87 && amp_in <= 102, "T7540b 增幅前 final 落红伤带 [87,102]");
         CHECK_EQ(amp_out, amp_in * 150 / 100, "T7540b 增幅后=前×1.5（精确）");
-        CHECK_EQ(hp0 - b.ctx().getPet(1).hp, amp_out, "T7540b 对手掉血=增幅后 final");
+        CHECK_EQ(hp0 - b.ctx().getPet(1).hp(), amp_out, "T7540b 对手掉血=增幅后 final");
         std::cout << "  [T7540b] 本体受击增幅+50% 通过 (in=" << amp_in
                   << " out=" << amp_out << ")\n";
     }
@@ -188,11 +188,11 @@ int main() {
                          make_party(foe_pet()));
         b.start();
         b.ctx().seed_rng(seed);
-        const int hp0 = b.ctx().getPet(1).hp;
+        const int hp0 = b.ctx().getPet(1).hp();
         own_hit_round(b);      // R1：对手干净 → mode=0 → 无增幅
         CHECK_EQ(read_key(b, kMode), 0, "T7540c RS 采样：对手无异常 mode=0");
         CHECK_EQ(read_key(b, kAmpIn), -1, "T7540c 增幅未触发（无 AmpIn）");
-        const int drop = hp0 - b.ctx().getPet(1).hp;
+        const int drop = hp0 - b.ctx().getPet(1).hp();
         CHECK(drop >= 87 && drop <= 102, "T7540c 掉血落未增幅带 [87,102]");
         std::cout << "  [T7540c] 无异常对照位 通过 (drop=" << drop << ")\n";
     }
@@ -239,11 +239,11 @@ int main() {
                                /*source_id=*/97540);
         b.start();
         b.ctx().seed_rng(7544);
-        const int hp0 = b.ctx().getPet(1).hp;
+        const int hp0 = b.ctx().getPet(1).hp();
         foe_attack_round(b);
         CHECK(!b.ctx().has_active_abnormal_status(1, kBurn), "T7540e 免烧未落地");
         CHECK_EQ(read_key(b, kFixCount), -1, "T7540e 补偿已消费清账");
-        const int drop = hp0 - b.ctx().getPet(1).hp;
+        const int drop = hp0 - b.ctx().getPet(1).hp();
         CHECK_EQ(drop, kMaxHp / 3, "T7540e 战阶末补偿=自身maxHP/1/3（99999/3=33333）");
         std::cout << "  [T7540e] 未落地补偿 通过 (drop=" << drop << ")\n";
     }
@@ -258,11 +258,11 @@ int main() {
                               /*chance_pct=*/100) == ApplyAnomalyResult::SUCCESS);
         b.ctx().seed_rng(seed);
         idle_round(b);         // R1：RS 采样（疲惫门料无 tick，掉血=纯增幅）
-        const int hp0 = b.ctx().getPet(1).hp;
+        const int hp0 = b.ctx().getPet(1).hp();
         own_hit_round(b);      // R2：伙伴行 → FMR damage_add_pct += 100
         CHECK_EQ(b.ctx().ws.damage_add_pct[0], 100.0f, "T7540f 伙伴增伤 ws 槽=100（精确）");
         CHECK_EQ(read_key(b, kAmpIn), -1, "T7540f 本体受击增幅通道未启用（行判别 A）");
-        const int drop = hp0 - b.ctx().getPet(1).hp;
+        const int drop = hp0 - b.ctx().getPet(1).hp();
         CHECK(drop >= 172 && drop <= 206, "T7540f 掉血落 ×2 派生带 [172,206]");
         CHECK_EQ(read_key(b, kAuditInc), 70, "T7540f 伙伴焚烬申报审计=70（档位差位）");
         std::cout << "  [T7540f] 伙伴行差位 通过 (drop=" << drop << ")\n";
@@ -290,11 +290,11 @@ int main() {
         foe_attack_round(b);   // R1：对手攻击 → 无烧伤窗
         CHECK(!b.ctx().has_active_abnormal_status(1, kBurn), "T7540h boss：无烧伤");
         CHECK_EQ(read_key(b, kAuditBurn), -1, "T7540h boss：无申报");
-        CHECK_EQ(b.ctx().getPet(1).hp, kMaxHp, "T7540h boss：无补偿掉血");
-        const int hp0 = b.ctx().getPet(1).hp;
+        CHECK_EQ(b.ctx().getPet(1).hp(), kMaxHp, "T7540h boss：无补偿掉血");
+        const int hp0 = b.ctx().getPet(1).hp();
         own_hit_round(b);      // R2：无增幅（对手异常与否都不启用）
         CHECK_EQ(read_key(b, kAmpIn), -1, "T7540h boss：无增幅");
-        const int drop = hp0 - b.ctx().getPet(1).hp;
+        const int drop = hp0 - b.ctx().getPet(1).hp();
         CHECK(drop >= 87 && drop <= 102, "T7540h boss：掉血落未增幅带");
         std::cout << "  [T7540h] boss 全门 通过\n";
     }

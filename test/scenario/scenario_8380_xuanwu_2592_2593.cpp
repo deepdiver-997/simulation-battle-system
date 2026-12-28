@@ -179,14 +179,14 @@ int main() {
                          scenario::make_party(foe_pet(/*speed=*/200)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         drive_round(b, 0, 0);   // 38550 必中命中；对手先手缩头不攻击
         const int dealt = ctx.ws.raw_attack_damage[0];
         CHECK(dealt > 0, "TA 前提：正伤落地、台账 > 0");
         CHECK(ctx.resolvedDamage.final > dealt,
               "TA 佐证：链上 795（每次使用增伤25%，d5_D15.cpp 已实现）首用 +25% 生效"
               "（固伤附加断言对管线后 final，不对台账）");
-        CHECK_EQ(ctx.getPet(1).hp - hp_before, -ctx.resolvedDamage.final,
+        CHECK_EQ(ctx.getPet(1).hp() - hp_before, -ctx.resolvedDamage.final,
                  "TA 核心：对手掉血恰 = 管线后 final（无防御值固伤附加）");
         std::cout << "  [TA] 2592 正伤不触发 通过（台账=" << dealt
                   << " final=" << ctx.resolvedDamage.final << "）\n";
@@ -199,14 +199,14 @@ int main() {
                          scenario::make_party(foe_pet(/*speed=*/200)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         drive_round(b, 0, 0);
         const int dealt = ctx.ws.raw_attack_damage[0];
         CHECK(dealt >= 1,
               "TB 前提：atk=0 仍有公式底常量伤害（calculation.h:86 '+2'）→ 台账 ≥ 1");
         CHECK_EQ(ctx.ws.raw_attack_damage[0], ctx.resolvedDamage.final,
                  "TB 佐证：无管线修正时 final = 台账");
-        CHECK_EQ(ctx.getPet(1).hp - hp_before, -dealt,
+        CHECK_EQ(ctx.getPet(1).hp() - hp_before, -dealt,
                  "TB 核心：1 点也算『造成攻击伤害』→ 无固伤附加（门不误开）");
         std::cout << "  [TB] 2592 最低伤害正控 通过（台账=" << dealt << "）\n";
     }
@@ -230,14 +230,14 @@ int main() {
                 /*registeredRound=*/b.ctx().roundCount));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         drive_round(b, 0, 0);
         CHECK_EQ(ctx.ws.raw_attack_damage[0], 0,
                  "TC 前提：克制=0 → 公式整式归零（+2 底常量同乘 0）→ 台账 0");
         // 固伤期望 = 自身防御视图值（攻击后 battle_attrs 已物化，读点在后）。
         const int expected = def_view(ctx, 0);
         CHECK(expected > 0, "TC 前提2：自身防御视图值 > 0");
-        CHECK_EQ(ctx.getPet(1).hp - hp_before, -expected,
+        CHECK_EQ(ctx.getPet(1).hp() - hp_before, -expected,
                  "TC 核心：未造成攻击伤害 → 附加自身防御值的固定伤害（粉伤落地）");
         std::cout << "  [TC] 2592 克制归零触发 通过（固伤=" << expected << "）\n";
     }
@@ -250,11 +250,11 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         ctx.getPet(1).shield_bank_.add(0, 5000, /*source_id=*/74403, /*duration=*/0);
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         drive_round(b, 0, 0);
         const int dealt = ctx.ws.raw_attack_damage[0];
         CHECK(dealt > 0, "TD 前提：台账 = 公式值（盾吸收不改台账）");
-        CHECK_EQ(ctx.getPet(1).hp - hp_before, 0,
+        CHECK_EQ(ctx.getPet(1).hp() - hp_before, 0,
                  "TD 核心：盾全吸收 → 无实扣；台账口径下不算『未造成攻击伤害』→ 无固伤"
                  "（⚠️ 建模选择，未官方实测；官方若判相反，本断言翻转）");
         CHECK_EQ(ctx.getPet(1).shield_bank_.total(), 5000 - ctx.resolvedDamage.final,
@@ -271,9 +271,9 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         give_attack_armor(ctx, /*source=*/1, /*target=*/0);   // 对手给 side0 上攻击盔
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         drive_round(b, 0, 0);   // 38550 打盔 → SKILL_INVALID（对手缩头，盔不被对手消耗）
-        CHECK_EQ(ctx.getPet(1).hp - hp_before, 0,
+        CHECK_EQ(ctx.getPet(1).hp() - hp_before, 0,
                  "TE 核心：SKILL_INVALID 趟 2592（HIT 分支）不注册 → 无固伤"
                  "（守『不偷扩 INHERENT』：miss/盔负测）");
         std::cout << "  [TE] 2592 打盔不触发 通过\n";
@@ -290,14 +290,14 @@ int main() {
         //   查询 consume_hit_invalid(1-owner) 即防御侧）。挂在 side1 → side0 攻技效果失效。
         hit_effect_invalid(&ctx, /*target=*/1, HitInvalidMode::kEffectsOnly,
                            /*count=*/1, /*is_attribute_skill=*/false, /*source_id=*/74410);
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         drive_round(b, 0, 0);   // 38550 → HIT_INVALID：效果不注册、伤害照常（kEffectsOnly）
         const int dealt = ctx.ws.raw_attack_damage[0];
         CHECK(dealt > 0, "TF 前提：kEffectsOnly 不归零 → 台账 > 0");
         // 797/795/2592 同链同被 ③层过滤（nullify 默认 true）→ final 无 795 增伤
         CHECK_EQ(ctx.resolvedDamage.final, dealt,
                  "TF 佐证：③层连 795 一起过滤（final = 台账，无 +25%）");
-        CHECK_EQ(ctx.getPet(1).hp - hp_before, -dealt,
+        CHECK_EQ(ctx.getPet(1).hp() - hp_before, -dealt,
                  "TF 核心：③层过滤 2592 → 掉血恰 = 台账值（无固伤附加）");
         std::cout << "  [TF] 2592 ③层负测 通过\n";
     }

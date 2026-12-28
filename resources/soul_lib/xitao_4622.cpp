@@ -144,7 +144,7 @@ EffectResult xitao_round_end(BattleContext* ctx, const EffectArgs& args) {
             continue;
         }
         const ElfPet& pet = ctx->seerRobot[side].elfPets[slot];
-        if (pet.hp > 0 && pet.numericalBase[NumericalPropertyIndex::HP] > 0
+        if (pet.hp() > 0 && pet.numericalBase[NumericalPropertyIndex::HP] > 0
             && (pet.elementalAttributes[0] == kElementFire
                 || pet.elementalAttributes[1] == kElementFire)) {
             ++fire_off_field;

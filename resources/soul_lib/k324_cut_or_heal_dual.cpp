@@ -80,10 +80,10 @@ EffectResult k324_653_arm(BattleContext* ctx, const SoulNodeArgs& a) {
                 // 攻击技：削对手现血 1/db[1]（按施加瞬间现血计，存活门）。
                 const int opp = 1 - owner;
                 ElfPet& foe = c->getPet(opp);
-                if (foe.hp <= 0 || denom <= 0) {
+                if (foe.hp() <= 0 || denom <= 0) {
                     return;
                 }
-                int dmg = foe.hp / denom;
+                int dmg = foe.hp() / denom;
                 if (dmg <= 0) {
                     dmg = 1;   // 现血 < 分母时保底 1（口径记档）
                 }

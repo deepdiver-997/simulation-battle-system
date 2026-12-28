@@ -53,7 +53,7 @@ EffectResult k287_657_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     const int opp = 1 - owner;
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;   // 对手已倒：不磨血（记档）
     }
     int gate_code = static_cast<int>(AbnormalStatusId::Burn);

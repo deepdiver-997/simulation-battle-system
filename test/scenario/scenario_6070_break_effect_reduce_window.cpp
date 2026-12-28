@@ -9,7 +9,7 @@
 //   - R3 对手拍打（must_hit）打自身：srand 重置对齐后，断回合局掉血 == 对照局 ×50%
 //     （REDUCE 加算槽 50，红伤管线；整数截断按同式核对）。
 //   - 审计 991886000+0 = 1（断回合触发）/0（对照）；991886100+0 = 50。
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 
@@ -39,7 +39,7 @@ int audit_value(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -1;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -94,12 +94,12 @@ int run_case(bool break_it, int& break_count, int& pct_audit) {
     break_count = audit_value(ctx, kBreakBase + 0);
     pct_audit = audit_value(ctx, kPctBase + 0);
 
-    const int hp_before = ctx.getPet(0).hp;
+    const int hp_before = ctx.getPet(0).hp();
     b.ctx().seed_rng(kSeed);   // R3 攻防双方 rand 序对齐（同种子对拍）
     b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);   // 拍打
     b.drive();
-    return hp_before - ctx.getPet(0).hp;
+    return hp_before - ctx.getPet(0).hp();
 }
 
 }  // namespace

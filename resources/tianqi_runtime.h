@@ -5,7 +5,7 @@
 // （moves_lib/tianqi_skills.cpp）共享的 plugin_storage 载荷 + 键约定。
 // 放独立头：场景测试 089 也要按同一类型 any_cast 读盘面（同名匿名结构体是两个类型，
 // any 按类型存取，镜像定义会 bad_any_cast）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <map>
 
 struct TianqiRuntime {
@@ -23,18 +23,18 @@ struct TianqiRuntime {
 constexpr int kTianqiStorageKeyBase = 4677;
 
 // 便捷访问（魂印侧用可写引用；技能/测试侧用只读指针，缺 key = 星盘未启动）。
-inline TianqiRuntime& tianqi_rt(std::map<int, std::any>& storage, int side) {
+inline TianqiRuntime& tianqi_rt(FlatStorage& storage, int side) {
     auto it = storage.find(kTianqiStorageKeyBase * 100 + side);
     if (it == storage.end()) {
         it = storage.emplace(kTianqiStorageKeyBase * 100 + side, TianqiRuntime{}).first;
     }
-    return std::any_cast<TianqiRuntime&>(it->second);
+    return storage_cast<TianqiRuntime&>(it->second);
 }
 
-inline const TianqiRuntime* tianqi_rt_find(const std::map<int, std::any>& storage, int side) {
+inline const TianqiRuntime* tianqi_rt_find(const FlatStorage& storage, int side) {
     auto it = storage.find(kTianqiStorageKeyBase * 100 + side);
-    return it == storage.end() ? nullptr : std::any_cast<const TianqiRuntime*>(&it->second) != nullptr
-                                            ? *std::any_cast<const TianqiRuntime*>(&it->second)
+    return it == storage.end() ? nullptr : storage_cast<const TianqiRuntime*>(&it->second) != nullptr
+                                            ? *storage_cast<const TianqiRuntime*>(&it->second)
                                             : nullptr;
 }
 
@@ -47,19 +47,19 @@ inline const TianqiRuntime* tianqi_rt_find(const std::map<int, std::any>& storag
 constexpr int kTianqiPubDialBase = 4677000;
 constexpr int kTianqiPubReturningBase = 4677100;
 
-inline void tianqi_publish(std::map<int, std::any>& storage, int side, int dial, bool returning) {
+inline void tianqi_publish(FlatStorage& storage, int side, int dial, bool returning) {
     storage[kTianqiPubDialBase + side] = dial;
     storage[kTianqiPubReturningBase + side] = returning ? 1 : 0;
 }
 
-inline int tianqi_pub_dial(const std::map<int, std::any>& storage, int side) {
+inline int tianqi_pub_dial(const FlatStorage& storage, int side) {
     auto it = storage.find(kTianqiPubDialBase + side);
-    return it == storage.end() ? 0 : std::any_cast<int>(it->second);
+    return it == storage.end() ? 0 : storage_cast<int>(it->second);
 }
 
-inline bool tianqi_pub_returning(const std::map<int, std::any>& storage, int side) {
+inline bool tianqi_pub_returning(const FlatStorage& storage, int side) {
     auto it = storage.find(kTianqiPubReturningBase + side);
-    return it != storage.end() && std::any_cast<int>(it->second) != 0;
+    return it != storage.end() && storage_cast<int>(it->second) != 0;
 }
 
 #endif  // TIANQI_RUNTIME_H

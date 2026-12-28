@@ -72,7 +72,7 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 100000;
+        ctx.getPet(0).hp() = 100000;
         round_pair(b, /*foe_attacks=*/true);   // R1：受击
         CHECK_EQ(ctx.ability_levels[0][2], 1,
                  "T4710 672：R1 受击 → 防御 +1（实测 lv=" +
@@ -84,7 +84,7 @@ int main() {
         CHECK_EQ(ctx.ability_levels[0][3], 2,
                  "T4710 672：特防累计 +2（实测 lv=" +
                      std::to_string(ctx.ability_levels[0][3]) + "）");
-        const int hp = ctx.getPet(0).hp;
+        const int hp = ctx.getPet(0).hp();
         CHECK(hp >= 419990 && hp <= 420005,
               "T4710 672：两回合各回血 160000（净 +320000）扣两次挠伤（实测 hp=" +
                   std::to_string(hp) + "）");
@@ -97,11 +97,11 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 100000;
+        ctx.getPet(0).hp() = 100000;
         round_pair(b, /*foe_attacks=*/false);
-        CHECK_EQ(ctx.getPet(0).hp, 260000,
+        CHECK_EQ(ctx.getPet(0).hp(), 260000,
                  "T4711 672：未受击 → 回血 1/5 = 160000（实测 hp=" +
-                     std::to_string(ctx.getPet(0).hp) + "）");
+                     std::to_string(ctx.getPet(0).hp()) + "）");
         std::cout << "  [T4711] 纯回血 通过\n";
     }
 

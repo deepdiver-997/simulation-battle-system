@@ -105,14 +105,14 @@ struct Round {
 
 Round one_strike(ScenarioBattle& b) {
     BattleContext& ctx = b.ctx();
-    const int foe_hp0 = ctx.getPet(1).hp;
-    const int own_hp0 = ctx.getPet(0).hp;
+    const int foe_hp0 = ctx.getPet(1).hp();
+    const int own_hp0 = ctx.getPet(0).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
     Round r;
-    r.foe_loss = foe_hp0 - ctx.getPet(1).hp;
-    r.own_heal = ctx.getPet(0).hp - own_hp0;
+    r.foe_loss = foe_hp0 - ctx.getPet(1).hp();
+    r.own_heal = ctx.getPet(0).hp() - own_hp0;
     return r;
 }
 
@@ -128,7 +128,7 @@ int main() {
     {
         ScenarioBattle b(make_party(mark_pet({3, 3})), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = kCurHp;   // 压血：造回血空间 + 让子句①基数=当前体力
+        b.ctx().getPet(0).hp() = kCurHp;   // 压血：造回血空间 + 让子句①基数=当前体力
         const Round r = one_strike(b);
         CHECK(r.foe_loss >= kAttachOf + kRedLo && r.foe_loss <= kAttachOf + kRedHi,
               "T7010 1045 子句①：对手总掉血 = 附加 20000（当前HP 60000/3）+ 红伤（实测 " +
@@ -142,7 +142,7 @@ int main() {
     {
         ScenarioBattle b(make_party(mark_pet({3, 3})), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = kCurHp2;  // 当前体力 30000 → 附加 10000
+        b.ctx().getPet(0).hp() = kCurHp2;  // 当前体力 30000 → 附加 10000
         const Round r = one_strike(b);
         CHECK(r.foe_loss >= kAttachOf2 + kRedLo && r.foe_loss <= kAttachOf2 + kRedHi,
               "T7011 1045 子句① 基数=当前体力：压到 30000 → 附加 10000（实测 " +
@@ -156,7 +156,7 @@ int main() {
     {
         ScenarioBattle b(make_party(bare_pet()), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = kCurHp;
+        b.ctx().getPet(0).hp() = kCurHp;
         const Round r = one_strike(b);
         CHECK(r.foe_loss >= kRedLo && r.foe_loss <= kRedHi,
               "T7012 1045 无印对照：对手只掉红伤（实测 " +
@@ -169,16 +169,16 @@ int main() {
     {
         ScenarioBattle b(make_party(mark_pet({3, 3})), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = kCurHp;
-        const int own_hp0 = b.ctx().getPet(0).hp;
-        const int foe_hp0 = b.ctx().getPet(1).hp;
+        b.ctx().getPet(0).hp() = kCurHp;
+        const int own_hp0 = b.ctx().getPet(0).hp();
+        const int foe_hp0 = b.ctx().getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        CHECK(b.ctx().getPet(1).hp == foe_hp0,
+        CHECK(b.ctx().getPet(1).hp() == foe_hp0,
               "T7013 1045 未命中：对手零掉血（实测差 " +
-                  std::to_string(foe_hp0 - b.ctx().getPet(1).hp) + "）");
-        CHECK_EQ(b.ctx().getPet(0).hp - own_hp0, 0, "T7013 1045 未命中：印主零回血");
+                  std::to_string(foe_hp0 - b.ctx().getPet(1).hp()) + "）");
+        CHECK_EQ(b.ctx().getPet(0).hp() - own_hp0, 0, "T7013 1045 未命中：印主零回血");
         std::cout << "  [T7013] 1045 未命中静默 通过\n";
     }
 
@@ -186,7 +186,7 @@ int main() {
     {
         ScenarioBattle b(make_party(mark_pet({0, 3})), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = kCurHp;
+        b.ctx().getPet(0).hp() = kCurHp;
         const Round r = one_strike(b);
         CHECK(r.foe_loss >= kRedLo && r.foe_loss <= kRedHi,
               "T7014 1045 db[0]=0：子句① 关闭，只掉红伤（实测 " +
@@ -199,7 +199,7 @@ int main() {
     {
         ScenarioBattle b(make_party(mark_pet({3, 0})), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = kCurHp;
+        b.ctx().getPet(0).hp() = kCurHp;
         const Round r = one_strike(b);
         CHECK(r.foe_loss >= kAttachOf + kRedLo && r.foe_loss <= kAttachOf + kRedHi,
               "T7015 1045 db[1]=0：子句① 不受影响，仍附加 20000（实测 " +
@@ -212,20 +212,20 @@ int main() {
     {
         ScenarioBattle b(make_party(mark_pet({3, 3})), make_party(foe_striker()));
         b.start();
-        b.ctx().getPet(0).hp = kCurHp;
-        const int own_hp0 = b.ctx().getPet(0).hp;
-        const int foe_hp0 = b.ctx().getPet(1).hp;
+        b.ctx().getPet(0).hp() = kCurHp;
+        const int own_hp0 = b.ctx().getPet(0).hp();
+        const int foe_hp0 = b.ctx().getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const long long own_loss = own_hp0 - b.ctx().getPet(0).hp;
+        const long long own_loss = own_hp0 - b.ctx().getPet(0).hp();
         CHECK(own_loss >= kRedLo && own_loss <= kRedHi,
               "T7016 1045 归属门：对手反击 → 印主只掉红伤（实测 " +
                   std::to_string(own_loss) + "，期望带 [85,104]）");
-        CHECK(b.ctx().getPet(1).hp == foe_hp0,
+        CHECK(b.ctx().getPet(1).hp() == foe_hp0,
               "T7016 1045 归属门：对手零掉血（对手自己打的伤害不触发附加，实测差 " +
-                  std::to_string(foe_hp0 - b.ctx().getPet(1).hp) + "）");
-        CHECK_EQ(b.ctx().getPet(0).hp - own_hp0 + own_loss, 0,
+                  std::to_string(foe_hp0 - b.ctx().getPet(1).hp()) + "）");
+        CHECK_EQ(b.ctx().getPet(0).hp() - own_hp0 + own_loss, 0,
                  "T7016 1045 归属门：印主未命中 → 回合末不回血");
         std::cout << "  [T7016] 1045 归属门（只认印主自己的伤害）通过\n";
     }
@@ -235,7 +235,7 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({3, 3})), make_party(foe_pet()));
         b.ctx().is_boss_challenge = true;
         b.start();
-        b.ctx().getPet(0).hp = kCurHp;
+        b.ctx().getPet(0).hp() = kCurHp;
         const Round r = one_strike(b);
         CHECK(r.foe_loss >= kAttachOf + kRedLo && r.foe_loss <= kAttachOf + kRedHi,
               "T7017 1045 boss 对局：效果照常（附加 20000 仍在，实测 " +
@@ -250,18 +250,18 @@ int main() {
     {
         ScenarioBattle b(make_party(mark_pet({3, 3})), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = kCurHp;
-        const int own_hp0 = b.ctx().getPet(0).hp;
+        b.ctx().getPet(0).hp() = kCurHp;
+        const int own_hp0 = b.ctx().getPet(0).hp();
         // 第 1 回合：印主出手命中 → 回合末回血 66666
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int hp_after_r1 = b.ctx().getPet(0).hp;
+        const int hp_after_r1 = b.ctx().getPet(0).hp();
         // 第 2 回合：双方 NONE → 未命中 → 回合末不回血
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int hp_after_r2 = b.ctx().getPet(0).hp;
+        const int hp_after_r2 = b.ctx().getPet(0).hp();
         CHECK_EQ(hp_after_r1 - own_hp0, kHealOf,
                  "T7018 1045 第 1 回合命中 → 回合末回血 66666");
         CHECK_EQ(hp_after_r2 - hp_after_r1, 0,

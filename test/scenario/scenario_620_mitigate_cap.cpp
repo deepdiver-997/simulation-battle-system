@@ -112,17 +112,17 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         grant_cap_window(b);
-        const int hp_r1 = ctx.getPet(0).hp;
+        const int hp_r1 = ctx.getPet(0).hp();
         foe_only_round(b, 0);   // R2
-        const int drop2 = hp_r1 - ctx.getPet(0).hp;
+        const int drop2 = hp_r1 - ctx.getPet(0).hp();
         CHECK_EQ(drop2, 200, "T1 核心：窗内 R2 挨打恰 200（CAP 钳 final）");
-        const int hp_r2 = ctx.getPet(0).hp;
+        const int hp_r2 = ctx.getPet(0).hp();
         foe_only_round(b, 0);   // R3（窗口最后一回合）
-        const int drop3 = hp_r2 - ctx.getPet(0).hp;
+        const int drop3 = hp_r2 - ctx.getPet(0).hp();
         CHECK_EQ(drop3, 200, "T1 窗口末端：R3 仍恰 200");
-        const int hp_r3 = ctx.getPet(0).hp;
+        const int hp_r3 = ctx.getPet(0).hp();
         foe_only_round(b, 0);   // R4（过期）
-        const int drop4 = hp_r3 - ctx.getPet(0).hp;
+        const int drop4 = hp_r3 - ctx.getPet(0).hp();
         CHECK(drop4 > 200, "T1 过期：R4 挨打超过 200（窗口右端）");
         std::cout << "  [T1] 766 锁伤窗 通过 (R2=" << drop2 << " R3=" << drop3
                   << " R4=" << drop4 << ")\n";
@@ -139,14 +139,14 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         grant_cap_window(b);
-        const int hp_r1 = ctx.getPet(0).hp;
+        const int hp_r1 = ctx.getPet(0).hp();
         foe_only_round(b, 0);   // R2：对手用 16915（[697]）
-        const int drop697 = hp_r1 - ctx.getPet(0).hp;
+        const int drop697 = hp_r1 - ctx.getPet(0).hp();
         CHECK(drop697 > 200,
               "T2 核心：697「无视伤害限制」穿透 CAP——窗内掉血不被钳 200（死凭证转活）");
-        const int hp_r2 = ctx.getPet(0).hp;
+        const int hp_r2 = ctx.getPet(0).hp();
         foe_only_round(b, 1);   // R3：对手改用撞击（窗口还在 [R1,R3]）
-        const int drop_normal = hp_r2 - ctx.getPet(0).hp;
+        const int drop_normal = hp_r2 - ctx.getPet(0).hp();
         CHECK_EQ(drop_normal, 200,
                  "T2 对照：R3 窗口未过、无凭证技能仍恰 200（穿透是凭证特异而非过期）");
         std::cout << "  [T2] 697 穿 CAP 通过 (drop697=" << drop697
@@ -164,12 +164,12 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         play_round(b, 0, 0);   // R1：己方先手 X·圣盾（n=对手掉血），对手反打被减
-        const int n = 100000 - ctx.getPet(1).hp;
+        const int n = 100000 - ctx.getPet(1).hp();
         CHECK(n > 0, "T3 前置：己方当回合造成伤害 n>0（watcher 累计口径的输入）");
-        const int hp_r1 = ctx.getPet(0).hp;
+        const int hp_r1 = ctx.getPet(0).hp();
         foe_only_round(b, 0);   // R2：对手攻击（减伤已消费 → 全额）
         const int drop1 = 1000000 - hp_r1;   // R1 反打掉血
-        const int drop2 = hp_r1 - ctx.getPet(0).hp;
+        const int drop2 = hp_r1 - ctx.getPet(0).hp();
         CHECK(drop1 < drop2,
               "T3 核心：当回合反打被减（drop1<drop2；n>0.15×base 的 3 倍攻差 margin 下"
               " 随机浮动不可逆）→ 下次一次性消费");
@@ -189,14 +189,14 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         play_round(b, 0, 0);   // R1：对手先打（全额 f1），己方后打（n 冻结在 R1）
-        const int f1 = 1000000 - ctx.getPet(0).hp;
+        const int f1 = 1000000 - ctx.getPet(0).hp();
         CHECK(f1 > 0, "T4 前置：R1 挂窗前挨打全额（效果尚不存在）");
-        const int hp_r1 = ctx.getPet(0).hp;
+        const int hp_r1 = ctx.getPet(0).hp();
         foe_only_round(b, 0);   // R2：挨打被减
-        const int f2 = hp_r1 - ctx.getPet(0).hp;
-        const int hp_r2 = ctx.getPet(0).hp;
+        const int f2 = hp_r1 - ctx.getPet(0).hp();
+        const int hp_r2 = ctx.getPet(0).hp();
         foe_only_round(b, 0);   // R3：已消费 → 全额
-        const int f3 = hp_r2 - ctx.getPet(0).hp;
+        const int f3 = hp_r2 - ctx.getPet(0).hp();
         CHECK(f2 < f3, "T4 核心：R2 挨打被上回合冻结的 n 削减、R3 恢复全额"
                        "（跨回合冻结累计 + 一次性）");
         CHECK(f2 < f1, "T4 辅证：R2 低于挂窗前同面板全额样本");
@@ -217,10 +217,10 @@ int main() {
         grant_foe_round_ticket(b);
         play_round(b, 0, 0);   // R1：破碎铁拳冲消回合 + 挂免疫窗
         CHECK(!ctx.rule_center_.has_round_type(1), "T5 前置：对手回合票被消除（SUCCESS）");
-        const int hp_r1 = ctx.getPet(0).hp;
+        const int hp_r1 = ctx.getPet(0).hp();
         CHECK_EQ(hp_r1, 1000000, "T5 核心：窗内（含当回合）挨打 0 伤害（DAMAGE 票归零）");
         foe_only_round(b, 0);   // R2：窗口过期
-        const int drop2 = hp_r1 - ctx.getPet(0).hp;
+        const int drop2 = hp_r1 - ctx.getPet(0).hp();
         CHECK(drop2 > 0, "T5 过期：R2 挨打落地（窗口右端）");
         std::cout << "  [T5] 1034 免疫窗 通过 (R2=" << drop2 << ")\n";
     }
@@ -237,7 +237,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         play_round(b, 0, 0);   // R1：消回合失败（对手无票）
         CHECK(!ctx.rule_center_.has_round_type(0), "前提对照 sanity：己方也无票可断");
-        const int drop1 = 1000000 - ctx.getPet(0).hp;
+        const int drop1 = 1000000 - ctx.getPet(0).hp();
         CHECK(drop1 > 0, "T6 核心：消除失败 → 无免疫窗 → R1 挨打落地（门槛分支）");
         std::cout << "  [T6] 1034 门槛对照 通过 (drop1=" << drop1 << ")\n";
     }

@@ -86,13 +86,13 @@ int main() {
                          scenario::make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 1000;   // 压低自身体力（上限 100000）
+        ctx.seerRobot[0].elfPets[0].hp() = 1000;   // 压低自身体力（上限 100000）
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1); // 排除对手攻击干扰回血量
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 34333, "T2 回合末吸取 33333（100000/3）");
+        CHECK_EQ(ctx.getPet(0).hp(), 34333, "T2 回合末吸取 33333（100000/3）");
         std::cout << "  [T2] 833 未击败回合末吸取 通过（我方 hp "
-                  << ctx.getPet(0).hp << "）\n";
+                  << ctx.getPet(0).hp() << "）\n";
     }
 
     //========== T3 840 击杀 → 对方下只登场时吸取 1/3 ==========
@@ -101,12 +101,12 @@ int main() {
                          scenario::make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 50000;
-        ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp = 1;
+        ctx.seerRobot[0].elfPets[0].hp() = 50000;
+        ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp() = 1;
         one_round(b);
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);
-        CHECK_EQ(ctx.getPet(0).hp, 83333, "T3 己方在场吸取 33333（50000+33333）");
-        CHECK_EQ(ctx.getPet(1).hp, 66667, "T3 登场宠被吸取 33333（100000→66667）");
+        CHECK_EQ(ctx.getPet(0).hp(), 83333, "T3 己方在场吸取 33333（50000+33333）");
+        CHECK_EQ(ctx.getPet(1).hp(), 66667, "T3 登场宠被吸取 33333（100000→66667）");
         std::cout << "  [T3] 840 击杀→下只登场吸取 通过\n";
     }
 
@@ -116,11 +116,11 @@ int main() {
                          scenario::make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 1000;
-        const int foe_hp_before = ctx.getPet(1).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 1000;
+        const int foe_hp_before = ctx.getPet(1).hp();
         one_round(b);
-        CHECK(ctx.getPet(1).hp < foe_hp_before, "T4 附加百分比伤已落地");
-        CHECK_EQ(ctx.getPet(0).hp, 34333, "T4 等量回血 33333（1000+33333）");
+        CHECK(ctx.getPet(1).hp() < foe_hp_before, "T4 附加百分比伤已落地");
+        CHECK_EQ(ctx.getPet(0).hp(), 34333, "T4 等量回血 33333（1000+33333）");
         std::cout << "  [T4] 1709 未击败 → 百分比伤+等量回血 通过\n";
     }
 
@@ -130,12 +130,12 @@ int main() {
                          scenario::make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 40000;
-        ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp = 1;
+        ctx.seerRobot[0].elfPets[0].hp() = 40000;
+        ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp() = 1;
         one_round(b);
-        CHECK_EQ(ctx.getPet(0).hp, 40000, "T5 击败路径：1709 不回血（CHOOSE 前无变化）");
+        CHECK_EQ(ctx.getPet(0).hp(), 40000, "T5 击败路径：1709 不回血（CHOOSE 前无变化）");
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);
-        CHECK_EQ(ctx.getPet(0).hp, 90000, "T5 840 吸取 1/2：替补登场后 40000+50000");
+        CHECK_EQ(ctx.getPet(0).hp(), 90000, "T5 840 吸取 1/2：替补登场后 40000+50000");
         std::cout << "  [T5] 1709 击败不回血 + 840 吸取 通过\n";
     }
 

@@ -205,7 +205,7 @@ bool full_hp_at(const BattleContext* c, int owner, int slot) {
         return false;   // 换下场即失去"在场满体力"前提
     }
     const ElfPet& pet = c->seerRobot[owner].elfPets[slot];
-    return pet.hp > 0 && pet.hp >= pet.numericalBase[NumericalPropertyIndex::HP];
+    return pet.hp() > 0 && pet.hp() >= pet.numericalBase[NumericalPropertyIndex::HP];
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -292,7 +292,7 @@ EffectResult k413_748_enter(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     const int owner = a.owner;
-    if (owner < 0 || owner > 1 || ctx->getPet(owner).hp <= 0) {
+    if (owner < 0 || owner > 1 || ctx->getPet(owner).hp() <= 0) {
         return EffectResult::kOk;   // 已倒地不授（K401 2087 同款）
     }
     ctx->grant_immunity(owner, ImmunityType::ANOMALY, coverage_all(),
@@ -314,7 +314,7 @@ EffectResult k413_748_steal(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     const int opp = 1 - owner;
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;   // 对手已倒地不结算（K401 口径）
     }
     const HostRow row = host_row(ctx, a, 748);
@@ -379,7 +379,7 @@ EffectResult k413_764_enter(BattleContext* ctx, const SoulNodeArgs& a) {
             if (!onstage_has_soul_mark(c, owner, 764)) {
                 return;
             }
-            if (c->getPet(ev.target).hp <= 0) {
+            if (c->getPet(ev.target).hp() <= 0) {
                 return;   // 对手已倒地不结算（K401/K408 口径）
             }
             // SEAL_ATTRIBUTE 2 回合窗（K311/K399 1470① 口径）；count=0 不限次数、
@@ -408,8 +408,8 @@ EffectResult k413_764_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
     const int opp = 1 - owner;
     const HostRow row = host_row(ctx, a, 764);
     const int amp = db_at(row, 1, 100);   // db[1]，兜底 tips 字面 100
-    const bool high = ctx->getPet(owner).hp > 0
-        && ctx->getPet(owner).hp > ctx->getPet(opp).hp;   // 严格档（K379 口径）
+    const bool high = ctx->getPet(owner).hp() > 0
+        && ctx->getPet(owner).hp() > ctx->getPet(opp).hp();   // 严格档（K379 口径）
     if (high && amp > 0) {
         ctx->ws.damage_add_pct[owner] += static_cast<float>(amp);
     }

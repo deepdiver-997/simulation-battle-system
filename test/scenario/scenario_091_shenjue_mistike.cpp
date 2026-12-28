@@ -11,7 +11,7 @@
 //   D. 2212 拆分口径：疲惫控不可断；挡伤可断、被免不挡伤、弹控反弹算成功、弹回失败才挡
 //   E. 2213 自爆：HP_CONSUME 死亡 + 2211 +3 锁 + 2148 团队次免 + 下只精灵继承盾罩
 //   F. 2214 每层锁→随机攻击技PP归零，个数不足→伤害+100%；G. 1827 击败→封属
-#include <any>
+#include <utils/flat_storage.h>
 #include <entities/pet_factory.h>
 #include <primitives/battle_primitives.h>
 
@@ -273,7 +273,7 @@ int main() {
         b.drive();
         // 对手属性技能触发她的属性分支 → 立即 1/3 粉伤；她自己的 28808 是属性技能（无红伤、
         // 也不触发分支——分支只看"对手使用技能"）→ 总扣血恰为一段 1/3
-        const int lost = 100000 - b.ctx().seerRobot[1].elfPets[0].hp;
+        const int lost = 100000 - b.ctx().seerRobot[1].elfPets[0].hp();
         CHECK_EQ(lost, 100000 / 3, "C3 对手用属性技能 → 即时附加 1/3 粉伤（无其他伤害源）");
         CHECK_EQ(b.ctx().ws.damage_add_pct[0], 0.0f, "C3 增伤已武装但她还没用攻击技能");
         // 她改用攻击 → 增伤写入 AMP；对手嗑药不出手 → resolvedDamage 停留在她的攻击
@@ -325,13 +325,13 @@ int main() {
                                /*soul_immunity=*/false, EffectScope::ON_STAGE,
                                /*counts=*/0, /*source_effect_id=*/999);
         b.ctx().rule_center_.grant_reflect(1, -1, 999, 1, 3);
-        const int her_hp = b.ctx().seerRobot[0].elfPets[0].hp;
+        const int her_hp = b.ctx().seerRobot[0].elfPets[0].hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);   // 撞击 35 ≤ 150
         b.drive();
         CHECK(b.ctx().has_active_abnormal_status(0, kFatigue), "D2 弹控反弹 → 疲惫落在她身上");
         CHECK(!b.ctx().has_active_abnormal_status(1, kFatigue), "D2 对手身上无疲惫");
-        CHECK(b.ctx().seerRobot[0].elfPets[0].hp < her_hp, "D2 触发成功 → 不挡伤");
+        CHECK(b.ctx().seerRobot[0].elfPets[0].hp() < her_hp, "D2 触发成功 → 不挡伤");
         std::cout << "  [D2] 弹控算成功通过\n";
     }
     {
@@ -356,14 +356,14 @@ int main() {
                                /*duration_rounds=*/0, /*source_id=*/777,
                                /*soul_immunity=*/false, EffectScope::TEAM,
                                /*counts=*/0, /*source_effect_id=*/777);
-        const int her_hp = b.ctx().seerRobot[0].elfPets[0].hp;
+        const int her_hp = b.ctx().seerRobot[0].elfPets[0].hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.drive();
         CHECK(!b.ctx().has_active_abnormal_status(0, kFatigue)
                   && !b.ctx().has_active_abnormal_status(1, kFatigue),
               "D3 弹回被她的免异常挡下 → 没人被疲惫（失败口径）");
-        CHECK_EQ(b.ctx().seerRobot[0].elfPets[0].hp, her_hp,
+        CHECK_EQ(b.ctx().seerRobot[0].elfPets[0].hp(), her_hp,
                  "D3 失败 → 挡伤：她未掉血（技能效果照常、红伤归零）");
         std::cout << "  [D3] 弹回失败→挡伤通过\n";
     }
@@ -384,12 +384,12 @@ int main() {
                                /*duration_rounds=*/0, /*source_id=*/778,
                                /*soul_immunity=*/false, EffectScope::ON_STAGE,
                                /*counts=*/1, /*source_effect_id=*/778);
-        const int her_hp = b.ctx().seerRobot[0].elfPets[0].hp;
+        const int her_hp = b.ctx().seerRobot[0].elfPets[0].hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.drive();
         CHECK(!b.ctx().has_active_abnormal_status(1, kFatigue), "D4 次免挡下疲惫");
-        CHECK(b.ctx().seerRobot[0].elfPets[0].hp < her_hp, "D4 被免挡下 → 挡伤不继续生效");
+        CHECK(b.ctx().seerRobot[0].elfPets[0].hp() < her_hp, "D4 被免挡下 → 挡伤不继续生效");
         std::cout << "  [D4] 被免不挡伤通过\n";
     }
     {
@@ -422,11 +422,11 @@ int main() {
         std::array<ElfPet, 6> opp = scenario::make_party(plain_pet(100000));
         ScenarioBattle b(own, opp);
         b.start();
-        const int consumed = b.ctx().seerRobot[0].elfPets[0].hp;
+        const int consumed = b.ctx().seerRobot[0].elfPets[0].hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // 堕之盛响（先制+2必中）
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(b.ctx().seerRobot[0].elfPets[0].hp, 0, "E 自爆 → 自身体力归零（HP_CONSUME）");
+        CHECK_EQ(b.ctx().seerRobot[0].elfPets[0].hp(), 0, "E 自爆 → 自身体力归零（HP_CONSUME）");
         CHECK_EQ(lock_count_on(b.ctx(), 1), 3, "E 2211 → 对手 +3 道锁");
         bool has_2148 = false;
         for (const RuleTicket& t : b.ctx().rule_center_.entries()) {
@@ -455,12 +455,12 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK(b.ctx().seerRobot[1].elfPets[0].hp <= 0, "E2 前置：对手被本次攻击打死");
-        CHECK_EQ(b.ctx().seerRobot[0].elfPets[0].hp, 1,
+        CHECK(b.ctx().seerRobot[1].elfPets[0].hp() <= 0, "E2 前置：对手被本次攻击打死");
+        CHECK_EQ(b.ctx().seerRobot[0].elfPets[0].hp(), 1,
                  "E2 对手已死 → 防同归于尽：自爆保留 1 点体力（不登记死亡）");
         CHECK_EQ(lock_count_on(b.ctx(), 1), 3, "E2 2211 照常 +3 锁（技能其他子句不受影响）");
         // 自爆完全生效：传承挂起（她 4000 血全消耗 → 盾罩 2000 随下次登场落地）
-        CHECK_EQ(std::any_cast<int>(b.ctx().plugin_storage.at(2213900)), 4000 * 50 / 100,
+        CHECK_EQ(storage_cast<int>(b.ctx().plugin_storage.at(2213900)), 4000 * 50 / 100,
                  "E2 自爆完全生效 → 传承值挂起（防同归只是事后保命，不减效果）");
         bool has_2213_seal = false;
         for (const RuleTicket& t : b.ctx().rule_center_.entries()) {
@@ -478,7 +478,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK(b.ctx().seerRobot[0].elfPets[b.ctx().on_stage[0]].hp > 0,
+        CHECK(b.ctx().seerRobot[0].elfPets[b.ctx().on_stage[0]].hp() > 0,
               "E2 她存活并在下回合正常行动（未被替换）");
         std::cout << "  [E2] 防同归于尽锁1血通过\n";
     }

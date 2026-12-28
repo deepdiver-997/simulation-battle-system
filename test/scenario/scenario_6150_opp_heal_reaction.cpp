@@ -12,7 +12,7 @@
 //   - T6150.c 药剂除外：对手嗑体力药剂（直写本体、不走 heal_impl）→ 触发审计 0，
 //     后续攻击不附加（官方"药剂恢复除外"由事件面天然满足）。
 //   - T6150.d 只认对手：自身回血不触发外窗。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <map>
 
@@ -42,7 +42,7 @@ int audit_value(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -2;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : -2;
 }
 
@@ -84,12 +84,12 @@ std::array<int, 4> run_attack_series(unsigned seed, int heal_round) {
     ScenarioBattle b(make_party(make_self()), make_party(make_foe()));
     b.start();
     BattleContext& ctx = b.ctx();
-    ctx.getPet(1).hp = 50000;   // 压当前体力（make_pet 的 hp=max，坑集 §4）
+    ctx.getPet(1).hp() = 50000;   // 压当前体力（make_pet 的 hp=max，坑集 §4）
     std::array<int, 4> loss{};
     for (int r = 0; r < 4; ++r) {
-        const int before = ctx.getPet(1).hp;
+        const int before = ctx.getPet(1).hp();
         one_round(b, r == 0 ? 0 : 1);
-        loss[static_cast<std::size_t>(r)] = before - ctx.getPet(1).hp;
+        loss[static_cast<std::size_t>(r)] = before - ctx.getPet(1).hp();
         if (r == heal_round) {
             (void)core_api().heal_amount(&ctx, 1, 1000);
         }
@@ -113,12 +113,12 @@ int main() {
         ScenarioBattle b(make_party(make_self()), make_party(make_foe()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(1).hp = 50000;
+        ctx.getPet(1).hp() = 50000;
         int exp_loss[4] = {0, 0, 0, 0};
         for (int r = 0; r < 4; ++r) {
-            const int before = ctx.getPet(1).hp;
+            const int before = ctx.getPet(1).hp();
             one_round(b, r == 0 ? 0 : 1);
-            exp_loss[r] = before - ctx.getPet(1).hp;
+            exp_loss[r] = before - ctx.getPet(1).hp();
             if (r == 0) {
                 (void)core_api().heal_amount(&ctx, 1, 1000);
             }
@@ -147,7 +147,7 @@ int main() {
         ScenarioBattle b(make_party(make_self()), make_party(make_foe()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(1).hp = 50000;
+        ctx.getPet(1).hp() = 50000;
         one_round(b, 0);   // r0 挂 3 回合外窗
         one_round(b, -1);  // r1
         one_round(b, -1);  // r2；回合末 cleanup：currentRound - 0 >= 3 → 过期
@@ -166,12 +166,12 @@ int main() {
         ScenarioBattle b(make_party(make_self()), make_party(make_foe()), {}, foe_med);
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(1).hp = 50000;
+        ctx.getPet(1).hp() = 50000;
         one_round(b, 0);   // r0 挂窗
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::USE_MEDICINE, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(1).hp, 50020, "T6150.c 前置：药剂 +20 已生效");
+        CHECK_EQ(ctx.getPet(1).hp(), 50020, "T6150.c 前置：药剂 +20 已生效");
         CHECK_EQ(audit_value(ctx, kTriggerAuditBase + 0), 0,
                  "T6150.c 1071：药剂恢复不触发外窗");
         one_round(b, 1);
@@ -186,11 +186,11 @@ int main() {
         ScenarioBattle b(make_party(make_self()), make_party(make_foe()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(1).hp = 50000;
+        ctx.getPet(1).hp() = 50000;
         one_round(b, 0);   // r0 挂窗
-        ctx.getPet(0).hp = 50000;
+        ctx.getPet(0).hp() = 50000;
         (void)core_api().heal_amount(&ctx, 0, 1000);   // 自身回血
-        CHECK_EQ(ctx.getPet(0).hp, 51000, "T6150.d 前置：自身回血已落地");
+        CHECK_EQ(ctx.getPet(0).hp(), 51000, "T6150.d 前置：自身回血已落地");
         one_round(b, 1);   // 事件在本回合首个时点后投递
         CHECK_EQ(audit_value(ctx, kTriggerAuditBase + 0), 0,
                  "T6150.d 1071：自身回血不触发外窗（只认对手）");

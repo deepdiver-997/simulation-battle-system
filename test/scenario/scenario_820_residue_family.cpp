@@ -95,9 +95,9 @@ int main() {
         BattleContext& ctx = b.ctx();
         self_skill(b, 0);   // R1 灵龙息武装（对手 NONE）
         foe_attacks(b);     // R2 致死攻击（atk=3000 拍打 → raw≈1010 恒 >100）
-        CHECK_EQ(ctx.getPet(0).hp, 1, "T1 核心：下回合致死 → 残留 1 点体力");
+        CHECK_EQ(ctx.getPet(0).hp(), 1, "T1 核心：下回合致死 → 残留 1 点体力");
         foe_attacks(b);     // R3 窗口已过 → 致死成立
-        CHECK(ctx.getPet(0).hp <= 0, "T1 核心：窗口过期后致死成立（拦截器自然哑火）");
+        CHECK(ctx.getPet(0).hp() <= 0, "T1 核心：窗口过期后致死成立（拦截器自然哑火）");
         std::cout << "  [T1] 506 致死残留 1 点 + 窗口过期通过\n";
     }
 
@@ -110,7 +110,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         both_act(b, 0);   // R1 对手先手（speed 300>100）致死 → 我后手的 506 尚未到窗口
-        CHECK(ctx.getPet(0).hp <= 0, "T2 核心：当回合（后手）致死不保——NextRounds 字面口径");
+        CHECK(ctx.getPet(0).hp() <= 0, "T2 核心：当回合（后手）致死不保——NextRounds 字面口径");
         std::cout << "  [T2] 506 当回合不保通过\n";
     }
 
@@ -128,12 +128,12 @@ int main() {
         self_skill(b, 0);   // R1 流石护体（红伤打对手，不断言）
         foe_attacks(b);     // R2 对手拍打 raw≈[145,170] 恒 >100
         const int raw2 = ctx.ws.raw_attack_damage[1];
-        const int loss2 = 99999 - ctx.getPet(0).hp;
+        const int loss2 = 99999 - ctx.getPet(0).hp();
         CHECK(raw2 > 100, "T3 前提：raw 恒大于 100");
         CHECK_EQ(loss2, raw2 - 100, "T3 核心：首次受击按点数减 100");
         foe_attacks(b);     // R3 已消费 → 全额
         const int raw3 = ctx.ws.raw_attack_damage[1];
-        const int loss3 = loss2 > 0 ? (99999 - ctx.getPet(0).hp) - loss2 : 0;
+        const int loss3 = loss2 > 0 ? (99999 - ctx.getPet(0).hp()) - loss2 : 0;
         CHECK_EQ(loss3, raw3, "T3 核心：一次性已消费 → 不再减");
         std::cout << "  [T3] 508 一次性减 100 通过\n";
     }
@@ -150,7 +150,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         self_skill(b, 0);
-        const int loss = 99999 - ctx.getPet(1).hp;
+        const int loss = 99999 - ctx.getPet(1).hp();
         CHECK_EQ(loss, 80, "T4 核心：裸伤低于下限 → 伤害抬到恰 80（钳制后无浮动）");
         std::cout << "  [T4] 135 保底下限 80 通过\n";
     }
@@ -163,7 +163,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         self_skill(b, 0);
         const int raw = ctx.ws.raw_attack_damage[0];
-        const int loss = 99999 - ctx.getPet(1).hp;
+        const int loss = 99999 - ctx.getPet(1).hp();
         CHECK(raw < 80, "T5 前提：atk=1 裸伤低于 80");
         CHECK_EQ(loss, raw, "T5 核心：无 135 → 无 floor 抬升");
         std::cout << "  [T5] 135 无 floor 对照通过\n";

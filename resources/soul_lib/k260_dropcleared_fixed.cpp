@@ -88,7 +88,7 @@ K260Runtime& k260_runtime(BattleContext* ctx, int owner) {
     if (!storage.count(kMarkId)) {
         storage[kMarkId] = K260Runtime{};
     }
-    return std::any_cast<K260Runtime&>(storage[kMarkId]);
+    return storage_cast<K260Runtime&>(storage[kMarkId]);
 }
 
 // ROUND_START：快照对手 6 槽等级 + 记"有无负等级"。
@@ -134,7 +134,7 @@ EffectResult k260_332_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
         }
     }
     ElfPet& foe = ctx->getPet(opp);
-    if (foe.hp <= 0) {
+    if (foe.hp() <= 0) {
         return EffectResult::kOk;   // 对手已倒：固伤空转
     }
     const HostRow row = host_row(ctx, a, kMarkId);

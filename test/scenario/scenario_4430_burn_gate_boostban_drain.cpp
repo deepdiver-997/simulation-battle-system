@@ -84,14 +84,14 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         apply_anomaly(&ctx, 1, kBurn, /*duration_rounds=*/9, /*actor=*/0);
-        ctx.getPet(0).hp = 100000;   // 低体起测（吸取回血精确）
+        ctx.getPet(0).hp() = 100000;   // 低体起测（吸取回血精确）
         round_foe_precision(b);
-        CHECK_EQ(ctx.getPet(0).hp, 300000,
+        CHECK_EQ(ctx.getPet(0).hp(), 300000,
                  "T4430 657：吸取回血恰 1/4×800000=200000（实测 hp=" +
-                     std::to_string(ctx.getPet(0).hp) + "）");
-        CHECK(ctx.getPet(1).hp <= kMaxHp - 200000,
+                     std::to_string(ctx.getPet(0).hp()) + "）");
+        CHECK(ctx.getPet(1).hp() <= kMaxHp - 200000,
               "T4430 657：对手掉血 ≥ 吸取量 200000（实测 -" +
-                  std::to_string(kMaxHp - ctx.getPet(1).hp) +
+                  std::to_string(kMaxHp - ctx.getPet(1).hp()) +
                   "，含烧伤扣减点叠加故只断下界）");
         CHECK_EQ(ctx.ability_levels[1][5], 0,
                  "T4430 657：禁提升票在 → 对手精准（命中+1）整次失败（实测 lv=" +
@@ -106,9 +106,9 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         round_foe_precision(b);
-        CHECK_EQ(ctx.getPet(1).hp, kMaxHp,
+        CHECK_EQ(ctx.getPet(1).hp(), kMaxHp,
                  "T4431 657：对手无烧伤 → 不吸取（实测 hp=" +
-                     std::to_string(ctx.getPet(1).hp) + "）");
+                     std::to_string(ctx.getPet(1).hp()) + "）");
         CHECK_EQ(ctx.ability_levels[1][5], 1,
                  "T4431 657：门闭 → 对手精准正常 +1（实测 lv=" +
                      std::to_string(ctx.ability_levels[1][5]) + "）");
@@ -123,13 +123,13 @@ int main() {
         BattleContext& ctx = b.ctx();
         apply_anomaly(&ctx, 1, kBurn, /*duration_rounds=*/1, /*actor=*/0);
         idle_round(b);   // R1：带烧伤（吸取 + 烧伤扣减）
-        const int foe_after_r1 = ctx.getPet(1).hp;
+        const int foe_after_r1 = ctx.getPet(1).hp();
         CHECK(foe_after_r1 < kMaxHp,
               "T4432 657：R1 烧伤门开（吸取/扣减至少其一生效）");
         idle_round(b);   // R2：烧伤到期 → 不再吸取（无其它掉血源）
-        CHECK_EQ(ctx.getPet(1).hp, foe_after_r1,
+        CHECK_EQ(ctx.getPet(1).hp(), foe_after_r1,
                  "T4432 657：R2 烧伤到期 → 停止吸取（实测变化 -" +
-                     std::to_string(foe_after_r1 - ctx.getPet(1).hp) + "）");
+                     std::to_string(foe_after_r1 - ctx.getPet(1).hp()) + "）");
         std::cout << "  [T4432] 门翻停止 通过\n";
     }
 

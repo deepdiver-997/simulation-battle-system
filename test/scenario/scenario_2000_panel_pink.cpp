@@ -70,22 +70,22 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 武装（当次不附加）
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK_EQ(kMaxHp - ctx.getPet(1).hp, 0,
+        CHECK_EQ(kMaxHp - ctx.getPet(1).hp(), 0,
                  "T2000 前置：R1 载体当次不附加（对手满血，实测掉 " +
-                     std::to_string(kMaxHp - ctx.getPet(1).hp) + "）");
-        int prev = ctx.getPet(1).hp;
+                     std::to_string(kMaxHp - ctx.getPet(1).hp()) + "）");
+        int prev = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 拍打（触发）
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        const int delta_r2 = prev - ctx.getPet(1).hp;
+        const int delta_r2 = prev - ctx.getPet(1).hp();
         CHECK(delta_r2 >= 138 && delta_r2 <= 149,
               "T2000 1186：攻击技触发红伤+粉 80（实测 " + std::to_string(delta_r2) +
                   "，带 [138,149]）");
-        prev = ctx.getPet(1).hp;
+        prev = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R3 属性技（不触发）
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        const int delta_r3 = prev - ctx.getPet(1).hp;
+        const int delta_r3 = prev - ctx.getPet(1).hp();
         CHECK_EQ(delta_r3, 0,
                  "T2000 1186：属性技不触发（实测 " + std::to_string(delta_r3) + "）");
         std::cout << "  [T2000] 1186 双防粉伤窗 通过\n";
@@ -111,7 +111,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 连用
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = kMaxHp - ctx.getPet(1).hp;
+            const int loss = kMaxHp - ctx.getPet(1).hp();
             CHECK(loss >= r.lo && loss <= r.hi,
                   std::string("T2001 1163：") + r.tag + "（累计实测 " +
                       std::to_string(loss) + "，带 [" + std::to_string(r.lo) + "," +

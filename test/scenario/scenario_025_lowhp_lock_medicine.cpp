@@ -58,15 +58,15 @@ int main() {
     battle.drive();
 
     // 锁血: hp100 被一击致命 → 只剩 1 血（PP药没补血 + 对手(1)不高于我 → ③不回血 → 恰=1）
-    REQUIRE(ctx.getPet(0).hp == 1);
+    REQUIRE(ctx.getPet(0).hp() == 1);
     // 药品即时生效: PP药在操作提交那一刻恢复, 不等"艾恩斯行动回合"(本回合艾恩斯没出招)
     REQUIRE(ctx.getPet(0).skills[0].pp > pp_before);
     // 对手活: 艾恩斯用药品未攻击 + 魂免未被烫死
-    REQUIRE(ctx.getPet(1).hp == 1);
-    std::cout << "  [R1] 艾恩斯被一击致命→锁剩 hp=" << ctx.getPet(0).hp
+    REQUIRE(ctx.getPet(1).hp() == 1);
+    std::cout << "  [R1] 艾恩斯被一击致命→锁剩 hp=" << ctx.getPet(0).hp()
               << " (PP药未补血+对手不高于我→③未回血); PP " << pp_before << "->"
               << ctx.getPet(0).skills[0].pp << " (药品即时生效); 对手魂免+未被攻击→仍hp="
-              << ctx.getPet(1).hp << std::endl;
+              << ctx.getPet(1).hp() << std::endl;
 
     std::cout << "scenario_025 PASS (锁1血精确检测: PP药不补血+对手不高超我=恰剩1血; + 嗑药即时生效)"
               << std::endl;

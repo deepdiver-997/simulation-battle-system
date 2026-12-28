@@ -26,12 +26,14 @@
 //   Z14 695  概率封属：0% 不封、100% 封
 #include <cassert>
 #include <iostream>
+#include <stdexcept>
 
 #include <effects/effect.h>
 #include <entities/pet_factory.h>
 #include <fsm/state.h>
 #include <primitives/battle_primitives.h>
 
+#include "chance_probe_mode.h"
 #include "scenario_harness.h"
 
 namespace {
@@ -105,15 +107,60 @@ int main() {
         call_effect(ctx, 525, {0, 1, /*rounds=*/2, /*pct=*/100});  // 0 先出手 → 窗口 [R, R+2)
 
         play(b, /*0=*/1, /*1=*/0);   // R：1 攻击 0
-        CHECK_EQ(ctx.getPet(0).hp, 3000, "Z1) 窗口内（本回合）：对手攻击伤害应为 0");
+        CHECK_EQ(ctx.getPet(0).hp(), 3000, "Z1) 窗口内（本回合）：对手攻击伤害应为 0");
 
         play(b, /*0=*/1, /*1=*/0);   // R+1：仍在窗口内
-        CHECK_EQ(ctx.getPet(0).hp, 3000, "Z1) 窗口内（第2回合）：仍免疫");
+        CHECK_EQ(ctx.getPet(0).hp(), 3000, "Z1) 窗口内（第2回合）：仍免疫");
 
         play(b, /*0=*/1, /*1=*/0);   // R+2：窗口已过
-        CHECK(ctx.getPet(0).hp < 3000, "Z1) 窗口外（第3回合）：应照常受到攻击伤害");
+        CHECK(ctx.getPet(0).hp() < 3000, "Z1) 窗口外（第3回合）：应照常受到攻击伤害");
         std::cout << "  [Z1] 525 伤害免疫窗口: R=" << R << " 内两次 0 伤、R+2 后受伤（HP="
-                  << ctx.getPet(0).hp << "）\n";
+                  << ctx.getPet(0).hp() << "）\n";
+    }
+
+    // 525 在 BLOCK 管线对实际来袭攻击判定；不是开窗时抽，也不是每回合必抽。
+    if (scenario::run_chance_probes()) {
+        auto b = make_battle(300, 100);
+        auto& ctx = b.ctx();
+        ctx.seed_rng(6754);
+        b.start();
+        const int first_round = ctx.roundCount;
+        struct SampleShield final : ChanceResolver {
+            const BattleContext& ctx;
+            mutable SbsRng before;
+            int rolls = 0;
+            bool blocked = false;
+            explicit SampleShield(const BattleContext& ctx) : ctx(ctx), before(ctx.rng()) {}
+            bool should_enumerate(const ChancePoint& p) const override {
+                if (p.kind == ChanceSiteKind::NativeSkill && p.rule_id == 525) before = ctx.rng();
+                return false;
+            }
+            int choose(const ChancePoint&) override { throw std::logic_error("expected a sampled shield"); }
+            void record_sample(const ChancePoint& p, int id) override {
+                if (p.kind != ChanceSiteKind::NativeSkill || p.rule_id != 525) return;
+                ++rolls;
+                CHECK(p.subsite_id == 0 && p.actor == 0 && p.target == 1 && p.percent == 50,
+                      "525 identifies the defending owner and the attacking opponent");
+                CHECK(ctx.resolvedDamage.isRed && ctx.resolvedDamage.final > 0,
+                      "525 only rolls for a live incoming red damage packet");
+                blocked = before.next() % 100 < 50;
+                CHECK_EQ(id, int(blocked), "525 retains the original seeded roll");
+                CHECK_EQ(ctx.rng().state(), before.state(), "525 uses exactly one draw");
+            }
+        } sample(ctx);
+        ctx.binary_chance_replay.emplace().weighted_resolver = &sample;
+        call_effect(ctx, 525, {0, 1, 2, 50});
+        play(b, 1, 1);
+        CHECK_EQ(sample.rolls, 0, "525 does not roll for status moves while active");
+        CHECK_EQ(ctx.roundCount, first_round + 1, "the shield is still active next round");
+        play(b, 1, 0);
+        CHECK_EQ(sample.rolls, 1, "525 rolls exactly once for an in-window attack");
+        CHECK((ctx.getPet(0).hp() == 3000) == sample.blocked, "525 uses the sampled outcome to block the attack");
+        const auto hp = ctx.getPet(0).hp();
+        play(b, 1, 0);
+        CHECK_EQ(sample.rolls, 1, "expired 525 no longer rolls");
+        CHECK(ctx.getPet(0).hp() < hp, "expired shield no longer blocks attacks");
+        ctx.binary_chance_replay.reset();
     }
 
     //========== Z2 776：下2回合自身造成的攻击伤害翻倍 ==========
@@ -195,11 +242,11 @@ int main() {
         scenario::ScenarioBattle b = make_battle(300, 100);
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1200;   // 自身掉血，便于观察"等量"
+        ctx.getPet(0).hp() = 1200;   // 自身掉血，便于观察"等量"
         const int missing = 3000 - 1200;
         call_effect(ctx, 1005, {0, 1, /*denom=*/1});
-        CHECK_EQ(ctx.getPet(0).hp, 3000, "Z5) 恢复自身最大体力的 1/1 → 回满");
-        CHECK_EQ(ctx.getPet(1).hp, 3000 - missing, "Z5) 对手受到等量百分比伤害（= 实际恢复量）");
+        CHECK_EQ(ctx.getPet(0).hp(), 3000, "Z5) 恢复自身最大体力的 1/1 → 回满");
+        CHECK_EQ(ctx.getPet(1).hp(), 3000 - missing, "Z5) 对手受到等量百分比伤害（= 实际恢复量）");
         std::cout << "  [Z5] 1005: 恢复 " << missing << " → 对手受到等量 " << missing
                   << " 百分比伤害\n";
     }
@@ -250,10 +297,10 @@ int main() {
         BattleContext& ctx = b.ctx();
         std::vector<int> losses;
         for (int i = 0; i < 5; ++i) {
-            ctx.getPet(1).hp = 1000000;   // 每次前回满，避免伤害被"剩余体力"截断
-            const int before = ctx.getPet(1).hp;
+            ctx.getPet(1).hp() = 1000000;   // 每次前回满，避免伤害被"剩余体力"截断
+            const int before = ctx.getPet(1).hp();
             call_effect(ctx, 906, {0, 1, /*base=*/15, /*step=*/10, /*cap=*/45});
-            losses.push_back(before - ctx.getPet(1).hp);
+            losses.push_back(before - ctx.getPet(1).hp());
         }
         // 对手最大体力 1000000 → 15%/25%/35%/45%/45% = 150000/250000/350000/450000/450000
         CHECK_EQ(losses[0], 150000, "Z7) 第1次：15%");
@@ -353,13 +400,13 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         call_effect(ctx, 1236, {0, 1, /*rounds=*/4, /*denom=*/3});
-        const int opp_hp_before = ctx.getPet(1).hp;
+        const int opp_hp_before = ctx.getPet(1).hp();
         play(b, /*0=*/1, /*1=*/0);   // 1（先出手）攻击 0
-        const int opp_lost = opp_hp_before - ctx.getPet(1).hp;
+        const int opp_lost = opp_hp_before - ctx.getPet(1).hp();
         CHECK_EQ(opp_lost, 1000, "Z11) 对手（攻击方）应受到其最大体力 1/3 = 1000 的百分比伤害");
-        CHECK(ctx.getPet(0).hp < 3000, "Z11) 攻击本身的伤害照常结算");
+        CHECK(ctx.getPet(0).hp() < 3000, "Z11) 攻击本身的伤害照常结算");
         std::cout << "  [Z11] 1236 受击惩罚: 攻击方掉 " << opp_lost
-                  << "（1/3 最大体力），我方掉 " << (3000 - ctx.getPet(0).hp) << "\n";
+                  << "（1/3 最大体力），我方掉 " << (3000 - ctx.getPet(0).hp()) << "\n";
     }
 
     //========== Z12 1217：消强成功 → 对手下 1 次攻击技能无效 ==========
@@ -371,9 +418,9 @@ int main() {
         call_effect(ctx, 1217, {0, 1, /*times=*/1});
         CHECK_EQ(ctx.ability_levels[1][0], 0, "Z12) 消强成功");
         play(b, /*0=*/1, /*1=*/0);   // 1 攻击 0 → 应被判为技能无效
-        CHECK_EQ(ctx.getPet(0).hp, 3000, "Z12) 消强成功 → 对手下 1 次攻击技能无效（0 伤）");
+        CHECK_EQ(ctx.getPet(0).hp(), 3000, "Z12) 消强成功 → 对手下 1 次攻击技能无效（0 伤）");
         play(b, /*0=*/1, /*1=*/0);   // 次数用掉后再攻击 → 恢复伤害
-        CHECK(ctx.getPet(0).hp < 3000, "Z12) 封攻击只 1 次，之后照常受伤");
+        CHECK(ctx.getPet(0).hp() < 3000, "Z12) 封攻击只 1 次，之后照常受伤");
 
         // 对照：对手本无强化 → 不挂封攻击
         scenario::ScenarioBattle bc = make_battle(300, 100);
@@ -381,7 +428,7 @@ int main() {
         BattleContext& c2 = bc.ctx();
         call_effect(c2, 1217, {0, 1, 1});
         play(bc, /*0=*/1, /*1=*/0);
-        CHECK(c2.getPet(0).hp < 3000, "Z12) 对照：无可消强化 → 不封攻击");
+        CHECK(c2.getPet(0).hp() < 3000, "Z12) 对照：无可消强化 → 不封攻击");
         std::cout << "  [Z12] 1217 消强→封攻击: 封住时 0 伤、用掉后受伤；无强可消不封\n";
     }
 
@@ -390,11 +437,11 @@ int main() {
         scenario::ScenarioBattle b = make_battle(300, 100);
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1500;   // 掉一半血
+        ctx.getPet(0).hp() = 1500;   // 掉一半血
         call_effect(ctx, 57, {0, 1, /*rounds=*/5, /*denom=*/3});
         play(b, /*0=*/1, /*1=*/1);   // 0 使用技能（高速移动）
-        CHECK_EQ(ctx.getPet(0).hp, 2500, "Z13) 57 每回合使用技能恢复最大体力 1/3 = 1000");
-        std::cout << "  [Z13] 57 持续回血: 1500 → " << ctx.getPet(0).hp << "（+1000 = 1/3）\n";
+        CHECK_EQ(ctx.getPet(0).hp(), 2500, "Z13) 57 每回合使用技能恢复最大体力 1/3 = 1000");
+        std::cout << "  [Z13] 57 持续回血: 1500 → " << ctx.getPet(0).hp() << "（+1000 = 1/3）\n";
     }
     {
         // 677：N回合内每回合使用技能 → 吸取对手能力提升状态
@@ -413,19 +460,19 @@ int main() {
         scenario::ScenarioBattle b = make_battle(300, 100);
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;   // 低于 1/2（1500）
+        ctx.getPet(0).hp() = 1000;   // 低于 1/2（1500）
         call_effect(ctx, 1239, {0, 1, /*denom_heal=*/2, /*denom_threshold=*/2});
-        CHECK_EQ(ctx.getPet(0).hp, 2500, "Z13) 1239 恢复最大体力 1/2 = 1500");
-        CHECK_EQ(ctx.getPet(1).hp, 3000 - 1500, "Z13) 体力低于 1/2 → 造成等量百分比伤害");
+        CHECK_EQ(ctx.getPet(0).hp(), 2500, "Z13) 1239 恢复最大体力 1/2 = 1500");
+        CHECK_EQ(ctx.getPet(1).hp(), 3000 - 1500, "Z13) 体力低于 1/2 → 造成等量百分比伤害");
 
         // 对照：体力高于阈值 → 只回血，不打百分比
         scenario::ScenarioBattle bc = make_battle(300, 100);
         bc.start();
         BattleContext& c2 = bc.ctx();
-        c2.getPet(0).hp = 2000;   // 高于 1/2
+        c2.getPet(0).hp() = 2000;   // 高于 1/2
         call_effect(c2, 1239, {0, 1, 2, 2});
-        CHECK_EQ(c2.getPet(0).hp, 3000, "Z13) 对照：仍然回血");
-        CHECK_EQ(c2.getPet(1).hp, 3000, "Z13) 对照：体力高于阈值 → 不给百分比伤害");
+        CHECK_EQ(c2.getPet(0).hp(), 3000, "Z13) 对照：仍然回血");
+        CHECK_EQ(c2.getPet(1).hp(), 3000, "Z13) 对照：体力高于阈值 → 不给百分比伤害");
         std::cout << "  [Z13] 1239 低血附伤: 低血时对手掉 1500、高血时不掉\n";
     }
 

@@ -98,9 +98,9 @@ int main() {
         // R1：先手红伤落榜（机盖扣血但存活，last_landed_hit 记下攻击伤害量）。
         submit_skills(battle, 0, 0);
         battle.drive();
-        const int d = 1000 - ctx.getPet(1).hp;
+        const int d = 1000 - ctx.getPet(1).hp();
         CHECK(d > 150 && d < 400, "A R1 红伤落榜且非致命");
-        CHECK_EQ(ctx.getPet(1).hp, 1000 - d, "A R1 机盖扣血存活（未触发拦截）");
+        CHECK_EQ(ctx.getPet(1).hp(), 1000 - d, "A R1 机盖扣血存活（未触发拦截）");
 
         // R2：注入瞬杀清 0 → 死亡漏斗（DAMAGE 通道）→ 机盖弹 D 真伤弹死我方 →
         //     heal(1) 保留成功。走到死亡时点：我死机活——自救已够，反同归不介入。
@@ -117,9 +117,9 @@ int main() {
         }
         submit_skills(battle, 1, 0);   // 我方高速移动 + 注入瞬杀
         battle.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 0, "A 我方被 200 级真伤弹死");
+        CHECK_EQ(ctx.getPet(0).hp(), 0, "A 我方被 200 级真伤弹死");
         CHECK(ctx.pet_death_notified[0][ctx.on_stage[0]], "A 我方死亡成立（反同归未救）");
-        CHECK_EQ(ctx.getPet(1).hp, 1, "A 机盖 heal(1) 保留成功（受封回血影响的自救语义）");
+        CHECK_EQ(ctx.getPet(1).hp(), 1, "A 机盖 heal(1) 保留成功（受封回血影响的自救语义）");
         std::cout << "  [A] 瞬杀×机盖：弹等量真伤弹死先手方、机盖保留 1 血存活 ✓" << std::endl;
     }
 
@@ -145,9 +145,9 @@ int main() {
         submit_skills(battle, 0, 0);
         battle.drive();
         CHECK_EQ(ctx.ws.first_to_exhaust_foe, 0, "B 同归标志=先造成致命伤的一方");
-        CHECK_EQ(ctx.getPet(0).hp, 1, "B 同归保护：先手方直写保留 1 血");
+        CHECK_EQ(ctx.getPet(0).hp(), 1, "B 同归保护：先手方直写保留 1 血");
         CHECK(!ctx.pet_death_notified[0][ctx.on_stage[0]], "B 我方未登记死亡（活）");
-        CHECK_EQ(ctx.getPet(1).hp, 0, "B 对方正常死亡");
+        CHECK_EQ(ctx.getPet(1).hp(), 0, "B 对方正常死亡");
         std::cout << "  [B] 内核同归保护：干净同归先手方保留 1 血 ✓" << std::endl;
     }
 
@@ -170,9 +170,9 @@ int main() {
         //     （死亡时点进入时只有机盖一侧 ≤0，我方还在）。
         submit_skills(battle, 0, 0);
         battle.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 1, "C path B：先造成致命伤的一方保留 1 血");
+        CHECK_EQ(ctx.getPet(0).hp(), 1, "C path B：先造成致命伤的一方保留 1 血");
         CHECK(!ctx.pet_death_notified[0][ctx.on_stage[0]], "C 我方未登记死亡（活）");
-        CHECK_EQ(ctx.getPet(1).hp, 0, "C 机盖死亡成立（封回血自救失败）");
+        CHECK_EQ(ctx.getPet(1).hp(), 0, "C 机盖死亡成立（封回血自救失败）");
         std::cout << "  [C] 希拓式：机盖自救被封 → path B 救先手方，内核规则不重复介入 ✓"
                   << std::endl;
     }

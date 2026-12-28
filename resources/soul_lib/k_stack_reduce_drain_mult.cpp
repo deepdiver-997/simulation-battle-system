@@ -76,7 +76,7 @@ int db_at(const HostRow& row, int idx, int fallback) {
 int alive_count(const BattleContext* ctx, int side) {
     int n = 0;
     for (int i = 0; i < kPartySize; ++i) {
-        if (ctx->seerRobot[side].elfPets[i].hp > 0) {
+        if (ctx->seerRobot[side].elfPets[i].hp() > 0) {
             ++n;
         }
     }
@@ -141,7 +141,7 @@ EffectResult k351_1059_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     ElfPet& self = ctx->getPet(owner);
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return EffectResult::kOk;
     }
     const HostRow row = host_row(ctx, owner, kMark1059);
@@ -239,7 +239,7 @@ EffectResult k351_1060_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     ElfPet& self = ctx->getPet(owner);
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return EffectResult::kOk;
     }
     const HostRow row = host_row(ctx, owner, kMark1060);

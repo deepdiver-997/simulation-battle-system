@@ -1,0 +1,49 @@
+# battle_context_members.manifest —— 克隆漂移闸 M2 的基线（2026-11-29 首录）
+#
+# 对 include/fsm/battleContext.h 的 class BattleContext 体内成员声明行做文本级
+# 指纹：类体（大括号配对段）→ 去 /* */ 与 // 注释 → 去全部空白 → 只留以 `;` 结尾
+# 的非空行 → sha256。对账实现在 private/tools/night/build.sh（内联 python3 -I，exit 6 = 红）。
+#
+# 指纹覆盖：全部数据成员（含 private rng_ 与引用别名）、嵌套类型、static 常量、
+# 方法声明与头内 inline 方法体中以 `;` 收尾的行。文本级无法区分"成员声明"与
+# "inline 方法体内的局部声明"——两者入闸是结构性选择：注释/空白/重排不触发；
+# 任何新增成员（或类体代码行）都会红。刻意新增成员时：
+#   1. 先在 include/fsm/battle_clone_fields.h 的 BATTLE_CLONE_FIELDS 登记
+#      （漏登记 = 克隆蓝图漏字段，drift 哨兵与蓝图类型缺失闸会红）；
+#   2. 再重录本 manifest（更新下两行），并在提交说明里写明新成员的克隆归属
+#      （登记进表 / 显式准入拒绝 / 不随克隆转移）。
+# 人工核对（2026-11-29）：首录 481 行，覆盖 71 个 COPY 宏字段 + 14 个 Component
+# 组件 + 表外的准入/不转移成员（seerRobot/rng_/run_mutex/control_block_/引用别名/
+# on_finish/death_interceptors/invalid_skill_damage_hooks/binary_chance_replay 等）。
+# 重录（2026-11-29，克隆优化 P1）：删除死字段 std::string moves_log_（全仓无读写
+# 消费者），类体 481→480 行；BATTLE_CLONE_FIELDS 同步摘除 moves_log_ 条目（表
+# 81→80，tripwire 下界同步改 80），drift 哨兵用例表随 X-macro 自动缩短（可探测
+# 负例 73→72，仍满足 ≥70 的覆盖断言）。重录即本次提交的一部分（提交信息注明）。
+# 重录（2026-11-30，P3-A，ABI v15）：按上方 P0 流程先核对单源表再记录指纹。
+# 删除 equip_stat_flat/pct 两个仅作汇总视图的成员（真实面板/装备过滤覆盖迁移至 086）；
+# 类体 480→478 行，BATTLE_CLONE_FIELDS 80→78，tripwire 同步 78；drift 可探测负例
+# 72→70，保留 >=70 断言。hp 访问器迁移改变三处 inline 语句的文本指纹，不增成员。
+# 重录（2026-11-30，P3-B，ABI v16）：plugin_storage 原位改 FlatStorage；两个 pet 槽同改。
+# 字段归属仍为 MapAny(plugin_storage) 与 roster 组件；没有新增/删除对局成员，478 行不变。
+# 单源表仍 78 项，tripwire >=78，drift 可探测负例 >=70；typed 深拷、opaque 准入仍拒绝。
+# 重录（2026-12-21，输入顺序线，ABI v17）：先核对单源表再记录指纹。
+# 新增对局成员两个：① first_submitted_side（本窗口首个提交成功方，-1/0/1）——登记进
+# BATTLE_CLONE_FIELDS（Scalar，紧随 operation_collected），随克隆转移；镜像 oracle
+# compare_battle_mirror_step 增比该项；drift 哨兵注入与 operation_collected 同向。
+# ② input_mutex——同步原语，与 run_mutex 同类：不登记、不随克隆转移（副本各建各的）。
+# 其余 8 行为输入访问口、输入时点判据的声明与常量，无新增数据。
+# 类体 478→488 行，BATTLE_CLONE_FIELDS 78→79，tripwire 同步 79；drift 可探测负例 +1。
+# 重录（2026-12-27，注册接口右值化）：先核对单源表再记录指纹。
+# BattleContext::registerEffect 等四个注册口各加一个 ContinuousEffect&& 重载（指针版保留、
+# 委托新版），类体新增 4 行全部是方法相关：声明续行 + 三个 inline 助手的转发行。
+# **数据成员声明 292 条逐条未变**（脚本按"不含括号、非类型/友元/模板行"过滤后逐一比对），
+# BATTLE_CLONE_FIELDS 仍 79 项、未随本次改动调整，drift 哨兵 >=70 覆盖断言不受影响。
+# 类体 488→492 行。
+# 重录（2026-12-28，R10/R12/top-pet 并入主干集成）：R12 线新增类体成员——
+# death_cleanup_effects（清场桶：BATTLE_CLONE_FIELDS 已登记，整桶拒绝克隆转移）、
+# pet_defeat_reactions（策略位：已登记，随槽转移）、pet_slot_full_snapshot 等随
+# top-pet/星光批的字段（逐一核对见 feat/integrate-r12 提交信息）；lethal_damage_hooks_
+# 与 lethal_damage_dispatch_ 持函数指针/活跃派发态，走 owned_at_decision 的
+# 准入拒绝（同 death_interceptors 一类），不随克隆转移、不入蓝图表。
+bef53b7c93a00d35d8f6d179227b0030ac78c5bee7f195bfdfa45f9d0e8a1c22
+522

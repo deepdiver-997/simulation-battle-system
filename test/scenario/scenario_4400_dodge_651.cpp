@@ -69,11 +69,11 @@ ElfPet plain_pet() {
 
 // 对手打一次，印主掉血量（0 = 被闪避）。
 int one_attack_loss(ScenarioBattle& b) {
-    const int hp_before = b.ctx().getPet(0).hp;
+    const int hp_before = b.ctx().getPet(0).hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    return hp_before - b.ctx().getPet(0).hp;
+    return hp_before - b.ctx().getPet(0).hp();
 }
 
 // 统计 n 次攻击里的闪避次数（掉血 == 0 记为闪避）。

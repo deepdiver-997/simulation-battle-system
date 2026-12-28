@@ -117,9 +117,9 @@ int main() {
         CHECK(t.red > 0 && t.red < 3000, "K1) 红伤正常结算（0 星已无红伤修正）");
         CHECK_EQ(t.zero_events, 1, "K1) 秒杀原语调用过一次（事件 emit）");
         CHECK_EQ(t.zero_blocked, false, "K1) 未被短路");
-        CHECK_EQ(b.ctx().getPet(1).hp, 0, "K1) 守方被归零秒杀");
+        CHECK_EQ(b.ctx().getPet(1).hp(), 0, "K1) 守方被归零秒杀");
         std::cout << "  [K1] 0星: 红伤 " << t.red << " 正常落地 → 归零(前体力 " << t.zero_amount
-                  << ")，hp=" << b.ctx().getPet(1).hp << "\n";
+                  << ")，hp=" << b.ctx().getPet(1).hp() << "\n";
     }
 
     //========== K2 3 星 100%：同一机制 ==========
@@ -130,8 +130,8 @@ int main() {
         register_trace(b, t);
         strike(b);
         CHECK_EQ(t.zero_events, 1, "K2) 3 星同一归零机制");
-        CHECK_EQ(b.ctx().getPet(1).hp, 0, "K2) 守方被归零秒杀");
-        std::cout << "  [K2] 3星: 红伤 " << t.red << " → 归零，hp=" << b.ctx().getPet(1).hp << "\n";
+        CHECK_EQ(b.ctx().getPet(1).hp(), 0, "K2) 守方被归零秒杀");
+        std::cout << "  [K2] 3星: 红伤 " << t.red << " → 归零，hp=" << b.ctx().getPet(1).hp() << "\n";
     }
 
     //========== K3 0% 概率：不触发 ==========
@@ -143,8 +143,8 @@ int main() {
         strike(b);
         CHECK(t.red > 0 && t.red < 3000, "K3) 正常红伤");
         CHECK_EQ(t.zero_events, 0, "K3) 0% → 原语没被调用");
-        CHECK(b.ctx().getPet(1).hp > 0, "K3) 守方存活");
-        std::cout << "  [K3] 0%: 红伤 " << t.red << "，守方 hp=" << b.ctx().getPet(1).hp << "\n";
+        CHECK(b.ctx().getPet(1).hp() > 0, "K3) 守方存活");
+        std::cout << "  [K3] 0%: 红伤 " << t.red << "，守方 hp=" << b.ctx().getPet(1).hp() << "\n";
     }
 
     //========== K4 miss：不触发 ==========
@@ -159,8 +159,8 @@ int main() {
         scenario::ScenarioBattle b(scenario::make_party(p0), scenario::make_party(p1));
         b.start();
         strike(b);
-        CHECK_EQ(b.ctx().getPet(1).hp, 3000, "K4) miss → 瞬杀不触发，守方满血");
-        std::cout << "  [K4] miss: 守方 hp=" << b.ctx().getPet(1).hp << "\n";
+        CHECK_EQ(b.ctx().getPet(1).hp(), 3000, "K4) miss → 瞬杀不触发，守方满血");
+        std::cout << "  [K4] miss: 守方 hp=" << b.ctx().getPet(1).hp() << "\n";
     }
 
     //========== K5 属性技能：不触发 ==========
@@ -168,8 +168,8 @@ int main() {
         scenario::ScenarioBattle b = make_battle(instant_kill(0, 1000), 100, 3000, kGaoSu);
         b.start();
         strike(b);
-        CHECK_EQ(b.ctx().getPet(1).hp, 3000, "K5) 属性技能非「进攻类」→ 不触发、无伤害");
-        std::cout << "  [K5] 属性技能: 守方 hp=" << b.ctx().getPet(1).hp << "\n";
+        CHECK_EQ(b.ctx().getPet(1).hp(), 3000, "K5) 属性技能非「进攻类」→ 不触发、无伤害");
+        std::cout << "  [K5] 属性技能: 守方 hp=" << b.ctx().getPet(1).hp() << "\n";
     }
 
     //========== K6 ★ 犀牛回满晚于归零（高伤 + 瞬杀同时触发，犀牛不死）==========
@@ -194,9 +194,9 @@ int main() {
             },
             WatcherScope::TEAM);
         strike(b);
-        CHECK_EQ(ctx.getPet(1).hp, 3000,
+        CHECK_EQ(ctx.getPet(1).hp(), 3000,
                  "K6) ★ 高伤+瞬杀同时触发：归零在犀牛恢复之前 → 犀牛最后满血");
-        std::cout << "  [K6] 红伤>350 + 归零 → 犀牛回满 hp=" << ctx.getPet(1).hp << "\n";
+        std::cout << "  [K6] 红伤>350 + 归零 → 犀牛回满 hp=" << ctx.getPet(1).hp() << "\n";
     }
 
     //========== K7 ★ 转化短路：hp_zero_converted → 不归零，事件 blocked=true 照发 ==========
@@ -211,9 +211,9 @@ int main() {
         CHECK(t.red > 0 && t.red < 3000, "K7) 红伤正常落地");
         CHECK_EQ(t.zero_events, 1, "K7) 瞬杀照常触发（原语被调用、事件照发）");
         CHECK_EQ(t.zero_blocked, true, "K7) ★ 事件 blocked=true（咤咒怨 +1 的依据）");
-        CHECK_EQ(b.ctx().getPet(1).hp, 3000 - t.red,
+        CHECK_EQ(b.ctx().getPet(1).hp(), 3000 - t.red,
                  "K7) ★ 未归零：守方只吃了红伤、存活");
-        std::cout << "  [K7] 转化短路: 红伤 " << t.red << "，hp=" << b.ctx().getPet(1).hp
+        std::cout << "  [K7] 转化短路: 红伤 " << t.red << "，hp=" << b.ctx().getPet(1).hp()
                   << "，事件 blocked=" << t.zero_blocked << "\n";
     }
 
@@ -228,8 +228,8 @@ int main() {
         strike(b);
         CHECK_EQ(t.zero_events, 1, "K8) 照常触发（抑制≠跳过，原语被调用）");
         CHECK_EQ(t.zero_blocked, true, "K8) ★ 抑制归流为原语短路（blocked=true）");
-        CHECK_EQ(b.ctx().getPet(1).hp, 3000 - t.red, "K8) 未归零，守方存活");
-        std::cout << "  [K8] 抑制短路: 红伤 " << t.red << "，hp=" << b.ctx().getPet(1).hp << "\n";
+        CHECK_EQ(b.ctx().getPet(1).hp(), 3000 - t.red, "K8) 未归零，守方存活");
+        std::cout << "  [K8] 抑制短路: 红伤 " << t.red << "，hp=" << b.ctx().getPet(1).hp() << "\n";
     }
 
     //========== K9 免粉挡不住（不是粉伤）==========
@@ -240,8 +240,8 @@ int main() {
                                /*anomaly_mask=*/0, /*duration_rounds=*/0, /*source_id=*/0,
                                /*soul_immunity=*/false, EffectScope::ON_STAGE, /*counts=*/1);
         strike(b);
-        CHECK_EQ(b.ctx().getPet(1).hp, 0, "K9) ★ 归零不是粉伤 → 次数型免粉挡不住");
-        std::cout << "  [K9] 免粉挂着仍被归零: hp=" << b.ctx().getPet(1).hp << "\n";
+        CHECK_EQ(b.ctx().getPet(1).hp(), 0, "K9) ★ 归零不是粉伤 → 次数型免粉挡不住");
+        std::cout << "  [K9] 免粉挂着仍被归零: hp=" << b.ctx().getPet(1).hp() << "\n";
     }
 
     //========== K10 ★ 复制 + 取消触发条件（天女式）==========
@@ -260,9 +260,9 @@ int main() {
         b.ctx().copy_common_trait(/*dest_side=*/0, copied, /*source_owner=*/1);
         strike(b);
         CHECK_EQ(t.zero_events, 1, "K10) ★ 复制 + proc_forced：攻方必发归零秒杀");
-        CHECK_EQ(b.ctx().getPet(1).hp, 0, "K10) 守方被秒杀");
+        CHECK_EQ(b.ctx().getPet(1).hp(), 0, "K10) 守方被秒杀");
         std::cout << "  [K10] 复制+forced: 归零事件 " << t.zero_events << "，守方 hp="
-                  << b.ctx().getPet(1).hp << "\n";
+                  << b.ctx().getPet(1).hp() << "\n";
     }
 
     //========== K11 登场特性槽：sync_on_stage_trait ==========

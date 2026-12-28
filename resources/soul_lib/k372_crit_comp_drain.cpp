@@ -60,7 +60,7 @@ K372Runtime& k372_runtime(BattleContext* ctx, int owner) {
     if (!storage.count(kMarkId)) {
         storage[kMarkId] = K372Runtime{};
     }
-    return std::any_cast<K372Runtime&>(storage[kMarkId]);
+    return storage_cast<K372Runtime&>(storage[kMarkId]);
 }
 
 // ── 宿主行参数（db_at 原序读 owned_int_args——K279/K363 同款）──────────────────
@@ -118,7 +118,7 @@ EffectResult k372_1227_before_skill_hit(BattleContext* ctx, const SoulNodeArgs& 
     if (!onstage_has_soul_mark(ctx, owner, kMarkId)) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(owner).hp <= 0) {
+    if (ctx->getPet(owner).hp() <= 0) {
         return EffectResult::kOk;
     }
     if (!used_attack_skill(ctx, owner)) {
@@ -221,7 +221,7 @@ EffectResult k372_1227_arm_detect(BattleContext* ctx, const SoulNodeArgs& a) {
             }
             const int opp_max = resolve_pet_max_hp(c->getPet(opp));
             int drain = opp_max / drain_div;
-            const int foe_hp = c->getPet(opp).hp;
+            const int foe_hp = c->getPet(opp).hp();
             if (drain > 0 && foe_hp > 0) {
                 if (drain > foe_hp) {
                     drain = foe_hp;   // 吸取不越过存量（K302/K338 口径）

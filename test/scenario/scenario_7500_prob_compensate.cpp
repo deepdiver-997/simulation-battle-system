@@ -67,7 +67,7 @@ ElfPet mark_pet(int id, int monster, std::vector<int> row, int hp = -1) {
         s.must_hit = 1;
     }
     if (hp > 0) {
-        p.hp = hp;   // 非满体档（K238 同款；max 不动）
+        p.hp() = hp;   // 非满体档（K238 同款；max 不动）
     }
     return p;
 }
@@ -84,11 +84,11 @@ ElfPet foe_pet(int atk = 1) {
 
 // 印主用一刀（主技能 0 号位，对手 NONE），返回对手掉血量。
 int attack_once(ScenarioBattle& b) {
-    const int hp0 = b.ctx().getPet(1).hp;
+    const int hp0 = b.ctx().getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
-    return hp0 - b.ctx().getPet(1).hp;
+    return hp0 - b.ctx().getPet(1).hp();
 }
 
 // 对手用一刀（印主 NONE）——1040 满体受击用。
@@ -106,7 +106,7 @@ void idle_round(ScenarioBattle& b) {
 
 int audit_of(BattleContext& ctx, int key) {
     const auto it = ctx.plugin_storage.find(key);
-    return it == ctx.plugin_storage.end() ? -1 : std::any_cast<int>(it->second);
+    return it == ctx.plugin_storage.end() ? -1 : storage_cast<int>(it->second);
 }
 
 // 消回合观察量夹具（K238 口径）：对手名下自封 5 回合封攻。
@@ -267,15 +267,15 @@ int main() {
                              make_party(foe_pet()));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 50000;
-            ctx.getPet(1).hp = 90000;
+            ctx.getPet(0).hp() = 50000;
+            ctx.getPet(1).hp() = 90000;
             idle_round(b);
-            CHECK_EQ(ctx.getPet(1).hp, 89800,
+            CHECK_EQ(ctx.getPet(1).hp(), 89800,
                      "T7501.a 996：对手战阶末 -200 等量固伤（实测 hp=" +
-                         std::to_string(ctx.getPet(1).hp) + "）");
-            CHECK_EQ(ctx.getPet(0).hp, 50200,
+                         std::to_string(ctx.getPet(1).hp()) + "）");
+            CHECK_EQ(ctx.getPet(0).hp(), 50200,
                      "T7501.a 996：自身战阶末 +200 回复（实测 hp=" +
-                         std::to_string(ctx.getPet(0).hp) + "）");
+                         std::to_string(ctx.getPet(0).hp()) + "）");
         }
         // b 麻痹 100% 档触发（db[0]=0 关回复/固伤节点隔离观察量）；无补偿（互斥）。
         {
@@ -330,7 +330,7 @@ int main() {
             CHECK(active >= 12 && active <= 40,
                   "T7501.e 996：40 刀 50% 麻痹活跃回合 ∈ [12,40]（实测 " +
                       std::to_string(active) + "）");
-            CHECK(b.ctx().getPet(1).hp > 0,
+            CHECK(b.ctx().getPet(1).hp() > 0,
                   "T7501.e 996：非致死分母档对手存活（统计面干净）");
             std::cout << "  [T7501.e] 统计带 通过（实测 " << active << "/40）\n";
         }
@@ -342,11 +342,11 @@ int main() {
             b.ctx().is_boss_challenge = true;
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 50000;
-            ctx.getPet(1).hp = 90000;
+            ctx.getPet(0).hp() = 50000;
+            ctx.getPet(1).hp() = 90000;
             idle_round(b);
-            CHECK_EQ(ctx.getPet(0).hp, 50000, "T7501.f 996：boss 局战阶末不回复");
-            CHECK_EQ(ctx.getPet(1).hp, 90000, "T7501.f 996：boss 局战阶末无固伤");
+            CHECK_EQ(ctx.getPet(0).hp(), 50000, "T7501.f 996：boss 局战阶末不回复");
+            CHECK_EQ(ctx.getPet(1).hp(), 90000, "T7501.f 996：boss 局战阶末无固伤");
             const int delta = attack_once(b);
             CHECK(!ctx.has_active_abnormal_status(1, kParalysis),
                   "T7501.f 996：boss 局不麻痹");
@@ -458,9 +458,9 @@ int main() {
                              make_party(foe_pet()));
             b.start();
             idle_round(b);
-            CHECK_EQ(b.ctx().getPet(0).hp, kMaxHp - 20000,
+            CHECK_EQ(b.ctx().getPet(0).hp(), kMaxHp - 20000,
                      "T7503.a 1040：已损 40000 → 战阶末 +20000（实测 hp=" +
-                         std::to_string(b.ctx().getPet(0).hp) + "）");
+                         std::to_string(b.ctx().getPet(0).hp()) + "）");
         }
         // b 满体受击 → 害怕落地（100% 申报制）+ 审计槽恰 100。
         {
@@ -531,7 +531,7 @@ int main() {
             b.ctx().is_boss_challenge = true;
             b.start();
             idle_round(b);
-            CHECK_EQ(b.ctx().getPet(0).hp, kMaxHp - 40000,
+            CHECK_EQ(b.ctx().getPet(0).hp(), kMaxHp - 40000,
                      "T7503.f 1040：boss 局战阶末不回血");
             CHECK_EQ(audit_of(b.ctx(), kAudit1040), -1, "T7503.f 1040：boss 局槽不写");
         }

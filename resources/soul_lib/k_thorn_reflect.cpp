@@ -56,7 +56,7 @@ void reflect_fixed(BattleContext* ctx, int owner, int foe, int amount) {
         return;
     }
     const ElfPet& foe_pet = ctx->getPet(foe);
-    if (foe_pet.hp <= 0) {
+    if (foe_pet.hp() <= 0) {
         return;
     }
     g_core->deal_pink_damage(ctx, foe, amount, DamageKind::FIXED, owner);

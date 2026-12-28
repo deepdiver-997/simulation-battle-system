@@ -74,9 +74,9 @@ int main() {
                          make_party(attacker_pet(Gender::MALE)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int my0 = ctx.getPet(0).hp;
+        const int my0 = ctx.getPet(0).hp();
         foe_hits(b);
-        const int loss = my0 - ctx.getPet(0).hp;
+        const int loss = my0 - ctx.getPet(0).hp();
         CHECK_EQ(loss, ctx.ws.raw_attack_damage[1] * 80 / 100,
                  "T3160 272：雄性来源 → 攻伤 -20%（raw×80/100 逐位）");
         std::cout << "  [T3160] 雄性门减伤 通过\n";
@@ -88,9 +88,9 @@ int main() {
                          make_party(attacker_pet(Gender::FEMALE)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int my0 = ctx.getPet(0).hp;
+        const int my0 = ctx.getPet(0).hp();
         foe_hits(b);
-        CHECK_EQ(my0 - ctx.getPet(0).hp, ctx.ws.raw_attack_damage[1],
+        CHECK_EQ(my0 - ctx.getPet(0).hp(), ctx.ws.raw_attack_damage[1],
                  "T3161 272：雌性来源 → 原伤（门闭）");
         std::cout << "  [T3161a] 雌性门闭 通过\n";
     }
@@ -99,9 +99,9 @@ int main() {
                          make_party(attacker_pet(Gender::NONE)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int my0 = ctx.getPet(0).hp;
+        const int my0 = ctx.getPet(0).hp();
         foe_hits(b);
-        CHECK_EQ(my0 - ctx.getPet(0).hp, ctx.ws.raw_attack_damage[1],
+        CHECK_EQ(my0 - ctx.getPet(0).hp(), ctx.ws.raw_attack_damage[1],
                  "T3161 272：无性别来源 → 原伤（门闭）");
         std::cout << "  [T3161b] 无性别门闭 通过\n";
     }
@@ -112,9 +112,9 @@ int main() {
                          make_party(attacker_pet(Gender::MALE)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int my0 = ctx.getPet(0).hp;
+        const int my0 = ctx.getPet(0).hp();
         foe_hits(b);
-        CHECK_EQ(my0 - ctx.getPet(0).hp, ctx.ws.raw_attack_damage[1] * 75 / 100,
+        CHECK_EQ(my0 - ctx.getPet(0).hp(), ctx.ws.raw_attack_damage[1] * 75 / 100,
                  "T3162 272 进化行：雄性来源 → 攻伤 -25%");
         std::cout << "  [T3162] 进化行互锚 通过\n";
     }

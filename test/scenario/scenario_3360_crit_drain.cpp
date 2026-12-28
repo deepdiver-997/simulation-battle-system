@@ -62,14 +62,14 @@ int main() {
                          make_party(plain_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 5000;   // 压低：30% 回血不被 99999 封顶
-        const int foe0 = ctx.getPet(1).hp;
-        const int my0 = ctx.getPet(0).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 5000;   // 压低：30% 回血不被 99999 封顶
+        const int foe0 = ctx.getPet(1).hp();
+        const int my0 = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        const int dealt = foe0 - ctx.getPet(1).hp;
-        CHECK_EQ(ctx.getPet(0).hp - my0, dealt * 30 / 100,
+        const int dealt = foe0 - ctx.getPet(1).hp();
+        CHECK_EQ(ctx.getPet(0).hp() - my0, dealt * 30 / 100,
                  "T3360 321：必暴 → 回血 = 伤害×30%（净差账精确）");
         std::cout << "  [T3360] 必暴吸血 通过\n";
     }
@@ -80,13 +80,13 @@ int main() {
                          make_party(plain_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 5000;
-        const int my0 = ctx.getPet(0).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 5000;
+        const int my0 = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
         // 非暴击 → 无吸血：自身血量不受自己出手影响（对手 NONE 无来伤）
-        CHECK_EQ(ctx.getPet(0).hp, my0, "T3361 321：非暴击 → 不回血");
+        CHECK_EQ(ctx.getPet(0).hp(), my0, "T3361 321：非暴击 → 不回血");
         std::cout << "  [T3361] 非暴击对照 通过\n";
     }
 

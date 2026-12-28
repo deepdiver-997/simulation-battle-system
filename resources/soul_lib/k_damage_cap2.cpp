@@ -129,7 +129,7 @@ bool already_armed_this_epoch(BattleContext* ctx, int owner, int storage_key) {
     if (!pet.soulmark_storage.count(storage_key)) {
         pet.soulmark_storage[storage_key] = 0;
     }
-    int& armed_epoch = std::any_cast<int&>(pet.soulmark_storage[storage_key]);
+    int& armed_epoch = storage_cast<int&>(pet.soulmark_storage[storage_key]);
     if (armed_epoch == ctx->pipeline_valid_id[owner]) {
         return true;
     }
@@ -351,7 +351,7 @@ Cap2Runtime& cap2_runtime(BattleContext* ctx, int owner) {
     if (!pet.soulmark_storage.count(kSlotKey)) {
         pet.soulmark_storage[kSlotKey] = Cap2Runtime{};
     }
-    return std::any_cast<Cap2Runtime&>(pet.soulmark_storage[kSlotKey]);
+    return storage_cast<Cap2Runtime&>(pet.soulmark_storage[kSlotKey]);
 }
 
 // early arm：挂 CAP（体力门 latch 旗消费，K1 4836 观星派派同款）。
@@ -413,7 +413,7 @@ EffectResult soulmark_1938_round_start(BattleContext* ctx, const EffectArgs& arg
     const ElfPet& self = ctx->getPet(owner);
     const int max_hp = resolve_pet_max_hp(self);
     Cap2Runtime& rt = cap2_runtime(ctx, owner);
-    rt.round_cap_active = self.hp > 0 && gate_denom > 0 && self.hp * gate_denom > max_hp;
+    rt.round_cap_active = self.hp() > 0 && gate_denom > 0 && self.hp() * gate_denom > max_hp;
     return EffectResult::kOk;
 }
 

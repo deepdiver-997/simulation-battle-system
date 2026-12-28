@@ -60,7 +60,7 @@ EffectResult effect_704_cond_heal(BattleContext* ctx, const EffectArgs& args) {
     if (!g_core || !g_core->heal_amount) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(owner).hp < threshold) {
+    if (ctx->getPet(owner).hp() < threshold) {
         (void)heal_max_hp_fraction(ctx, owner, 1);   // "直接回满"（替换读法，见头注）
     } else {
         (void)g_core->heal_amount(ctx, owner, amount);

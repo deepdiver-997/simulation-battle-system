@@ -63,7 +63,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);           // R1 造缺口
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int before = ctx.getPet(0).hp;
+            const int before = ctx.getPet(0).hp();
             CHECK(before < 5000, "T2540.a 前置：缺血（before=" +
                                       std::to_string(before) + "）");
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 舍身重斩
@@ -71,7 +71,7 @@ int main() {
             b.drive();
             const int red = ctx.resolvedDamage.final;
             CHECK(red < 300, "T2540.a 前置：红<300（red=" + std::to_string(red) + "）");
-            CHECK_EQ(ctx.getPet(0).hp, 5000, "T2540.a 949：恰回满 5000");
+            CHECK_EQ(ctx.getPet(0).hp(), 5000, "T2540.a 949：恰回满 5000");
         }
         {   // (b) atk=1000：红≥300 → 不回
             ScenarioBattle b(make_party(self_pet({kSheShen, kPaiDa, kPaiDa, kPaiDa, kPaiDa},
@@ -82,13 +82,13 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int before = ctx.getPet(0).hp;
+            const int before = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
             const int red = ctx.resolvedDamage.final;
             CHECK(red >= 300, "T2540.b 前置：红≥300（red=" + std::to_string(red) + "）");
-            CHECK_EQ(ctx.getPet(0).hp, before, "T2540.b 949 对照：不回");
+            CHECK_EQ(ctx.getPet(0).hp(), before, "T2540.b 949 对照：不回");
         }
         std::cout << "  [T2540] 949 低伤回满+对照 通过\n";
     }
@@ -103,16 +103,16 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 出票
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int hp_with_ticket = ctx.getPet(0).hp;
+            const int hp_with_ticket = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);           // R3 拍打被免疫
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, hp_with_ticket,
+            CHECK_EQ(ctx.getPet(0).hp(), hp_with_ticket,
                      "T2541.a 1041：免疫票挡下拍打（hp 不动）");
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);           // R4 票已耗
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK(ctx.getPet(0).hp < hp_with_ticket,
+            CHECK(ctx.getPet(0).hp() < hp_with_ticket,
                   "T2541.a 票耗尽：正常掉血");
         }
         {   // (b) atk=1000：红≥280 → 无票，R3 拍打正常掉血
@@ -124,11 +124,11 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int before = ctx.getPet(0).hp;
+            const int before = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK(ctx.getPet(0).hp < before, "T2541.b 对照：无票正常掉血");
+            CHECK(ctx.getPet(0).hp() < before, "T2541.b 对照：无票正常掉血");
         }
         std::cout << "  [T2541] 1041(A) 自身免伤票+对照 通过\n";
     }

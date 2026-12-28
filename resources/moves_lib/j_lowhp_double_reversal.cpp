@@ -40,7 +40,7 @@ EffectResult effect_1015_lower_heal(BattleContext* ctx, const EffectArgs& args) 
     EFFECT_ARG_GUARD(owner >= 0 && owner <= 1 && target >= 0 && target <= 1 && owner != target,
                      1015, args, "需要 owner/target ∈ {0,1}");
     EFFECT_ARG_GUARD(denom > 0, 1015, args, "需要 分母 > 0");
-    if (ctx->getPet(owner).hp >= ctx->getPet(target).hp) {
+    if (ctx->getPet(owner).hp() >= ctx->getPet(target).hp()) {
         return EffectResult::kOk;   // 门：自身体力低于对手
     }
     (void)heal_max_hp_fraction(ctx, owner, denom);

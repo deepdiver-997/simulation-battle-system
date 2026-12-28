@@ -67,6 +67,7 @@ const char* event_type_name(int event_type) {
         case EventType::EVENT_ANOMALY_APPLIED: return "EVENT_ANOMALY_APPLIED";
         case EventType::EVENT_HIT: return "EVENT_HIT";
         case EventType::EVENT_TAKE_DAMAGE: return "EVENT_TAKE_DAMAGE";
+        case EventType::EVENT_DAMAGE_PACKET: return "EVENT_DAMAGE_PACKET";
         case EventType::EVENT_SHIELD_BROKEN: return "EVENT_SHIELD_BROKEN";
         case EventType::EVENT_ENTER_STAGE: return "EVENT_ENTER_STAGE";
         case EventType::EVENT_SWAP: return "EVENT_SWAP";
@@ -125,6 +126,7 @@ std::string tape_to_json(int match_id, const std::vector<StateSample>& samples) 
         oss << ",\"petNames\":[\"" << json_escape(s.pet_name[0]) << "\",\""
             << json_escape(s.pet_name[1]) << "\"]";
         oss << ",\"petSlots\":[" << s.pet_slot[0] << "," << s.pet_slot[1] << "]";
+        oss << ",\"petEpochs\":[" << s.pet_epoch[0] << "," << s.pet_epoch[1] << "]";
         oss << ",\"levels\":[[";
         for (int k = 0; k < kSampleLevelSlots; ++k) {
             if (k > 0) oss << ",";
@@ -151,13 +153,18 @@ std::string tape_to_json(int match_id, const std::vector<StateSample>& samples) 
             oss << ",\"target\":" << ev.target;
             oss << ",\"amount\":" << ev.amount;
             oss << ",\"state\":" << ev.state;
-            if (ev.slot >= 0) {
+            if (ev.slot >= 0 && ev.type != EventType::EVENT_DAMAGE_PACKET) {
                 oss << ",\"slot\":" << ev.slot;
             }
             // ── 扩展字段（2026-10-04 显示面线，条件输出——没填就不占带宽）──
             // 伤害分型（EVENT_TAKE_DAMAGE：0红/1粉固/2粉%/3粉%值/4真/5属性）
             if (ev.damage_kind >= 0) {
                 oss << ",\"damageKind\":" << ev.damage_kind;
+            }
+            if (ev.type == EventType::EVENT_DAMAGE_PACKET) {
+                oss << ",\"nominalAmount\":" << ev.nominal_amount;
+                oss << ",\"slot\":" << ev.target_stage.slot;
+                oss << ",\"stageEpoch\":" << ev.target_stage.epoch;
             }
             // 能力等级变化族：哪一槽、变了多少、变后是多少
             if (ev.stat_index >= 0) {
@@ -453,6 +460,8 @@ RegistryDump build_registry_dump() {
         {8, "异常池改写"}, {9, "技能封禁"}, {10, "附加禁令"}, {11, "锁切"},
         {12, "攻击无效化"}, {13, "药剂反噬"}, {14, "盔遮蔽"}, {15, "概率闸门"},
         {static_cast<int>(RuleCategory::ANOMALY_REFLECT_COUNTS), "次数异常反弹"},
+        {static_cast<int>(RuleCategory::HEAL_MOD_PCT), "恢复量修正"},
+        {static_cast<int>(RuleCategory::HEAL_BLOCK_ALL), "强封回血"},
     };
     const std::vector<std::pair<int, const char*>> immunity_types = {
         {0, "免断"}, {1, "免伤"}, {2, "免粉伤"}, {3, "免弱化"}, {4, "免异常"},

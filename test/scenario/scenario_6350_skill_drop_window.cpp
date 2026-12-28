@@ -12,7 +12,7 @@
 //     991393300（累计应用次数）。
 #include <iostream>
 #include <string>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/numerical-properties.h>
 #include <entities/pet_factory.h>
@@ -61,7 +61,7 @@ int stor(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : 0;
 }
 
@@ -115,19 +115,19 @@ int main() {
                            /*anomaly_mask=*/0, /*duration_rounds=*/0,
                            /*source_id=*/6350, /*soul_immunity=*/false);
 
-        const int hp_r1 = ctx.getPet(1).hp;
+        const int hp_r1 = ctx.getPet(1).hp();
         round_self(b, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 首跳（属性技无红伤）
         CHECK_EQ(stor(ctx, kLandKey + 0), 0, "T6350.b R1 双槽都被免弱 → 落地 0");
         CHECK_EQ(stor(ctx, kPinkKey + 0), 3000, "T6350.b R1 maxHP 9000/3 = 3000 粉伤");
-        CHECK_EQ(hp_r1 - ctx.getPet(1).hp, 3000, "T6350.b R1 掉血恰 3000（属性技无红伤）");
+        CHECK_EQ(hp_r1 - ctx.getPet(1).hp(), 3000, "T6350.b R1 掉血恰 3000（属性技无红伤）");
         CHECK_EQ(ctx.ability_levels[1][kDefSlot], 0, "T6350.b R1 防御未被降");
         CHECK_EQ(ctx.ability_levels[1][kSpdSlot], 0, "T6350.b R1 速度未被降");
 
-        const int hp_r2 = ctx.getPet(1).hp;
+        const int hp_r2 = ctx.getPet(1).hp();
         round_self(b, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 tick（拍打有红伤）
         CHECK_EQ(stor(ctx, kLandKey + 0), 0, "T6350.b R2 落地 0");
         CHECK_EQ(stor(ctx, kPinkKey + 0), 3000, "T6350.b R2 兜底仍 3000");
-        const int loss = hp_r2 - ctx.getPet(1).hp;
+        const int loss = hp_r2 - ctx.getPet(1).hp();
         CHECK(loss >= 3000 && loss <= 3006,
               "T6350.b R2 掉血 = 粉3000 + 红1~4（链 1204 使下次攻击必暴），实测 "
                   + std::to_string(loss));
@@ -155,11 +155,11 @@ int main() {
         BattleContext& ctx = b.ctx();
         ctx.ability_levels[1][kDefSlot] = -6;
         ctx.ability_levels[1][kSpdSlot] = -6;
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         round_self(b, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 首跳
         CHECK_EQ(stor(ctx, kLandKey + 0), 0, "T6350.d 全 AT_FLOOR 计为未落地");
         CHECK_EQ(stor(ctx, kPinkKey + 0), 3000, "T6350.d 全未落地 → 补粉伤（9000/3）");
-        CHECK(hp_before - ctx.getPet(1).hp >= 3000, "T6350.d 对手掉血 ≥ 粉伤");
+        CHECK(hp_before - ctx.getPet(1).hp() >= 3000, "T6350.d 对手掉血 ≥ 粉伤");
         CHECK_EQ(ctx.ability_levels[1][kDefSlot], -6, "T6350.d 防御仍 -6（钳制）");
         CHECK_EQ(ctx.ability_levels[1][kSpdSlot], -6, "T6350.d 速度仍 -6（钳制）");
     }
@@ -192,9 +192,9 @@ int main() {
                                 EffectScope::ON_STAGE);
         round_self(b, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 首跳
         CHECK_EQ(ctx.ability_levels[1][kDefSlot], -1, "T6350.f R1 防御 -1");
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         round_self(b, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 拍打被盔
-        CHECK_EQ(ctx.getPet(1).hp, hp_before, "T6350.f R2 被盔 → 无红伤");
+        CHECK_EQ(ctx.getPet(1).hp(), hp_before, "T6350.f R2 被盔 → 无红伤");
         CHECK_EQ(ctx.ability_levels[1][kDefSlot], -2, "T6350.f 被盔回合仍降防 -2");
         CHECK_EQ(ctx.ability_levels[1][kSpdSlot], -2, "T6350.f 被盔回合仍降速 -2");
         CHECK_EQ(stor(ctx, kApplyKey + 0), 2, "T6350.f 被盔回合仍应用");

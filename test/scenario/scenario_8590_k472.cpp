@@ -23,7 +23,7 @@
 //   （roll_percent>=100 短路、effect5 chance<100 才掷）零抽；拍打 variance 每刀 1 抽
 //   ——本场景红伤断言全部用"相对量"（hp 基线捕获/盾余量区间），不依赖精确伤害，
 //   不做 MINSTD 镜像记账；25108 的 923 首跳吸取量=行参 200 固定（K468 同款管线档）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <cstdlib>
 #include <iostream>
@@ -65,7 +65,7 @@ int stor_int(const BattleContext& ctx, int key, int def) {
     if (it == ctx.plugin_storage.end()) {
         return def;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : def;
 }
 
@@ -96,8 +96,8 @@ ElfPet plain_pet(int id, const char* name, std::array<int, 5> skills, int speed,
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = kMaxHp;
-    ElfPet pet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-               CommonTrait{}, base, /*initial_hp=*/kMaxHp, /*shield=*/0, /*cover=*/0,
+    ElfPet pet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+               CommonTrait{}, base, /*initial_hp=*/kMaxHp, /*cover=*/0,
                /*is_locked=*/false, std::move(sk));
     force_hit(pet);
     return pet;
@@ -119,7 +119,7 @@ void run_round(ScenarioBattle& b, BattleFsm::ActionType a0, int i0,
     b.submit_operation(1, a1, i1);
     b.drive();
     while (b.state() == State::CHOOSE_AFTER_DEATH) {
-        const int dead = b.ctx().getPet(0).hp <= 0 ? 0 : 1;
+        const int dead = b.ctx().getPet(0).hp() <= 0 ? 0 : 1;
         b.submit_operation(dead, BattleFsm::ActionType::CHOOSE_PET,
                            next_replacement_slot(b.ctx(), dead));
         b.drive();
@@ -422,11 +422,11 @@ int main() {
         CHECK_EQ(slot(ctx, k1938Base, 0, 2), 200, "T8590.e {0} 回显=200（档位精确面）");
         CHECK_EQ(slot(ctx, k1938Base, 0, 3), 1, "T8590.e target 回显=1（对手）");
         CHECK_EQ(slot(ctx, k1938Base, 0, 4), 200, "T8590.e 附加后余量审计=200（吸收前面）");
-        const int hp_after_r0 = ctx.getPet(1).hp;
+        const int hp_after_r0 = ctx.getPet(1).hp();
         // rc1：拍打（红伤）→ 盾吸收 → hp 不变、盾余量下降区间、未破。
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1, BattleFsm::ActionType::NONE, 0);
         const int shield_after_r1 = ctx.getPet(1).shield_bank_.quantity_of(1938);
-        CHECK(ctx.getPet(1).hp == hp_after_r0,
+        CHECK(ctx.getPet(1).hp() == hp_after_r0,
               "T8590.e rc1 盾全吸收：hp 不变");
         CHECK(shield_after_r1 > 0 && shield_after_r1 < 200,
               "T8590.e rc1 盾被消耗（0 < 余量 < 200）");
@@ -444,7 +444,7 @@ int main() {
                  "T8590.e rc2 链上 1939 罩吃掉 200 粉伤归零（200 恰耗尽）");
         CHECK_EQ(ctx.getPet(1).shield_bank_.quantity_of(1938), shield_after_r1,
                  "T8590.e rc2 盾不响应粉伤（余量不变）");
-        CHECK(ctx.getPet(1).hp == hp_after_r0, "T8590.e rc2 hp 不变（粉全被罩吃）");
+        CHECK(ctx.getPet(1).hp() == hp_after_r0, "T8590.e rc2 hp 不变（粉全被罩吃）");
         // rc3：大攻拍打 → 盾破，溢出落血。
         {
             ScenarioBattle b2(make_party(plain_pet(3, "大攻方", {kPaiDa, kPaiDa, kPaiDa,
@@ -458,7 +458,7 @@ int main() {
             run_round(b2, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
             CHECK_EQ(c2.getPet(1).shield_bank_.quantity_of(1938), 0,
                      "T8590.e rc3 盾破归零");
-            CHECK(c2.getPet(1).hp < kMaxHp, "T8590.e rc3 溢出落血（破盾穿透）");
+            CHECK(c2.getPet(1).hp() < kMaxHp, "T8590.e rc3 溢出落血（破盾穿透）");
             std::cout << "  [T8590.e] 1938 破盾溢出 通过\n";
         }
         std::cout << "  [T8590.e] 1938 盾落对手+红伤吸收+粉伤分档 通过\n";
@@ -503,7 +503,7 @@ int main() {
               "T8590.f rc2 吸收序：1938（先入槽）先被消耗");
         CHECK_EQ(ctx.getPet(1).shield_bank_.quantity_of(1661), 300,
                  "T8590.f rc2 吸收序：1661 未动");
-        CHECK(ctx.getPet(1).hp == kMaxHp, "T8590.f rc2 盾全吸收 hp 不变");
+        CHECK(ctx.getPet(1).hp() == kMaxHp, "T8590.f rc2 盾全吸收 hp 不变");
         // rc3：后手拍打 → 先手盾槽同序吸收。
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 1);
         const int q1661_self = ctx.getPet(0).shield_bank_.quantity_of(1661);
@@ -511,7 +511,7 @@ int main() {
               "T8590.f rc3 对侧同序：先手 1661 先被消耗");
         CHECK_EQ(ctx.getPet(0).shield_bank_.quantity_of(1938), 300,
                  "T8590.f rc3 对侧 1938 未动");
-        CHECK(ctx.getPet(0).hp == kMaxHp, "T8590.f rc3 先手 hp 不变");
+        CHECK(ctx.getPet(0).hp() == kMaxHp, "T8590.f rc3 先手 hp 不变");
         std::cout << "  [T8590.f] 1938 方向非对称双证+吸收序+300 档 通过\n";
     }
 
@@ -536,7 +536,7 @@ int main() {
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1, BattleFsm::ActionType::NONE, 0);
         const int remain = ctx.getPet(1).shield_bank_.quantity_of(1938);
         CHECK(remain > 0 && remain < q_g_r1, "T8590.g 拍打吸收（跨实体扣减）");
-        CHECK(ctx.getPet(1).hp == kMaxHp, "T8590.g 盾全吸收 hp 不变");
+        CHECK(ctx.getPet(1).hp() == kMaxHp, "T8590.g 盾全吸收 hp 不变");
         std::cout << "  [T8590.g] 1938 重施放叠加 通过\n";
     }
 
@@ -569,9 +569,9 @@ int main() {
         CHECK_EQ(ctx.ability_levels[0][0], 3, "T8590.h rc1 镜像 +2（1+2）");
         CHECK_EQ(slot(ctx, k91Base, 0, 0), 1, "T8590.h rc1 91 执行数=1");
         // rc2：施盾方拍打 → 镜像方的 1938 盾吸收（hp 相对量）。
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 2);
-        CHECK(ctx.getPet(0).hp == hp_before, "T8590.h rc2 盾吸收 hp 不变");
+        CHECK(ctx.getPet(0).hp() == hp_before, "T8590.h rc2 盾吸收 hp 不变");
         const int remain = ctx.getPet(0).shield_bank_.quantity_of(1938);
         CHECK(remain > 0 && remain < q_h_r0, "T8590.h rc2 盾被消耗");
         std::cout << "  [T8590.h] 两族键段共存 通过\n";

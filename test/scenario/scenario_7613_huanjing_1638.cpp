@@ -21,7 +21,7 @@
 //   - boss 门 = 逆转/吸取/减伤全哑（全节点 boss_invalid）；
 //   - 全部 submit_operation + drive() 有限回合，绝不 while(!FINISHED)。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <vector>
 
@@ -93,7 +93,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -110,18 +110,18 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(kRowBase, /*speed=*/300)),
                          make_party(plain_pet(/*speed=*/100)));
         b.start();
-        b.ctx().getPet(0).hp = 1000;
+        b.ctx().getPet(0).hp() = 1000;
         sbs_srand(7616);
         idle_round(b);   // R1：无触发路径（无粉伤）
         // 阈值下：500 < 1000 正常落地（逐段判定）。
         REQUIRE(deal_pink_damage(&b.ctx(), 0, 500, DamageKind::FIXED, 1)
                 == FixedDamageResult::SUCCESS);
-        CHECK_EQ(b.ctx().getPet(0).hp, 500, "T7613a 阈值下粉伤正常落地（1000-500）");
+        CHECK_EQ(b.ctx().getPet(0).hp(), 500, "T7613a 阈值下粉伤正常落地（1000-500）");
         CHECK_EQ(read_key(b, kBase + kWinStart), -1, "T7613a 阈值下无致命窗");
         // 触发：5000 ≥ 当前体力 500 → 免疫 + 150% 转化（500+7500=8000）。
         REQUIRE(deal_pink_damage(&b.ctx(), 0, 5000, DamageKind::FIXED, 1)
                 == FixedDamageResult::SUCCESS);
-        CHECK_EQ(b.ctx().getPet(0).hp, 8000,
+        CHECK_EQ(b.ctx().getPet(0).hp(), 8000,
                  "T7613a 免疫本次+150%转化：500+7500=8000 精确（无 5000 落地）");
         CHECK_EQ(read_key(b, kBase + kOnceUsed), 1, "T7613a 每场1次旗置位");
         // 窗长断言（触发发生在回合间暂停点，rc 映射随 advanceRound 时点而异——
@@ -132,14 +132,14 @@ int main() {
         // R2 idle 过渡（窗起讫随 rc 映射可能含/不含 R2，不断言该轮）；R3 攻击轮：
         // 两种 rc 映射下 R3 均在窗内（[1,4)/[2,5) 都覆盖 R3 的 ROUND_START rc=2）。
         idle_round(b);
-        b.ctx().getPet(0).hp = 50000;
+        b.ctx().getPet(0).hp() = 50000;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int loss = kMaxHp - b.ctx().getPet(1).hp;
+        const int loss = kMaxHp - b.ctx().getPet(1).hp();
         CHECK(loss >= 20173 && loss <= 20203,
               "T7613a R3 必暴红伤[174,204]+吸取19999 → [20173,20203]");
-        CHECK_EQ(b.ctx().getPet(0).hp, 50000 + 19999, "T7613a 吸取等量回血 19999 精确");
+        CHECK_EQ(b.ctx().getPet(0).hp(), 50000 + 19999, "T7613a 吸取等量回血 19999 精确");
         CHECK(b.ctx().ws.must_crit[0] == true, "T7613a R3 窗内 must_crit");
         CHECK_EQ(read_key(b, kBase + kDrainHits), 1, "T7613a 2a 命中账=1");
         // R4 窗内；R6 窗外（窗长 3 已消费完，显式清）。
@@ -156,14 +156,14 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(kRowBase, /*speed=*/300)),
                          make_party(plain_pet(/*speed=*/100)));
         b.start();
-        b.ctx().getPet(0).hp = 1000;
+        b.ctx().getPet(0).hp() = 1000;
         sbs_srand(7617);
         idle_round(b);
         REQUIRE(deal_pink_damage(&b.ctx(), 0, 5000, DamageKind::FIXED, 1)
                 == FixedDamageResult::SUCCESS);
-        CHECK_EQ(b.ctx().getPet(0).hp, 8500, "T7613b 前置：首触发免疫+转化（1000+7500）");
+        CHECK_EQ(b.ctx().getPet(0).hp(), 8500, "T7613b 前置：首触发免疫+转化（1000+7500）");
         (void)deal_pink_damage(&b.ctx(), 0, 9000, DamageKind::FIXED, 1);
-        CHECK(b.ctx().getPet(0).hp <= 0, "T7613b 每场1次：第二次不免疫（9000≥8000 落地致死）");
+        CHECK(b.ctx().getPet(0).hp() <= 0, "T7613b 每场1次：第二次不免疫（9000≥8000 落地致死）");
         std::cout << "  [T7613b] 每场1次 通过\n";
     }
 
@@ -180,23 +180,23 @@ int main() {
                              make_party(plain_pet(/*speed=*/100, /*atk=*/300,
                                                   /*hp=*/60000)));
             b.start();
-            b.ctx().getPet(0).hp = 20000;
+            b.ctx().getPet(0).hp() = 20000;
             sbs_srand(7618);
             int healed = 0;
             for (int hit = 0; hit < 4; ++hit) {
-                b.ctx().getPet(1).hp = 60000;   // 每击回满对手（四击累计 130%max 必致死）
-                const int foe0 = b.ctx().getPet(1).hp;
+                b.ctx().getPet(1).hp() = 60000;   // 每击回满对手（四击累计 130%max 必致死）
+                const int foe0 = b.ctx().getPet(1).hp();
                 b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
                 b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
                 b.drive();
                 const int drain = 60000 * pcts[hit] / 100;
-                const int loss = foe0 - b.ctx().getPet(1).hp;
+                const int loss = foe0 - b.ctx().getPet(1).hp();
                 CHECK(loss >= drain + 87 && loss <= drain + 102,
                       "T7613c 损失=红伤[87,102]+吸取"
                           + std::to_string(drain) + "（hit"
                           + std::to_string(hit + 1) + " 行" + std::to_string(row) + "）");
                 healed += drain;
-                CHECK_EQ(b.ctx().getPet(0).hp, 20000 + healed,
+                CHECK_EQ(b.ctx().getPet(0).hp(), 20000 + healed,
                          "T7613c 等量回血累计精确（hit" + std::to_string(hit + 1)
                              + " 行" + std::to_string(row) + "）");
             }
@@ -216,7 +216,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        int loss = kMaxHp - b.ctx().getPet(0).hp;
+        int loss = kMaxHp - b.ctx().getPet(0).hp();
         CHECK(loss >= 87 && loss <= 102,
               "T7613d R1 损失原生带 [87,102]（当回合命中不回溯，'下回合'口径）");
         CHECK_EQ(read_key(b, kBase + kEffReduce), 0, "T7613d R1 快照=0");
@@ -225,12 +225,12 @@ int main() {
         const int expect_reduce[4] = {20, 25, 30, 35};
         int loss2 = -1;
         for (int r = 0; r < 4; ++r) {
-            const int own0 = b.ctx().getPet(0).hp;
+            const int own0 = b.ctx().getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
             if (r == 0) {
-                loss2 = own0 - b.ctx().getPet(0).hp;   // R2（20% 档）
+                loss2 = own0 - b.ctx().getPet(0).hp();   // R2（20% 档）
             }
             CHECK_EQ(read_key(b, kBase + kEffReduce), expect_reduce[r],
                      "T7613d 快照爬坡 20/25/30/35（cap 35）");
@@ -247,11 +247,11 @@ int main() {
                          make_party(plain_pet(/*speed=*/100)));
         b.ctx().is_boss_challenge = true;
         b.start();
-        b.ctx().getPet(0).hp = 1000;
+        b.ctx().getPet(0).hp() = 1000;
         sbs_srand(7620);
         idle_round(b);
         (void)deal_pink_damage(&b.ctx(), 0, 5000, DamageKind::FIXED, 1);
-        CHECK(b.ctx().getPet(0).hp <= 0, "T7613e boss：≥体力粉伤不免疫（致死）");
+        CHECK(b.ctx().getPet(0).hp() <= 0, "T7613e boss：≥体力粉伤不免疫（致死）");
         std::cout << "  [T7613e] boss 门 通过\n";
     }
     {

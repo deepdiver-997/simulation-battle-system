@@ -72,13 +72,13 @@ int main() {
             BattleContext& ctx = b.ctx();
             CHECK(stat_change(&ctx, 1, 0, -2) == StatChangeResult::SUCCESS,
                   "T1400.a 前置：对手 -2 攻");
-            ctx.getPet(0).hp = kMaxHp / 2;   // 预扣血（回血才观察得到）
+            ctx.getPet(0).hp() = kMaxHp / 2;   // 预扣血（回血才观察得到）
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
             const int raw = ctx.ws.raw_attack_damage[0];
-            const int foe_loss = kMaxHp - ctx.getPet(1).hp;
-            const int gain = ctx.getPet(0).hp - kMaxHp / 2;
+            const int foe_loss = kMaxHp - ctx.getPet(1).hp();
+            const int gain = ctx.getPet(0).hp() - kMaxHp / 2;
             CHECK(raw > 0, "T1400.a 628：台账已落地（raw=" + std::to_string(raw) + "）");
             CHECK(foe_loss >= raw && foe_loss <= raw + 3,
                   "T1400.a 628：红伤==裸伤（掉 " + std::to_string(foe_loss) + " vs raw " +
@@ -93,11 +93,11 @@ int main() {
                              make_party(foe_pet({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = kMaxHp / 2;
+            ctx.getPet(0).hp() = kMaxHp / 2;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int gain = ctx.getPet(0).hp - kMaxHp / 2;
+            const int gain = ctx.getPet(0).hp() - kMaxHp / 2;
             CHECK_EQ(gain, 0, "T1400.b 628 条件：对手无下降不回血（实测回 " +
                               std::to_string(gain) + "）");
         }
@@ -109,13 +109,13 @@ int main() {
             BattleContext& ctx = b.ctx();
             CHECK(stat_change(&ctx, 1, 3, -1) == StatChangeResult::SUCCESS,
                   "T1400.c 前置：对手 -1 特防");
-            ctx.getPet(0).hp = kMaxHp / 2;
+            ctx.getPet(0).hp() = kMaxHp / 2;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
             const int raw = ctx.ws.raw_attack_damage[0];
-            const int foe_loss = kMaxHp - ctx.getPet(1).hp;
-            const int gain = ctx.getPet(0).hp - kMaxHp / 2;
+            const int foe_loss = kMaxHp - ctx.getPet(1).hp();
+            const int gain = ctx.getPet(0).hp() - kMaxHp / 2;
             CHECK_EQ(gain, raw, "T1400.c 628：100% 档回血==台账（回 " +
                                     std::to_string(gain) + " vs raw " +
                                     std::to_string(raw) + "）");
@@ -137,12 +137,12 @@ int main() {
             // "自身处于能力提升状态"——判据是任一正槽）。
             CHECK(stat_change(&ctx, 0, 1, 2) == StatChangeResult::SUCCESS,
                   "T1401.a 前置：自身 +2 特攻");
-            ctx.getPet(0).hp = kMaxHp / 2;
+            ctx.getPet(0).hp() = kMaxHp / 2;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int foe_loss = kMaxHp - ctx.getPet(1).hp;
-            const int gain = ctx.getPet(0).hp - kMaxHp / 2;
+            const int foe_loss = kMaxHp - ctx.getPet(1).hp();
+            const int gain = ctx.getPet(0).hp() - kMaxHp / 2;
             CHECK(foe_loss >= kMaxHp / 3 && foe_loss <= kMaxHp / 3 + 260,
                   "T1401.a 963：吸 1/3 对手最大体力（掉 " + std::to_string(foe_loss) +
                       "，含载体红伤带 [216,254]）");
@@ -155,12 +155,12 @@ int main() {
                              make_party(foe_pet({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = kMaxHp / 2;
+            ctx.getPet(0).hp() = kMaxHp / 2;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int foe_loss = kMaxHp - ctx.getPet(1).hp;
-            const int gain = ctx.getPet(0).hp - kMaxHp / 2;
+            const int foe_loss = kMaxHp - ctx.getPet(1).hp();
+            const int gain = ctx.getPet(0).hp() - kMaxHp / 2;
             CHECK(foe_loss <= 260, "T1401.b 963 条件：无提升不吸取（仅载体红伤 " +
                                       std::to_string(foe_loss) + "）");
             CHECK_EQ(gain, 0, "T1401.b 963 条件：不回血");
@@ -176,12 +176,12 @@ int main() {
                              make_party(foe_pet({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = kMaxHp / 2;
+            ctx.getPet(0).hp() = kMaxHp / 2;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int foe_loss = kMaxHp - ctx.getPet(1).hp;
-            const int gain = ctx.getPet(0).hp - kMaxHp / 2;
+            const int foe_loss = kMaxHp - ctx.getPet(1).hp();
+            const int gain = ctx.getPet(0).hp() - kMaxHp / 2;
             CHECK(foe_loss >= kMaxHp / 4 && foe_loss <= kMaxHp / 4 + 275,
                   "T1402.a 977：吸 1/4（掉 " + std::to_string(foe_loss) +
                       "，含载体红伤带 [230,270]）");
@@ -194,12 +194,12 @@ int main() {
                              make_party(foe_pet({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = kMaxHp / 5;   // 19999 < 24999 → 低体
+            ctx.getPet(0).hp() = kMaxHp / 5;   // 19999 < 24999 → 低体
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int foe_loss = kMaxHp - ctx.getPet(1).hp;
-            const int gain = ctx.getPet(0).hp - kMaxHp / 5;
+            const int foe_loss = kMaxHp - ctx.getPet(1).hp();
+            const int gain = ctx.getPet(0).hp() - kMaxHp / 5;
             CHECK(foe_loss >= 2 * (kMaxHp / 4) && foe_loss <= 2 * (kMaxHp / 4) + 275,
                   "T1402.b 977：低体翻倍吸 2×1/4（掉 " + std::to_string(foe_loss) + "）");
             CHECK_EQ(gain, 2 * (kMaxHp / 4),

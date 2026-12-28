@@ -173,7 +173,7 @@ bool already_armed_this_epoch(BattleContext* ctx, int owner, int storage_key) {
     if (!pet.soulmark_storage.count(storage_key)) {
         pet.soulmark_storage[storage_key] = EpochGuard{};
     }
-    EpochGuard* guard = std::any_cast<EpochGuard>(&pet.soulmark_storage[storage_key]);
+    EpochGuard* guard = storage_cast<EpochGuard>(&pet.soulmark_storage[storage_key]);
     if (!guard) {
         return true;   // 键位被异类型占用 → 视为已武装（共享键空间，不抛）
     }
@@ -214,7 +214,7 @@ int alive_backpack_excluding_self(BattleContext* ctx, int owner) {
         if (slot == self_slot || ctx->is_vanished(owner, slot)) {
             continue;
         }
-        if (ctx->seerRobot[owner].elfPets[slot].hp > 0) {
+        if (ctx->seerRobot[owner].elfPets[slot].hp() > 0) {
             ++n;
         }
     }
@@ -231,7 +231,7 @@ EffectResult k720_enter(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     ElfPet& self = ctx->getPet(owner);
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return EffectResult::kOk;   // 已倒地不授（记档）
     }
 
@@ -376,7 +376,7 @@ EffectResult k888_enter(BattleContext* ctx, const SoulNodeArgs& a) {
     if (!row.valid) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(owner).hp <= 0) {
+    if (ctx->getPet(owner).hp() <= 0) {
         return EffectResult::kOk;
     }
     // ⚠️ epoch 守卫：开局 ENTER_EXIT 桶双触发（k_guard 记档），第二趟若落进"重登场"
@@ -430,7 +430,7 @@ EffectResult k888_enter(BattleContext* ctx, const SoulNodeArgs& a) {
                         return;
                     }
                     const int opp = 1 - owner;
-                    if (c->getPet(opp).hp <= 0) {
+                    if (c->getPet(opp).hp() <= 0) {
                         return;   // 对手已倒地不施加
                     }
                     // 补偿窗支（先行——"下2回合自身攻击有 N% 几率"，与主支并存不互斥）。
@@ -511,7 +511,7 @@ EffectResult k2087_enter(BattleContext* ctx, const SoulNodeArgs& a) {
     if (!row.valid) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(owner).hp <= 0) {
+    if (ctx->getPet(owner).hp() <= 0) {
         return EffectResult::kOk;
     }
     const int window_rounds = db_at(row, 0, 1);
@@ -579,7 +579,7 @@ EffectResult k2087_after_defeated(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     ElfPet& self = ctx->getPet(owner);
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return EffectResult::kOk;   // 同归于尽无"恢复自身"主体（记档）
     }
     if (find_defeated_foe_slot(ctx, owner) < 0) {

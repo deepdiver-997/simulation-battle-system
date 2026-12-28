@@ -56,7 +56,7 @@ int aint(BattleContext& ctx, int owner, int slot, int def = 0) {
     if (it == ctx.plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 bool ahas(BattleContext& ctx, int owner, int slot) {
@@ -128,7 +128,7 @@ int main() {
         CHECK_EQ(aint(ctx, 0, 8), 0, "T1 兜底计数=0");
         CHECK(ctx.has_active_abnormal_status(1, static_cast<int>(AbnormalStatusId::Fear)),
               "T1 害怕落地");
-        CHECK_EQ(ctx.getPet(1).hp, kFoeMax,
+        CHECK_EQ(ctx.getPet(1).hp(), kFoeMax,
                  "T1 属性技零红伤 + 害怕零 tick + 零粉伤 → hp 精确无损");
         std::cout << "  [T1] P=50 过闸侧（属性技 hp 精确）通过\n";
     }
@@ -150,7 +150,7 @@ int main() {
         CHECK_EQ(aint(ctx, 0, 9), 0, "T2 拒绝原因=0（非目标已倒）");
         CHECK(ctx.has_active_abnormal_status(1, static_cast<int>(AbnormalStatusId::Fear)) == false,
               "T2 害怕未落地（触发与兜底互斥的另一侧）");
-        CHECK_EQ(ctx.getPet(1).hp, kFoeMax - 150000,
+        CHECK_EQ(ctx.getPet(1).hp(), kFoeMax - 150000,
                  "T2 属性技零红伤 → hp 损失恰=兜底粉伤 150000（粉伤数值精确）");
         std::cout << "  [T2] P=50 拒绝侧（兜底恰 150000）通过\n";
     }
@@ -176,14 +176,14 @@ int main() {
             CHECK(ctx.has_active_abnormal_status(1, static_cast<int>(AbnormalStatusId::Paralysis)),
                   "T3 麻痹落地");
             CHECK_EQ(aint(ctx, 0, 6), 0, "T3 兜底量=0");
-            const int loss = kFoeMax - ctx.getPet(1).hp;
+            const int loss = kFoeMax - ctx.getPet(1).hp();
             CHECK(loss >= 0 && loss <= 10,
                   "T3 过闸侧 hp 损失=红伤带 [0,10]（atk=1，无粉伤混杂）实测 " +
                       std::to_string(loss));
         } else {
             CHECK_EQ(aint(ctx, 0, 6), 75000, "T4 兜底量=自身最大体力/4=75000");
             CHECK_EQ(aint(ctx, 0, 8), 1, "T4 兜底计数=1");
-            const int loss = kFoeMax - ctx.getPet(1).hp;
+            const int loss = kFoeMax - ctx.getPet(1).hp();
             CHECK(loss >= 75000 && loss <= 75010,
                   "T4 hp 损失=75000+红伤带 [0,10]（实测 " + std::to_string(loss) + "）");
         }
@@ -221,7 +221,7 @@ int main() {
         CHECK_EQ(aint(ctx, 0, 6), 0, "T6 兜底量=0（100% 档无兜底）");
         CHECK(ctx.has_active_abnormal_status(1, static_cast<int>(AbnormalStatusId::Burn)),
               "T6 烧伤落地");
-        CHECK_EQ(ctx.getPet(1).hp, kFoeMax - kFoeMax / 8,
+        CHECK_EQ(ctx.getPet(1).hp(), kFoeMax - kFoeMax / 8,
                  "T6 属性技零红伤 → hp 损失恰=烧伤 tick 1/8=100000");
         std::cout << "  [T6] P=100 短路 通过\n";
     }
@@ -244,7 +244,7 @@ int main() {
         CHECK_EQ(aint(ctx, 0, 8), 1, "T7 兜底计数=1");
         CHECK(ctx.has_active_abnormal_status(1, static_cast<int>(AbnormalStatusId::Burn)) == false,
               "T7 烧伤未落地");
-        const int loss = kFoeMax - ctx.getPet(1).hp;
+        const int loss = kFoeMax - ctx.getPet(1).hp();
         CHECK(loss >= 100000 && loss <= 100010,
               "T7 hp 损失=100000+红伤带 [0,10]（实测 " + std::to_string(loss) + "）");
         std::cout << "  [T7] 免疫兜底 通过\n";
@@ -316,7 +316,7 @@ int main() {
               "T10 疲惫落在我方（对手 917 触发；19513 载体码=7）");
         CHECK(ctx.has_active_abnormal_status(1, static_cast<int>(AbnormalStatusId::Fatigue)) == false,
               "T10 对方无疲惫（己方 917 未触发）");
-        const int loss1 = kFoeMax - ctx.getPet(1).hp;
+        const int loss1 = kFoeMax - ctx.getPet(1).hp();
         CHECK(loss1 >= 100000 && loss1 <= 100010,
               "T10 对方 hp 损失=100000+红伤带 [0,10]（实测 " + std::to_string(loss1) + "）");
         std::cout << "  [T10] 双方镜像隔离 通过\n";
@@ -333,7 +333,7 @@ int main() {
             run_cast(b, 0, 616377766);
             auto cur = std::make_tuple(aint(ctx, 0, 3), aint(ctx, 0, 4, -1), aint(ctx, 0, 5),
                                        aint(ctx, 0, 6), aint(ctx, 0, 7),
-                                       ctx.getPet(1).hp);
+                                       ctx.getPet(1).hp());
             if (rep == 0) {
                 first = cur;
             } else {
@@ -389,7 +389,7 @@ int main() {
         CHECK(ahas(ctx, 0, 0) == false, "T13 审计键缺席（SKILL_EFFECT 桶未跑）");
         CHECK(ctx.has_active_abnormal_status(1, static_cast<int>(AbnormalStatusId::Burn)) == false,
               "T13 miss 不施异常");
-        CHECK_EQ(ctx.getPet(1).hp, kFoeMax, "T13 miss 无红伤无粉伤");
+        CHECK_EQ(ctx.getPet(1).hp(), kFoeMax, "T13 miss 无红伤无粉伤");
         std::cout << "  [T13] miss 门 通过\n";
     }
 

@@ -69,21 +69,21 @@ int main() {
     ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
     b.start();
     BattleContext& ctx = b.ctx();
-    ctx.getPet(0).hp = 100000;
+    ctx.getPet(0).hp() = 100000;
 
     both_attack(b);   // R1：印主先手（last=0 无附加）；对手反击受伤
-    const int foe_drop1 = 800000 - ctx.getPet(1).hp;
+    const int foe_drop1 = 800000 - ctx.getPet(1).hp();
     CHECK(foe_drop1 >= 87 && foe_drop1 <= 102,
           "T4970 711：R1 印主刀无附加 → 纯红伤 [87,102]（实测 " +
               std::to_string(foe_drop1) + "）");
-    const int mark_after_r1 = ctx.getPet(0).hp;
+    const int mark_after_r1 = ctx.getPet(0).hp();
     CHECK(mark_after_r1 >= 100098 && mark_after_r1 <= 100113,
           "T4970 711：受伤 [87,102] - 回血 200 → 净 +[98,113]（实测 hp=" +
               std::to_string(mark_after_r1) + "）");
 
-    const int foe0 = ctx.getPet(1).hp;
+    const int foe0 = ctx.getPet(1).hp();
     both_attack(b);   // R2：印主刀附加 R1×50% = [43,51]
-    const int foe_drop2 = foe0 - ctx.getPet(1).hp;
+    const int foe_drop2 = foe0 - ctx.getPet(1).hp();
     CHECK(foe_drop2 >= 130 && foe_drop2 <= 153,
           "T4970 711：R2 印主刀 → 红伤+上轮 50% ∈ [130,153]（实测 " +
               std::to_string(foe_drop2) + "）");

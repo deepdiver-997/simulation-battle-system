@@ -100,11 +100,11 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             for (int r = 0; r < 2; ++r) {
-                const int hp0 = ctx.getPet(0).hp;
+                const int hp0 = ctx.getPet(0).hp();
                 b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
                 b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
                 b.drive();
-                base2 += hp0 - ctx.getPet(0).hp;
+                base2 += hp0 - ctx.getPet(0).hp();
             }
             CHECK(base2 > 0, "T963.a 前置：基线伤害为正");
         }
@@ -119,11 +119,11 @@ int main() {
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
             for (int r = 0; r < 2; ++r) {   // R2 直写 + R3 tick 重写，两刀都应减半
-                const int hp0 = ctx.getPet(0).hp;
+                const int hp0 = ctx.getPet(0).hp();
                 b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // 37911
                 b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
                 b.drive();
-                loss_r23 += hp0 - ctx.getPet(0).hp;
+                loss_r23 += hp0 - ctx.getPet(0).hp();
             }
         }
         const int ratio_x100 = loss_r23 * 150 / base2;   // 两刀对两刀（基线取两刀）
@@ -141,17 +141,17 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 37911（正转）
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int foe_hp_r1 = ctx.getPet(1).hp;
+        const int foe_hp_r1 = ctx.getPet(1).hp();
         CHECK(foe_hp_r1 < 99999, "T963.b 前置：对手被我蹭掉一丝（atk=1）");
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 对手回血
         b.drive();
-        CHECK(ctx.getPet(1).hp == foe_hp_r1,
+        CHECK(ctx.getPet(1).hp() == foe_hp_r1,
               "T963.b 2291 正转：对手技能回血被封（2 回合窗内）");
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R3 窗已过
         b.drive();
-        CHECK(ctx.getPet(1).hp == 99999, "T963.b 2291 正转：R3 窗口过期回血落地");
+        CHECK(ctx.getPet(1).hp() == 99999, "T963.b 2291 正转：R3 窗口过期回血落地");
         std::cout << "  [T963.b] 2291 正转封回血窗 通过\n";
     }
 
@@ -168,23 +168,40 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 29045
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK(ctx.getPet(0).hp == 99999, "T964 前置：2301 免攻窗 R1 挡下攻击");
-        CHECK_EQ(ctx.getPet(1).hp, 99999, "T964 前置：R1 我方属性技不掉对手血");
+        CHECK(ctx.getPet(0).hp() == 99999, "T964 前置：2301 免攻窗 R1 挡下攻击");
+        CHECK_EQ(ctx.getPet(1).hp(), 99999, "T964 前置：R1 我方属性技不掉对手血");
+        ctx.enable_tape(true);
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 37910 反爆
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK(ctx.getPet(0).hp == 99999, "T964 前置：免攻窗 R2 仍挡（InRounds 两回合）");
-        const int reflected = 99999 - ctx.getPet(1).hp;
-        const int foe_hp_r2 = ctx.getPet(1).hp;
+        CHECK(ctx.getPet(0).hp() == 99999, "T964 前置：免攻窗 R2 仍挡（InRounds 两回合）");
+        int reflected = 0, red = 0, percent = 0;
+        for (const auto& sample : ctx.tape_.samples()) {
+            for (const auto& event : sample.events) {
+                if (event.type != EventType::EVENT_TAKE_DAMAGE || event.target != 1) {
+                    continue;
+                }
+                switch (static_cast<DamageKind>(event.damage_kind)) {
+                    case DamageKind::FIXED: reflected += event.amount; break;
+                    case DamageKind::NORMAL: red += event.amount; break;
+                    case DamageKind::PERCENT_VALUE: percent += event.amount; break;
+                    default: break;
+                }
+            }
+        }
+        ctx.enable_tape(false);
+        const int foe_hp_r2 = ctx.getPet(1).hp();
+        CHECK_EQ(percent, 99999 / 3, "T964 另有 1693 附伤，不计入 2292 反爆");
+        CHECK_EQ(99999 - foe_hp_r2, reflected + red + percent, "T964 红伤、反爆与 1693 分别入账");
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);   // R3 账已清、窗已过
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int landed = 99999 - ctx.getPet(0).hp;
+        const int landed = 99999 - ctx.getPet(0).hp();
         CHECK(landed > 0, "T964 前置：R3 免攻窗过期攻击落地（拿到单刀尺度）");
         CHECK(reflected * 100 > landed * 80 && reflected * 100 < landed * 125,
               "T964 2292 反爆：金额=被挡那刀（实测反爆 " + std::to_string(reflected) +
                   " vs 落地 " + std::to_string(landed) + "，带 80%~125%）");
-        CHECK_EQ(ctx.getPet(1).hp, foe_hp_r2, "T964 2292 读账即清：R3 无二次反馈");
+        CHECK_EQ(ctx.getPet(1).hp(), foe_hp_r2, "T964 2292 读账即清：R3 无二次反馈");
         std::cout << "  [T964] 2292 记账反爆 通过 (反爆 " << reflected << ")\n";
     }
 
@@ -232,7 +249,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 37911
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK(ctx.getPet(1).hp <= 0, "T966 前置：对手被击倒");
+            CHECK(ctx.getPet(1).hp() <= 0, "T966 前置：对手被击倒");
             foe_pp_pos = ctx.getPet(1).skills[0].pp;
         }
         CHECK_EQ(foe_pp_pos, 35,
@@ -248,7 +265,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK(ctx.getPet(1).hp <= 0, "T966 对照前置：对手同样被击倒");
+            CHECK(ctx.getPet(1).hp() <= 0, "T966 对照前置：对手同样被击倒");
             foe_pp_ctrl = ctx.getPet(1).skills[0].pp;
         }
         CHECK_EQ(foe_pp_ctrl, 34,
@@ -320,15 +337,15 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK(ctx.getPet(0).hp == 99999, "T967.c 2301：R1 攻击被免疫");
+            CHECK(ctx.getPet(0).hp() == 99999, "T967.c 2301：R1 攻击被免疫");
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK(ctx.getPet(0).hp == 99999, "T967.c 2301：R2 仍在窗内");
+            CHECK(ctx.getPet(0).hp() == 99999, "T967.c 2301：R2 仍在窗内");
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK(ctx.getPet(0).hp < 99999, "T967.c 2301：R3 窗口过期攻击落地");
+            CHECK(ctx.getPet(0).hp() < 99999, "T967.c 2301：R3 窗口过期攻击落地");
         }
         std::cout << "  [T967] 2299 端到端 + 2300 + 2301 通过\n";
     }

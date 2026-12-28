@@ -25,7 +25,7 @@
 //    回合类·无票 no-op]、37853 链 40[先手威力×2]/1549[后手先制·先手 no-op]——均不产码。
 
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <iostream>
 #include <memory>
@@ -67,7 +67,7 @@ int audit(const BattleContext& c, int base, int owner, int slot) {
     if (it == c.plugin_storage.end()) {
         return -1;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -1;

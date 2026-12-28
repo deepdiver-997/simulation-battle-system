@@ -17,7 +17,7 @@
 //   - 手术窗：start 后改 hp → ROUND_START 在 drive 时才判（7530 同款）；
 //     CHECK_EQ 失败分支 double-eval——带副作用的表达式先落变量（7710 注纪律）；
 //     禁 while(!FINISHED)。
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <iostream>
 #include <memory>
@@ -29,6 +29,7 @@
 #include <fsm/battleFsm.h>
 #include <primitives/battle_primitives.h>
 
+#include "chance_probe_mode.h"
 #include "scenario_harness.h"
 
 using namespace scenario;
@@ -115,7 +116,7 @@ ElfPet mate_pet(int species_id, bool alive) {
                         /*speed=*/100, /*atk=*/100, kMaxHp);
     set_crit_sixteenths(p, 0);
     if (!alive) {
-        p.hp = 0;
+        p.hp() = 0;
     }
     return p;
 }
@@ -183,7 +184,7 @@ int stor_of(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -1;
@@ -217,16 +218,16 @@ int main() {
             ScenarioBattle b(aura_party(mark_pet(1950, 4364, {101, 120, 1}), {}),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 50000;   // 手术：吸血回复可观测
+            b.ctx().getPet(0).hp() = 50000;   // 手术：吸血回复可观测
             attach_round_effect(b.ctx(), 1, 2);
-            const int foe_hp0 = b.ctx().getPet(1).hp;
+            const int foe_hp0 = b.ctx().getPet(1).hp();
             foe_attack(b);
-            CHECK_EQ(b.ctx().getPet(0).hp, 50120,
+            CHECK_EQ(b.ctx().getPet(0).hp(), 50120,
                      "T7750 1950 armed：闪避不掉血 + 吸取回复 120 精确（实测 hp=" +
-                         std::to_string(b.ctx().getPet(0).hp) + "）");
-            CHECK_EQ(foe_hp0 - b.ctx().getPet(1).hp, 120,
+                         std::to_string(b.ctx().getPet(0).hp()) + "）");
+            CHECK_EQ(foe_hp0 - b.ctx().getPet(1).hp(), 120,
                      "T7750 1950 armed：对手被吸取 120 精确（实测 loss=" +
-                         std::to_string(foe_hp0 - b.ctx().getPet(1).hp) + "）");
+                         std::to_string(foe_hp0 - b.ctx().getPet(1).hp()) + "）");
             CHECK_EQ(stor_of(b, k1950Gate), 1,
                      "T7750 1950 门审计=1（实测 " + std::to_string(stor_of(b, k1950Gate)) +
                          "）");
@@ -242,9 +243,9 @@ int main() {
             ScenarioBattle b(aura_party(mark_pet(1950, 4364, {100, 120, 1}), {}),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 50000;
+            b.ctx().getPet(0).hp() = 50000;
             foe_attack(b);
-            const int taken = 50000 - b.ctx().getPet(0).hp;
+            const int taken = 50000 - b.ctx().getPet(0).hp();
             CHECK(in_band(taken, 85, 104),
                   "T7750 1950 not armed：正常命中入 raw 带（实测 taken=" +
                       std::to_string(taken) + "）");
@@ -265,9 +266,9 @@ int main() {
             ScenarioBattle b(aura_party(mark_pet(1950, 4364, {100, 120, 1}), {}),
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kGaoSu})));
             b.start();
-            b.ctx().getPet(0).hp = 50000;
+            b.ctx().getPet(0).hp() = 50000;
             foe_attack(b);   // 对手用槽 0 拍打（物理）
-            const int net = 50000 - b.ctx().getPet(0).hp;   // raw-120
+            const int net = 50000 - b.ctx().getPet(0).hp();   // raw-120
             CHECK(in_band(net + 120, 85, 104),
                   "T7751 1950 计数1：净损 raw-120（raw=" + std::to_string(net + 120) +
                       "，实测 net=" + std::to_string(net) + "）");
@@ -283,9 +284,9 @@ int main() {
             ScenarioBattle b(aura_party(mark_pet(1950, 4364, {100, 200, 1}), {}),
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kGaoSu, kGaoSu})));
             b.start();
-            b.ctx().getPet(0).hp = 50000;
+            b.ctx().getPet(0).hp() = 50000;
             foe_attack(b);
-            const int net = 50000 - b.ctx().getPet(0).hp;   // raw-400
+            const int net = 50000 - b.ctx().getPet(0).hp();   // raw-400
             CHECK(in_band(net + 400, 85, 104),
                   "T7751 1950 计数2×db1=200：净损 raw-400（raw=" +
                       std::to_string(net + 400) + "，实测 net=" + std::to_string(net) +
@@ -302,7 +303,7 @@ int main() {
             ScenarioBattle b(aura_party(mark_pet(1950, 4364, {101, 120, 1}), {}),
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kGaoSu})));
             b.start();
-            b.ctx().getPet(0).hp = 50000;
+            b.ctx().getPet(0).hp() = 50000;
             foe_attack(b);
             CHECK_EQ(stor_of(b, k1950HealAudit), 120,
                      "T7751 1950 伙伴行命中支回复 120 同构（实测 " +
@@ -317,24 +318,24 @@ int main() {
         ScenarioBattle b(aura_party(mark_pet(1950, 4364, {101, 120, 1}), {}),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 50000;
+        b.ctx().getPet(0).hp() = 50000;
         attach_round_effect(b.ctx(), 1, 3);   // duration=3 覆盖两回合
-        const int foe_hp0 = b.ctx().getPet(1).hp;
+        const int foe_hp0 = b.ctx().getPet(1).hp();
         foe_attack(b);   // R1：miss → 吸 120×1
-        const int foe_hp1 = b.ctx().getPet(1).hp;
+        const int foe_hp1 = b.ctx().getPet(1).hp();
         CHECK_EQ(foe_hp0 - foe_hp1, 120,
                  "T7752 R1 吸取 120（实测 " + std::to_string(foe_hp0 - foe_hp1) + "）");
         foe_attack(b);   // R2：miss → 吸 120×2=240（计数累积）
-        const int foe_hp2 = b.ctx().getPet(1).hp;
+        const int foe_hp2 = b.ctx().getPet(1).hp();
         CHECK_EQ(foe_hp1 - foe_hp2, 240,
                  "T7752 R2 吸取 240=120×2（实测 " + std::to_string(foe_hp1 - foe_hp2) +
                      "）");
         CHECK_EQ(stor_of(b, k1950DodgeCnt), 2,
                  "T7752 闪避计数=2（实测 " + std::to_string(stor_of(b, k1950DodgeCnt)) +
                      "）");
-        CHECK_EQ(b.ctx().getPet(0).hp, 50360,
+        CHECK_EQ(b.ctx().getPet(0).hp(), 50360,
                  "T7752 自身累计回复 360 精确（实测 hp=" +
-                     std::to_string(b.ctx().getPet(0).hp) + "）");
+                     std::to_string(b.ctx().getPet(0).hp()) + "）");
         std::cout << "  [T7752] 1950 未命中吸取累积 通过\n";
     }
 
@@ -345,18 +346,18 @@ int main() {
             sbs_srand(7753);
             ScenarioBattle b(make_party(plain_pet(400)), make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 50000;
+            b.ctx().getPet(0).hp() = 50000;
             own_attack(b);
-            raw = 100000 - b.ctx().getPet(1).hp;
+            raw = 100000 - b.ctx().getPet(1).hp();
         }
         {
             sbs_srand(7753);
             ScenarioBattle b(aura_party(mark_pet(1960, 4374, {50, 1, 200}, 400), {}),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 50000;   // 低体门开
+            b.ctx().getPet(0).hp() = 50000;   // 低体门开
             own_attack(b);
-            dmg = 100000 - b.ctx().getPet(1).hp;
+            dmg = 100000 - b.ctx().getPet(1).hp();
             CHECK_EQ(stor_of(b, k1960Gate), 1,
                      "T7753 1960 门审计=1（实测 " + std::to_string(stor_of(b, k1960Gate)) +
                          "）");
@@ -382,18 +383,18 @@ int main() {
             sbs_srand(7754);
             ScenarioBattle b(make_party(plain_pet(400)), make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 50000;
+            b.ctx().getPet(0).hp() = 50000;
             own_attack(b);
-            raw = 100000 - b.ctx().getPet(1).hp;
+            raw = 100000 - b.ctx().getPet(1).hp();
         }
         {
             sbs_srand(7754);
             ScenarioBattle b(aura_party(mark_pet(1960, 4374, {50, 1, 200}, 400), {}),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 50000;
+            b.ctx().getPet(0).hp() = 50000;
             own_attack(b);
-            dmg = 100000 - b.ctx().getPet(1).hp;
+            dmg = 100000 - b.ctx().getPet(1).hp();
             CHECK_EQ(stor_of(b, k1960Roll), 0,
                      "T7754 1960 掷点=0（seed 7754 经验钉，实测 " +
                          std::to_string(stor_of(b, k1960Roll)) + "）");
@@ -411,6 +412,47 @@ int main() {
         std::cout << "  [T7754] 1960 翻倍败支+全属性+1 通过（raw=" << raw << "）\n";
     }
 
+    // 同 seed 强制 AMP 票两边：探针用独立对局，不把未审计的管线回调加入 clone 准入。
+    if (scenario::run_chance_probes()) {
+        struct ForceAmp final : ChanceResolver {
+            int outcome = 0;
+            int calls = 0;
+            bool should_enumerate(const ChancePoint& p) const override {
+                return p.kind == ChanceSiteKind::SoulMark && p.rule_id == 1960;
+            }
+            int choose(const ChancePoint& p) override {
+                ++calls;
+                CHECK(p.subsite_id == 0 && p.actor == 0 && p.target == 1 &&
+                          p.percent == 50 && p.state == State::BATTLE_FIRST_ATTACK_DAMAGE &&
+                          p.draw == ChanceDraw::LegacyModulo,
+                      "1960 identifies the attacker's low-HP AMP gate at red damage settlement");
+                return outcome;
+            }
+        };
+        std::array<int, 2> damage{};
+        std::array<unsigned, 2> rng{};
+        for (int id : {0, 1}) {
+            ScenarioBattle b(aura_party(mark_pet(1960, 4374, {50, 1, 200}, 400), {}),
+                             make_party(foe_pet()));
+            auto& ctx = b.ctx();
+            ctx.seed_rng(7753);
+            b.start();
+            ctx.getPet(0).hp() = 50000;
+            ForceAmp force;
+            force.outcome = id;
+            ctx.binary_chance_replay.emplace().weighted_resolver = &force;
+            own_attack(b);
+            ctx.binary_chance_replay.reset();
+            CHECK_EQ(force.calls, 1, "1960 emits one choice at AMP, not at window setup");
+            CHECK_EQ(stor_of(b, k1960Roll), id, "1960 applies the selected outcome");
+            CHECK(six_slots_all(b, 0, 1 - id), "only failure receives the stat compensation");
+            damage[id] = 100000 - ctx.getPet(1).hp();
+            rng[id] = ctx.rng().state();
+        }
+        CHECK(damage[0] > 0 && damage[1] == 2 * damage[0], "1960 outcomes differ only by the expected multiplier");
+        CHECK_EQ(rng[0], rng[1], "both forced outcomes leave the same RNG position");
+    }
+
     // ══ T7755 1960 row2025 行判别（db0=0）+ 吸取档位差 + 先手门 ═══════════════
     {
         {   // a) row2025（烟火派派载体）：命中+1 支、无翻倍
@@ -419,17 +461,17 @@ int main() {
                 sbs_srand(7755);
                 ScenarioBattle b(make_party(plain_pet()), make_party(foe_pet()));
                 b.start();
-                b.ctx().getPet(0).hp = 50000;
+                b.ctx().getPet(0).hp() = 50000;
                 own_attack(b);
-                raw = 100000 - b.ctx().getPet(1).hp;
+                raw = 100000 - b.ctx().getPet(1).hp();
             }
             sbs_srand(7755);
             ScenarioBattle b(aura_party(mark_pet(1960, 4835, {0, 1, 60}), {}),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 50000;
+            b.ctx().getPet(0).hp() = 50000;
             own_attack(b);
-            const int dmg = 100000 - b.ctx().getPet(1).hp;
+            const int dmg = 100000 - b.ctx().getPet(1).hp();
             CHECK_EQ(dmg, raw,
                      "T7755a 1960 row2025 无翻倍：dmg==raw（raw=" + std::to_string(raw) +
                          "，实测 dmg=" + std::to_string(dmg) + "）");
@@ -459,18 +501,18 @@ int main() {
                                         {}),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 50000;   // 手术：防吸取回复顶回满血抹平观测面
-            const int self_hp0 = b.ctx().getPet(0).hp;
+            b.ctx().getPet(0).hp() = 50000;   // 手术：防吸取回复顶回满血抹平观测面
+            const int self_hp0 = b.ctx().getPet(0).hp();
             foe_attack(b);   // 对手先手攻击
-            const int self_net = b.ctx().getPet(0).hp - self_hp0;
+            const int self_net = b.ctx().getPet(0).hp() - self_hp0;
             // 自身净回复 = 吸取 200 - 受击 raw 带 ∈ [96,115]
             //（吸取回复大于单刀 raw → 净回复为正，字面推导，非 bug）
             CHECK(in_band(self_net, 96, 115),
                   "T7755c 1960 净回复=200-raw 带（实测 net=" +
                       std::to_string(self_net) + "）");
-            CHECK_EQ(100000 - b.ctx().getPet(1).hp, 200,
+            CHECK_EQ(100000 - b.ctx().getPet(1).hp(), 200,
                      "T7755c 1960 row1599 吸取 200 精确（实测 foe loss=" +
-                         std::to_string(100000 - b.ctx().getPet(1).hp) + "）");
+                         std::to_string(100000 - b.ctx().getPet(1).hp()) + "）");
             CHECK_EQ(stor_of(b, k1960Drain), 200,
                      "T7755c 1960 吸取审计=200（实测 " +
                          std::to_string(stor_of(b, k1960Drain)) + "）");
@@ -482,9 +524,9 @@ int main() {
                              make_party(foe_pet()));
             b.start();
             foe_attack(b);
-            CHECK_EQ(100000 - b.ctx().getPet(1).hp, 60,
+            CHECK_EQ(100000 - b.ctx().getPet(1).hp(), 60,
                      "T7755d 1960 row2025 吸取 60 精确（实测 foe loss=" +
-                         std::to_string(100000 - b.ctx().getPet(1).hp) + "）");
+                         std::to_string(100000 - b.ctx().getPet(1).hp()) + "）");
         }
         {   // e) 先手门负：自身先手（speed 400）→ 不吸
             sbs_srand(7758);
@@ -509,7 +551,7 @@ int main() {
                              make_party(foe_pet()));
             b.start();
             foe_attack(b);
-            raw = 100000 - b.ctx().getPet(0).hp;
+            raw = 100000 - b.ctx().getPet(0).hp();
         }
         {   // 皮皮+比波 → Σ=10+11=21 → ×79/100
             sbs_srand(7759);
@@ -518,7 +560,7 @@ int main() {
                              make_party(foe_pet()));
             b.start();
             foe_attack(b);
-            d21 = 100000 - b.ctx().getPet(0).hp;
+            d21 = 100000 - b.ctx().getPet(0).hp();
             CHECK_EQ(stor_of(b, k2346Red), 21,
                      "T7756 减免 Σ 审计=21（实测 " + std::to_string(stor_of(b, k2346Red)) +
                          "）");
@@ -530,7 +572,7 @@ int main() {
                              make_party(foe_pet()));
             b.start();
             foe_attack(b);
-            d10 = 100000 - b.ctx().getPet(0).hp;
+            d10 = 100000 - b.ctx().getPet(0).hp();
             CHECK_EQ(stor_of(b, k2346Red), 10,
                      "T7756 基础 5%×2 审计=10（实测 " +
                          std::to_string(stor_of(b, k2346Red)) + "）");
@@ -541,7 +583,7 @@ int main() {
                              make_party(foe_pet()));
             b.start();
             foe_attack(b);
-            d12 = 100000 - b.ctx().getPet(0).hp;
+            d12 = 100000 - b.ctx().getPet(0).hp();
             CHECK_EQ(stor_of(b, k2346Red), 12,
                      "T7756 波克尔升档审计=12（实测 " +
                          std::to_string(stor_of(b, k2346Red)) + "）");
@@ -566,17 +608,17 @@ int main() {
                 ScenarioBattle b(make_party(plain_pet()), make_party(foe_pet()));
                 b.start();
                 own_attack(b);
-                raw = 100000 - b.ctx().getPet(1).hp;
+                raw = 100000 - b.ctx().getPet(1).hp();
             }
             sbs_srand(7760);
             ScenarioBattle b(aura_party(mark_pet(2346, 4732, {5, 5, 5, 7}),
                                         {kPipiId, kBiBoId}),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 50000;   // 吸血可观测
+            b.ctx().getPet(0).hp() = 50000;   // 吸血可观测
             own_attack(b);
-            const int dealt = 100000 - b.ctx().getPet(1).hp;
-            const int heal = b.ctx().getPet(0).hp - 50000;
+            const int dealt = 100000 - b.ctx().getPet(1).hp();
+            const int heal = b.ctx().getPet(0).hp() - 50000;
             CHECK_EQ(dealt, raw * 121 / 100,
                      "T7757a 闪光皮神增伤 ×121/100（raw=" + std::to_string(raw) +
                          "，实测 dealt=" + std::to_string(dealt) + "）");
@@ -597,16 +639,16 @@ int main() {
                 ScenarioBattle b(make_party(plain_pet()), make_party(foe_pet()));
                 b.start();
                 own_attack(b);
-                raw = 100000 - b.ctx().getPet(1).hp;
+                raw = 100000 - b.ctx().getPet(1).hp();
             }
             sbs_srand(7761);
             ScenarioBattle b(aura_party(mark_pet(2346, 4731, {5, 0, 5}), {kBokeId}),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 50000;
+            b.ctx().getPet(0).hp() = 50000;
             own_attack(b);
-            const int dealt = 100000 - b.ctx().getPet(1).hp;
-            const int heal = b.ctx().getPet(0).hp - 50000;
+            const int dealt = 100000 - b.ctx().getPet(1).hp();
+            const int heal = b.ctx().getPet(0).hp() - 50000;
             CHECK_EQ(dealt, raw,
                      "T7757b row1929 无增伤：dealt==raw（raw=" + std::to_string(raw) +
                          "，实测 dealt=" + std::to_string(dealt) + "）");
@@ -629,7 +671,7 @@ int main() {
                              make_party(foe_pet()));
             b.start();
             foe_attack(b);
-            raw = 100000 - b.ctx().getPet(0).hp;
+            raw = 100000 - b.ctx().getPet(0).hp();
         }
         {   // 非 boss：神话=0、神羽=7、光环照常（红审计 21）
             sbs_srand(7762);
@@ -660,7 +702,7 @@ int main() {
                   "T7758 boss 神羽不授（boss无效，实测 " +
                       std::to_string(stor_of(b, k2346Feather)) + "）");
             foe_attack(b);
-            d_boss = 100000 - b.ctx().getPet(0).hp;
+            d_boss = 100000 - b.ctx().getPet(0).hp();
             CHECK_EQ(d_boss, raw * 79 / 100,
                      "T7758 boss 光环照常（boss有效显式正注）：×79/100（raw=" +
                          std::to_string(raw) + "，实测 d_boss=" +
@@ -699,11 +741,11 @@ int main() {
             CHECK_EQ(stor_of(b, k2346Feather), 7,
                      "T7759 R2 满血不触发（实测 " +
                          std::to_string(stor_of(b, k2346Feather)) + "）");
-            b.ctx().getPet(0).hp = 30000;   // 手术：皮皮半血（max 100000）
+            b.ctx().getPet(0).hp() = 30000;   // 手术：皮皮半血（max 100000）
             ally_attack(b);   // R3：皮皮出手回合结束 → 补至皮神 100000
-            CHECK_EQ(b.ctx().getPet(0).hp, 100000,
+            CHECK_EQ(b.ctx().getPet(0).hp(), 100000,
                      "T7759 R3 皮皮补至皮神 hp 精确（实测 hp=" +
-                         std::to_string(b.ctx().getPet(0).hp) + "）");
+                         std::to_string(b.ctx().getPet(0).hp()) + "）");
             CHECK_EQ(stor_of(b, k2346Feather), 6,
                      "T7759 R3 神羽 7→6（实测 " +
                          std::to_string(stor_of(b, k2346Feather)) + "）");
@@ -714,23 +756,23 @@ int main() {
                      "T7759 R3 回复审计=70000（实测 " +
                          std::to_string(stor_of(b, k2346FHeal)) + "）");
             // R4：「低于自身」负守卫：皮神（槽 0，场下）20000 / 皮皮 30000（<半血但 ≥皮神）
-            b.ctx().getPet(0).hp = 30000;
-            b.ctx().seerRobot[0].elfPets[0].hp = 20000;   // 场下皮神直写
+            b.ctx().getPet(0).hp() = 30000;
+            b.ctx().seerRobot[0].elfPets[0].hp() = 20000;   // 场下皮神直写
             ally_attack(b);
-            CHECK_EQ(b.ctx().getPet(0).hp, 30000,
+            CHECK_EQ(b.ctx().getPet(0).hp(), 30000,
                      "T7759 R4 不低于皮神 → 不补（实测 hp=" +
-                         std::to_string(b.ctx().getPet(0).hp) + "）");
+                         std::to_string(b.ctx().getPet(0).hp()) + "）");
             CHECK_EQ(stor_of(b, k2346FUse), 1,
                      "T7759 R4 无消耗（实测 " + std::to_string(stor_of(b, k2346FUse)) +
                          "）");
             // R5：神羽耗尽守卫（storage 直写 0=观测面）
-            b.ctx().getPet(0).hp = 30000;
-            b.ctx().seerRobot[0].elfPets[0].hp = 100000;
+            b.ctx().getPet(0).hp() = 30000;
+            b.ctx().seerRobot[0].elfPets[0].hp() = 100000;
             b.ctx().plugin_storage[k2346Feather] = 0;
             ally_attack(b);
-            CHECK_EQ(b.ctx().getPet(0).hp, 30000,
+            CHECK_EQ(b.ctx().getPet(0).hp(), 30000,
                      "T7759 R5 神羽尽 → 不补（实测 hp=" +
-                         std::to_string(b.ctx().getPet(0).hp) + "）");
+                         std::to_string(b.ctx().getPet(0).hp()) + "）");
             CHECK_EQ(stor_of(b, k2346FUse), 1,
                      "T7759 R5 无消耗（实测 " + std::to_string(stor_of(b, k2346FUse)) +
                          "）");
@@ -746,11 +788,11 @@ int main() {
             ScenarioBattle b(party, make_party(foe_pet()));
             b.start();
             switch_to(b, 1);
-            b.ctx().getPet(0).hp = 50000;   // 恰半：50000×2 >= 100000 → 严格档不触发
+            b.ctx().getPet(0).hp() = 50000;   // 恰半：50000×2 >= 100000 → 严格档不触发
             ally_attack(b);
-            CHECK_EQ(b.ctx().getPet(0).hp, 50000,
+            CHECK_EQ(b.ctx().getPet(0).hp(), 50000,
                      "T7759b 恰半血不触发（实测 hp=" +
-                         std::to_string(b.ctx().getPet(0).hp) + "）");
+                         std::to_string(b.ctx().getPet(0).hp()) + "）");
         }
         std::cout << "  [T7759] 2346 神羽消耗链+守卫 通过\n";
     }
@@ -761,7 +803,7 @@ int main() {
         ScenarioBattle b(aura_party(mark_pet(1960, 4374, {50, 1, 200}), {}),
                          make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 50000;   // 低体门常开（对手不出手保持满血）
+        b.ctx().getPet(0).hp() = 50000;   // 低体门常开（对手不出手保持满血）
         for (int r = 0; r < 20; ++r) {
             own_attack(b);
         }

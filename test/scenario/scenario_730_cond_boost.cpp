@@ -121,7 +121,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         play_round(b, 0);
         const int raw = ctx.ws.raw_attack_damage[0];
-        const int loss = 9999 - ctx.getPet(1).hp;
+        const int loss = 9999 - ctx.getPet(1).hp();
         CHECK(raw > 0, "T1 前提：伤害台账非零");
         CHECK_EQ(loss, raw, "T1 核心：无提升状态 → 不增伤（loss == raw）");
         std::cout << "  [T1] 999 无提升对照 通过（raw " << raw << "）\n";
@@ -138,7 +138,7 @@ int main() {
         ctx.ability_levels[0][kSpeedSlot] = 1;
         play_round(b, 0);
         const int raw = ctx.ws.raw_attack_damage[0];
-        const int loss = 9999 - ctx.getPet(1).hp;
+        const int loss = 9999 - ctx.getPet(1).hp();
         CHECK_EQ(loss, raw * 110 / 100, "T2 核心：1 种提升 → +10%（乘法通道单档）");
         std::cout << "  [T2] 999 一档 +10% 通过\n";
     }
@@ -155,7 +155,7 @@ int main() {
         ctx.ability_levels[0][kAtkSlot] = 1;
         play_round(b, 0);
         const int raw = ctx.ws.raw_attack_damage[0];
-        const int loss = 9999 - ctx.getPet(1).hp;
+        const int loss = 9999 - ctx.getPet(1).hp();
         CHECK_EQ(loss, raw * 120 / 100, "T3 核心：2 种提升 → 计数×10 = +20%（线性计档）");
         std::cout << "  [T3] 999 两档 +20% 通过\n";
     }
@@ -172,7 +172,7 @@ int main() {
         ctx.ability_levels[0][kAtkSlot] = 1;
         play_round(b, 0);
         const int raw = ctx.ws.raw_attack_damage[0];
-        const int loss = 9999 - ctx.getPet(1).hp;
+        const int loss = 9999 - ctx.getPet(1).hp();
         CHECK_EQ(loss, raw * 120 / 100, "T4 核心：第二载体同模板 → +20%");
         std::cout << "  [T4] 999 第二载体（圣诞夜光破）通过\n";
     }
@@ -191,7 +191,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         play_round(b, 0);
         const int raw = ctx.ws.raw_attack_damage[0];
-        const int loss = 5000 - ctx.getPet(1).hp;
+        const int loss = 5000 - ctx.getPet(1).hp();
         CHECK(raw > 0, "T5 前提：伤害台账非零");
         CHECK_EQ(loss, raw * 150 / 100, "T5 核心：体力严格高于对手 → 通用增伤 +50%");
         std::cout << "  [T5] 1360 高于对手 +50% 通过\n";
@@ -207,7 +207,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         play_round(b, 0);
         const int raw = ctx.ws.raw_attack_damage[0];
-        const int loss = 9999 - ctx.getPet(1).hp;
+        const int loss = 9999 - ctx.getPet(1).hp();
         CHECK_EQ(loss, raw, "T6 核心：相等不算'高于'（严格 >）→ 不增伤");
         std::cout << "  [T6] 1360 相等对照 通过\n";
     }
@@ -223,7 +223,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         play_round(b, 0);   // 己方先手出手（对手 NONE，自身 100 hp 不受击）
         const int raw = ctx.ws.raw_attack_damage[0];
-        const int loss = 9999 - ctx.getPet(1).hp;
+        const int loss = 9999 - ctx.getPet(1).hp();
         CHECK_EQ(loss, raw, "T7 核心：体力低于对手 → 不增伤（第二载体）");
         std::cout << "  [T7] 1360 低于对照（白魔法之语）通过\n";
     }
@@ -238,7 +238,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         play_round(b, 0);
         const int raw = ctx.ws.raw_attack_damage[0];
-        const int loss = 5000 - ctx.getPet(1).hp;
+        const int loss = 5000 - ctx.getPet(1).hp();
         CHECK_EQ(loss, raw * 150 / 100, "T8 核心：高于对手 → +50%（第二载体）");
         std::cout << "  [T8] 1360 高于正例（白魔法之语）通过\n";
     }
@@ -256,7 +256,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         play_round_foe_attacks(b, 0);
         const int raw1 = ctx.ws.raw_attack_damage[1];
-        const int loss = 9999 - ctx.getPet(0).hp;
+        const int loss = 9999 - ctx.getPet(0).hp();
         CHECK(raw1 > 0, "T9 前提：对手伤害台账非零");
         CHECK_EQ(loss, raw1 * 150 / 100,
                  "T9 核心：效果写出手侧（owner=1）槽 → 我方承伤 +50%（方向纪律钉子）");
@@ -281,7 +281,7 @@ int main() {
         REQUIRE(r == ApplyAnomalyResult::SUCCESS);
         play_round(b, 0);
         const int raw = ctx.ws.raw_attack_damage[0];
-        const int loss = 1000000 - ctx.getPet(1).hp;
+        const int loss = 1000000 - ctx.getPet(1).hp();
         const int tick = anomaly_tick(1000000);
         CHECK_EQ(static_cast<int>(ctx.ws.skill_power_view[0].value), 160,
                  "T10 核心：对手中毒 → 威力视图翻倍（80→160）");
@@ -302,7 +302,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         play_round(b, 0);
         const int raw = ctx.ws.raw_attack_damage[0];
-        const int loss = 1000000 - ctx.getPet(1).hp;
+        const int loss = 1000000 - ctx.getPet(1).hp();
         CHECK_EQ(static_cast<int>(ctx.ws.skill_power_view[0].value), 80,
                  "T11 核心：对手无异常 → 威力视图保持 80");
         CHECK(raw >= red_min(2000, 80), "T11：raw ≥ 威力80 下界");
@@ -325,7 +325,7 @@ int main() {
         REQUIRE(r == ApplyAnomalyResult::SUCCESS);
         play_round(b, 0);
         const int raw = ctx.ws.raw_attack_damage[0];
-        const int loss = 1000000 - ctx.getPet(1).hp;
+        const int loss = 1000000 - ctx.getPet(1).hp();
         const int tick = anomaly_tick(1000000);
         CHECK_EQ(static_cast<int>(ctx.ws.skill_power_view[0].value), 80,
                  "T12 核心：对手烧伤（非 {0}=1）→ 威力不翻");

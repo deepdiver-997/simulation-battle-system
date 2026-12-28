@@ -74,7 +74,7 @@ int main() {
         apply_anomaly(&ctx, 1, kPoison, /*duration_rounds=*/9, /*actor=*/0);
         REQUIRE(ctx.has_active_abnormal_status(1, kPoison));
         kill_round(b);   // 印主一刀击杀中毒对手 → 继任者入场
-        CHECK(ctx.on_stage[1] != 0 || ctx.getPet(1).hp != 100,
+        CHECK(ctx.on_stage[1] != 0 || ctx.getPet(1).hp() != 100,
               "T4640 309：首只对手确已被击杀（前置自检）");
         CHECK(ctx.has_active_abnormal_status(1, kPoison),
               "T4640 309：下一个出场的对手进入中毒状态");

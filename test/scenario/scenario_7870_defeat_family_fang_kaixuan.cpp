@@ -19,7 +19,7 @@
 //
 // 断言纪律：速度差钉死先手；全部 submit_operation + drive() 有限推进（禁
 // while(!FINISHED)）；无概率分支（heal/PP 恢复不含随机；伤害浮动不进断言面）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <entities/pet_factory.h>
@@ -99,7 +99,7 @@ int read_int_key(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return 0;   // any_cast 指针形式：类型不符按缺失回退（全库 any_cast 治理口径）
@@ -128,7 +128,7 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
 
-        CHECK(ctx.getPet(1).hp <= 0, "A 前置：对手 fodder 被击倒");
+        CHECK(ctx.getPet(1).hp() <= 0, "A 前置：对手 fodder 被击倒");
         CHECK_EQ(read_int_key(ctx, j324keys::k187FangBase), 0,
                  "A ★ 187 击败对手 → 方数槽精确归 0");
         CHECK_EQ(read_int_key(ctx, j324keys::k187AuditBase), ctx.roundCount,
@@ -139,7 +139,7 @@ int main() {
     // ══ B 187 归因过滤对照：对手击败我方 → 不触发 ══
     {
         ElfPet me = holder187(/*atk=*/1);
-        me.hp = 1;   // 首发即倒（对手先手拍死）
+        me.hp() = 1;   // 首发即倒（对手先手拍死）
         ElfPet bench = make_pet(9, "bench", {kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa},
                                 /*speed=*/1, /*atk=*/1, /*hp=*/99999);
         accuracy_100(bench);
@@ -155,7 +155,7 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // killer 出手（NONE=跳过出手）
         b.drive();
 
-        CHECK(ctx.getPet(0).hp <= 0, "B 前置：我方首发（187 持有者）被击倒");
+        CHECK(ctx.getPet(0).hp() <= 0, "B 前置：我方首发（187 持有者）被击倒");
         CHECK_EQ(read_int_key(ctx, j324keys::k187FangBase), 5,
                  "B ★ 对手击败我方（actor=1≠0）→ 方数不归零（归因过滤）");
         CHECK_EQ(read_int_key(ctx, j324keys::k187AuditBase), 0,
@@ -167,7 +167,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK(ctx.getPet(1).hp > 0 && ctx.getPet(0).hp > 0,
+        CHECK(ctx.getPet(1).hp() > 0 && ctx.getPet(0).hp() > 0,
               "B 前置：死切后双方存活（非击败回合）");
         CHECK_EQ(read_int_key(ctx, j324keys::k187FangBase), 5,
                  "B ★ 非击败回合：方数槽保持 5");
@@ -189,7 +189,7 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
 
-        CHECK(ctx.getPet(1).hp <= 0, "C 前置：boss 门下击败照常发生");
+        CHECK(ctx.getPet(1).hp() <= 0, "C 前置：boss 门下击败照常发生");
         CHECK_EQ(read_int_key(ctx, j324keys::k187FangBase), 5,
                  "C ★ boss 挑战（主魂印 2057 boss 无效尾注罩词条）→ 方数不归零");
         CHECK_EQ(read_int_key(ctx, j324keys::k187AuditBase), 0, "C ★ 审计槽不动");
@@ -210,18 +210,18 @@ int main() {
         CHECK(st.count(j324keys::k201ArmedKey) == 1,
               "D ★ 201 挂载即武装：armed 旗落在持有者 soulmark_storage（下场保留）");
         // 残血 + 缺 PP 预置。
-        ctx.getPet(0).hp = 400;
+        ctx.getPet(0).hp() = 400;
         ctx.getPet(0).skills[0].pp = std::max(0, ctx.getPet(0).skills[0].pp - 2);
         const int pp_before = ctx.getPet(0).skills[0].pp;
-        CHECK(ctx.getPet(0).hp == 400 && pp_before < ctx.getPet(0).skills[0].maxPP,
+        CHECK(ctx.getPet(0).hp() == 400 && pp_before < ctx.getPet(0).skills[0].maxPP,
               "D 前置：残血 400 + skills[0] 缺 PP");
 
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
 
-        CHECK(ctx.getPet(1).hp <= 0, "D 前置：对手 fodder 被击倒");
-        CHECK_EQ(ctx.getPet(0).hp, max_hp, "D ★ 201 击败 → 体力精确回满");
+        CHECK(ctx.getPet(1).hp() <= 0, "D 前置：对手 fodder 被击倒");
+        CHECK_EQ(ctx.getPet(0).hp(), max_hp, "D ★ 201 击败 → 体力精确回满");
         CHECK_EQ(ctx.getPet(0).skills[0].pp, ctx.getPet(0).skills[0].maxPP,
                  "D ★ 201 击败 → skills[0] PP 恢复满");
         for (std::size_t i = 1; i < ctx.getPet(0).skills.size(); ++i) {
@@ -234,11 +234,11 @@ int main() {
                  "D ★ 201 审计槽 = 击败回合");
 
         // 二次击败不再回满（不自动重武装）。
-        ctx.getPet(0).hp = 400;   // 再残血
+        ctx.getPet(0).hp() = 400;   // 再残血
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK(ctx.getPet(0).hp < max_hp,
+        CHECK(ctx.getPet(0).hp() < max_hp,
               "D ★ 消费后击败（打 mate 不死但已出手）→ 不再回满（consumed 门）");
         CHECK_EQ(read_int_key(ctx, j324keys::k201AuditBase), ctx.roundCount,
                  "D ★ 审计槽不增长（无第二次消费）");

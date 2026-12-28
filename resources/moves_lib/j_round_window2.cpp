@@ -155,6 +155,10 @@ EffectResult j24_169_round_tick(BattleContext* ctx, const EffectArgs& args) {
 // ── 169 —— {0}回合内每回合额外附加{1}%概率令对手{2} ──
 // int_args = [owner, target, rounds, chance, anomaly]（args_num=3）。
 EffectResult effect_169_skill_window_anomaly(BattleContext* ctx, const EffectArgs& args) {
+    if (args.int_count == 4 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 4) {
+        return j24_169_round_tick(ctx, args);
+    }
     EFFECT_ARG_GUARD(ctx != nullptr, 169, args, "需要 ctx");
     EFFECT_ARG_GUARD(args.int_args != nullptr && args.int_count >= 5, 169, args,
                      "169 布局=[owner,target,回合,概率,异常码]");
@@ -168,10 +172,17 @@ EffectResult effect_169_skill_window_anomaly(BattleContext* ctx, const EffectArg
     EFFECT_ARG_GUARD(rounds > 0 && chance > 0, 169, args, "需要 回合/概率 > 0");
     EFFECT_ARG_GUARD(is_valid_abnormal_status_id(anomaly), 169, args, "需要 异常码 ∈ [0,43]");
     // "{0}回合内" = InRounds 含当回合（施放回合的"用技"即计）。
+    const EffectWindowKind window_kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(169)
+        : EffectWindowKind::InRounds;
+    const int start = ctx->round_effect_start_round(owner, rounds, window_kind);
     for (const State st :
          {State::BATTLE_FIRST_AFTER_ACTION, State::BATTLE_SECOND_AFTER_ACTION}) {
-        register_round_effect(ctx, st, owner, 169, rounds, {owner, target, chance, anomaly},
-                              &j24_169_round_tick);
+        Effect e(169, 0, owner, rounds, EffectArgs({owner, target, chance, anomaly}, {0}, {4}),
+                 &effect_169_skill_window_anomaly);
+        ContinuousEffect node(std::move(e), st, owner, rounds, start);
+        node.source_id_ = 169;
+        ctx->register_skill_effect(st, owner, std::move(node));
     }
     return EffectResult::kOk;
 }
@@ -180,4 +191,4 @@ EffectResult effect_169_skill_window_anomaly(BattleContext* ctx, const EffectArg
 
 SKILL_EFFECT(535, effect_535_onhit_def_spdef_window)
 SKILL_EFFECT(153, effect_153_dealt_heal_window)
-SKILL_EFFECT(169, effect_169_skill_window_anomaly)
+SKILL_EFFECT_AUDITED(169, effect_169_skill_window_anomaly)

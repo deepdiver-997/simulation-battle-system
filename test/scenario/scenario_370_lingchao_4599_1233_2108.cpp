@@ -73,11 +73,11 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         for (int r = 1; r <= 3; ++r) {
-            const int before = ctx.getPet(1).hp;
+            const int before = ctx.getPet(1).hp();
             drive_round(b, 0, 0);
             const int raw = ctx.ws.raw_attack_damage[0];
             const int drain = 9999 * (15 + 5 * r) / 100;   // 20/25/30%（整数截断）
-            const int loss = before - ctx.getPet(1).hp;
+            const int loss = before - ctx.getPet(1).hp();
             CHECK(loss == raw + drain,
                   "TC 核心：第 " << r << " 次吸取 " << drain << "（裸伤+吸体等式）");
         }
@@ -131,7 +131,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         drive_round(b, 0, 0);   // 击杀对手
-        CHECK(ctx.getPet(1).hp <= 0, "TE 前提：对手已被击败");
+        CHECK(ctx.getPet(1).hp() <= 0, "TE 前提：对手已被击败");
         // R2：拍打（无骑乘）→ 无先制、正常后手
         drive_round(b, 1, 0);
         CHECK(ctx.ws.preemptive_level[0] == 0, "TE 核心：击败 → 不武装先制骑乘");

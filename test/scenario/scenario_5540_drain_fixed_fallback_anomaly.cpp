@@ -73,13 +73,13 @@ int main() {
             ScenarioBattle b(make_party(mk_self()), make_party(mk_foe()));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = kSelfHp;   // 只压当前体力，最大体力不变
+            ctx.getPet(0).hp() = kSelfHp;   // 只压当前体力，最大体力不变
             run_skill(b);
 
-            CHECK_EQ(ctx.getPet(0).hp, kSelfHp + kDrain,
+            CHECK_EQ(ctx.getPet(0).hp(), kSelfHp + kDrain,
                      "T5540.a 1895：固伤落地 → 自身回 300（实测 " +
-                         std::to_string(ctx.getPet(0).hp) + "，应 5300）");
-            const int foe_loss = kMaxHp - ctx.getPet(1).hp;
+                         std::to_string(ctx.getPet(0).hp()) + "，应 5300）");
+            const int foe_loss = kMaxHp - ctx.getPet(1).hp();
             CHECK(foe_loss >= kDrain && foe_loss <= kDrain + 30,
                   "T5540.a 1895：对手损失 = 300 + 红伤带（实测 " +
                       std::to_string(foe_loss) + "）");
@@ -90,15 +90,15 @@ int main() {
             ScenarioBattle b(make_party(mk_self()), make_party(mk_foe()));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = kSelfHp;
+            ctx.getPet(0).hp() = kSelfHp;
             ctx.grant_immunity(1, ImmunityType::PINK_DAMAGE, coverage_all(),
                                /*anomaly_mask=*/0, /*duration_rounds=*/9);
             run_skill(b);
 
-            CHECK_EQ(ctx.getPet(0).hp, kSelfHp,
+            CHECK_EQ(ctx.getPet(0).hp(), kSelfHp,
                      "T5540.b 1895：固伤被免 → 自身不回血（实测 " +
-                         std::to_string(ctx.getPet(0).hp) + "，应 5000）");
-            const int foe_loss = kMaxHp - ctx.getPet(1).hp;
+                         std::to_string(ctx.getPet(0).hp()) + "，应 5000）");
+            const int foe_loss = kMaxHp - ctx.getPet(1).hp();
             CHECK(foe_loss >= 0 && foe_loss <= 30,
                   "T5540.b 1895：免粉后对手只吃本刀红伤（实测 " +
                       std::to_string(foe_loss) + "）");

@@ -94,7 +94,7 @@ int main() {
         CHECK_EQ(ctx.get_abnormal_status_end_round(0, kYanmei), yanmei_end, "魇昧记录通用时长");
 
         play(b, Action::SELECT_SKILL);
-        CHECK(b.pet(1).hp < kMaxHp, "挂魇昧时，出招仍命中造成伤害");
+        CHECK(b.pet(1).hp() < kMaxHp, "挂魇昧时，出招仍命中造成伤害");
         CHECK(ctx.has_active_abnormal_status(0, kYanmei), "首回合后魇昧仍有效");
         CHECK_EQ(ctx.get_abnormal_status_end_round(0, kYanmei), yanmei_end, "星赎不续魇昧");
         CHECK_EQ(ctx.get_abnormal_status_end_round(0, kWeakness), weakness_end + 1, "星赎仍续衰弱");
@@ -115,7 +115,7 @@ int main() {
         CHECK_EQ(own_abnormals(b).size(), 2, "到期无衍化，其余异常保留");
         CHECK_EQ(ctx.get_abnormal_status_end_round(0, kWeakness), weakness_end + 3,
                  "其余异常的通用结算不变");
-        CHECK_EQ(b.pet(0).hp, kMaxHp, "魇昧不自行扣血");
+        CHECK_EQ(b.pet(0).hp(), kMaxHp, "魇昧不自行扣血");
         CHECK(std::equal(levels.begin(), levels.end(), ctx.ability_levels[0]), "魇昧不改能力等级");
     }
 
@@ -125,9 +125,9 @@ int main() {
         b.start();
         auto& ctx = b.ctx();
         REQUIRE(apply_anomaly(&ctx, 0, kYanmei, 4, 1) == ApplyAnomalyResult::SUCCESS);
-        b.pet(0).hp = kMaxHp - 100;
+        b.pet(0).hp() = kMaxHp - 100;
         play(b, Action::USE_MEDICINE);
-        CHECK_EQ(b.pet(0).hp, kMaxHp - 80, "魇昧不禁用药");
+        CHECK_EQ(b.pet(0).hp(), kMaxHp - 80, "魇昧不禁用药");
         CHECK_EQ(ctx.seerRobot[0].medicines.at(kHpMedicine), 0, "实际消耗一瓶药");
         CHECK(ctx.has_active_abnormal_status(0, kYanmei), "换宠前魇昧仍有效");
         play(b, Action::CHOOSE_PET, 1);
@@ -149,7 +149,7 @@ int main() {
         CHECK(!ctx.operation_collected[0], "瘫痪和凝滞仍拒绝主动换宠");
         CHECK_EQ(ctx.on_stage[0], 0, "被拒的换宠不改变在场槽位");
         play(b, Action::SELECT_SKILL);
-        CHECK_EQ(b.pet(1).hp < kMaxHp, id == kStasis, "凝滞不禁行动，瘫痪仍禁行动");
+        CHECK_EQ(b.pet(1).hp() < kMaxHp, id == kStasis, "凝滞不禁行动，瘫痪仍禁行动");
         if (id == kStasis) {
             CHECK_EQ(apply_anomaly(&ctx, 0, kFear, 2, 1), ApplyAnomalyResult::TARGET_IMMUNE,
                      "凝滞原有的控制类免疫不变");

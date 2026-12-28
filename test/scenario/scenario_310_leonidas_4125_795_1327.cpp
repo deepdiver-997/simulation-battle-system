@@ -76,10 +76,10 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         for (int r = 1; r <= 5; ++r) {
-            const int before = ctx.getPet(1).hp;
+            const int before = ctx.getPet(1).hp();
             drive_round(b, 0, 0);
             const int raw = ctx.ws.raw_attack_damage[0];
-            const int loss = before - ctx.getPet(1).hp;
+            const int loss = before - ctx.getPet(1).hp();
             const int expect = raw * (100 + 20 * r) / 100;   // 通用增伤 +r% 的整数口径
             CHECK(loss >= expect - 1 && loss <= expect + 1,
                   "TA 核心：第 " << r << " 次使用增伤 " << 20 * r << "%（loss=" << loss
@@ -95,16 +95,16 @@ int main() {
                          scenario::make_party(foe(/*speed=*/100)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 5000;   // 预留吸血空间（回 3333 不触顶）
+        ctx.getPet(0).hp() = 5000;   // 预留吸血空间（回 3333 不触顶）
         drive_round(b, 0, 0);      // 荒墟辟易先制+3 先手；38247 威力 85 → 伤害 < 300
         const int raw = ctx.ws.raw_attack_damage[0];
         const int foe_hit = ctx.ws.raw_attack_damage[1];
         CHECK(raw < 300, "TC 前提：攻击伤害低于 300");
-        CHECK_EQ(ctx.getPet(1).hp, 9999 - raw - kDrain,
+        CHECK_EQ(ctx.getPet(1).hp(), 9999 - raw - kDrain,
                  "TC 核心：吸取对手最大体力 1/3（3333 百分比伤害）");
         // 对手的后手反击被**刚落地的等量护盾**吸收（护盾先于 HP 扣减）：
         // 自身 HP = 5000 + 3333 全额回复，扣减体现在护盾余额上。
-        CHECK_EQ(ctx.getPet(0).hp, 5000 + kDrain,
+        CHECK_EQ(ctx.getPet(0).hp(), 5000 + kDrain,
                  "TC 核心：吸取等量回复自身（反击由护盾吸收）");
         CHECK_EQ(ctx.getPet(0).shield_bank_.total(), kDrain - foe_hit,
                  "TC 核心：等量护盾 3333（被对手反击消耗后）");
@@ -122,7 +122,7 @@ int main() {
         drive_round(b, 0, 0);
         const int raw = ctx.ws.raw_attack_damage[0];
         CHECK(raw >= 300, "TD 前提：攻击伤害不低于 300");
-        CHECK_EQ(ctx.getPet(1).hp, 9999 - raw, "TD 核心：无吸体（掉血=裸伤）");
+        CHECK_EQ(ctx.getPet(1).hp(), 9999 - raw, "TD 核心：无吸体（掉血=裸伤）");
         CHECK_EQ(ctx.getPet(0).shield_bank_.total(), 0, "TD 核心：无护盾");
         std::cout << "  [TD] 伤害达阈不触发 通过\n";
     }

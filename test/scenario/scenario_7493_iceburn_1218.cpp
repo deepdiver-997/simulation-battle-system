@@ -12,7 +12,7 @@
 //     （raw [87,102] ×1.5）+ 减伤带 [43,51]（×0.5）；高体对照纯红伤带；
 //   - args 变体（30/22/40/60）→ 增伤带 [121,143]、audit=30。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 #include <vector>
@@ -79,7 +79,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -174,12 +174,12 @@ int main() {
     {
         ScenarioBattle b(make_party(mark_pet(kRow)), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 400000;   // 压血：RS 时 400000 < 900000
-        const int foe0 = b.ctx().getPet(1).hp;
+        b.ctx().getPet(0).hp() = 400000;   // 压血：RS 时 400000 < 900000
+        const int foe0 = b.ctx().getPet(1).hp();
         b.ctx().seed_rng(7501);
         own_hit_round(b);
         CHECK_EQ(read_key(b, kMode), 1, "T7493c RS 采样低体门=1");
-        const int loss = foe0 - b.ctx().getPet(1).hp;
+        const int loss = foe0 - b.ctx().getPet(1).hp();
         CHECK(in_band(loss, 130, 153), "T7493c 增伤 50% 带 [130,153]");
         std::cout << "  [T7493c] 低体增伤 通过 (loss=" << loss << ")\n";
     }
@@ -188,12 +188,12 @@ int main() {
     {
         ScenarioBattle b(make_party(mark_pet(kRow)), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 400000;
-        const int hp0 = b.ctx().getPet(0).hp;
+        b.ctx().getPet(0).hp() = 400000;
+        const int hp0 = b.ctx().getPet(0).hp();
         b.ctx().seed_rng(7502);
         foe_hit_round(b);
         CHECK_EQ(read_key(b, kMode), 1, "T7493d RS 低体门=1");
-        const int taken = hp0 - b.ctx().getPet(0).hp;
+        const int taken = hp0 - b.ctx().getPet(0).hp();
         CHECK(in_band(taken, 43, 51), "T7493d 减伤 50% 带 [43,51]");
         std::cout << "  [T7493d] 低体减伤 通过 (taken=" << taken << ")\n";
     }
@@ -202,16 +202,16 @@ int main() {
     {
         ScenarioBattle b(make_party(mark_pet(kRow)), make_party(foe_pet()));
         b.start();
-        const int foe0 = b.ctx().getPet(1).hp;
+        const int foe0 = b.ctx().getPet(1).hp();
         b.ctx().seed_rng(7503);
         own_hit_round(b);
         CHECK_EQ(read_key(b, kMode), 0, "T7493e RS 高体门=0");
-        const int loss = foe0 - b.ctx().getPet(1).hp;
+        const int loss = foe0 - b.ctx().getPet(1).hp();
         CHECK(in_band(loss, 87, 102), "T7493e 无增伤（纯红伤带）");
-        const int hp0 = b.ctx().getPet(0).hp;
+        const int hp0 = b.ctx().getPet(0).hp();
         b.ctx().seed_rng(7504);
         foe_hit_round(b);
-        const int taken = hp0 - b.ctx().getPet(0).hp;
+        const int taken = hp0 - b.ctx().getPet(0).hp();
         CHECK(in_band(taken, 87, 102), "T7493e 无减伤（纯红伤带）");
         std::cout << "  [T7493e] 高体对照 通过\n";
     }
@@ -221,13 +221,13 @@ int main() {
         const std::vector<int> kVar{30, 22, 40, 60, 1};
         ScenarioBattle b(make_party(mark_pet(kVar)), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 400000;
-        const int foe0 = b.ctx().getPet(1).hp;
+        b.ctx().getPet(0).hp() = 400000;
+        const int foe0 = b.ctx().getPet(1).hp();
         b.ctx().seed_rng(7501);
         own_hit_round(b);
         CHECK_EQ(read_key(b, kAudit), -1, "T7493f 攻击回合无受击申报（audit 未写）");
         CHECK_EQ(read_key(b, kMode), 1, "T7493f 低体门=1");
-        const int loss = foe0 - b.ctx().getPet(1).hp;
+        const int loss = foe0 - b.ctx().getPet(1).hp();
         CHECK(in_band(loss, 121, 143), "T7493f 增伤 40% 带 [121,143]");
         std::cout << "  [T7493f] args 变体 通过 (loss=" << loss << ")\n";
     }
@@ -238,7 +238,7 @@ int main() {
         b.start();
         b.ctx().seed_rng(7505);
         for (int r = 0; r < 40; ++r) {
-            b.ctx().getPet(1).hp = kMaxHp;   // 焚烬衍化烧伤 DOT 防打死
+            b.ctx().getPet(1).hp() = kMaxHp;   // 焚烬衍化烧伤 DOT 防打死
             foe_hit_round(b);
         }
         const int lands = read_key(b, 993954020);
@@ -251,18 +251,18 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(kRow)), make_party(foe_pet()));
         b.ctx().is_boss_challenge = true;
         b.start();
-        b.ctx().getPet(0).hp = 400000;
-        const int foe0 = b.ctx().getPet(1).hp;
+        b.ctx().getPet(0).hp() = 400000;
+        const int foe0 = b.ctx().getPet(1).hp();
         b.ctx().seed_rng(7506);
         own_hit_round(b);
         CHECK_EQ(read_key(b, kMode), -1, "T7493h boss：RS 账本未建");
-        const int loss = foe0 - b.ctx().getPet(1).hp;
+        const int loss = foe0 - b.ctx().getPet(1).hp();
         CHECK(in_band(loss, 87, 102), "T7493h boss：无增伤");
-        const int hp0 = b.ctx().getPet(0).hp;
+        const int hp0 = b.ctx().getPet(0).hp();
         b.ctx().seed_rng(7507);
         foe_hit_round(b);
         CHECK(!b.ctx().has_active_abnormal_status(1, kIncinerate), "T7493h boss：无焚烬");
-        const int taken = hp0 - b.ctx().getPet(0).hp;
+        const int taken = hp0 - b.ctx().getPet(0).hp();
         CHECK(in_band(taken, 87, 102), "T7493h boss：无减伤");
         std::cout << "  [T7493h] boss 全门 通过\n";
     }

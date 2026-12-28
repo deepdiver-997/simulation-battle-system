@@ -18,7 +18,7 @@
 //   - 变异判据：590 去掉概率门（恒 2 倍）→ T6200.d 的"两分支都出现"+T6200.e 转红；
 //     625 去掉条件门（恒 2 倍）→ T6200.a/T6200.f 转红；625 条件改为"本段落地后判定"
 //     → T6200.a 变 -2 转红；映射表写错 → 槽 1/2 断言转红。
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <iostream>
 #include <vector>
@@ -56,7 +56,7 @@ int storage_int(BattleContext& ctx, int key, int fallback) {
     if (it == ctx.plugin_storage.end()) {
         return fallback;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : fallback;
 }
 

@@ -306,13 +306,13 @@ EffectResult k1480_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
     const int fail_key = k1480FailCnt + owner;
     const int fails = flag_of(ctx, fail_key);
     ctx->plugin_storage.erase(fail_key);
-    if (fails > 0 && self.hp > 0) {
+    if (fails > 0 && self.hp() > 0) {
         const HostRow row = host_row(ctx, a, kMark1480);
         const int pct = db_at(row, 1, 40);   // db[1]，兜底 tips 字面 40
         const int attach = atk_panel(self) * pct / 100;
         if (attach > 0) {
             for (int i = 0; i < fails; ++i) {
-                if (ctx->getPet(opp).hp > 0) {
+                if (ctx->getPet(opp).hp() > 0) {
                     (void)g_core->deal_pink_damage(ctx, opp, attach,
                                                    DamageKind::PERCENT_VALUE, owner);
                 }
@@ -429,15 +429,15 @@ EffectResult k1528_arm(BattleContext* ctx, const SoulNodeArgs& a) {
                     return;
                 }
                 const int opp = c->opponent(owner);
-                if (c->getPet(opp).hp <= 0) {
+                if (c->getPet(opp).hp() <= 0) {
                     return;
                 }
                 // 「吸取对手300点体力」：对手掉 amount、自身恢复**实际**扣除量
                 // （heal 原语吃封回血钳制；K228 实量口径）。
-                const int foe_hp_before = c->getPet(opp).hp;
+                const int foe_hp_before = c->getPet(opp).hp();
                 (void)g_core->deal_pink_damage(c, opp, drain_amount, DamageKind::FIXED,
                                                owner);
-                const int drained = foe_hp_before - c->getPet(opp).hp;
+                const int drained = foe_hp_before - c->getPet(opp).hp();
                 if (drained > 0) {
                     (void)g_core->heal_amount(c, owner, drained);
                 }
@@ -491,7 +491,7 @@ EffectResult k1528_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
     const int threshold = db_at(row, 3, 300);   // db[3]，兜底 tips 字面 300
     const int crit_pct = db_at(row, 5, 100);    // db[5]，兜底 tips 字面 100
     const int opp = 1 - owner;
-    const int foe_hp = ctx->getPet(opp).hp;
+    const int foe_hp = ctx->getPet(opp).hp();
 
     const bool low = foe_hp < threshold;    // 严格档（「低于」字面）
     const bool high = foe_hp > threshold;   // 严格档（「高于」字面；==300 双支空缺）

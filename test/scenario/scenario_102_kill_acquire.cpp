@@ -58,7 +58,7 @@ int curse_of(BattleContext& x, int side, int slot) {
 int hunt_soul_of(BattleContext& x, int side, int slot) {
     const auto& storage = x.seerRobot[side].elfPets[slot].soulmark_storage;
     auto it = storage.find(kHuntSoulKey);
-    return it == storage.end() ? 0 : std::any_cast<int>(it->second);
+    return it == storage.end() ? 0 : storage_cast<int>(it->second);
 }
 
 bool has_acquired_copy(BattleContext& x, int side) {
@@ -66,7 +66,7 @@ bool has_acquired_copy(BattleContext& x, int side) {
                            State::BATTLE_AFTER_DEFEATING_OPPONENT}) {
         for (const auto& [key, e] : x.soul_mark_effects.at(st, side)) {
             (void)key;
-            if (e->source_id_ >= kAcquiredSourceBase) {
+            if (e.source_id_ >= kAcquiredSourceBase) {
                 return true;
             }
         }

@@ -53,7 +53,7 @@ ElfPet zha_pet(int hp = 2000) {
 }
 
 void hard_kill(BattleContext& x, int side, int slot) {
-    x.seerRobot[side].elfPets[slot].hp = 0;
+    x.seerRobot[side].elfPets[slot].hp() = 0;
 }
 
 // 消逝必须走原语：vanish_spirit 是 EVENT_VANISH 的唯一发源（直写字段不发事件，
@@ -64,7 +64,7 @@ void vanish(BattleContext& x, int side, int slot) {
 }
 
 int hp_of(BattleContext& x, int side, int slot) {
-    return x.seerRobot[side].elfPets[slot].hp;
+    return x.seerRobot[side].elfPets[slot].hp();
 }
 
 }  // namespace
@@ -252,7 +252,7 @@ int main() {
             // 前置：行动宠压掉 2000 体力，保证 1000 的之赐不会被上限封顶
             //（last_heal_amount 记**实际**恢复量，满血时是 2 不是 1000）。
             auto open_room = [&]() {
-                x.seerRobot[0].elfPets[x.on_stage[0]].hp = kMaxHp - 2000;
+                x.seerRobot[0].elfPets[x.on_stage[0]].hp() = kMaxHp - 2000;
                 x.ws.last_heal_amount[0] = 0;
             };
             // E1 存活场下：首回合行动结束回 1/8
@@ -292,7 +292,7 @@ int main() {
             x.on_stage[1] = 0;
             x.block_offstage_to_onstage = true;   // 薇尔诗场域（手工置位，无 2513 宿主）
             auto open_room = [&]() {
-                x.seerRobot[0].elfPets[x.on_stage[0]].hp = kMaxHp - 2000;
+                x.seerRobot[0].elfPets[x.on_stage[0]].hp() = kMaxHp - 2000;
                 x.ws.last_heal_amount[0] = 0;
             };
 

@@ -169,7 +169,7 @@ int storage_int_local(BattleContext* ctx, int key, int def = 0) {
     if (it == ctx->plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -215,24 +215,24 @@ EffectResult k470_674_attack_end_heal_tick(BattleContext* ctx, const EffectArgs&
         return EffectResult::kOk;
     }
     // 未击败门（内核 2440 口径："未击败 = 对手 hp>0"）：击杀回合不回血。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key(k674AuditBase, owner, 2), 0);
         set_storage_int_local(ctx, audit_key(k674AuditBase, owner, 3), 0);
         return EffectResult::kOk;
     }
     // 存活门：owner 已倒（同归/亡语同波窗口）→ 恢复无对象，早退。
-    if (ctx->getPet(owner).hp <= 0) {
+    if (ctx->getPet(owner).hp() <= 0) {
         set_storage_int_local(ctx, audit_key(k674AuditBase, owner, 2), 0);
         set_storage_int_local(ctx, audit_key(k674AuditBase, owner, 3), 0);
         return EffectResult::kOk;
     }
     set_storage_int_local(ctx, audit_key(k674AuditBase, owner, 2), 1);
-    const int hp0 = ctx->getPet(owner).hp;
+    const int hp0 = ctx->getPet(owner).hp();
     if (g_core && g_core->heal_amount) {
         (void)g_core->heal_amount(ctx, owner, amount);
     }
     set_storage_int_local(ctx, audit_key(k674AuditBase, owner, 3),
-                          ctx->getPet(owner).hp - hp0);
+                          ctx->getPet(owner).hp() - hp0);
     return EffectResult::kOk;
 }
 
@@ -251,7 +251,7 @@ EffectResult effect_674_attack_end_heal(BattleContext* ctx, const EffectArgs& ar
 
     set_storage_int_local(ctx, audit_key(k674AuditBase, owner, 0), amount);
     // 生存门：目标已倒 → 整条跳过（K438/K439/K440 口径；恢复无判定意义）。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key(k674AuditBase, owner, 9), 1);
         return EffectResult::kOk;
     }
@@ -297,7 +297,7 @@ EffectResult effect_634_hp_compare_drain(BattleContext* ctx, const EffectArgs& a
     set_storage_int_local(ctx, audit_key(k634AuditBase, owner, 0), code);
     set_storage_int_local(ctx, audit_key(k634AuditBase, owner, 1), pct);
     // 生存门：目标已倒 → 整条跳过（K438/K439/K440 口径）。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key(k634AuditBase, owner, 9), 1);
         return EffectResult::kOk;
     }
@@ -307,8 +307,8 @@ EffectResult effect_634_hp_compare_drain(BattleContext* ctx, const EffectArgs& a
     }
 
     // 门判定：SKILL_EFFECT 时点（伤害落地前快照，互补腿设计——见头注时点甄别节）。
-    const int mine = ctx->getPet(owner).hp;
-    const int theirs = ctx->getPet(opp).hp;
+    const int mine = ctx->getPet(owner).hp();
+    const int theirs = ctx->getPet(opp).hp();
     bool gate_open = false;
     if (code == 0) {
         gate_open = mine < theirs;    // "若当前体力低于对手"（16318/16576 实证）
@@ -343,7 +343,7 @@ EffectResult effect_634_hp_compare_drain(BattleContext* ctx, const EffectArgs& a
             return;
         }
         // 存活门：owner 已倒（同归窗口）→ 恢复无对象（K453 T8413 同款）。
-        if (c->getPet(owner).hp <= 0) {
+        if (c->getPet(owner).hp() <= 0) {
             return;
         }
         const int base = ev.amount;   // 实扣口径（护盾吸收+超杀钳制后，K463 引擎事实）
@@ -358,12 +358,12 @@ EffectResult effect_634_hp_compare_drain(BattleContext* ctx, const EffectArgs& a
             set_storage_int_local(c, audit_key(k634AuditBase, owner, 4), 0);
             return;
         }
-        const int hp0 = c->getPet(owner).hp;
+        const int hp0 = c->getPet(owner).hp();
         if (g_core && g_core->heal_amount) {
             (void)g_core->heal_amount(c, owner, drain);
         }
         set_storage_int_local(c, audit_key(k634AuditBase, owner, 4),
-                              c->getPet(owner).hp - hp0);
+                              c->getPet(owner).hp() - hp0);
     };
     ctx->event_center_.register_watcher(
         EventType::EVENT_TAKE_DAMAGE, owner, ctx->roundCount,

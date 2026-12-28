@@ -93,21 +93,21 @@ int main() {
                              make_party(foe_pet({kXiuFu, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(1).hp = kMaxHp / 2;   // 压当前血（base 不动，修复 1/3 可观测）
+            ctx.getPet(1).hp() = kMaxHp / 2;   // 压当前血（base 不动，修复 1/3 可观测）
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 暴击
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   //     后手修复
             b.drive();
             CHECK(ctx.crit_happened[0], "T1031.a 前置：R1 打出暴击");
-            CHECK(ctx.getPet(1).hp < kMaxHp / 2 + kMaxHp / 3,
+            CHECK(ctx.getPet(1).hp() < kMaxHp / 2 + kMaxHp / 3,
                   "T1031.a 1483：暴击当回合对手属性技无效（未回血，hp=" +
-                      std::to_string(ctx.getPet(1).hp) + "）");
-            const int hp_r1 = ctx.getPet(1).hp;
+                      std::to_string(ctx.getPet(1).hp()) + "）");
+            const int hp_r1 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 再修复
             b.drive();
-            CHECK_EQ(ctx.getPet(1).hp - hp_r1, kMaxHp / 3,
+            CHECK_EQ(ctx.getPet(1).hp() - hp_r1, kMaxHp / 3,
                      "T1031.a 1483：封属 1 回合后恢复（实测回 " +
-                         std::to_string(ctx.getPet(1).hp - hp_r1) + "）");
+                         std::to_string(ctx.getPet(1).hp() - hp_r1) + "）");
         }
         // b) 负例：没暴击（默认 0 率）→ 不封，对手 R1 修复照常
         {
@@ -115,14 +115,14 @@ int main() {
                              make_party(foe_pet({kXiuFu, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(1).hp = kMaxHp / 2;
+            ctx.getPet(1).hp() = kMaxHp / 2;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
             CHECK(!ctx.crit_happened[0], "T1031.b 前置：未暴击");
-            CHECK(ctx.getPet(1).hp > kMaxHp / 2,
+            CHECK(ctx.getPet(1).hp() > kMaxHp / 2,
                   "T1031.b 1483 门：未暴击不封属（对手修复照常，hp=" +
-                      std::to_string(ctx.getPet(1).hp) + "）");
+                      std::to_string(ctx.getPet(1).hp()) + "）");
         }
         std::cout << "  [T1031] 1483 暴击封属 通过\n";
     }

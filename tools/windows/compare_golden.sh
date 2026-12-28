@@ -1,37 +1,47 @@
 #!/bin/bash
 # D16 golden 链对比：Mac 基线（test/scenario/golden）vs Windows 产出（$1）
-# 输出：MATCH 数 / DIFF 数（各报首个失配行号+两侧时点名）/ 单侧缺失数
-set -u
+# 输出：MATCH/DIFF 计数 + 每个差异场景的首个失配行（行号+两侧时点名）
+# 依赖：python3（提取逻辑用 Python，bash 的 diff 格式解析不可靠——2026-10-25 教训）
+set -euo pipefail
 WIN_DIR="${1:?usage: compare_golden.sh <wuying_chains_dir>}"
-MAC_DIR="$(dirname "$0")/../../test/scenario/golden"
-MAC_DIR="$(cd "$MAC_DIR" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+MAC_DIR="$(cd "$SCRIPT_DIR/../../test/scenario/golden" && pwd)"
 
-match=0; diff_n=0; missing_win=0; missing_mac=0
-DIFF_REPORT=""
+python3 - "$MAC_DIR" "$WIN_DIR" <<'PYEOF'
+import glob, os, sys
 
-for mac_chain in "$MAC_DIR"/*.chain; do
-    name=$(basename "$mac_chain")
-    win_chain="$WIN_DIR/$name"
-    if [ ! -f "$win_chain" ]; then
-        missing_win=$((missing_win+1)); continue
-    fi
-    if cmp -s "$mac_chain" "$win_chain"; then
-        match=$((match+1))
-    else
-        diff_n=$((diff_n+1))
-        # 首个失配行
-        ln=$(diff "$mac_chain" "$win_chain" | grep -m1 '^[0-9]' | head -1)
-        first=$(diff --unchanged-line-format= --old-line-format='MAC %dn: %L' --new-line-format='' --changed-line-format='MAC %dn: %L' "$mac_chain" "$win_chain" | head -1)
-        firstw=$(diff --unchanged-line-format= --old-line-format='' --new-line-format='WIN %dn: %L' --changed-line-format='WIN %dn: %L' "$mac_chain" "$win_chain" | head -1)
-        DIFF_REPORT+="=== $name"$'\n'"$first"$'\n'"$firstw"$'\n'
-    fi
-done
-for win_chain in "$WIN_DIR"/*.chain; do
-    name=$(basename "$win_chain")
-    [ -f "$MAC_DIR/$name" ] || missing_mac=$((missing_mac+1))
-done
+mac_dir, win_dir = sys.argv[1], sys.argv[2]
+match = diff_n = miss_win = miss_mac = 0
+report = []
+for mpath in sorted(glob.glob(os.path.join(mac_dir, '*.chain'))):
+    name = os.path.basename(mpath)
+    wpath = os.path.join(win_dir, name)
+    if not os.path.exists(wpath):
+        miss_win += 1
+        continue
+    mac = open(mpath, encoding='utf-8').read().splitlines()
+    win = open(wpath, encoding='utf-8').read().splitlines()
+    if mac == win:
+        match += 1
+        continue
+    diff_n += 1
+    n = min(len(mac), len(win))
+    found = None
+    for i in range(n):
+        if mac[i] != win[i]:
+            ph_m = mac[i].split(' ', 1)[1] if ' ' in mac[i] else mac[i][:40]
+            ph_w = win[i].split(' ', 1)[1] if ' ' in win[i] else win[i][:40]
+            found = (i + 1, ph_m, ph_w)
+            break
+    if not found:
+        found = (min(len(mac), len(win)) + 1, f'<len mac={len(mac)} win={len(win)}>', '<length>')
+    report.append((name, *found))
+for wpath in sorted(glob.glob(os.path.join(win_dir, '*.chain'))):
+    if not os.path.exists(os.path.join(mac_dir, os.path.basename(wpath))):
+        miss_mac += 1
 
-echo "MATCH=$match DIFF=$diff_n MISSING_ON_WIN=$missing_win MISSING_ON_MAC=$missing_mac"
-if [ -n "$DIFF_REPORT" ]; then
-    echo "$DIFF_REPORT"
-fi
+print(f'MATCH={match} DIFF={diff_n} MISSING_ON_WIN={miss_win} MISSING_ON_MAC={miss_mac}')
+for name, ln, ph_m, ph_w in report:
+    tag = '' if ph_m == ph_w else f'  [phase分歧: win={ph_w[:40]}]'
+    print(f'{name[:-6]:44s} line{ln:4d}  {ph_m[:56]}{tag}')
+PYEOF

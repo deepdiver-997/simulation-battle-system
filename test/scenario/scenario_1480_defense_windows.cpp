@@ -84,24 +84,24 @@ int main() {
             make_party(mk_foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 3000;                      // 预置缺口（防回血钳制）
+        ctx.getPet(0).hp() = 3000;                      // 预置缺口（防回血钳制）
         // R1：先手挂窗（闪避当回合即生效）+ 同回合对手攻击 → 100% 闪避必 MISS → 回血
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 3000 + kMaxHp / 3,
+        CHECK_EQ(ctx.getPet(0).hp(), 3000 + kMaxHp / 3,
                  "T1480.a 1023：100% 闪避 → 对手 MISS → 回 max/3（实测 " +
-                     std::to_string(ctx.getPet(0).hp) + "）");
-        CHECK_EQ(ctx.getPet(1).hp, kMaxHp, "T1480.a 前置：对手未被攻击（载体属性技）");
+                     std::to_string(ctx.getPet(0).hp()) + "）");
+        CHECK_EQ(ctx.getPet(1).hp(), kMaxHp, "T1480.a 前置：对手未被攻击（载体属性技）");
         // R2..R4 空转；R5 窗过期（[3] → R1..R3）→ 命中落地、不再回血
         drive_self_skill(b, 1);                       // R2
         drive_self_skill(b, 1);                       // R3
         drive_self_skill(b, 1);                       // R4
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         drive_both_attack(b);                         // R5 对手攻击（窗已过）
-        CHECK(ctx.getPet(0).hp < hp_before,
+        CHECK(ctx.getPet(0).hp() < hp_before,
               "T1480.b 1023：窗过期 → 命中落地不再回血（" +
-                  std::to_string(hp_before) + "→" + std::to_string(ctx.getPet(0).hp) + "）");
+                  std::to_string(hp_before) + "→" + std::to_string(ctx.getPet(0).hp()) + "）");
         std::cout << "  [T1480] 1023 闪避+MISS回血 通过\n";
     }
 
@@ -120,13 +120,13 @@ int main() {
                   "T1481.a 前置：对手已烧伤");
             drive_self_skill(b, 0);                   // R1 挂封（对手 NONE）
             drive_both_attack(b);                     // R2 对手攻击 → 无效
-            CHECK_EQ(ctx.getPet(0).hp, kMaxHp,
+            CHECK_EQ(ctx.getPet(0).hp(), kMaxHp,
                      "T1481.a 914：封全窗内对手技能无效（我方血实测 " +
-                         std::to_string(ctx.getPet(0).hp) + "）");
+                         std::to_string(ctx.getPet(0).hp()) + "）");
             drive_both_attack(b);                     // R3 对手攻击 → 窗过落地
-            CHECK(ctx.getPet(0).hp < kMaxHp,
+            CHECK(ctx.getPet(0).hp() < kMaxHp,
                   "T1481.a 914：窗过 → 命中落地（血实测 " +
-                      std::to_string(ctx.getPet(0).hp) + "）");
+                      std::to_string(ctx.getPet(0).hp()) + "）");
         }
         // b) 对照：无烧伤 → 门关 → R2 命中
         {
@@ -137,9 +137,9 @@ int main() {
             BattleContext& ctx = b.ctx();
             drive_self_skill(b, 0);                   // R1（无封——门关）
             drive_both_attack(b);                   // R2 对手攻击 → 命中
-            CHECK(ctx.getPet(0).hp < kMaxHp,
+            CHECK(ctx.getPet(0).hp() < kMaxHp,
                   "T1481.b 914 对照：无状态门关 → 命中（血实测 " +
-                      std::to_string(ctx.getPet(0).hp) + "）");
+                      std::to_string(ctx.getPet(0).hp()) + "）");
         }
         std::cout << "  [T1481] 914 状态门封全 通过\n";
     }

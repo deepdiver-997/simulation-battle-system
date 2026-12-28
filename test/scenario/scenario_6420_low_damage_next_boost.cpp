@@ -16,7 +16,7 @@
 //     比绝对带更抗浮动（相邻档位带间距 < 波动幅度时的标准手法）。
 //   - 触发那一发**自己不吃增伤**（授予发生在 DETECT，本次伤害已算完）→ R1 绝对带即锁。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 #include <string>
 #include <vector>
 
@@ -70,7 +70,7 @@ int audit(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -999;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -999;
@@ -89,19 +89,19 @@ BoostTrial run_trial(int carrier, int atk, int follow_rounds, int audit_key, int
     b.start();
     BattleContext& ctx = b.ctx();
     BoostTrial t;
-    int before = ctx.getPet(1).hp;
+    int before = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 载体技
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.drive();
-    t.carrier_damage = before - ctx.getPet(1).hp;
+    t.carrier_damage = before - ctx.getPet(1).hp();
     t.audit = audit(ctx, audit_key);
     t.grant = audit(ctx, grant_key);
     for (int r = 0; r < follow_rounds; ++r) {
-        before = ctx.getPet(1).hp;
+        before = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // 拍打
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        t.follow.push_back(before - ctx.getPet(1).hp);
+        t.follow.push_back(before - ctx.getPet(1).hp());
     }
     return t;
 }

@@ -108,11 +108,11 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         play_round(b, 0, 0);   // R1：先手施放水天一色（属性技，无红伤）；对手拍打
-        const int hp_after_r1 = ctx.getPet(1).hp;
+        const int hp_after_r1 = ctx.getPet(1).hp();
         play_round(b, 1, 0);   // R2：水流波动（水系）——窗口内 → 威力×2
-        const int w2 = 100000 - ctx.getPet(1).hp - (100000 - hp_after_r1);
+        const int w2 = 100000 - ctx.getPet(1).hp() - (100000 - hp_after_r1);
         play_round(b, 1, 0);   // R3：窗口过期 → 回落
-        const int w3 = 100000 - ctx.getPet(1).hp - (100000 - hp_after_r1) - w2;
+        const int w3 = 100000 - ctx.getPet(1).hp() - (100000 - hp_after_r1) - w2;
         CHECK(w3 > 0, "840 前提：水系攻击落地");
         const double ratio = static_cast<double>(w2) / static_cast<double>(w3);
         CHECK(ratio > 1.6 && ratio < 2.4,
@@ -131,15 +131,15 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         play_round(b, 0, 0);   // R1：施放水天一色
-        int prev = ctx.getPet(1).hp;
+        int prev = ctx.getPet(1).hp();
         play_round(b, 1, 0);   // R2：拍打（普通系，窗口内）→ 不翻
-        const int d2 = prev - ctx.getPet(1).hp;
-        prev = ctx.getPet(1).hp;
+        const int d2 = prev - ctx.getPet(1).hp();
+        prev = ctx.getPet(1).hp();
         play_round(b, 1, 0);   // R3/R4：水流打过去（与断言正交，消耗窗口）
         play_round(b, 1, 0);
-        prev = ctx.getPet(1).hp;
+        prev = ctx.getPet(1).hp();
         play_round(b, 1, 0);   // R5：拍打（窗口已过期）→ 基线
-        const int d5 = prev - ctx.getPet(1).hp;
+        const int d5 = prev - ctx.getPet(1).hp();
         CHECK(d5 > 0, "841 前提：拍打基线落地");
         const double ratio = static_cast<double>(d2) / static_cast<double>(d5);
         CHECK(ratio > 0.7 && ratio < 1.3,
@@ -159,9 +159,9 @@ int main() {
         BattleContext& ctx = b.ctx();
         play_round(b, 0, 0);   // R1：施放季风（[1,4,2] 飞行系 1 回合；我无飞行攻击可翻）
         play_round(b, 1, 0);   // R2：水流波动 → {0}=1 窗口已过期 → 不翻
-        const int w2 = 100000 - ctx.getPet(1).hp;
+        const int w2 = 100000 - ctx.getPet(1).hp();
         play_round(b, 1, 0);   // R3：基线
-        const int w3 = 100000 - ctx.getPet(1).hp - w2;
+        const int w3 = 100000 - ctx.getPet(1).hp() - w2;
         CHECK(w3 > 0, "842 前提：水流波动落地");
         const double ratio = static_cast<double>(w2) / static_cast<double>(w3);
         CHECK(ratio > 0.7 && ratio < 1.3,
@@ -216,13 +216,13 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         play_round(b, 0, 0);   // R1：先手古剑灭心诀（红伤 1~2）+ 对手高速移动（命中）→ +150 粉
-        const int d1 = 100000 - ctx.getPet(1).hp;
+        const int d1 = 100000 - ctx.getPet(1).hp();
         play_round(b, 1, 1);   // R2：对手拍打（攻击技）→ 不挨粉
-        const int d2 = 100000 - ctx.getPet(1).hp - d1;
+        const int d2 = 100000 - ctx.getPet(1).hp() - d1;
         play_round(b, 1, 0);   // R3：窗口末回合 → 再挨 150
-        const int d3 = 100000 - ctx.getPet(1).hp - d1 - d2;
+        const int d3 = 100000 - ctx.getPet(1).hp() - d1 - d2;
         play_round(b, 1, 0);   // R4：过期 → 不挨
-        const int d4 = 100000 - ctx.getPet(1).hp - d1 - d2 - d3;
+        const int d4 = 100000 - ctx.getPet(1).hp() - d1 - d2 - d3;
         CHECK(d1 >= 151 && d1 <= 155,
               "845 核心：R1 对手挨 150 粉伤（D1=" << d1 << "，150 粉+atk=1 红伤带）");
         CHECK(d2 <= 3, "845 核心：R2 攻击技不触发（D2=" << d2 << "）");
@@ -245,7 +245,7 @@ int main() {
         play_round(b, 0, 0);   // R1：先手霜之教义 → 1284 封属 3 回合（R1-R3）
         play_round(b, 1, 0);   // R2：先手古剑灭心诀（526 窗口 R2-R4 armed）；对手高速移动被
                                //     封属（SKILL_INVALID，无 EVENT_HIT）→ 不挨粉
-        const int d2 = 100000 - ctx.getPet(1).hp;
+        const int d2 = 100000 - ctx.getPet(1).hp();
         CHECK(d2 <= 3,
               "846 核心：被封属的属性技不算'成功使用'（D2=" << d2 << "；与 844 成对）");
         std::cout << "  [846] 526 成功使用门 通过\n";
@@ -262,7 +262,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         play_round(b, 0, 0);   // R1：先手巨爪猛击 + 对手高速移动命中 → +200 粉
-        const int d1 = 100000 - ctx.getPet(1).hp;
+        const int d1 = 100000 - ctx.getPet(1).hp();
         CHECK(d1 >= 201 && d1 <= 205,
               "847 核心：第二载体 200 点档（D1=" << d1 << "）");
         std::cout << "  [847] 526 第二载体 200 点档 通过\n";

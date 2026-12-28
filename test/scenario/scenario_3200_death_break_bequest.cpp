@@ -73,7 +73,7 @@ std::array<ElfPet, 6> own_party(EffectArgs mark_args, bool with_mark) {
         ? mark_pet<983>(std::move(mark_args), /*speed=*/100, /*hp=*/1)
         : plain_successor(/*speed=*/100);
     if (!with_mark) {
-        holder.hp = 1;   // 对照局同杀局
+        holder.hp() = 1;   // 对照局同杀局
     }
     return {holder, plain_successor(100), plain_successor(100),
             plain_successor(100), plain_successor(100), plain_successor(100)};
@@ -125,7 +125,7 @@ int main() {
             plant_amp_window(b);   // 对手名下种可断回合窗（死亡断回合应将其打断）
             const int baseline = x.round_effect_valid_id[1];
             both_attack(b);   // R1：对手先手拍死 hp=1 持印者
-            CHECK(x.getPet(0).hp <= 0, "T3200 前置：持印者被击倒");
+            CHECK(x.getPet(0).hp() <= 0, "T3200 前置：持印者被击倒");
             const int bump = x.round_effect_valid_id[1] - baseline;
             if (side == 0) {
                 marked_bump = bump;
@@ -152,15 +152,15 @@ int main() {
                 sbs_srand(7);
                 b.start();
                 both_attack(b);   // R1：杀局
-                CHECK(b.ctx().getPet(0).hp <= 0, "T3201 前置：持印者被击倒");
+                CHECK(b.ctx().getPet(0).hp() <= 0, "T3201 前置：持印者被击倒");
                 b.submit_operation(0, BattleFsm::ActionType::CHOOSE_PET, 1);
                 b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
                 b.drive();   // R2 开局：接班者登场
-                CHECK(b.ctx().getPet(0).hp > 0, "T3201 前置：接班者已登场");
+                CHECK(b.ctx().getPet(0).hp() > 0, "T3201 前置：接班者已登场");
                 for (int r = 0; r < 5; ++r) {   // r0=换人回合（对手已 NONE→0 伤）；r1起全攻
-                    const int before = b.ctx().getPet(0).hp;
+                    const int before = b.ctx().getPet(0).hp();
                     both_attack(b);
-                    (side == 0 ? loss_marked : loss_plain)[r] = before - b.ctx().getPet(0).hp;
+                    (side == 0 ? loss_marked : loss_plain)[r] = before - b.ctx().getPet(0).hp();
                 }
             }
             for (int r = 0; r < 5; ++r) {

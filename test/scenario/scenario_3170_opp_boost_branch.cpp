@@ -95,7 +95,7 @@ int main() {
                 b.ctx().seed_rng(7);
                 b.start();
                 round_actions(b, /*attack=*/true);
-                const int loss = kMaxHp - b.ctx().getPet(1).hp;
+                const int loss = kMaxHp - b.ctx().getPet(1).hp();
                 if (side == 0) {
                     marked_loss = loss;
                 } else {
@@ -132,11 +132,11 @@ int main() {
             core_api().stat_change(&b.ctx(), /*target=*/1, /*stat=*/0, /*delta=*/2);
             round_actions(b, /*attack=*/true);
             if (side == 0) {
-                marked_loss = kMaxHp - b.ctx().getPet(1).hp;
+                marked_loss = kMaxHp - b.ctx().getPet(1).hp();
                 CHECK_EQ(b.ctx().ability_level(1, 0), 0,
                          "T3172 1148：有强化分支 → 持印者攻击消除对手 +2 强化");
             } else {
-                plain_loss = kMaxHp - b.ctx().getPet(1).hp;
+                plain_loss = kMaxHp - b.ctx().getPet(1).hp();
                 CHECK_EQ(b.ctx().ability_level(1, 0), 2,
                          "T3172 对照：无印 → 对手强化保留");
             }
@@ -157,16 +157,16 @@ int main() {
         round_actions(b, /*attack=*/true);    // R1：有强化 → 消强
         CHECK_EQ(b.ctx().ability_level(1, 0), 0, "T3173 前置：R1 强化被清");
         round_actions(b, /*attack=*/false);   // R2 双 NONE
-        const int before = b.ctx().getPet(1).hp;
+        const int before = b.ctx().getPet(1).hp();
         round_actions(b, /*attack=*/true);    // R3：对手已无强化 → 增伤分支
-        const int loss_r3 = before - b.ctx().getPet(1).hp;
+        const int loss_r3 = before - b.ctx().getPet(1).hp();
         // 基准：单回合无印对照（rand 流不对齐，用 [1.7,2.3]× 手带分离增伤有无）
         ScenarioBattle c(make_party(plain_me(/*speed=*/300)),
                          make_party(plain_foe(/*speed=*/100)));
         c.ctx().seed_rng(7);
         c.start();
         round_actions(c, /*attack=*/true);
-        const int base = kMaxHp - c.ctx().getPet(1).hp;
+        const int base = kMaxHp - c.ctx().getPet(1).hp();
         CHECK(loss_r3 * 10 >= base * 17 && loss_r3 * 10 <= base * 23,
               "T3173 1148：翻转后无强化回合增伤生效（≈2×基准手带）");
         std::cout << "  [T3173] 分支翻转 通过 (r3=" << loss_r3 << " base=" << base

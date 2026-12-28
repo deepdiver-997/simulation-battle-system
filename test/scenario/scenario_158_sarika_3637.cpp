@@ -110,11 +110,11 @@ int main() {
                          scenario::make_party(foe_pet(/*hp=*/1)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(1).hp = 1;
-        ctx.getPet(0).hp = 2000;
+        ctx.getPet(1).hp() = 1;
+        ctx.getPet(0).hp() = 2000;
         use0(b, /*foe_slot=*/1);
-        CHECK(ctx.getPet(1).hp <= 0, "T3 前提：击败");
-        CHECK_EQ(ctx.getPet(0).hp, 2000 + 800, "T3 击败：恢复最大体力 1/5（4000/5）");
+        CHECK(ctx.getPet(1).hp() <= 0, "T3 前提：击败");
+        CHECK_EQ(ctx.getPet(0).hp(), 2000 + 800, "T3 击败：恢复最大体力 1/5（4000/5）");
         std::cout << "  [T3] 咆哮裂地击 66 通过\n";
     }
 
@@ -124,9 +124,9 @@ int main() {
                          scenario::make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 2000;
+        ctx.getPet(0).hp() = 2000;
         use0(b);   // R1 挂窗口；守方锋利（属性技）
-        CHECK_EQ(ctx.getPet(0).hp, 2000 + 4000 / 3, "T4 对手属性技 → 自身回 1/3");
+        CHECK_EQ(ctx.getPet(0).hp(), 2000 + 4000 / 3, "T4 对手属性技 → 自身回 1/3");
         std::cout << "  [T4] 磐石之力 187 通过\n";
     }
 
@@ -144,9 +144,9 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.step_past(State::BATTLE_FIRST_ATTACK_DAMAGE);
         ctx.debug_step_mode = false;
-        const int foe_after_red = ctx.getPet(1).hp;
+        const int foe_after_red = ctx.getPet(1).hp();
         b.drive();
-        CHECK_EQ(ctx.getPet(1).hp, foe_after_red - 1500,
+        CHECK_EQ(ctx.getPet(1).hp(), foe_after_red - 1500,
                  "T5 直接攻击附加降 1/4 HP");
         std::cout << "  [T5] 不动神威 502 通过\n";
     }
@@ -165,9 +165,9 @@ int main() {
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
             b.step_past(State::BATTLE_FIRST_ATTACK_DAMAGE);
             ctx.debug_step_mode = false;
-            const int red_only = ctx.getPet(1).hp;
+            const int red_only = ctx.getPet(1).hp();
             b.drive();
-            CHECK_EQ(ctx.getPet(1).hp, red_only - 200,
+            CHECK_EQ(ctx.getPet(1).hp(), red_only - 200,
                      "T6 体力不低于对手：附加 200 固伤");
         }
         // 低血：翻倍 400
@@ -176,16 +176,16 @@ int main() {
                              scenario::make_party(foe_pet()));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 500;   // 低于对手（6000）
+            ctx.getPet(0).hp() = 500;   // 低于对手（6000）
             use0(b);
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
             ctx.debug_step_mode = true;
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
             b.step_past(State::BATTLE_FIRST_ATTACK_DAMAGE);
             ctx.debug_step_mode = false;
-            const int red_only2 = ctx.getPet(1).hp;
+            const int red_only2 = ctx.getPet(1).hp();
             b.drive();
-            CHECK_EQ(ctx.getPet(1).hp, red_only2 - 400,
+            CHECK_EQ(ctx.getPet(1).hp(), red_only2 - 400,
                      "T6 体力低于对手：固伤翻倍 400");
         }
         std::cout << "  [T6] 憾地之力 1154 通过\n";
@@ -199,17 +199,17 @@ int main() {
         BattleContext& ctx = b.ctx();
         use0(b, /*foe_slot=*/2);   // 获得 350 护罩；守方拍打先落一笔（护罩尚未生效）
         CHECK_EQ(ctx.getPet(0).hood_bank_.total(), 350, "T7 获得 350 护罩");
-        const int hp_after_r1 = ctx.getPet(0).hp;
+        const int hp_after_r1 = ctx.getPet(0).hp();
         // 打掉护罩：直调粉伤原语（护罩只响应粉伤）两段 200 → 护罩耗尽 → watcher 封对手
         (void)deal_pink_damage(&ctx, 0, 200, DamageKind::FIXED, 1);
         (void)deal_pink_damage(&ctx, 0, 200, DamageKind::FIXED, 1);
         CHECK_EQ(ctx.getPet(0).hood_bank_.total(), 0, "T7 护罩耗尽");
-        const int hp_after_pink = ctx.getPet(0).hp;   // 护罩 350 + 溢出 50 已落
+        const int hp_after_pink = ctx.getPet(0).hp();   // 护罩 350 + 溢出 50 已落
         // R2：对手攻击技被封（无红伤落地）
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, hp_after_pink,
+        CHECK_EQ(ctx.getPet(0).hp(), hp_after_pink,
                  "T7 护罩消失：对手下1次攻击技无效（R1 与粉伤溢出的血不受影响）");
         std::cout << "  [T7] 斗志激昂 1351 通过\n";
     }
@@ -263,11 +263,11 @@ int main() {
         // R2 自身攻击（低攻）红伤被 FLOOR 抬到 ≥280（在守方出手前读快照）
         b.step_past(State::BATTLE_FIRST_ATTACK_DAMAGE);
         ctx.debug_step_mode = false;
-        const int foe_hp_mid = ctx.getPet(1).hp;
+        const int foe_hp_mid = ctx.getPet(1).hp();
         const int dealt_r2 = ctx.ws.resolvedDamage.final;
         b.drive();
         CHECK(dealt_r2 >= 280, "T9 871：伤害不少于 280（实际 " << dealt_r2 << "）");
-        CHECK_EQ(ctx.getPet(1).hp, foe_hp_mid, "T9 守方 R2 无额外掉血（自身已出手）");
+        CHECK_EQ(ctx.getPet(1).hp(), foe_hp_mid, "T9 守方 R2 无额外掉血（自身已出手）");
         CHECK(ctx.crit_happened[0] || ctx.ws.must_crit[0],
               "T9 540：后手必暴生效（暴击发生或标志在身）");
         std::cout << "  [T9] 流沙封魂阵 871+540+723 通过（R2 伤害 " << dealt_r2 << "）\n";

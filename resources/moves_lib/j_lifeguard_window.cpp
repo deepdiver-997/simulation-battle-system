@@ -119,7 +119,7 @@ EffectResult effect_1068_lethal_residue_next_rounds(BattleContext* ctx, const Ef
         if (c->roundCount < start || c->roundCount >= expire) {
             return false;   // 窗口=恰"下{0}回合"（其余回合自然哑火）
         }
-        c->seerRobot[side].elfPets[slot].hp = residue;   // "残留{1}点体力"（契约：写回 >0）
+        c->seerRobot[side].elfPets[slot].hp() = residue;   // "残留{1}点体力"（契约：写回 >0）
         return true;
     };
     g_core->register_death_interceptor(ctx, ic);
@@ -221,7 +221,7 @@ EffectResult effect_874_low_damage_immune_window(BattleContext* ctx, const Effec
             if (d.final < threshold) {
                 d.final = 0;   // 严格低于阈值 → 免疫该伤害（量判补票：final=0 不扣血）
             }
-        });
+        }, EffectScope::ON_STAGE, BattleCallbackCopy::Audited);
     return EffectResult::kOk;
 }
 
@@ -242,11 +242,11 @@ EffectResult j116_62_judge_tick(BattleContext* ctx, const EffectArgs& args) {
     if (slot != ctx->on_stage[owner]) {
         return EffectResult::kOk;
     }
-    if (ctx->seerRobot[owner].elfPets[slot].hp <= 0) {
+    if (ctx->seerRobot[owner].elfPets[slot].hp() <= 0) {
         return EffectResult::kOk;   // "对方没有将自己击败"不成立
     }
     const int opp_slot = ctx->on_stage[opp];
-    if (ctx->seerRobot[opp].elfPets[opp_slot].hp <= 0) {
+    if (ctx->seerRobot[opp].elfPets[opp_slot].hp() <= 0) {
         return EffectResult::kOk;   // 对方在场宠已倒：无需再判死（495 存活门）
     }
     (void)g_core->force_hp_to_zero(ctx, opp, owner);   // 秒杀统一落点（免疫秒杀票可短路）
@@ -277,5 +277,5 @@ EffectResult effect_62_defeat_promise_kill(BattleContext* ctx, const EffectArgs&
 
 SKILL_EFFECT(1068, effect_1068_lethal_residue_next_rounds);
 SKILL_EFFECT(1259, effect_1259_chance_immune_or_drop);
-SKILL_EFFECT(874, effect_874_low_damage_immune_window);
+SKILL_EFFECT_AUDITED(874, effect_874_low_damage_immune_window);
 SKILL_EFFECT(62, effect_62_defeat_promise_kill);

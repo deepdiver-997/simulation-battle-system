@@ -74,7 +74,7 @@ int audit(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -999;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -999;
@@ -86,7 +86,7 @@ int pet_mark(const BattleContext& ctx, int side, int key) {
     if (it == storage.end()) {
         return -999;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -999;
@@ -151,7 +151,7 @@ int main() {
             CHECK(ctx.seerRobot[1].elfPets[ctx.on_stage[1]]
                       .on_stage_storage.size() >= 1,
                   "T8120 前置：对手 on_stage_storage 非空（印记落在正确容器）");
-            CHECK(ctx.getPet(1).hp == kFoeHp,
+            CHECK(ctx.getPet(1).hp() == kFoeHp,
                   "T8120 乱武天傀 power=0 → 对手无红伤（授予面不附带伤害）");
             std::cout << "  [T8120] 2348 audit=" << audit(ctx, k2348Audit + 0)
                       << " weiqi_end=" << pet_mark(ctx, 1, kWujiWeiqieKey) << std::endl;
@@ -197,10 +197,10 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             play(b, 0, 0);   // R1：挂威怯（先手）；对手拍打（-60%）
-            const int hp_after_r1 = ctx.getPet(0).hp;
+            const int hp_after_r1 = ctx.getPet(0).hp();
             CHECK_EQ(audit(ctx, k2348Audit + 0), 1, "T8123 前置：A 局 R1 威怯已挂");
             play(b, 1, 0);   // R2：己方拍打 + 对手拍打（威怯仍活 → 减伤）
-            dmg_a_r2 = hp_after_r1 - ctx.getPet(0).hp;
+            dmg_a_r2 = hp_after_r1 - ctx.getPet(0).hp();
             CHECK(dmg_a_r2 > 0, "T8123 A 局 R2 对手拍打确实造成伤害（减伤后 >0）");
             std::cout << "  [T8123] A 局 R2 对手拍打 dmg=" << dmg_a_r2 << std::endl;
         }
@@ -213,11 +213,11 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             play(b, 0, 0);   // R1：2348 门闭；972 开 → 对手拍打被免疫（hp 不变）
-            CHECK_EQ(ctx.getPet(0).hp, 3000,
+            CHECK_EQ(ctx.getPet(0).hp(), 3000,
                      "T8123 前置：B 局 R1 免疫窗吃掉对手拍打（972 开、hp 不变）");
-            const int hp_after_r1 = ctx.getPet(0).hp;
+            const int hp_after_r1 = ctx.getPet(0).hp();
             play(b, 1, 0);   // R2：免疫已耗 → 对手拍打全额
-            dmg_b_r2 = hp_after_r1 - ctx.getPet(0).hp;
+            dmg_b_r2 = hp_after_r1 - ctx.getPet(0).hp();
             CHECK(dmg_b_r2 > 0, "T8123 B 局 R2 对手拍打全额伤害");
             std::cout << "  [T8123] B 局 R2 对手拍打 dmg=" << dmg_b_r2 << std::endl;
         }
@@ -236,7 +236,7 @@ int main() {
             BattleContext& ctx = b.ctx();
             play(b, 0, 0);   // R1 挂威怯（end=0+3=3）
             CHECK_EQ(pet_mark(ctx, 1, kWujiWeiqieKey), 3, "T8124 R1 end=3");
-            ctx.getPet(0).hp = 3000;   // 场景直写：自体 < 对手 → R2 起 2348 门闭
+            ctx.getPet(0).hp() = 3000;   // 场景直写：自体 < 对手 → R2 起 2348 门闭
             play(b, 1, 0);   // R2：门闭不续挂（end 仍 3）
             CHECK_EQ(pet_mark(ctx, 1, kWujiWeiqieKey), 3, "T8124 R2 门闭 → end 不刷新");
             CHECK(wuji_mark_active(ctx.seerRobot[1].elfPets[ctx.on_stage[1]].on_stage_storage,
@@ -267,11 +267,11 @@ int main() {
             ctx.ws.view_levels[1][0] = 2;   // 视图同步（077 同款）
             ctx.ability_levels[1][4] = 1;   // 对手速度 +1
             ctx.ws.view_levels[1][4] = 1;
-            const int foe_hp_before = ctx.getPet(1).hp;
+            const int foe_hp_before = ctx.getPet(1).hp();
             play(b, 0, 0);
             std::cout << "  [T8125] 2342 levels=" << audit(ctx, k2342Levels + 0)
                       << " fixed=" << audit(ctx, k2342Fixed + 0)
-                      << " foe_hp=" << ctx.getPet(1).hp << std::endl;
+                      << " foe_hp=" << ctx.getPet(1).hp() << std::endl;
             CHECK_EQ(audit(ctx, k2342Levels + 0), 3, "T8125 消除级数=3（本体正等级总和）");
             CHECK_EQ(audit(ctx, k2342Fixed + 0), 120, "T8125 固伤=3/1×40=120（行参驱动）");
             bool all_zero = true;
@@ -281,7 +281,7 @@ int main() {
                 }
             }
             CHECK(all_zero, "T8125 对手全部提升已清零");
-            drop_a = foe_hp_before - ctx.getPet(1).hp;
+            drop_a = foe_hp_before - ctx.getPet(1).hp();
             CHECK(drop_a >= 120, "T8125 对手 hp 掉 ≥120（固伤落地；红伤另算）");
             // 与已落 2345（J332）的隔离：本侧无 2436 魂印持有者 → 英耀层门闭 →
             // 同技的 2345 路由体不加先制（审计缺席、终值=基值 3）；本单 2342 无层门
@@ -310,12 +310,12 @@ int main() {
                                /*source_id=*/9997, /*soul_immunity=*/false,
                                EffectScope::ON_STAGE, /*counts=*/0,
                                /*source_effect_id=*/9997);
-            const int foe_hp_before = ctx.getPet(1).hp;
+            const int foe_hp_before = ctx.getPet(1).hp();
             play(b, 0, 0);
             CHECK_EQ(audit(ctx, k2342Levels + 0), 0,
                      "T8126 免消除强化挡下 → 实际消除级数=0");
             CHECK_EQ(audit(ctx, k2342Fixed + 0), 0, "T8126 消强未成功 → 固伤 0（不掷段）");
-            drop_b = foe_hp_before - ctx.getPet(1).hp;
+            drop_b = foe_hp_before - ctx.getPet(1).hp();
             CHECK(drop_b > 0, "T8126 对手 hp 下降（38086 自身红伤 power=100 照常）");
             CHECK_EQ(drop_a - drop_b, 120,
                      "T8126 双局差分：消强成功局 − 挡下属 = 恰为固伤 120"
@@ -347,7 +347,7 @@ int main() {
                                               kFast, 300, kSelfHp)));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 2000;   // 血量少于 1/2
+            ctx.getPet(0).hp() = 2000;   // 血量少于 1/2
             play(b, 0, 0);   // R1：武装（tick 下回合才生效）
             std::cout << "  [T8128] R1 armed=" << audit(ctx, k1193Armed + 0)
                       << " audit=" << audit(ctx, k1193Audit + 0)
@@ -386,7 +386,7 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             play(b, 0, 0);   // R1 武装
-            ctx.getPet(0).hp = 2500;   // 恰好 1/2
+            ctx.getPet(0).hp() = 2500;   // 恰好 1/2
             play(b, 0, 0);   // R2：== 阈值 → 门闭
             CHECK_EQ(audit(ctx, k1193Audit + 0), 0, "T8130 hp×2==max 不算「少于」→ 门闭");
             CHECK_EQ(ctx.ws.preemptive_level[0], 0, "T8130 先制不加");
@@ -446,7 +446,7 @@ int main() {
             std::array<ElfPet, 6> my = make_party(
                 mk_pet(1, {kZhenWu, kPaiDa, kPaiDa, kPaiDa, kPaiDa}, kFast, 300, kSelfHp));
             for (int i = 3; i < 6; ++i) {
-                my[i].hp = 0;   // 场下 3 尸（077 空元同款直写）
+                my[i].hp() = 0;   // 场下 3 尸（077 空元同款直写）
             }
             sbs_srand(20261107);   // 每局重播种：伤害方差 (217+sbs_rand()%39)/255 → 差分对局需对齐 rand 流
             ScenarioBattle b(my,
@@ -478,7 +478,7 @@ int main() {
             std::array<ElfPet, 6> foe = make_party(
                 mk_pet(2, {kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa}, kSlow, 300, kSelfHp));
             for (int i = 3; i < 6; ++i) {
-                foe[i].hp = 0;
+                foe[i].hp() = 0;
             }
             sbs_srand(20261107);   // 每局重播种：伤害方差 (217+sbs_rand()%39)/255 → 差分对局需对齐 rand 流
             ScenarioBattle b(make_party(mk_pet(1, {kZhenWu, kPaiDa, kPaiDa, kPaiDa, kPaiDa},
@@ -498,7 +498,7 @@ int main() {
         {
             std::array<ElfPet, 6> my = make_party(
                 mk_pet(1, {kYaoWu, kPaiDa, kPaiDa, kPaiDa, kPaiDa}, kFast, 300, kSelfHp));
-            my[3].hp = 2000;   // 场下队友预扣血（1955 恢复 650 的观察面）
+            my[3].hp() = 2000;   // 场下队友预扣血（1955 恢复 650 的观察面）
             sbs_srand(20261107);   // 每局重播种：伤害方差 (217+sbs_rand()%39)/255 → 差分对局需对齐 rand 流
             ScenarioBattle b(my,
                              make_party(mk_pet(2, {kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa},
@@ -509,16 +509,16 @@ int main() {
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);   // 对手不动（纯观测）
             b.drive();
             std::cout << "  [T8136] 2344 audit=" << audit(ctx, k2344Audit + 0)
-                      << " hp=" << ctx.getPet(0).hp
+                      << " hp=" << ctx.getPet(0).hp()
                       << " vanished=" << ctx.is_vanished(0, ctx.on_stage[0])
-                      << " bench3=" << ctx.seerRobot[0].elfPets[3].hp << std::endl;
+                      << " bench3=" << ctx.seerRobot[0].elfPets[3].hp() << std::endl;
             CHECK_EQ(audit(ctx, k2344Audit + 0), 1, "T8136 2344 执行码=1（消耗+消逝）");
-            CHECK_EQ(ctx.getPet(0).hp, 0, "T8136 消耗自身全部体力 → hp=0");
+            CHECK_EQ(ctx.getPet(0).hp(), 0, "T8136 消耗自身全部体力 → hp=0");
             CHECK(ctx.is_vanished(0, ctx.on_stage[0]),
                   "T8136 消逝登记（is_vanished；从全部空间剔除）");
             CHECK(revive_pet(&ctx, 0, ctx.on_stage[0], 100) == -1,
                   "T8136 消逝不可逆：revive_pet 拒绝（官方 idx=251）");
-            CHECK_EQ(ctx.seerRobot[0].elfPets[3].hp, 2650,
+            CHECK_EQ(ctx.seerRobot[0].elfPets[3].hp(), 2650,
                      "T8136 链续命：自体死亡不中止同技后续（1955 场下回血 2000+650）");
             // 补位流：下一回合换宠照常（消逝宠不回头）。
             b.submit_operation(0, BattleFsm::ActionType::CHOOSE_PET, 1);
@@ -530,7 +530,7 @@ int main() {
         {
             std::array<ElfPet, 6> my = make_party(
                 mk_pet(1, {kYaoWu, kPaiDa, kPaiDa, kPaiDa, kPaiDa}, kFast, 300, kSelfHp));
-            my[3].hp = 2000;
+            my[3].hp() = 2000;
             sbs_srand(20261107);   // 每局重播种：伤害方差 (217+sbs_rand()%39)/255 → 差分对局需对齐 rand 流
             ScenarioBattle b(my,
                              make_party(mk_pet(2, {kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa},
@@ -541,9 +541,9 @@ int main() {
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
             CHECK_EQ(audit(ctx, k2344Audit + 0), -999, "T8137 未施放 → 2344 审计缺席");
-            CHECK_EQ(ctx.getPet(0).hp, kSelfHp, "T8137 未施放 → hp 保持");
+            CHECK_EQ(ctx.getPet(0).hp(), kSelfHp, "T8137 未施放 → hp 保持");
             CHECK(!ctx.is_vanished(0, ctx.on_stage[0]), "T8137 未施放 → 无消逝");
-            CHECK_EQ(ctx.seerRobot[0].elfPets[3].hp, 2000, "T8137 未施放 → 场下不回血");
+            CHECK_EQ(ctx.seerRobot[0].elfPets[3].hp(), 2000, "T8137 未施放 → 场下不回血");
         }
     }
 

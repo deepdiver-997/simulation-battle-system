@@ -67,7 +67,7 @@ void play_round(ScenarioBattle& b, int self_slot) {
 // 粉伤提取：本回合对手掉血 − 红伤台账实测（− 中毒 tick 由调用方并入期望）。
 int pink_of(BattleContext& ctx, int hp_before) {
     const int raw = ctx.ws.raw_attack_damage[0];
-    const int loss = hp_before - ctx.getPet(1).hp;
+    const int loss = hp_before - ctx.getPet(1).hp();
     return loss - raw;
 }
 
@@ -91,7 +91,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         const int expected[5] = {25, 50, 75, 100, 100};
         for (int r = 0; r < 5; ++r) {
-            const int hp_before = ctx.getPet(1).hp;
+            const int hp_before = ctx.getPet(1).hp();
             play_round(b, 0);
             const int pink = pink_of(ctx, hp_before);
             CHECK_EQ(pink, expected[r], "T1 核心：连用第 n 次附加 = min(25+(n-1)*25, 100)");
@@ -106,13 +106,13 @@ int main() {
                          make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        int hp_before = ctx.getPet(1).hp;
+        int hp_before = ctx.getPet(1).hp();
         play_round(b, 0);   // 星空 R1 = 25
         CHECK_EQ(pink_of(ctx, hp_before), 25, "T2 前提：星空首用 25");
-        hp_before = ctx.getPet(1).hp;
+        hp_before = ctx.getPet(1).hp();
         play_round(b, 1);   // 双牙 R2 = 首用 70（不同技能，不接星空的账）
         CHECK_EQ(pink_of(ctx, hp_before), 70, "T2 核心：换技 → 新账本首用 70");
-        hp_before = ctx.getPet(1).hp;
+        hp_before = ctx.getPet(1).hp();
         play_round(b, 0);   // 星空 R3 = 断连重置 25
         CHECK_EQ(pink_of(ctx, hp_before), 25, "T2 核心：回到星空 → 序号跳变断连 → 重置 25");
         std::cout << "  [T2] 429 换技断连通过\n";
@@ -124,10 +124,10 @@ int main() {
                          make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        int hp_before = ctx.getPet(1).hp;
+        int hp_before = ctx.getPet(1).hp();
         play_round(b, 0);
         CHECK_EQ(pink_of(ctx, hp_before), 70, "T3 前提：双牙首用 70");
-        hp_before = ctx.getPet(1).hp;
+        hp_before = ctx.getPet(1).hp();
         play_round(b, 0);
         CHECK_EQ(pink_of(ctx, hp_before), 130, "T3 核心：连用第 2 次 = 70+60（cap 250 未到）");
         std::cout << "  [T3] 429 第二载体（鬼神双牙斩）通过\n";
@@ -143,7 +143,7 @@ int main() {
                          make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         play_round(b, 0);
         CHECK_EQ(pink_of(ctx, hp_before), 0, "T4 核心：对手无异常 → 不附加");
         std::cout << "  [T4] 162 无异常对照通过\n";
@@ -158,7 +158,7 @@ int main() {
         const ApplyAnomalyResult r =
             apply_anomaly(&ctx, 1, kPoisonId, /*duration_rounds=*/3, /*actor=*/0);
         REQUIRE(r == ApplyAnomalyResult::SUCCESS);
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         play_round(b, 0);
         CHECK_EQ(pink_of(ctx, hp_before), 50 + kPoisonTick,
                  "T5 核心：任意异常 → 附加 50（+确定性中毒 tick 1249）");
@@ -174,7 +174,7 @@ int main() {
         const ApplyAnomalyResult r =
             apply_anomaly(&ctx, 1, kPoisonId, /*duration_rounds=*/3, /*actor=*/0);
         REQUIRE(r == ApplyAnomalyResult::SUCCESS);
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         play_round(b, 0);
         CHECK_EQ(pink_of(ctx, hp_before), 200 + kPoisonTick, "T6 核心：第二载体 [200] 同判据");
         std::cout << "  [T6] 162 遮天光束斩 200 通过\n";

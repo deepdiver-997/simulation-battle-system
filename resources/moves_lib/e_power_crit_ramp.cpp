@@ -93,6 +93,11 @@ EffectResult effect_696_crit_ramp_tick(BattleContext* ctx, const EffectArgs& arg
 
 // ── 696 —— 暴击率成长（每次使用递增，跨回合持久）──────────────────────────────
 EffectResult effect_696_crit_rate_ramp(BattleContext* ctx, const EffectArgs& args) {
+    // Owned five-int runtime payload; the SQLite cast has no vector shape.
+    if (args.int_count == 5 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 5) {
+        return effect_696_crit_ramp_tick(ctx, args);
+    }
     EFFECT_ARG_GUARD(ctx != nullptr, 696, args, "需要 ctx");
     EFFECT_ARG_GUARD(args.int_count >= 5, 696, args, "需要 [owner,target,pct,step,cap]");
     const int owner = args.int_args[0];
@@ -111,8 +116,8 @@ EffectResult effect_696_crit_rate_ramp(BattleContext* ctx, const EffectArgs& arg
     int slot = -1;
     for (int i = 0; i < 6; ++i) {
         for (const Skills& s : ctx->seerRobot[owner].elfPets[i].skills) {
-            if (s.rawEffectRecords.end()
-                != std::find_if(s.rawEffectRecords.begin(), s.rawEffectRecords.end(),
+            if (s.rawEffectRecords().end()
+                != std::find_if(s.rawEffectRecords().begin(), s.rawEffectRecords().end(),
                                 [](const official_data::SkillEffectRecord& r) {
                                     return r.effect_id == 696;
                                 })) {
@@ -127,8 +132,8 @@ EffectResult effect_696_crit_rate_ramp(BattleContext* ctx, const EffectArgs& arg
     if (slot < 0) {
         return EffectResult::kOk;
     }
-    Effect e(696, 0, owner, -1, EffectArgs(std::vector<int>{owner, slot, pct, step, cap}),
-             &effect_696_crit_ramp_tick);
+    Effect e(696, 0, owner, -1, EffectArgs({owner, slot, pct, step, cap}, {0}, {5}),
+             &effect_696_crit_rate_ramp);
     auto ce = std::make_unique<ContinuousEffect>(e, State::BATTLE_ROUND_START, owner,
                                                  /*duration=*/-1, ctx->roundCount);
     ce->source_id_ = 696;
@@ -140,4 +145,4 @@ EffectResult effect_696_crit_rate_ramp(BattleContext* ctx, const EffectArgs& arg
 }  // namespace
 
 SKILL_EFFECT(604, effect_604_random_power_ramp);
-SKILL_EFFECT(696, effect_696_crit_rate_ramp);
+SKILL_EFFECT_AUDITED(696, effect_696_crit_rate_ramp);

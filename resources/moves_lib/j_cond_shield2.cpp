@@ -123,8 +123,8 @@ EffectResult effect_1451_hp_compare_shield_heal(BattleContext* ctx, const Effect
     EFFECT_ARG_GUARD(owner >= 0 && owner <= 1 && opp >= 0 && opp <= 1 && owner != opp,
                      1451, args, "需要 owner/target ∈ {0,1}");
     EFFECT_ARG_GUARD(shield > 0 && denom > 0, 1451, args, "需要 盾点/分母 > 0");
-    const int my_hp = ctx->getPet(owner).hp;
-    const int opp_hp = ctx->getPet(opp).hp;
+    const int my_hp = ctx->getPet(owner).hp();
+    const int opp_hp = ctx->getPet(opp).hp();
     if (my_hp > opp_hp) {
         ctx->getPet(owner).shield_bank_.add(/*priority=*/0, shield, /*source_id=*/1451,
                                             /*duration=*/0);

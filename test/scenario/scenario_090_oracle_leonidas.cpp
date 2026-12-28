@@ -15,7 +15,7 @@
 //
 // 官方依据：语料 idx=119《机制解析—洪荒·列奥尼达（神谕）》+ DB 38248/29253/38249。
 
-#include <any>
+#include <utils/flat_storage.h>
 #include <entities/pet_factory.h>
 #include <primitives/battle_primitives.h>
 
@@ -38,7 +38,7 @@ constexpr int kWangGui = 38248;   // 王·宿世归泯
 OracleRuntime& rt(BattleContext& x, int side) {
     auto it = x.plugin_storage.find(kMark * 100 + side);
     CHECK(it != x.plugin_storage.end(), "oracle runtime 已由登场节点创建");
-    return std::any_cast<OracleRuntime&>(it->second);
+    return storage_cast<OracleRuntime&>(it->second);
 }
 
 int sundial(BattleContext& x, int side) {
@@ -186,15 +186,15 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         x.seerRobot[1].elfPets[0].skills[0].pp = 1;
-        const int king_hp_before = x.seerRobot[0].elfPets[0].hp;
+        const int king_hp_before = x.seerRobot[0].elfPets[0].hp();
         // 对手再用 0 号技能（pp==1）→ 被锁无效（古王不掉血）；古王自己照常打对手
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         CHECK_EQ(x.ws.skill_exec_result[1], SkillExecResult::SKILL_INVALID,
                  "D1 对手 pp==1 技能 → 无效");
-        CHECK_EQ(x.seerRobot[0].elfPets[0].hp, king_hp_before, "D1 被锁的攻击未造成伤害（古王不掉血）");
-        CHECK(x.seerRobot[1].elfPets[0].hp < 100000, "D1 古王自身攻击照常落地");
+        CHECK_EQ(x.seerRobot[0].elfPets[0].hp(), king_hp_before, "D1 被锁的攻击未造成伤害（古王不掉血）");
+        CHECK(x.seerRobot[1].elfPets[0].hp() < 100000, "D1 古王自身攻击照常落地");
         std::cout << "  [D] pp=1 锁通过\n";
     }
 

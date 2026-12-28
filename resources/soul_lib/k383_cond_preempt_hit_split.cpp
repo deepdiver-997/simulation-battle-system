@@ -79,7 +79,7 @@ K383Runtime& k383_runtime(BattleContext* ctx, int owner) {
     if (!storage.count(kMarkId)) {
         storage[kMarkId] = K383Runtime{};
     }
-    return std::any_cast<K383Runtime&>(storage[kMarkId]);
+    return storage_cast<K383Runtime&>(storage[kMarkId]);
 }
 
 // ── 宿主行参数（db_at 原序读 owned_int_args——K279/K363 同款）──────────────────
@@ -281,7 +281,7 @@ EffectResult k383_round_end_drain(BattleContext* ctx, const SoulNodeArgs& a) {
     }
     const int opp = 1 - owner;
     ElfPet& foe = ctx->getPet(opp);
-    if (foe.hp <= 0 || ctx->getPet(owner).hp <= 0) {
+    if (foe.hp() <= 0 || ctx->getPet(owner).hp() <= 0) {
         return EffectResult::kOk;
     }
     const HostRow row = host_row(ctx, a, kMarkId);
@@ -290,7 +290,7 @@ EffectResult k383_round_end_drain(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     int dmg = resolve_pet_max_hp(foe) / denom;
-    const int foe_hp = foe.hp;
+    const int foe_hp = foe.hp();
     if (dmg > foe_hp) {
         dmg = foe_hp;   // 吸取不越过存量（K302/K338 口径）
     }

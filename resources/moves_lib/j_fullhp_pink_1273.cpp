@@ -37,7 +37,7 @@ EffectResult effect_1273_full_hp_pink(BattleContext* ctx, const EffectArgs& args
                      1273, args, "需要 owner/target ∈ {0,1}");
     EFFECT_ARG_GUARD(denom > 0, 1273, args, "需要 分母 > 0");
     const int max_hp = max_hp_of(ctx, owner);
-    if (ctx->getPet(owner).hp != max_hp) {
+    if (ctx->getPet(owner).hp() != max_hp) {
         return EffectResult::kOk;   // 门：自身满体力（严格相等）
     }
     const int pink = max_hp / denom;

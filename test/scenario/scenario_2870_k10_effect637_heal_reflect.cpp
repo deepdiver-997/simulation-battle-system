@@ -48,11 +48,11 @@ int probe_holder_heal(std::vector<int> db_args, int monster_id, int hp_start) {
     BattleContext& ctx = b.ctx();
     ctx.seed_rng(20261004);
     b.start();
-    ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp = hp_start;
+    ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp() = hp_start;
     b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
-    return ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+    return ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
 }
 
 // 攻方打持有方，返回（持有方损血, 攻方损血）。
@@ -62,13 +62,13 @@ std::pair<int, int> probe_reflect(std::vector<int> db_args, int monster_id) {
     BattleContext& ctx = b.ctx();
     ctx.seed_rng(20261004);
     b.start();
-    const int holder_hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
-    const int atk_hp0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+    const int holder_hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
+    const int atk_hp0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    const int holder_loss = holder_hp0 - ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
-    const int atk_loss = atk_hp0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+    const int holder_loss = holder_hp0 - ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
+    const int atk_loss = atk_hp0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
     return {holder_loss, atk_loss};
 }
 

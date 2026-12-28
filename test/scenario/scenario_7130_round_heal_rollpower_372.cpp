@@ -86,11 +86,11 @@ int main() {
         sbs_srand(7130);
         ScenarioBattle b(make_party(mark_pet({166, 166})), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 500000;
+        b.ctx().getPet(0).hp() = 500000;
         idle_round(b);
-        CHECK_EQ(b.ctx().getPet(0).hp, 666000,
+        CHECK_EQ(b.ctx().getPet(0).hp(), 666000,
                  "T7130 372：每回合恢复 max×166‰=166000（实测 hp=" +
-                     std::to_string(b.ctx().getPet(0).hp) + "）");
+                     std::to_string(b.ctx().getPet(0).hp()) + "）");
         std::cout << "  [T7130] 常态回血 通过\n";
     }
 
@@ -99,11 +99,11 @@ int main() {
         sbs_srand(7131);
         ScenarioBattle b(make_party(mark_pet({166, 166})), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 999000;
+        b.ctx().getPet(0).hp() = 999000;
         idle_round(b);
-        CHECK_EQ(b.ctx().getPet(0).hp, kMaxHp,
+        CHECK_EQ(b.ctx().getPet(0).hp(), kMaxHp,
                  "T7131 372：恢复钳 max（实测 hp=" +
-                     std::to_string(b.ctx().getPet(0).hp) + "）");
+                     std::to_string(b.ctx().getPet(0).hp()) + "）");
         std::cout << "  [T7131] 钳顶 通过\n";
     }
 
@@ -112,11 +112,11 @@ int main() {
         sbs_srand(7132);
         ScenarioBattle b(make_party(mark_pet({0, 166})), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 500000;
+        b.ctx().getPet(0).hp() = 500000;
         idle_round(b);
-        CHECK_EQ(b.ctx().getPet(0).hp, 500000,
+        CHECK_EQ(b.ctx().getPet(0).hp(), 500000,
                  "T7132 372：db[0]=0 → 不恢复（实测 hp=" +
-                     std::to_string(b.ctx().getPet(0).hp) + "）");
+                     std::to_string(b.ctx().getPet(0).hp()) + "）");
         std::cout << "  [T7132] 回血关闸 通过\n";
     }
 

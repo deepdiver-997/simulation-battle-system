@@ -76,7 +76,7 @@ std::array<ElfPet, 6> kongyuan_party(int dead_bench) {
     std::array<ElfPet, 6> party = make_party(plain_pet(4000));
     party[0] = kongyuan_pet();
     for (int i = 0; i < dead_bench && i + 1 < 6; ++i) {
-        party[1 + i].hp = 0;
+        party[1 + i].hp() = 0;
     }
     return party;
 }

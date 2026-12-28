@@ -53,20 +53,20 @@ ElfPet foe_pet() {
 
 int foe_attack_round(ScenarioBattle& b) {
     BattleContext& ctx = b.ctx();
-    const int foe0 = ctx.getPet(1).hp;
+    const int foe0 = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    return foe0 - ctx.getPet(1).hp;   // 对手掉血 = 反弹量
+    return foe0 - ctx.getPet(1).hp();   // 对手掉血 = 反弹量
 }
 
 int mark_attack_round(ScenarioBattle& b) {
     BattleContext& ctx = b.ctx();
-    const int foe0 = ctx.getPet(1).hp;
+    const int foe0 = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
-    return foe0 - ctx.getPet(1).hp;
+    return foe0 - ctx.getPet(1).hp();
 }
 
 }  // namespace

@@ -59,7 +59,7 @@ void play_round_foe_none(ScenarioBattle& b, int self_slot) {
 
 int outcome_of(BattleContext& ctx, int owner) {
     const auto it = ctx.plugin_storage.find(kOutcomeKey + owner);
-    return it == ctx.plugin_storage.end() ? 0 : std::any_cast<int>(it->second);
+    return it == ctx.plugin_storage.end() ? 0 : storage_cast<int>(it->second);
 }
 
 }  // namespace

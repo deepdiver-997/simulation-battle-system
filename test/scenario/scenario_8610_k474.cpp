@@ -41,7 +41,7 @@
 //     5=结果码/6=门旗/7=窗掷点/8=评估计数/9=窗计数/10=窗结果码/11=final 观测；
 //     1150 slot0=清除项数/1=成功旗/4=drop 码/5=change 码/6=负槽数/7=正槽数。
 //     门关/未掷位 = 缺席（-1 读数）——门分岔的负测面。
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 
@@ -93,7 +93,7 @@ int storage_int(BattleContext& ctx, int key, int fallback) {
     if (it == ctx.plugin_storage.end()) {
         return fallback;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : fallback;
 }
 
@@ -130,8 +130,8 @@ ElfPet carrier_pet(int id, const char* name, int carrier, int speed, int atk, in
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = def;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, mark,
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, mark,
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -153,13 +153,13 @@ ElfPet foe_pet(int id, const char* name, const std::array<int, 5>& moves, int sp
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = def;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, mark,
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, mark,
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
 void set_onstage_hp(ScenarioBattle& b, int side, int v) {
-    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp = v;
+    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp() = v;
 }
 
 int next_replacement_slot(ScenarioBattle& b, int side) {
@@ -167,7 +167,7 @@ int next_replacement_slot(ScenarioBattle& b, int side) {
         if (slot_i == b.ctx().on_stage[side]) {
             continue;
         }
-        if (b.ctx().seerRobot[side].elfPets[slot_i].hp > 0) {
+        if (b.ctx().seerRobot[side].elfPets[slot_i].hp() > 0) {
             return slot_i;
         }
     }
@@ -181,7 +181,7 @@ void run_round(ScenarioBattle& b, BattleFsm::ActionType a0, int i0,
     b.submit_operation(1, a1, i1);
     b.drive();
     while (b.state() == State::CHOOSE_AFTER_DEATH) {
-        const int dead = b.ctx().getPet(0).hp <= 0 ? 0 : 1;
+        const int dead = b.ctx().getPet(0).hp() <= 0 ? 0 : 1;
         b.submit_operation(dead, BattleFsm::ActionType::CHOOSE_PET,
                            next_replacement_slot(b, dead));
         b.drive();
@@ -427,9 +427,9 @@ int main() {
         CHECK(!ctx.has_active_abnormal_status(1, kBurn),
               "T8610.e 无烧灼（{2}=2 未消费——门关连主支都不掷）");
         // R2：对手拍打落地（打在印主身上——旁证无封属/免干扰）。
-        const int owner_hp_before = ctx.getPet(0).hp;
+        const int owner_hp_before = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK(ctx.getPet(0).hp < owner_hp_before, "T8610.e R2 对手拍打落地（印主掉血）");
+        CHECK(ctx.getPet(0).hp() < owner_hp_before, "T8610.e R2 对手拍打落地（印主掉血）");
         std::cout << "  [T8610.e] 1430 门关整段不结算 通过\n";
     }
 

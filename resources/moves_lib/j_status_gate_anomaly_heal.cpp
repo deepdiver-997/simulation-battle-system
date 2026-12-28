@@ -112,9 +112,9 @@ EffectResult effect_554_drop_state_full_heal(BattleContext* ctx, const EffectArg
         return EffectResult::kOk;
     }
     j308_set_storage(ctx, k554GateBase + owner * 2, 1);
-    const int before = ctx->getPet(owner).hp;
+    const int before = ctx->getPet(owner).hp();
     (void)heal_max_hp_fraction(ctx, owner, 1);   // 恢复全部体力
-    j308_set_storage(ctx, k554HealedBase + owner * 2, ctx->getPet(owner).hp - before);
+    j308_set_storage(ctx, k554HealedBase + owner * 2, ctx->getPet(owner).hp() - before);
     return EffectResult::kOk;
 }
 

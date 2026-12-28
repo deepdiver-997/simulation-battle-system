@@ -93,8 +93,8 @@ int main() {
             b.start();
             both_attack(b);
             BattleContext& ctx = b.ctx();
-            const int self_loss = 99999 - ctx.getPet(0).hp;
-            const int foe_loss = 99999 - ctx.getPet(1).hp;
+            const int self_loss = 99999 - ctx.getPet(0).hp();
+            const int foe_loss = 99999 - ctx.getPet(1).hp();
             if (side == 0) {
                 marked_self_loss = self_loss;
                 marked_foe_loss = foe_loss;
@@ -126,14 +126,14 @@ int main() {
         BattleContext& ctx = b.ctx();
         CHECK_EQ(ctx.getPet(0).shield_bank_.total(), 0, "T3071 前置：开场无盾");
         both_attack(b);   // R1：对手先手，持印者后手
-        CHECK(ctx.getPet(0).hp < 99999, "T3071 前置：R1 后手方照常吃到先手伤害");
+        CHECK(ctx.getPet(0).hp() < 99999, "T3071 前置：R1 后手方照常吃到先手伤害");
         CHECK_EQ(ctx.getPet(0).shield_bank_.total(), 200,
                  "T3071 809：后手→回合末 +200 盾（本体行 db[0]=200）");
-        const int hp_after_r1 = ctx.getPet(0).hp;
+        const int hp_after_r1 = ctx.getPet(0).hp();
         both_attack(b);   // R2：先制+2 → 低速持印者翻盘先手
         CHECK(ctx.preemptive_right == PreemptiveRight::SEER_ROBOT_1,
               "T3071 809：次回合先制+2 → 低速持印者先手");
-        CHECK_EQ(ctx.getPet(0).hp, hp_after_r1,
+        CHECK_EQ(ctx.getPet(0).hp(), hp_after_r1,
                  "T3071 809：R2 先手分支封住对手当次技 → 持印者 0 失血");
         CHECK(ctx.getPet(0).shield_bank_.total() == 200,
               "T3071 809：R2 对手被封 → 盾未被消耗");

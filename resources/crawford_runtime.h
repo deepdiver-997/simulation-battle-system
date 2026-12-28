@@ -21,7 +21,7 @@
 //     已 pending 时重复获得（超越式复读）只覆盖不叠加（moves 侧幂等）。
 //   ★ 不需要 CoreApi 开槽：on_stage_storage / soulmark_storage 是 ElfPet 公有成员，
 //     插件经头文件直取（canglan soulmark_storage / heal_drain on_stage_storage 同款先例）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <map>
 
 // ════════════════════════════ 魂印侧（soul_lib 独占）════════════════════════════
@@ -63,7 +63,7 @@ constexpr int kCrawfordPubOppReduceBase = 4644100;   // +side：限的"对手下
 // ── "-50%"消费监听句柄（soulmark_storage，int——跨在场保留）──
 inline int crawford_take_damage_watcher(const ElfPet& pet) {
     auto it = pet.soulmark_storage.find(kCrawfordSoulmarkWatcherKey);
-    return it == pet.soulmark_storage.end() ? 0 : std::any_cast<int>(it->second);
+    return it == pet.soulmark_storage.end() ? 0 : storage_cast<int>(it->second);
 }
 
 inline void crawford_set_take_damage_watcher(ElfPet& pet, int id) {
@@ -73,7 +73,7 @@ inline void crawford_set_take_damage_watcher(ElfPet& pet, int id) {
 // ── 构造位图（on_stage_storage，int——跨 dylib 读写）──
 inline int crawford_constructs(const ElfPet& pet) {
     auto it = pet.on_stage_storage.find(kCrawfordOnStageConstructsKey);
-    return it == pet.on_stage_storage.end() ? 0 : std::any_cast<int>(it->second);
+    return it == pet.on_stage_storage.end() ? 0 : storage_cast<int>(it->second);
 }
 
 inline void crawford_set_constructs(ElfPet& pet, int bitfield) {
@@ -86,26 +86,26 @@ inline CrawfordRuntime& crawford_rt(ElfPet& pet) {
     if (it == pet.on_stage_storage.end()) {
         it = pet.on_stage_storage.emplace(kCrawfordOnStageRuntimeKey, CrawfordRuntime{}).first;
     }
-    return std::any_cast<CrawfordRuntime&>(it->second);
+    return storage_cast<CrawfordRuntime&>(it->second);
 }
 
 // ── 技能侧窗口状态（plugin_storage，moves 独占 any_cast；键 per side 镜像隔离）──
-inline CrawfordMovesState& crawford_moves_rt(std::map<int, std::any>& storage, int side) {
+inline CrawfordMovesState& crawford_moves_rt(FlatStorage& storage, int side) {
     auto it = storage.find(kCrawfordMovesKeyBase * 100 + side);
     if (it == storage.end()) {
         it = storage.emplace(kCrawfordMovesKeyBase * 100 + side, CrawfordMovesState{}).first;
     }
-    return std::any_cast<CrawfordMovesState&>(it->second);
+    return storage_cast<CrawfordMovesState&>(it->second);
 }
 
 // ── "对手下次攻击 -50%" 待响应旗（plugin_storage int 槽；故意不随下场清）──
-inline void crawford_pub_opp_reduce(std::map<int, std::any>& storage, int side, bool pending) {
+inline void crawford_pub_opp_reduce(FlatStorage& storage, int side, bool pending) {
     storage[kCrawfordPubOppReduceBase + side] = pending ? 1 : 0;
 }
 
-inline bool crawford_pub_opp_reduce(const std::map<int, std::any>& storage, int side) {
+inline bool crawford_pub_opp_reduce(const FlatStorage& storage, int side) {
     auto it = storage.find(kCrawfordPubOppReduceBase + side);
-    return it != storage.end() && std::any_cast<int>(it->second) != 0;
+    return it != storage.end() && storage_cast<int>(it->second) != 0;
 }
 
 inline int crawford_count_constructs(int bitfield) {

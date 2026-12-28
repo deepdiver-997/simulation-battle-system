@@ -38,4 +38,4 @@ EffectResult effect_598_prob_restore_pp(BattleContext* ctx, const EffectArgs& ar
 
 }  // namespace
 
-SKILL_EFFECT(598, effect_598_prob_restore_pp);
+SKILL_EFFECT_AUDITED(598, effect_598_prob_restore_pp);

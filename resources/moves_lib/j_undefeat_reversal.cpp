@@ -57,7 +57,7 @@ EffectResult j99_838_round_start_tick(BattleContext* c, const EffectArgs& a) {
     if (self < 0 || self > 1 || opp < 0 || opp > 1 || fixed <= 0) {
         return EffectResult::kOk;
     }
-    if (c->getPet(opp).hp <= 0) {
+    if (c->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;   // 对手已倒：无附加对象（956 同守卫）
     }
     (void)g_core->fixed_damage(c, opp, fixed);
@@ -74,7 +74,7 @@ EffectResult j99_838_arm_probe(BattleContext* c, const EffectArgs& a) {
     if (j99_bucket_acting_side(c) != self) {
         return EffectResult::kOk;   // 只在自身行动结束后判一次
     }
-    if (c->getPet(opp).hp <= 0) {
+    if (c->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;   // "当回合未击败"门：已击败不武装
     }
     const std::vector<int> payload{self, opp, a.int_args[2]};

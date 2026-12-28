@@ -38,9 +38,9 @@ int main() {
 
     // ── T1 set_hp 钳制 ──
     auto o = set_hp(ctx, 1, 0, 1234);
-    CHECK(o.ok && ctx.seerRobot[1].elfPets[0].hp == 400, "set_hp clamps to maxHp");
+    CHECK(o.ok && ctx.seerRobot[1].elfPets[0].hp() == 400, "set_hp clamps to maxHp");
     o = set_hp(ctx, 1, 0, -5);
-    CHECK(o.ok && ctx.seerRobot[1].elfPets[0].hp == 0, "set_hp clamps to 0");
+    CHECK(o.ok && ctx.seerRobot[1].elfPets[0].hp() == 0, "set_hp clamps to 0");
     set_hp(ctx, 1, 0, 300);
     CHECK(!set_hp(ctx, 1, 9, 1).ok, "set_hp rejects bad slot");
 

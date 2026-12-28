@@ -19,6 +19,7 @@
 #include <primitives/battle_primitives.h>
 #include <abnormal-system/abnormal-types.h>
 
+#include "chance_probe_mode.h"
 #include "scenario_harness.h"
 
 using namespace scenario;
@@ -99,6 +100,38 @@ int main() {
                   << drop_games << " /12)\n";
     }
 
+    // Same rule, same percentage, independent outcomes. Exercise the real FSM on
+    // fresh fixtures; installing a test resolver does not grant clone admission to this callback.
+    if (scenario::run_chance_probes()) {
+        for (int mask = 0; mask < 4; ++mask) {
+            struct Gates final : ChanceResolver {
+                int mask = 0;
+                int calls = 0;
+                bool should_enumerate(const ChancePoint& p) const override {
+                    return p.kind == ChanceSiteKind::NativeSkill && p.rule_id == 1107;
+                }
+                int choose(const ChancePoint& p) override {
+                    CHECK(calls < 2 && p.subsite_id == calls && p.percent == 50,
+                          "1107 exposes distinct self-boost and foe-drop gates in original order");
+                    CHECK(p.actor == 0 && p.target == calls, "1107 gate identifies the stat recipient");
+                    return (mask >> (calls++)) & 1;
+                }
+            } gates;
+            gates.mask = mask;
+            ScenarioBattle b(make_party(self_pet({kHuPi, kPaiDa, kPaiDa, kPaiDa, kPaiDa})),
+                             make_party(foe_pet({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
+            b.ctx().seed_rng(1000U);
+            b.start();
+            b.ctx().binary_chance_replay.emplace().weighted_resolver = &gates;
+            b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
+            b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
+            b.drive();
+            CHECK_EQ(gates.calls, 2, "both independent gates are visited even when the first fails");
+            CHECK_EQ(slot_sum(b.ctx(), 0), mask & 1 ? 6 : 0, "first gate controls only caster boosts");
+            CHECK_EQ(slot_sum(b.ctx(), 1), mask & 2 ? -6 : 0, "second gate controls only target drops");
+        }
+    }
+
     // ══ T1231 678 未击败→下3回合每回合攻击+1（谜乱无心斩）══
     {
         // a) 正例：R1 攻击（对手存活）→ R2/R3/R4 每回合攻 +1 → 累计 3，R5 停
@@ -111,7 +144,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK(ctx.getPet(1).hp > 0, "T1231.a 前置：对手存活（未击败）");
+            CHECK(ctx.getPet(1).hp() > 0, "T1231.a 前置：对手存活（未击败）");
             for (int r = 0; r < 3; ++r) {   // R2..R4 窗内（NextRounds 3）
                 b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
                 b.submit_operation(1, BattleFsm::ActionType::NONE, 0);

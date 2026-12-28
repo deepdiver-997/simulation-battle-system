@@ -143,7 +143,7 @@ int storage_int_local(BattleContext* ctx, int key, int def = 0) {
     if (it == ctx->plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -228,7 +228,7 @@ EffectResult effect_1446_hood_break_all_drop(BattleContext* ctx, const EffectArg
         set_storage_int_local(c, audit_key(k1446AuditBase, self, 4),
                               storage_int_local(c, audit_key(k1446AuditBase, self, 4), 0) + 1);
         set_storage_int_local(c, audit_key(k1446AuditBase, self, 5), c->roundCount);
-        if (c->getPet(opp).hp <= 0) {
+        if (c->getPet(opp).hp() <= 0) {
             return;   // 对手已倒：降属无对象（存活门，K470 口径）
         }
         const int drop = storage_int_local(c, audit_key(k1446AuditBase, self, 3), 0);
@@ -267,11 +267,11 @@ EffectResult k478_658_feedback_tick(BattleContext* ctx, const EffectArgs& args) 
         return EffectResult::kOk;
     }
     erase_storage_local(ctx, pending_key);   // 一次性：fire 即清（窗内第二桶空转）
-    if (ctx->getPet(self).hp <= 0) {
+    if (ctx->getPet(self).hp() <= 0) {
         set_storage_int_local(ctx, audit_key(k658AuditBase, self, 9), 5);
         return EffectResult::kOk;   // self 已倒（同归窗口）：反馈无主体
     }
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key(k658AuditBase, self, 9), 6);
         return EffectResult::kOk;   // 对手已倒：反馈无对象（K422/K441 口径）
     }
@@ -308,7 +308,7 @@ EffectResult effect_658_hit_feedback_stance(BattleContext* ctx, const EffectArgs
         set_storage_int_local(ctx, audit_key(k658AuditBase, self, 9), 1);
         return EffectResult::kOk;
     }
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key(k658AuditBase, self, 9), 2);
         return EffectResult::kOk;   // 对手已倒：stance 无判定意义（K438/K470 口径）
     }

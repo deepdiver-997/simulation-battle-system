@@ -174,6 +174,11 @@ EffectResult k432_electric_power_tick(BattleContext* ctx, const EffectArgs& args
 // 加 [0,1] 前缀）。倍数/系别为模板常量，不行参。
 // ═══════════════════════════════════════════════════════════════════════════
 EffectResult effect_42_electric_power_window(BattleContext* ctx, const EffectArgs& args) {
+    // The grouped tick keeps the same audited identity as the original cast.
+    if (args.int_count == 3 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 3) {
+        return k432_electric_power_tick(ctx, args);
+    }
     EFFECT_ARG_GUARD(ctx != nullptr, 42, args, "需要 ctx");
     EFFECT_ARG_GUARD(args.int_args != nullptr && args.int_count >= 4, 42, args,
                      "42 布局=[owner,opp,下限,上限]");
@@ -194,11 +199,18 @@ EffectResult effect_42_electric_power_window(BattleContext* ctx, const EffectArg
 
     // FIRST/SECOND 两桶各挂一条（65 同款：execute_at 精确状态匹配、无镜像——
     // 己方出手恰好命中己方所在侧的桶、单次触发；复用同 source_id 去重刷新）。
-    register_round_effect(ctx, State::BATTLE_FIRST_SKILL_EFFECT, owner, 42, rounds,
-                          {owner, k432ElemElectric, k432Mult}, &k432_electric_power_tick);
-    register_round_effect(ctx, State::BATTLE_SECOND_SKILL_EFFECT, owner, 42, rounds,
-                          {owner, k432ElemElectric, k432Mult}, &k432_electric_power_tick);
+    const auto kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(42)
+        : EffectWindowKind::InRounds;
+    const int start = ctx->round_effect_start_round(owner, rounds, kind);
+    for (const auto timing : {State::BATTLE_FIRST_SKILL_EFFECT, State::BATTLE_SECOND_SKILL_EFFECT}) {
+        Effect effect(42, 0, owner, rounds, EffectArgs({owner, k432ElemElectric, k432Mult}, {0}, {3}),
+                      &effect_42_electric_power_window);
+        ContinuousEffect node(std::move(effect), timing, owner, rounds, start);
+        node.source_id_ = 42;
+        ctx->register_skill_effect(timing, owner, std::move(node));
+    }
     return EffectResult::kOk;
 }
 
-SKILL_EFFECT(42, effect_42_electric_power_window)
+SKILL_EFFECT_AUDITED(42, effect_42_electric_power_window)

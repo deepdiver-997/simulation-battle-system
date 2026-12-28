@@ -100,7 +100,7 @@ int damage_dealt(const ElfPet& att, const ElfPet& def) {
     battle.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     battle.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     battle.drive();
-    return kBigHp - battle.ctx().getPet(1).hp;
+    return kBigHp - battle.ctx().getPet(1).hp();
 }
 
 // 046 直系：单段红伤理论带（restraint/本系倍率显式传入）。

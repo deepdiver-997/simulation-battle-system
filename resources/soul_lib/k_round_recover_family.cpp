@@ -76,7 +76,7 @@ bool armed_this_epoch(BattleContext* ctx, int owner, int storage_key) {
     if (it == pet.soulmark_storage.end()) {
         it = pet.soulmark_storage.emplace(storage_key, int{-1}).first;
     }
-    int* armed_epoch = std::any_cast<int>(&it->second);
+    int* armed_epoch = storage_cast<int>(&it->second);
     if (!armed_epoch) {
         return true;
     }
@@ -188,7 +188,7 @@ EffectResult soulmark_693_skill_effect(BattleContext* ctx, const EffectArgs& arg
         if (attack_fixed_flag == 1 && lost_pct > 0 && g_core && g_core->deal_pink_damage) {
             const ElfPet& self = ctx->getPet(owner);
             const int max_hp = resolve_pet_max_hp(self);
-            const int lost = max_hp > 0 ? max_hp - self.hp : 0;
+            const int lost = max_hp > 0 ? max_hp - self.hp() : 0;
             if (lost > 0) {
                 g_core->deal_pink_damage(ctx, ctx->opponent(owner),
                                          lost * lost_pct / 100, DamageKind::FIXED, owner);
@@ -233,7 +233,7 @@ EffectResult soulmark_227_round_start(BattleContext* ctx, const EffectArgs& args
     if (it == pet.soulmark_storage.end()) {
         it = pet.soulmark_storage.emplace(k227CountBase, int{0}).first;
     }
-    int* count = std::any_cast<int>(&it->second);
+    int* count = storage_cast<int>(&it->second);
     if (!count) {
         return EffectResult::kOk;
     }
@@ -274,16 +274,16 @@ EffectResult soulmark_217_arm(BattleContext* ctx, const EffectArgs& args) {
             if (it == storage.end()) {
                 it = storage.emplace(217 * 100 + 1, FirstRoundGuard{}).first;
             }
-            FirstRoundGuard* guard = std::any_cast<FirstRoundGuard>(&it->second);
+            FirstRoundGuard* guard = storage_cast<FirstRoundGuard>(&it->second);
             if (!guard || guard->consumed) {
                 return;
             }
             // "首回合"：round 1 的 roundCount==0（回合完成时才递增）。
-            if (wctx->roundCount != 0 || self.hp > 0 || !is_attack_damage_event(ev)) {
+            if (wctx->roundCount != 0 || self.hp() > 0 || !is_attack_damage_event(ev)) {
                 return;
             }
             guard->consumed = true;
-            self.hp = 1;
+            self.hp() = 1;
         },
         WatcherScope::TEAM);
     return EffectResult::kOk;

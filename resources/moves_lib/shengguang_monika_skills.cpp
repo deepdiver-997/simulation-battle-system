@@ -65,7 +65,7 @@ EffectResult effect_2426_kill_lv(BattleContext* ctx, const EffectArgs& args) {
     const int owner = args.int_args[0];
     const int target = args.int_args[1];
     const int anomaly = args.int_args[2];
-    if (ctx->getPet(target).hp > 0) {
+    if (ctx->getPet(target).hp() > 0) {
         return EffectResult::kOk;
     }
     // 消耗口径（用户 2026-09-25）：消耗 = (int)(lv/2)，剩余 = lv - (int)(lv/2)——
@@ -288,6 +288,10 @@ EffectResult effect_738_watch_tick(BattleContext* ctx, const EffectArgs& args) {
 }
 
 EffectResult effect_738_attr_watch(BattleContext* ctx, const EffectArgs& args) {
+    if (args.int_count == 2 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 2) {
+        return effect_738_watch_tick(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 4) {
         return EffectResult::kOk;
     }
@@ -297,11 +301,16 @@ EffectResult effect_738_attr_watch(BattleContext* ctx, const EffectArgs& args) {
     if (owner < 0 || owner > 1 || watch_rounds <= 0 || null_rounds <= 0) {
         return EffectResult::kOk;
     }
-    const std::vector<int> tick{owner, null_rounds};
-    register_round_effect(ctx, State::BATTLE_FIRST_AFTER_ACTION, /*owner=*/1 - owner, 738,
-                          watch_rounds, tick, &effect_738_watch_tick);
-    register_round_effect(ctx, State::BATTLE_SECOND_AFTER_ACTION, /*owner=*/1 - owner, 738,
-                          watch_rounds, tick, &effect_738_watch_tick);
+    const int watched = 1 - owner;
+    const EffectWindowKind kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(738) : EffectWindowKind::InRounds;
+    const int start = ctx->round_effect_start_round(watched, watch_rounds, kind);
+    for (State timing : {State::BATTLE_FIRST_AFTER_ACTION, State::BATTLE_SECOND_AFTER_ACTION}) {
+        Effect tick(738, 0, watched, watch_rounds, EffectArgs({owner, null_rounds}, {0}, {2}), &effect_738_attr_watch);
+        ContinuousEffect node(std::move(tick), timing, watched, watch_rounds, start);
+        node.source_id_ = 738;
+        ctx->register_skill_effect(timing, watched, std::move(node));
+    }
     return EffectResult::kOk;
 }
 
@@ -526,7 +535,7 @@ EffectResult effect_1909_retrigger_tick(BattleContext* ctx, const EffectArgs& ar
         return EffectResult::kOk;
     }
     const int max_hp = max_hp_of(ctx, owner);
-    if (ctx->getPet(owner).hp > max_hp * threshold_pct / 100) {
+    if (ctx->getPet(owner).hp() > max_hp * threshold_pct / 100) {
         g_core->reset_hp(ctx, owner, pct);
     }
     return EffectResult::kOk;
@@ -575,13 +584,13 @@ SKILL_EFFECT(2429, effect_2429_pp_zero_cond);
 SKILL_EFFECT(2430, effect_2430_no_damage);
 SKILL_EFFECT(2432, effect_2432_pp_inherit);
 // ── 技能组补全（2026-09-25）──
-SKILL_EFFECT(710, effect_710_clear_drops_then_immune);
+SKILL_EFFECT_AUDITED(710, effect_710_clear_drops_then_immune);
 SKILL_EFFECT(720, effect_720_dodge_if_first);
 SKILL_EFFECT(736, effect_736_clear_boost_then_seal_attr);
-SKILL_EFFECT(738, effect_738_attr_watch);
-SKILL_EFFECT(879, effect_879_break_then_full_heal);
+SKILL_EFFECT_AUDITED(738, effect_738_attr_watch);
+SKILL_EFFECT_AUDITED(879, effect_879_break_then_full_heal);
 SKILL_EFFECT(939, effect_939_second_mover_drain);
-SKILL_EFFECT(1054, effect_1054_reverse_drops_then_anomaly);
+SKILL_EFFECT_AUDITED(1054, effect_1054_reverse_drops_then_anomaly);
 SKILL_EFFECT(1382, effect_1382_lv_on_damage);
 SKILL_EFFECT(1383, effect_1383_all_up_maybe_double);
 SKILL_EFFECT(1384, effect_1384_gain_lv);

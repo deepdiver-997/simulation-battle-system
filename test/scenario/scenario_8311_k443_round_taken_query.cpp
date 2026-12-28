@@ -79,9 +79,9 @@ int main() {
         ScenarioBattle b(scenario::make_party(tank()), scenario::make_party(striker(20)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         drive_foe_attack(b);
-        const int delta = hp_before - ctx.getPet(0).hp;
+        const int delta = hp_before - ctx.getPet(0).hp();
         CHECK(delta > 0, "T1 前提：拍打确实落地（净掉血>0，实际 " + std::to_string(delta) + "）");
         CHECK_EQ(ctx.ws.round_taken_attack_damage[0], delta,
                  "T1 核心：累计 == 净掉血（实扣口径，浮动无关）");
@@ -97,9 +97,9 @@ int main() {
         BattleContext& ctx = b.ctx();
         ctx.getPet(0).shield_bank_.add(/*priority=*/0, /*quantity=*/100000,
                                        /*source_id=*/91001, /*duration=*/0);
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         drive_foe_attack(b);
-        const int delta = hp_before - ctx.getPet(0).hp;
+        const int delta = hp_before - ctx.getPet(0).hp();
         CHECK_EQ(delta, 0, "T2a 前提：盾全吸（本体零掉血）");
         CHECK(ctx.getPet(0).shield_bank_.total() < 100000, "T2a 前提：盾确实被消耗");
         CHECK_EQ(ctx.ws.round_taken_attack_damage[0], 0,
@@ -113,9 +113,9 @@ int main() {
         BattleContext& ctx = b.ctx();
         ctx.getPet(0).shield_bank_.add(/*priority=*/0, /*quantity=*/1,
                                        /*source_id=*/91002, /*duration=*/0);
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         drive_foe_attack(b);
-        const int delta = hp_before - ctx.getPet(0).hp;
+        const int delta = hp_before - ctx.getPet(0).hp();
         CHECK(delta > 0, "T2b 前提：穿盾落地（净掉血>0）");
         CHECK_EQ(ctx.ws.round_taken_attack_damage[0], delta,
                  "T2b 核心：累计 == 净掉血（吸收的 1 点已排除）");
@@ -130,17 +130,17 @@ int main() {
         drive_foe_attack(b);   // 先让攻击落地造底数
         const int base = ctx.ws.round_taken_attack_damage[0];
         CHECK(base > 0, "T3 前提：攻击落地累计>0");
-        const int hp1 = ctx.getPet(0).hp;
+        const int hp1 = ctx.getPet(0).hp();
 
         // ① 效果通道固伤（粉伤，直调原语——非攻击结算路径）
         REQUIRE(fixed_damage(&ctx, 0, 500) == FixedDamageResult::SUCCESS);
-        CHECK_EQ(ctx.getPet(0).hp, hp1 - 500, "T3a 前提：粉伤确实扣了 500");
+        CHECK_EQ(ctx.getPet(0).hp(), hp1 - 500, "T3a 前提：粉伤确实扣了 500");
         CHECK_EQ(ctx.ws.round_taken_attack_damage[0], base, "T3a 核心：粉伤不入账");
 
         // ② 属性直伤（红伤落血但非攻击技能结算——deal_attribute_damage 内部自走）
         const int elems[2] = {0, 0};
         REQUIRE(deal_attribute_damage(&ctx, 0, 300, elems, 1) == FixedDamageResult::SUCCESS);
-        CHECK(ctx.getPet(0).hp < hp1 - 500, "T3b 前提：属性直伤确实扣了血");
+        CHECK(ctx.getPet(0).hp() < hp1 - 500, "T3b 前提：属性直伤确实扣了血");
         CHECK_EQ(ctx.ws.round_taken_attack_damage[0], base, "T3b 核心：属性直伤不入账");
 
         // ③ 回血（体力上升不得反向侵蚀累计）
@@ -163,9 +163,9 @@ int main() {
         CHECK_EQ(ctx.ws.round_taken_attack_damage[0], 0,
                  "T4 核心：回合边界清零（跨入新回合后累计=0，与既有回合窗 reset 口径一致）");
 
-        const int hp_before_r3 = ctx.getPet(0).hp;
+        const int hp_before_r3 = ctx.getPet(0).hp();
         drive_foe_attack(b);   // R3：再挨一刀
-        const int delta3 = hp_before_r3 - ctx.getPet(0).hp;
+        const int delta3 = hp_before_r3 - ctx.getPet(0).hp();
         CHECK(delta3 > 0, "T4 前提：R3 落地");
         CHECK_EQ(ctx.ws.round_taken_attack_damage[0], delta3,
                  "T4 核心：R3 累计只含本回合（≠ r1+delta3=" + std::to_string(r1 + delta3)
@@ -180,9 +180,9 @@ int main() {
                          scenario::make_party(striker(/*atk=*/100000)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         drive_foe_attack(b);   // 致死一刀
-        CHECK_EQ(ctx.getPet(0).hp, 0, "T5 前提：过量击杀（体力归 0）");
+        CHECK_EQ(ctx.getPet(0).hp(), 0, "T5 前提：过量击杀（体力归 0）");
         CHECK_EQ(ctx.ws.round_taken_attack_damage[0], hp_before,
                  "T5 核心：累计 == 掉血前体力（钳 0 净掉血，≠ 申报伤害）");
         std::cout << "  [T5] 过量击杀腿通过（hp_before=" << hp_before << "）\n";

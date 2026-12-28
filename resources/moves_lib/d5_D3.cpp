@@ -28,7 +28,7 @@
 
 #include "common.h"
 
-#include <any>
+#include <utils/flat_storage.h>
 #include <map>
 
 namespace {
@@ -44,7 +44,7 @@ int storage_int(const BattleContext* ctx, int key) {
     if (it == ctx->plugin_storage.end()) {
         return 0;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : 0;
 }
 
@@ -89,11 +89,11 @@ EffectResult effect_883_pool_hit(BattleContext* ctx, const EffectArgs& args) {
             [owner](BattleContext* c, const BattleEvent& ev) {
                 effect_883_enter_consume(c, ev, owner);
             },
-            WatcherScope::TEAM);
+            WatcherScope::TEAM, 0, 0, BattleCallbackCopy::Audited);
     }
     return EffectResult::kOk;
 }
 
 }  // namespace
 
-SKILL_EFFECT(883, effect_883_pool_hit);
+SKILL_EFFECT_AUDITED(883, effect_883_pool_hit);

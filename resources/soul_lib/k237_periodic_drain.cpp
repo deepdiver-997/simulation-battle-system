@@ -65,7 +65,7 @@ EffectResult k237_665_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
     const int opp = ctx->opponent(owner);
     ElfPet& self = ctx->getPet(owner);
     ElfPet& foe = ctx->getPet(opp);
-    if (self.hp <= 0 || foe.hp <= 0) {
+    if (self.hp() <= 0 || foe.hp() <= 0) {
         return EffectResult::kOk;
     }
     const int drain = resolve_pet_max_hp(foe) / row.drain_denom;

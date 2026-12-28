@@ -70,14 +70,14 @@ int main() {
                          scenario::make_party(foe_pet(100, kGuiZhua)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp = 1;
+        ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp() = 1;
         one_round(b, 0, 1);   // R1：击杀（守方鬼爪斩落空），726 武装（R2/R3）
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);
-        const int h1 = ctx.getPet(0).hp;
+        const int h1 = ctx.getPet(0).hp();
         one_round(b, 1, 0);   // R2：替补鬼爪斩（先手）攻击 → 无效
-        CHECK_EQ(ctx.getPet(0).hp, h1, "T1 R2 对手先手攻击被无效");
+        CHECK_EQ(ctx.getPet(0).hp(), h1, "T1 R2 对手先手攻击被无效");
         one_round(b, 1, 0);   // R3：窗口第二回合仍无效
-        CHECK_EQ(ctx.getPet(0).hp, h1, "T1 R3 仍无效");
+        CHECK_EQ(ctx.getPet(0).hp(), h1, "T1 R3 仍无效");
         one_round(b, 1, 1);   // R4：窗口过期（守方用拍打避免+3 先制干扰断言）
         std::cout << "  [T1] 726 下2回合先手攻击无效 通过\n";
     }
@@ -117,9 +117,9 @@ int main() {
         for (int k = 0; k < 4; ++k) {
             bailuo::hold_kind(&ctx, 0, k);
         }
-        ctx.seerRobot[0].elfPets[0].hp = 50000;
+        ctx.seerRobot[0].elfPets[0].hp() = 50000;
         one_round(b, 0, 0);
-        CHECK_EQ(ctx.getPet(0).hp, 100000, "T4 消耗 4 道：4×max/4 回满（回合末）");
+        CHECK_EQ(ctx.getPet(0).hp(), 100000, "T4 消耗 4 道：4×max/4 回满（回合末）");
         CHECK_EQ(bailuo::kind_count(&ctx, 0), 0, "T4 鬼祰全消耗");
         CHECK_EQ(ctx.getPet(0).skills[0].pp, 4, "T4 五技 PP 回满（4/4，回合末退还）");
         CHECK_EQ(ctx.plugin_storage.contains(kSishMarker) ? 1 : 0, 1,
@@ -135,9 +135,9 @@ int main() {
         BattleContext& ctx = b.ctx();
         bailuo::hold_kind(&ctx, 0, 0);
         bailuo::hold_kind(&ctx, 0, 1);
-        ctx.seerRobot[0].elfPets[0].hp = 40000;
+        ctx.seerRobot[0].elfPets[0].hp() = 40000;
         one_round(b, 0, 0);
-        CHECK_EQ(ctx.getPet(0).hp, 89999, "T5 消耗 2 道：2×max/4（39999+50000）");
+        CHECK_EQ(ctx.getPet(0).hp(), 89999, "T5 消耗 2 道：2×max/4（39999+50000）");
         CHECK(ctx.plugin_storage.contains(kSishMarker) == false, "T5 未满四道无标记");
         std::cout << "  [T5] 2469 两道消耗 通过\n";
     }
@@ -150,17 +150,17 @@ int main() {
         BattleContext& ctx = b.ctx();
         one_round(b, 0, 0);   // 首炸：背包 5 只各 -4，无未受到 → 倍率不变
         for (int slot = 1; slot <= 5; ++slot) {
-            CHECK_EQ(ctx.seerRobot[1].elfPets[slot].hp, 99996, "T6 首炸背包 -4");
+            CHECK_EQ(ctx.seerRobot[1].elfPets[slot].hp(), 99996, "T6 首炸背包 -4");
         }
-        ctx.seerRobot[1].elfPets[4].hp = 0;
-        ctx.seerRobot[1].elfPets[5].hp = 0;   // 两只阵亡 → 二炸后未受到 ×2（倍率→16）
+        ctx.seerRobot[1].elfPets[4].hp() = 0;
+        ctx.seerRobot[1].elfPets[5].hp() = 0;   // 两只阵亡 → 二炸后未受到 ×2（倍率→16）
         one_round(b, 0, 0);   // 二炸：本击仍 4 点（倍率影响的是"本场战斗此伤害"）
         for (int slot = 1; slot <= 3; ++slot) {
-            CHECK_EQ(ctx.seerRobot[1].elfPets[slot].hp, 99992, "T6 二炸仍 4 点");
+            CHECK_EQ(ctx.seerRobot[1].elfPets[slot].hp(), 99992, "T6 二炸仍 4 点");
         }
         one_round(b, 0, 0);   // 三炸：4×16=64
-        CHECK_EQ(ctx.seerRobot[1].elfPets[1].hp, 99928, "T6 三炸 64（99992-64）");
-        CHECK_EQ(ctx.seerRobot[1].elfPets[4].hp, 0, "T6 阵亡宠不再受击");
+        CHECK_EQ(ctx.seerRobot[1].elfPets[1].hp(), 99928, "T6 三炸 64（99992-64）");
+        CHECK_EQ(ctx.seerRobot[1].elfPets[4].hp(), 0, "T6 阵亡宠不再受击");
         std::cout << "  [T6] 2472 炸背包倍率 通过\n";
     }
 

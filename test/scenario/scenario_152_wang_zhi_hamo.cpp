@@ -133,12 +133,12 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 3000,
+        CHECK_EQ(ctx.getPet(0).hp(), 3000,
                  "T3 千秋龙威：对手本次出手被无效（无红伤落地）");
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.drive();
-        CHECK(ctx.getPet(0).hp < 3000, "T3 次数型：R2 对手攻击照常（盔已消耗）");
+        CHECK(ctx.getPet(0).hp() < 3000, "T3 次数型：R2 对手攻击照常（盔已消耗）");
         std::cout << "  [T3] 千秋龙威 884 通过\n";
     }
 

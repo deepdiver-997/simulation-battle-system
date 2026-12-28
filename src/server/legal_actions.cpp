@@ -4,9 +4,12 @@
 #include <entities/seer-robot.h>
 #include <entities/skills.h>
 #include <fsm/battleContext.h>
+#include <fsm/switch_legality.h>
 
 namespace server {
 namespace {
+
+constexpr char kActiveSwitchBlocked[] = "active_switch_blocked";
 
 const char* selection_reason(SkillSelectionResult r) {
     switch (r) {
@@ -30,7 +33,7 @@ bool player_must_switch_pet(const BattleContext& ctx, int player) {
     if (slot < 0 || slot >= 6) {
         return false;
     }
-    return ctx.seerRobot[player].elfPets[slot].hp <= 0;
+    return ctx.seerRobot[player].elfPets[slot].hp() <= 0;
 }
 
 bool has_any_legal_action(const LegalActions& legal) {
@@ -47,6 +50,10 @@ bool has_any_legal_action(const LegalActions& legal) {
     // （computed legal 里技能/药剂那档已按 must_choose_pet 标成不可用）。
     for (const auto& p : legal.pets) {
         if (p.usable) {
+            return true;
+        }
+        // 原本可换的槽仅因临时主动锁切而不可选：允许空过，不误判引擎死路。
+        if (!legal.must_choose_pet && legal.can_skip && p.reason == kActiveSwitchBlocked) {
             return true;
         }
     }
@@ -73,14 +80,14 @@ LegalActions compute_legal_actions(const BattleContext& ctx, int player) {
         return out;
     }
 
-    // 与 BattleContext::need_input 同一口径：is_empty 表示"正等着输入"。
-    const bool waiting = ctx.is_empty
+    // 与 BattleContext::need_input 同一口径：缓冲区里没有待解析的输入 = "正等着输入"。
+    const bool waiting = !ctx.input_pending()
         && (ctx.currentState == State::OPERATION_CHOOSE_SKILL_MEDICAMENT
             || ctx.currentState == State::CHOOSE_AFTER_DEATH);
 
     // 没轮到 / 没在等输入 → 预提交视角：列表照给（当下快照），can_act=false。
-    // 调试台要"先给对手交换宠、再给自己交"这类自由顺序 —— 服务端的 pending
-    // 队列本来就会把提前交的动作排到轮到时再派发（见 Room::submit_action）。
+    // 调试台要"先给对手交换宠、再给自己交"这类自由顺序 —— 提前交的动作进 ctx 的输入
+    // 缓冲区，FSM 按到达顺序解析（见 Room::submit_action），不受"轮到谁"限制。
     bool prospective = false;
     if (!waiting) {
         prospective = true;
@@ -149,18 +156,20 @@ LegalActions compute_legal_actions(const BattleContext& ctx, int player) {
         out.skills.push_back(std::move(s));
     }
 
-    // 换宠：与 BattleFsm::operation 的 CHOOSE_PET 分支同口径（hp > 0 且未被锁）。
-    // 切到当前场上精灵在引擎里是合法的（no-op），所以不标成不可用，只给 on_stage 让前端自己灰掉。
+    // 菜单与 FSM 共用主动锁切判据；预提交视角也要反映当前锁切，死后补位则绕过。
+    // 就算选的是当前槽（no-op），FSM 在主动锁切期间也会拒绝该包。
+    const bool active_switch_blocked = ctx.currentState != State::CHOOSE_AFTER_DEATH &&
+                                       !out.expel_locked && battle_rules::is_active_switch_blocked(ctx, player);
     for (int i = 0; i < 6; ++i) {
         const ElfPet& p = ctx.seerRobot[player].elfPets[i];
         LegalPet lp;
         lp.slot = i;
         lp.id = p.id;
         lp.name = p.name;
-        lp.hp = p.hp;
+        lp.hp = p.hp();
         lp.max_hp = p.numericalBase[NumericalPropertyIndex::HP];
         lp.on_stage = (i == slot);
-        if (p.hp <= 0) {
+        if (p.hp() <= 0) {
             lp.usable = false;
             lp.reason = "fainted";
         } else if (out.expel_locked) {
@@ -171,6 +180,9 @@ LegalActions compute_legal_actions(const BattleContext& ctx, int player) {
         } else if (p.is_locked) {
             lp.usable = false;
             lp.reason = "locked";
+        } else if (active_switch_blocked) {
+            lp.usable = false;
+            lp.reason = kActiveSwitchBlocked;
         } else {
             lp.usable = true;
         }
@@ -191,7 +203,7 @@ LegalActions compute_legal_actions(const BattleContext& ctx, int player) {
             lm.name = item->name;
         }
         lm.count = count;
-        lm.usable = !out.must_choose_pet && !out.expel_locked && (count > 0) && (pet.hp > 0);
+        lm.usable = !out.must_choose_pet && !out.expel_locked && (count > 0) && (pet.hp() > 0);
         out.medicines.push_back(std::move(lm));
     }
 

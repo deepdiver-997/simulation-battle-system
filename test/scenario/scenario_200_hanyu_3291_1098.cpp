@@ -134,14 +134,14 @@ int main() {
         drive_round(b, kSlots[0], 0);
         CHECK(ctx.ws.extra_action_count[0] == 1, "TB[fired]：R1 发生一次额外行动");
         CHECK(ctx.plugin_storage.count(kChargesKey0) == 1
-                  && std::any_cast<int>(ctx.plugin_storage[kChargesKey0]) == 2,
+                  && storage_cast<int>(ctx.plugin_storage[kChargesKey0]) == 2,
               "TB[fired]：星皇之怒载荷 +2 层");
         drive_round(b, kSlots[1], 0);
         CHECK_EQ(ctx.ws.preemptive_level[0], 2, "TB[fired]：R2 攻击技先制 +2");
-        CHECK_EQ(std::any_cast<int>(ctx.plugin_storage[kChargesKey0]), 1, "TB[fired]：剩 1 层");
+        CHECK_EQ(storage_cast<int>(ctx.plugin_storage[kChargesKey0]), 1, "TB[fired]：剩 1 层");
         drive_round(b, kSlots[2], 0);
         CHECK_EQ(ctx.ws.preemptive_level[0], 2, "TB[fired]：R3 攻击技先制 +2");
-        CHECK_EQ(std::any_cast<int>(ctx.plugin_storage[kChargesKey0]), 0, "TB[fired]：层数耗尽");
+        CHECK_EQ(storage_cast<int>(ctx.plugin_storage[kChargesKey0]), 0, "TB[fired]：层数耗尽");
         drive_round(b, kSlots[3], 0);
         CHECK_EQ(ctx.ws.preemptive_level[0], 0, "TB[fired]：R4 无先制加成（下2次已用完）");
         std::cout << "  [TB] 触发种子 " << seed_fire << " 载荷轨迹 2→1→0→0 通过\n";
@@ -174,7 +174,7 @@ int main() {
             b.start();
             drive_round(b, 0, 0);   // 30381 一击致命
             BattleContext& ctx = b.ctx();
-            CHECK(ctx.getPet(1).hp <= 0, "TC 前提：对手已被本技能打死");
+            CHECK(ctx.getPet(1).hp() <= 0, "TC 前提：对手已被本技能打死");
             CHECK(ctx.ws.extra_action_count[0] == 0, "TC：对手死亡 → 不触发额外行动");
         }
         std::cout << "  [TC] 击杀不触发（40 种子）通过\n";
@@ -210,13 +210,13 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         drive_round(b, kSlots3[0], 0);   // R1：触发 → 2 层
-        CHECK(std::any_cast<int>(ctx.plugin_storage[kChargesKey0]) == 2, "TD：R1 载荷 2 层");
+        CHECK(storage_cast<int>(ctx.plugin_storage[kChargesKey0]) == 2, "TD：R1 载荷 2 层");
         drive_round(b, kSlots3[1], 0);   // R2：属性技 → 不加先制不耗层
         CHECK_EQ(ctx.ws.preemptive_level[0], 0, "TD：属性技不加先制");
-        CHECK_EQ(std::any_cast<int>(ctx.plugin_storage[kChargesKey0]), 2, "TD：属性技不耗层");
+        CHECK_EQ(storage_cast<int>(ctx.plugin_storage[kChargesKey0]), 2, "TD：属性技不耗层");
         drive_round(b, kSlots3[2], 0);   // R3：攻击技 → +2、耗 1 层
         CHECK_EQ(ctx.ws.preemptive_level[0], 2, "TD：攻击技先制 +2");
-        CHECK_EQ(std::any_cast<int>(ctx.plugin_storage[kChargesKey0]), 1, "TD：攻击技耗 1 层");
+        CHECK_EQ(storage_cast<int>(ctx.plugin_storage[kChargesKey0]), 1, "TD：攻击技耗 1 层");
         std::cout << "  [TD] 属性技不耗层（种子 " << seed2 << "）通过\n";
     }
 

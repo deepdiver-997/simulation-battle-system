@@ -119,7 +119,7 @@ int storage_int_local(BattleContext* ctx, int key, int def = 0) {
     if (it == ctx->plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -157,7 +157,7 @@ EffectResult effect_178_damage_fraction_drain(BattleContext* ctx, const EffectAr
     set_storage_int_local(ctx, audit_key(k178AuditBase, owner, 0), denom_base);
     set_storage_int_local(ctx, audit_key(k178AuditBase, owner, 1), denom_same);
     // 生存门：目标已倒 → 整条跳过（K438/K439/K440 口径）。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key(k178AuditBase, owner, 9), 1);
         return EffectResult::kOk;
     }
@@ -192,7 +192,7 @@ EffectResult effect_178_damage_fraction_drain(BattleContext* ctx, const EffectAr
             return;
         }
         // 存活门：owner 已倒（同归窗口）→ 恢复无对象（K453 T8413 同款）。
-        if (c->getPet(owner).hp <= 0) {
+        if (c->getPet(owner).hp() <= 0) {
             return;
         }
         const int base = ev.amount;   // 实扣口径（护盾吸收+超杀钳制后，K463 引擎事实）
@@ -207,12 +207,12 @@ EffectResult effect_178_damage_fraction_drain(BattleContext* ctx, const EffectAr
             set_storage_int_local(c, audit_key(k178AuditBase, owner, 4), 0);
             return;
         }
-        const int hp0 = c->getPet(owner).hp;
+        const int hp0 = c->getPet(owner).hp();
         if (g_core && g_core->heal_amount) {
             (void)g_core->heal_amount(c, owner, drain);
         }
         set_storage_int_local(c, audit_key(k178AuditBase, owner, 4),
-                              c->getPet(owner).hp - hp0);
+                              c->getPet(owner).hp() - hp0);
     };
     ctx->event_center_.register_watcher(
         EventType::EVENT_TAKE_DAMAGE, owner, ctx->roundCount,
@@ -243,7 +243,7 @@ EffectResult effect_2171_drop_level_drain(BattleContext* ctx, const EffectArgs& 
 
     set_storage_int_local(ctx, audit_key(k2171AuditBase, owner, 0), amount);
     // 生存门：目标已倒 → 整条跳过（K438/K439/K440 口径）。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key(k2171AuditBase, owner, 9), 1);
         return EffectResult::kOk;
     }
@@ -283,14 +283,14 @@ EffectResult effect_2171_drop_level_drain(BattleContext* ctx, const EffectArgs& 
     }
     // 1214 直系双原语：粉伤·固定档打对手 + 等量回自身（字面口径：护罩全吃/击杀回合
     // 照回——内核 drain 系无条件 heal_impl，f_drain_family 记档直系）。
-    const int opp_hp0 = ctx->getPet(opp).hp;
+    const int opp_hp0 = ctx->getPet(opp).hp();
     g_core->deal_pink_damage(ctx, opp, drain, DamageKind::FIXED, owner);
     set_storage_int_local(ctx, audit_key(k2171AuditBase, owner, 6),
-                          opp_hp0 - ctx->getPet(opp).hp);
-    const int owner_hp0 = ctx->getPet(owner).hp;
+                          opp_hp0 - ctx->getPet(opp).hp());
+    const int owner_hp0 = ctx->getPet(owner).hp();
     (void)g_core->heal_amount(ctx, owner, drain);
     set_storage_int_local(ctx, audit_key(k2171AuditBase, owner, 4),
-                          ctx->getPet(owner).hp - owner_hp0);
+                          ctx->getPet(owner).hp() - owner_hp0);
     return EffectResult::kOk;
 }
 

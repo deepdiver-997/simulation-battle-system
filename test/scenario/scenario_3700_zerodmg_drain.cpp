@@ -57,15 +57,15 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(plain_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 5000;   // 压血防封顶
-        const int my0 = ctx.getPet(0).hp;
-        const int foe0 = ctx.getPet(1).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 5000;   // 压血防封顶
+        const int my0 = ctx.getPet(0).hp();
+        const int foe0 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK_EQ(foe0 - ctx.getPet(1).hp, 33333,
+        CHECK_EQ(foe0 - ctx.getPet(1).hp(), 33333,
                  "T3700 341：零伤回合 → RC 吸取 opp 1/3 最大 HP");
-        CHECK_EQ(ctx.getPet(0).hp - my0, 33333, "T3700 341：自身回同量");
+        CHECK_EQ(ctx.getPet(0).hp() - my0, 33333, "T3700 341：自身回同量");
         std::cout << "  [T3700] 零伤吸取 通过\n";
     }
 
@@ -74,12 +74,12 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(plain_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 5000;
-        const int foe0 = ctx.getPet(1).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 5000;
+        const int foe0 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        const int foeLoss = foe0 - ctx.getPet(1).hp;
+        const int foeLoss = foe0 - ctx.getPet(1).hp();
         CHECK(foeLoss > 0 && foeLoss < 33333,
               "T3701 341：有伤回合 → 不吸取（仅攻击红伤）");
         std::cout << "  [T3701] 有伤对照 通过\n";

@@ -12,7 +12,7 @@
 //   - 无正 PP 候选：默认段/额外段都安全归零 0 项（审计 0/0，不崩）。
 #include <array>
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/pet_factory.h>
 #include <entities/numerical-properties.h>
@@ -103,7 +103,7 @@ int audit(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -999;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -999;
@@ -146,10 +146,10 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         const Snap before = snap(ctx, 1);
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         both_act(b, 0, 0);   // 己方 1126；对手拍打（正常消耗 1 点）
         const Snap after = snap(ctx, 1);
-        CHECK(ctx.getPet(0).hp < hp_before, "b1 对手攻击实际命中（受击条件成立）");
+        CHECK(ctx.getPet(0).hp() < hp_before, "b1 对手攻击实际命中（受击条件成立）");
         CHECK_EQ(audit(ctx, kAuditBase + 0), 1, "b2 立即段审计=1");
         CHECK_EQ(audit(ctx, kExtraBase + 0), 1, "b3 额外段审计=1");
         CHECK_EQ(newly_zeroed(before, after), 2, "b4 立即+额外精确归零 2 槽");
@@ -197,10 +197,10 @@ int main() {
         both_act(b, 0, 0);                          // R1：立即+额外各 1
         const Snap after_r1 = snap(ctx, 1);
         const int extra_r1 = audit(ctx, kExtraBase + 0);
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         both_act(b, 1, 0);                          // R2：填充技，对手再攻击
         const Snap after_r2 = snap(ctx, 1);
-        CHECK(ctx.getPet(0).hp < hp_before, "e1 R2 对手攻击命中");
+        CHECK(ctx.getPet(0).hp() < hp_before, "e1 R2 对手攻击命中");
         CHECK_EQ(audit(ctx, kExtraBase + 0), extra_r1, "e2 R2 额外段审计不增长");
         CHECK_EQ(newly_zeroed(after_r1, after_r2), 0, "e3 R2 无新归零槽");
         std::cout << "  [e] 窗过期/单发消费：R2 不再加罚\n";

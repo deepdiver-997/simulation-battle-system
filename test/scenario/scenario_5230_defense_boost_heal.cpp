@@ -28,31 +28,31 @@ void run_case(const char* label, const Levels& levels, std::vector<int> args,
     b.ctx().is_boss_challenge = boss;
     b.start();
     auto& ctx = b.ctx();
-    ctx.getPet(owner).hp = hp;
+    ctx.getPet(owner).hp() = hp;
     for (int slot = 0; slot < 6; ++slot) ctx.ability_levels[owner][slot] = levels[slot];
     for (int r = 0; r < rounds; ++r) {
-        const int hp_start = ctx.getPet(owner).hp;
+        const int hp_start = ctx.getPet(owner).hp();
         b.ctx().debug_step_mode = true;
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.ctx().debug_step_mode = false;
         b.step_until(State::BATTLE_ROUND_END);
-        CHECK_EQ(ctx.getPet(owner).hp, hp_start, "不能提前到ROUND_START回血");
+        CHECK_EQ(ctx.getPet(owner).hp(), hp_start, "不能提前到ROUND_START回血");
         std::array<Levels, 2> before{};
         for (int side = 0; side < 2; ++side)
             for (int slot = 0; slot < 6; ++slot)
                 before[side][slot] = ctx.ability_levels[side][slot];
-        const int enemy_hp = ctx.getPet(1 - owner).hp;
+        const int enemy_hp = ctx.getPet(1 - owner).hp();
         b.step_past(State::BATTLE_ROUND_END);
-        CHECK_EQ(ctx.getPet(owner).hp, std::min(kMaxHp, hp_start + expected_gain),
+        CHECK_EQ(ctx.getPet(owner).hp(), std::min(kMaxHp, hp_start + expected_gain),
                  "1877回合末回血量，满血封顶合法");
-        CHECK_EQ(ctx.getPet(1 - owner).hp, enemy_hp, "只恢复印主体力");
+        CHECK_EQ(ctx.getPet(1 - owner).hp(), enemy_hp, "只恢复印主体力");
         for (int side = 0; side < 2; ++side)
             for (int slot = 0; slot < 6; ++slot)
                 CHECK_EQ(ctx.ability_levels[side][slot], before[side][slot],
                          "六个等级槽逐槽快照，含起始满cap槽");
         std::cout << label << " R" << r + 1 << " hp=" << hp_start << "->"
-                  << ctx.getPet(owner).hp << '\n';
+                  << ctx.getPet(owner).hp() << '\n';
         b.drive();
     }
 }

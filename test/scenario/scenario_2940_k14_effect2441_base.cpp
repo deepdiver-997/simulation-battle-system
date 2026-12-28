@@ -69,8 +69,8 @@ int main() {
         BattleContext& ctx = b.ctx();
         sbs_srand(20261004);
         b.start();
-        ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp = 500;   // 吸取回血可断言
-        const int dummy_hp0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+        ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp() = 500;   // 吸取回血可断言
+        const int dummy_hp0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
         ctx.debug_step_mode = true;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
@@ -79,8 +79,8 @@ int main() {
         CHECK_EQ(ctx.ws.preemptive_level[0], 1, "B 对手无回合类 → 先制+1（FIRST_MOVE_RIGHT 桶）");
         b.drive();
         CHECK_EQ(static_cast<int>(ctx.ws.damage_add_pct[0]), 40, "A2 无提升 → 攻伤窗 40");
-        const int dummy_loss = dummy_hp0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
-        const int holder_gain = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp - 500;
+        const int dummy_loss = dummy_hp0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
+        const int holder_gain = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp() - 500;
         CHECK_EQ(holder_gain, 200000, "C 吸取 = 对手最大体力 20%（200000）");
         CHECK(dummy_loss > 200000, "C2 木桩掉血 ≥ 吸取量（红伤+吸取）");
     }

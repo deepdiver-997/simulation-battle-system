@@ -32,7 +32,10 @@
 //
 // ⚠️ 全程单回合 submit+drive 驱动（速查 §五：禁 while(!FINISHED) 步进——连击多段 +
 //    异常 tick 是高危区）；伤害断言走 resolvedDamage 探针（不受异常 1/8 tick 污染）。
+#include <algorithm>
+#include <array>
 #include <cstdlib>
+#include <set>
 #include <iostream>
 #include <vector>
 
@@ -47,6 +50,7 @@
 #include <primitives/battle_primitives.h>
 
 #include "scenario_harness.h"
+#include "chance_probe_mode.h"
 
 using namespace scenario;
 
@@ -138,6 +142,82 @@ bool foe_has_random_anomaly(BattleContext& ctx) {
         || ctx.has_active_abnormal_status(1, kFrostbite);
 }
 
+void check_451_without_replacement() {
+    struct Picks final : ChanceResolver {
+        bool forced;
+        std::vector<int> chosen;
+        explicit Picks(bool force) : forced(force) {}
+        static bool owns(const ChancePoint& point) {
+            return point.kind == ChanceSiteKind::NativeSkill && point.rule_id == 451;
+        }
+        bool should_enumerate(const ChancePoint& point) const override { return forced && owns(point); }
+        void record_sample(const ChancePoint& point, int id) override {
+            if (!owns(point)) return;
+            CHECK(point.draw == ChanceDraw::LegacySlotRejection && point.options.size() == 3,
+                  "choice preserves the old full pool order");
+            CHECK_EQ(std::count_if(point.options.begin(), point.options.end(),
+                       [](const ChanceOption& o) { return o.weight == 0; }), chosen.size(),
+                     "the resolver cannot pick a duplicate");
+            chosen.push_back(id);
+        }
+        int choose(const ChancePoint& point) override {
+            int id = 999;
+            for (const auto& option : point.options) {
+                if (option.weight > 0) id = std::min(id, option.id);
+            }
+            record_sample(point, id);
+            return id;
+        }
+    };
+    constexpr unsigned seed = 5; // First two old modulo tickets are both Poison.
+    const std::array<int, 3> pool{kBurn, kFrostbite, kPoison};
+    for (bool forced : {false, true}) {
+        auto caster = carrier_pet(kShaXing, 200, 100);
+        // 测试切片改参走 with_forked_body（P1 后体为共享不可变体；写时复制 = 旧逐实例语义）。
+        caster.skills[0].with_forked_body([](SharedSkillBody& body) {
+            auto& nodes = body.effectBranches.at(SkillExecResult::HIT);
+            const auto node = std::find_if(nodes.begin(), nodes.end(),
+                                          [](const auto& n) { return n.effect.id == 451; });
+            REQUIRE(node != nodes.end() && node->effect.args.owned_int_args.size() >= 4);
+            node->effect.args.owned_int_args[3] = 3; // Test-only legal slice: pick all three kinds.
+        });
+        ScenarioBattle b(make_party(caster), make_party(plain_pet(100, 10)));
+        b.start();
+        auto& ctx = b.ctx();
+        ctx.debug_step_mode = true;
+        b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
+        b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
+        ctx.debug_step_mode = false;
+        b.step_until(State::BATTLE_FIRST_SKILL_EFFECT);
+        REQUIRE(b.state() == State::BATTLE_FIRST_SKILL_EFFECT);
+        ctx.seed_rng(seed);
+        SbsRng oracle = ctx.rng();
+        const auto before = oracle.draw_count();
+        std::set<int> taken;
+        std::vector<int> expected;
+        while (taken.size() < pool.size()) {
+            int id = pool[oracle.next() % pool.size()];
+            if (taken.contains(id)) continue;
+            if (forced) {
+                id = 999;
+                for (int candidate : pool) if (!taken.contains(candidate)) id = std::min(id, candidate);
+            }
+            if (taken.size() < pool.size() - 1) expected.push_back(id);
+            taken.insert(id);
+        }
+        REQUIRE(oracle.draw_count() - before > pool.size()); // Exercise actual rejection, not just three draws.
+        Picks picks(forced);
+        auto& replay = ctx.binary_chance_replay.emplace();
+        replay.weighted_resolver = &picks;
+        b.step();
+        CHECK(picks.chosen == expected, "451 records distinct choices, not duplicate tickets");
+        CHECK_EQ(replay.classified_draws, oracle.draw_count() - before, "every actual retry is accounted for");
+        CHECK_EQ(ctx.rng().state(), oracle.state(), "451 consumes exactly the old modulo tickets");
+        for (int id : pool) CHECK(ctx.has_active_abnormal_status(1, id), "451 applies each chosen kind");
+        ctx.binary_chance_replay.reset();
+    }
+}
+
 }  // namespace
 
 int main() {
@@ -146,12 +226,14 @@ int main() {
         return 1;
     }
 
+    if (scenario::run_chance_probes()) check_451_without_replacement();
+
     // ══ C0 三链逐切片白盒（J326 新增）：451 切片不变、160x 行参 [5,10]、双表 0/2 差异 ══
     {
         const Skills c8(kWanOu8);
         const official_data::SkillEffectRecord* e451 = nullptr;
         const official_data::SkillEffectRecord* e1608 = nullptr;
-        for (const auto& rec : c8.rawEffectRecords) {
+        for (const auto& rec : c8.rawEffectRecords()) {
             if (rec.effect_id == 451) e451 = &rec;
             if (rec.effect_id == 1608) e1608 = &rec;
         }
@@ -166,7 +248,7 @@ int main() {
         const Skills c9(kWanOu9);
         const Skills c10(kWanOu10);
         for (const Skills* s : {&c9, &c10}) {
-            for (const auto& rec : s->rawEffectRecords) {
+            for (const auto& rec : s->rawEffectRecords()) {
                 if (rec.effect_id == 1609 || rec.effect_id == 1610) {
                     CHECK(rec.args.size() == 2 && rec.args[0] == 5 && rec.args[1] == 10,
                           "C0) 1609/1610 切片同为 [5,10]");
@@ -234,7 +316,7 @@ int main() {
         CHECK_EQ(dis.combo_min, 1, "C1c) 禁用 1608：无规则行 → 下限回 1");
         CHECK_EQ(dis.combo_max, 1, "C1c) 禁用 1608：上限回 1");
         bool has451 = false, has1608 = false;
-        for (const auto& rec : dis.rawEffectRecords) {
+        for (const auto& rec : dis.rawEffectRecords()) {
             has451 |= (rec.effect_id == 451);
             has1608 |= (rec.effect_id == 1608);
         }

@@ -36,7 +36,7 @@ EffectResult j158_796_tick(BattleContext* ctx, const EffectArgs& args) {
     if (self < 0 || self > 1 || opp < 0 || opp > 1 || denom <= 0) {
         return EffectResult::kOk;
     }
-    const int foe_hp = ctx->getPet(opp).hp;
+    const int foe_hp = ctx->getPet(opp).hp();
     if (foe_hp <= 0) {
         return EffectResult::kOk;   // 对手已倒（495 存活门）
     }
@@ -46,7 +46,7 @@ EffectResult j158_796_tick(BattleContext* ctx, const EffectArgs& args) {
     }
     const int before = foe_hp;
     (void)g_core->fixed_damage(ctx, opp, dmg);
-    const int dealt = before - ctx->getPet(opp).hp;
+    const int dealt = before - ctx->getPet(opp).hp();
     if (dealt > 0) {
         (void)g_core->heal_amount(ctx, self, dealt);
     }

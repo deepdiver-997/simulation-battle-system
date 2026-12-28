@@ -62,7 +62,7 @@ EffectResult effect_1583_second_round_fixed(BattleContext* ctx, const EffectArgs
     EFFECT_ARG_GUARD(per_round >= 0 && ctx->roundCount >= 0, 1583, args,
                      "每回合固伤与内核轮号须非负");
     if (acting_side_is_first(ctx) || per_round == 0
-        || ctx->getPet(owner).hp <= 0 || ctx->getPet(target).hp <= 0
+        || ctx->getPet(owner).hp() <= 0 || ctx->getPet(target).hp() <= 0
         || !g_core || !g_core->deal_pink_damage) {
         return EffectResult::kOk;
     }
@@ -89,8 +89,8 @@ EffectResult effect_1554_lowhp_self_anomaly_and_immunity(BattleContext* ctx,
                      1554, args, "需要不同的双方");
     EFFECT_ARG_GUARD(denominator > 0 && is_valid_abnormal_status_id(anomaly) && counts >= 0,
                      1554, args, "需要正除数、合法异常码及非负次数");
-    if (ctx->getPet(owner).hp <= 0
-        || static_cast<long long>(ctx->getPet(owner).hp) * denominator >= max_hp_of(ctx, owner)
+    if (ctx->getPet(owner).hp() <= 0
+        || static_cast<long long>(ctx->getPet(owner).hp()) * denominator >= max_hp_of(ctx, owner)
         || !g_core || !g_core->apply_anomaly) {
         return EffectResult::kOk;
     }

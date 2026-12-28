@@ -89,7 +89,7 @@ int main() {
         b.drive();
         const int raw = ctx.ws.raw_attack_damage[0];
         CHECK(raw > 0, "T1 前提：攻击伤害落地");
-        CHECK_EQ(ctx.getPet(1).hp, 9999 - raw - 150,
+        CHECK_EQ(ctx.getPet(1).hp(), 9999 - raw - 150,
                  "T1 核心：3 种提升 → 附加 150 固伤（无天敌不翻倍）；1178 不触发");
         std::cout << "  [T1] 3 种提升固伤 150 通过（裸伤 " << raw << "）\n";
     }
@@ -107,7 +107,7 @@ int main() {
         b.drive();
         const int raw = ctx.ws.raw_attack_damage[0];
         CHECK(raw > 0, "T2 前提：攻击伤害落地");
-        CHECK_EQ(ctx.getPet(1).hp, 9999 - raw - 200,
+        CHECK_EQ(ctx.getPet(1).hp(), 9999 - raw - 200,
                  "T2 核心：2 种提升 × 50 × 天敌翻倍 = 200 固伤");
         std::cout << "  [T2] 天敌固伤翻倍 200 通过\n";
     }
@@ -124,7 +124,7 @@ int main() {
         b.drive();
         const int raw = ctx.ws.raw_attack_damage[0];
         CHECK(raw > 0, "T3 前提：攻击伤害落地");
-        CHECK_EQ(ctx.getPet(1).hp, 9999 - 2 * raw,
+        CHECK_EQ(ctx.getPet(1).hp(), 9999 - 2 * raw,
                  "T3 核心：零提升 → 无固伤；1178 翻倍（掉血=2×裸伤）");
         std::cout << "  [T3] 零提升伤害翻倍 通过\n";
     }
@@ -142,7 +142,7 @@ int main() {
         b.drive();
         const int raw = ctx.ws.raw_attack_damage[0];
         CHECK(raw > 0, "T4 前提：攻击伤害落地");
-        CHECK_EQ(ctx.getPet(1).hp, 9999 - 2 * raw,
+        CHECK_EQ(ctx.getPet(1).hp(), 9999 - 2 * raw,
                  "T4 核心：负等级不计入提升（kinds=0）→ 1158 不发、1178 翻倍");
         std::cout << "  [T4] 负等级不算提升 通过\n";
     }
@@ -160,7 +160,7 @@ int main() {
         b.drive();
         const int raw = ctx.ws.raw_attack_damage[0];
         CHECK(raw > 0, "T5 前提：拍打伤害落地");
-        CHECK_EQ(ctx.getPet(1).hp, 9999 - raw,
+        CHECK_EQ(ctx.getPet(1).hp(), 9999 - raw,
                  "T5 核心：效果只随 30937 走——拍打无固伤无翻倍");
         std::cout << "  [T5] 链随技能走对照 通过\n";
     }

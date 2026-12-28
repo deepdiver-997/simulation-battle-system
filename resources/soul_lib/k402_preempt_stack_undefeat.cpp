@@ -332,7 +332,7 @@ EffectResult k402_1475_defeat_status(BattleContext* ctx, const SoulNodeArgs& a) 
         return EffectResult::kOk;
     }
     // ── 未击败支：本回合攻击过且对手仍是活体（记档②）→ 下回合先制+1/增伤 P% ──
-    if (ctx->seerRobot[foe].elfPets[foe_slot].hp <= 0) {
+    if (ctx->seerRobot[foe].elfPets[foe_slot].hp() <= 0) {
         return EffectResult::kOk;   // 对手已死但非我所杀 → 两支都不结（lingchao 同门）
     }
     if (!executed_skill_this_round(ctx, owner) || !executed_skill_is_attack(ctx, owner)) {
@@ -382,7 +382,7 @@ EffectResult k402_1475_death(BattleContext* ctx, const SoulNodeArgs& a) {
     }
     const int owner = a.owner;
     const int slot = ctx->on_stage[owner];
-    if (slot < 0 || slot > 5 || ctx->seerRobot[owner].elfPets[slot].hp > 0) {
+    if (slot < 0 || slot > 5 || ctx->seerRobot[owner].elfPets[slot].hp() > 0) {
         return EffectResult::kOk;   // 宿主未倒（死亡时点桶）
     }
     // 同尸门（k188：MOVER_DEATH 态每回合都走，死亡时 epoch 作防重）。
@@ -403,13 +403,13 @@ EffectResult k402_1475_death(BattleContext* ctx, const SoulNodeArgs& a) {
                 continue;
             }
             ElfPet& mate = ctx->seerRobot[owner].elfPets[i];
-            if (mate.hp <= 0 || ctx->is_vanished(owner, i)) {
+            if (mate.hp() <= 0 || ctx->is_vanished(owner, i)) {
                 continue;
             }
             const int cap = resolve_pet_max_hp(mate);
             const int amount = cap / heal_denom;
             if (amount > 0) {
-                mate.hp = std::min(cap, mate.hp + amount);
+                mate.hp() = std::min(cap, mate.hp() + amount);
             }
         }
     }
@@ -629,7 +629,7 @@ EffectResult k402_1630_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
     erase_int(ctx, base + k1630TriggerRound);   // 每回合重置触发戳（FMR 消费当回合）
     const ElfPet& self = ctx->getPet(owner);
     const ElfPet& foe = ctx->getPet(1 - owner);
-    if (!(self.hp > 0 && foe.hp > 0 && self.hp > foe.hp)) {
+    if (!(self.hp() > 0 && foe.hp() > 0 && self.hp() > foe.hp())) {
         return EffectResult::kOk;   // 高体门不满足（等号不触发，K377 严格档）
     }
     const HostRow row = host_row(ctx, a, kMark1630);

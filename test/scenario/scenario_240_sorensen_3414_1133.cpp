@@ -77,7 +77,7 @@ int main() {
         b.drive();
         const int raw = ctx.ws.raw_attack_damage[0];
         CHECK(raw > 0, "T1 前提：攻击伤害落地");
-        CHECK_EQ(ctx.getPet(1).hp, 9999 - raw - 720,
+        CHECK_EQ(ctx.getPet(1).hp(), 9999 - raw - 720,
                  "T1 核心：6 槽全同（含 0==0）→ 6×120=720 固伤");
         std::cout << "  [T1] 全零 6 同固伤 720 通过（裸伤 " << raw << "）\n";
     }
@@ -95,7 +95,7 @@ int main() {
         b.drive();
         const int raw = ctx.ws.raw_attack_damage[0];
         CHECK(raw > 0, "T2 前提：攻击伤害落地");
-        CHECK_EQ(ctx.getPet(1).hp, 9999 - raw - 600,
+        CHECK_EQ(ctx.getPet(1).hp(), 9999 - raw - 600,
                  "T2 核心：攻槽 2≠0 → 5 槽相同 → 5×120=600 固伤");
         std::cout << "  [T2] 一槽不同固伤 600 通过\n";
     }
@@ -117,7 +117,7 @@ int main() {
         CHECK(ctx.ability_levels[1][0] == 0 && ctx.ability_levels[1][1] == 0
                   && ctx.ability_levels[1][2] == 0,
               "T3 前提：链内 1217 已消掉对手强化");
-        CHECK_EQ(ctx.getPet(1).hp, 9999 - raw - 360,
+        CHECK_EQ(ctx.getPet(1).hp(), 9999 - raw - 360,
                  "T3 核心：消强后仅自身 3 个零槽相同 → 3×120=360（数据序=执行序）");
         std::cout << "  [T3] 消强后比对固伤 360 通过\n";
     }
@@ -134,7 +134,7 @@ int main() {
         b.drive();
         const int raw = ctx.ws.raw_attack_damage[0];
         CHECK(raw > 0, "T4 前提：拍打伤害落地");
-        CHECK_EQ(ctx.getPet(1).hp, 9999 - raw,
+        CHECK_EQ(ctx.getPet(1).hp(), 9999 - raw,
                  "T4 核心：非 30995 攻击无固伤链");
         std::cout << "  [T4] 拍打无链对照 通过\n";
     }

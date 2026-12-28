@@ -126,7 +126,7 @@ EffectResult k295_613_skill_effect(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     const int opp = ctx->opponent(owner);
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;   // 对手已倒：门闭（K290 652 同款守卫）
     }
     const HostRow row = host_row(ctx, a, kMarkId);

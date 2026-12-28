@@ -101,5 +101,5 @@ EffectResult effect_1856_all_boost_mirror_drop(BattleContext* ctx, const EffectA
 
 }  // namespace
 
-SKILL_EFFECT(1177, effect_1177_double_boosts)
-SKILL_EFFECT(1856, effect_1856_all_boost_mirror_drop)
+SKILL_EFFECT_AUDITED(1177, effect_1177_double_boosts)
+SKILL_EFFECT_AUDITED(1856, effect_1856_all_boost_mirror_drop)

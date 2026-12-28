@@ -26,7 +26,7 @@
 //     30% 减伤 → [47,56]；50% 减伤 → [34,40]。
 //   - 审计槽（键式见插件头注）：slot0=末掷结果/1=回退武装/2=末掷回合/3={2}回显/
 //     8=累计掷点/9=跳过原因。逐回合结果在 drive 之间读（末次掷点槽会被下回合覆盖）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 
@@ -63,7 +63,7 @@ int storage_int(BattleContext& ctx, int key, int fallback) {
     if (it == ctx.plugin_storage.end()) {
         return fallback;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : fallback;
 }
 
@@ -89,8 +89,8 @@ ElfPet carrier_pet(int id, const char* name, int carrier, int speed, int atk, in
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -112,13 +112,13 @@ ElfPet foe_pet(int id, const char* name, const std::array<int, 5>& moves, int sp
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
 void set_onstage_hp(ScenarioBattle& b, int side, int v) {
-    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp = v;
+    b.ctx().seerRobot[side].elfPets[b.ctx().on_stage[side]].hp() = v;
 }
 
 int next_replacement_slot(ScenarioBattle& b, int side) {
@@ -126,7 +126,7 @@ int next_replacement_slot(ScenarioBattle& b, int side) {
         if (slot == b.ctx().on_stage[side]) {
             continue;
         }
-        if (b.ctx().seerRobot[side].elfPets[slot].hp > 0) {
+        if (b.ctx().seerRobot[side].elfPets[slot].hp() > 0) {
             return slot;
         }
     }
@@ -140,7 +140,7 @@ void run_round(ScenarioBattle& b, BattleFsm::ActionType a0, int i0,
     b.submit_operation(1, a1, i1);
     b.drive();
     while (b.state() == State::CHOOSE_AFTER_DEATH) {
-        const int dead = b.ctx().getPet(0).hp <= 0 ? 0 : 1;
+        const int dead = b.ctx().getPet(0).hp() <= 0 ? 0 : 1;
         b.submit_operation(dead, BattleFsm::ActionType::CHOOSE_PET,
                            next_replacement_slot(b, dead));
         b.drive();
@@ -203,7 +203,7 @@ int main() {
         // 免异常透明性：对手挂 9 回合全异常免疫——封属授予/拦截照常（封属≠异常通道）
         (void)ctx.grant_immunity(1, ImmunityType::ANOMALY, coverage_all(),
                                  /*anomaly_mask=*/0, /*duration_rounds=*/9);
-        const int hp0 = ctx.getPet(0).hp;
+        const int hp0 = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(storage_int(ctx, k1369Base + 0 * 16 + 0, -1), 1,
                  "T8430.a R1 首掷命中 → 封攻武装（slot0）");
@@ -212,7 +212,7 @@ int main() {
         CHECK_EQ(storage_int(ctx, k1369Base + 0 * 16 + 8, -1), 1, "T8430.a 掷点计数=1");
         CHECK_EQ(ctx.ws.skill_exec_result[1], SkillExecResult::SKILL_INVALID,
                  "T8430.a 对手攻击技拍打被无效（SKILL_INVALID+补偿分支）");
-        CHECK_EQ(ctx.getPet(0).hp, hp0, "T8430.a 拍打被无效 → 印主无伤");
+        CHECK_EQ(ctx.getPet(0).hp(), hp0, "T8430.a 拍打被无效 → 印主无伤");
         // R2：窗内 tick 重掷命中（49）→ 封攻续；对手属性技鸣叫不受 SEAL_ATTACK 影响 → 攻-1
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 1);
         CHECK_EQ(storage_int(ctx, k1369Base + 0 * 16 + 0, -1), 1,
@@ -251,16 +251,16 @@ int main() {
                       "，公式带：full=69.2×v∈[58,69] → ×0.7∈[40,48]，实测 45）");
         }
         // R2：tick 重掷 HIT → 封攻；拍打被无效（无伤）；回退不武装（M1 杀点）
-        const int hp_after_r1 = ctx.getPet(0).hp;
+        const int hp_after_r1 = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(storage_int(ctx, k1369Base + 0 * 16 + 0, -1), 1, "T8430.b R2 重掷命中");
         CHECK_EQ(storage_int(ctx, k1369Base + 0 * 16 + 1, -1), 0,
                  "T8430.b R2 掷中 → 回退不武装（触发不回退）");
-        CHECK_EQ(ctx.getPet(0).hp, hp_after_r1, "T8430.b R2 拍打被无效 → 无伤");
+        CHECK_EQ(ctx.getPet(0).hp(), hp_after_r1, "T8430.b R2 拍打被无效 → 无伤");
         // R3：tick 重掷 HIT → 封攻续
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(storage_int(ctx, k1369Base + 0 * 16 + 0, -1), 1, "T8430.b R3 重掷命中");
-        CHECK_EQ(ctx.getPet(0).hp, hp_after_r1, "T8430.b R3 拍打被无效 → 无伤");
+        CHECK_EQ(ctx.getPet(0).hp(), hp_after_r1, "T8430.b R3 拍打被无效 → 无伤");
         // R4：窗过期（N=3：首跳 R1 + tick R2/R3）→ 无掷点无封攻；R1 的减伤已随当回合失效
         // → 拍打全额（M6 杀点：减伤若跨回合残留则落 30% 带）
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -305,7 +305,7 @@ int main() {
         b.start();
         b.ctx().seed_rng(1);   // 本块 rand 定标（记账见块注）
         BattleContext& ctx = b.ctx();
-        const int hp0 = ctx.getPet(0).hp;
+        const int hp0 = ctx.getPet(0).hp();
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(storage_int(ctx, k1196Base + 0 * 16 + 0, -1), 1,
                  "T8430.d R1 首掷命中 → 封攻武装");
@@ -313,8 +313,8 @@ int main() {
                  "T8430.d 掷中 → 不发回退票（slot1=0，M1 杀点）");
         CHECK_EQ(ctx.ws.skill_exec_result[1], SkillExecResult::SKILL_INVALID,
                  "T8430.d 对手拍打被无效");
-        CHECK_EQ(ctx.getPet(0).hp, hp0, "T8430.d 拍打被无效 → 印主无伤");
-        CHECK(ctx.getPet(1).hp < max_hp_of_pet(ctx.getPet(1)),
+        CHECK_EQ(ctx.getPet(0).hp(), hp0, "T8430.d 拍打被无效 → 印主无伤");
+        CHECK(ctx.getPet(1).hp() < max_hp_of_pet(ctx.getPet(1)),
               "T8430.d 31150 自身特攻照常结算（1048 兄弟无异常不加成）");
         std::cout << "  [T8430.d] 1196 封攻命中 通过\n";
     }
@@ -400,12 +400,12 @@ int main() {
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
         CHECK_EQ(storage_int(ctx, k1196Base + 0 * 16 + 0, -1), 1, "T8430.g R1 首掷命中 → 封攻");
         set_onstage_hp(b, 1, 300);   // 压对手血（136 自愈回施放方；满血=伪阴性，K454 教训）
-        const int foe_hp_before = ctx.getPet(1).hp;
+        const int foe_hp_before = ctx.getPet(1).hp();
         // R2：对手用小太阳（攻击技）→ 被封攻无效 → SKILL_INVALID 趟 → 136 自愈 1/4 max
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(ctx.ws.skill_exec_result[1], SkillExecResult::SKILL_INVALID,
                  "T8430.g 小太阳被无效");
-        CHECK_EQ(ctx.getPet(1).hp - foe_hp_before, max_hp_of_pet(ctx.getPet(1)) / 4,
+        CHECK_EQ(ctx.getPet(1).hp() - foe_hp_before, max_hp_of_pet(ctx.getPet(1)) / 4,
                  "T8430.g 无效趟自愈发生（=INVALID 通道实证；M3 杀点：hit_invalid=true 则无自愈）");
         std::cout << "  [T8430.g] 1196 封攻=技能无效（补偿差分） 通过\n";
     }
@@ -423,12 +423,12 @@ int main() {
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, 0);
         CHECK_EQ(storage_int(ctx, k1196Base + 0 * 16 + 1, -1), 1, "T8430.h R1 票武装");
         set_onstage_hp(b, 1, 300);
-        const int foe_hp_before = ctx.getPet(1).hp;
+        const int foe_hp_before = ctx.getPet(1).hp();
         // R2：对手用灵魂之歌（属性技）→ 回退票拦下（INVALID）→ 136 自愈、15 害怕剥离
         run_round(b, BattleFsm::ActionType::NONE, 0, BattleFsm::ActionType::SELECT_SKILL, 0);
         CHECK_EQ(ctx.ws.skill_exec_result[1], SkillExecResult::SKILL_INVALID,
                  "T8430.h 灵魂之歌被票无效（非 HIT——K454 1838 差分面）");
-        CHECK_EQ(ctx.getPet(1).hp - foe_hp_before, max_hp_of_pet(ctx.getPet(1)) / 4,
+        CHECK_EQ(ctx.getPet(1).hp() - foe_hp_before, max_hp_of_pet(ctx.getPet(1)) / 4,
                  "T8430.h INVALID 补偿自愈（M7 杀点：SEAL_ATTRIBUTE_HIT 则无自愈）");
         CHECK(!ctx.has_active_abnormal_status(0, kFear),
               "T8430.h 15 害怕随无效剥离（HIT 语义会照常命中却剥离效果——本面区分通道）");

@@ -36,7 +36,7 @@ std::array<ElfPet, 6> party(int hp = 800, int atk = 100) {
 
 // 手动把某槽打死（模拟"绕过原语的直写"路径：咤连锁击杀场下宠 / 反弹伤害直写 hp -= n）。
 void hard_kill(BattleContext& ctx, int side, int slot) {
-    ctx.seerRobot[side].elfPets[slot].hp = 0;
+    ctx.seerRobot[side].elfPets[slot].hp() = 0;
 }
 
 } // namespace
@@ -74,16 +74,16 @@ int main() {
         CHECK_EQ(reduce_max_hp_pct(&ctx, 0, 4, 90, /*floor=*/30), 30,
                  "A4 削减到 10 但下限 30 → 钳到 30");
         ctx.seerRobot[0].elfPets[4].numericalBase[NumericalPropertyIndex::HP] = 800;
-        ctx.seerRobot[0].elfPets[4].hp = 800;   // 复位
+        ctx.seerRobot[0].elfPets[4].hp() = 800;   // 复位
 
         // A5 削减上限会同步压低当前体力（不可能高于上限）
-        ctx.seerRobot[0].elfPets[5].hp = 800;
+        ctx.seerRobot[0].elfPets[5].hp() = 800;
         reduce_max_hp_pct(&ctx, 0, 5, 50);
-        CHECK(ctx.seerRobot[0].elfPets[5].hp <= ctx.seerRobot[0].elfPets[5]
+        CHECK(ctx.seerRobot[0].elfPets[5].hp() <= ctx.seerRobot[0].elfPets[5]
                                                   .numericalBase[NumericalPropertyIndex::HP],
               "A5 削减上限后当前体力必须不高于新上限");
         ctx.seerRobot[0].elfPets[5].numericalBase[NumericalPropertyIndex::HP] = 800;
-        ctx.seerRobot[0].elfPets[5].hp = 800;
+        ctx.seerRobot[0].elfPets[5].hp() = 800;
 
         std::cout << "A 组通过：三态判据 + 削减下限（消逝与数值削减分离）\n";
     }
@@ -133,7 +133,7 @@ int main() {
         // B6 消逝真实落地：上限 0/0（官方"体力上限直接变成 0/0"）
         CHECK_EQ(ctx.seerRobot[0].elfPets[3].numericalBase[NumericalPropertyIndex::HP], 0,
                  "B6 消逝后体力上限应为 0");
-        CHECK_EQ(ctx.seerRobot[0].elfPets[3].hp, 0, "B6 消逝后当前体力应为 0");
+        CHECK_EQ(ctx.seerRobot[0].elfPets[3].hp(), 0, "B6 消逝后当前体力应为 0");
 
         std::cout << "B 组通过：位置查询族（阵亡占位、消逝挖空）\n";
     }
@@ -239,14 +239,14 @@ int main() {
         register_death_interceptor(&x, DeathInterceptor{
             /*source_effect_id=*/7001, /*owner=*/0, /*sees_hp_consume=*/false,
             [](BattleContext* c, int side, int slot, int, DefeatCause) {
-                c->seerRobot[side].elfPets[slot].hp = 1;   // 残留 1 点
+                c->seerRobot[side].elfPets[slot].hp() = 1;   // 残留 1 点
                 return true;
             }});
         hard_kill(x, 0, 1);
         x.pet_death_notified[0][1] = false;
         CHECK(defeat_pet(&x, 0, 1, 0, DefeatCause::DAMAGE) == DefeatResult::INTERCEPTED,
               "D3 残留体力免死应拦下伤害致死");
-        CHECK_EQ(x.seerRobot[0].elfPets[1].hp, 1, "D3 拦下后体力应写回残留值");
+        CHECK_EQ(x.seerRobot[0].elfPets[1].hp(), 1, "D3 拦下后体力应写回残留值");
         x.event_center_.drain(&x, x.roundCount);
         CHECK_EQ(seen.count, 1, "D3 被拦下不应发 EVENT_DEATH");
 
@@ -264,7 +264,7 @@ int main() {
             [](BattleContext* c, int side, int slot, int, DefeatCause) {
                 const int max_hp = c->seerRobot[side].elfPets[slot]
                                         .numericalBase[NumericalPropertyIndex::HP];
-                c->seerRobot[side].elfPets[slot].hp = max_hp;   // 复活回满（真2命）
+                c->seerRobot[side].elfPets[slot].hp() = max_hp;   // 复活回满（真2命）
                 return true;
             }});
         hard_kill(x, 0, 1);
@@ -308,7 +308,7 @@ int main() {
         BattleContext& x = e.ctx();
         x.on_stage[0] = 0;
 
-        int recorded_hp = x.seerRobot[0].elfPets[3].hp;   // 官方 idx=224：游戏开始时记录体力
+        int recorded_hp = x.seerRobot[0].elfPets[3].hp();   // 官方 idx=224：游戏开始时记录体力
         int revive_calls = 0;
         register_death_interceptor(&x, DeathInterceptor{
             /*source_effect_id=*/8001, /*owner=*/0, /*sees_hp_consume=*/true,
@@ -317,7 +317,7 @@ int main() {
                     return false;   // 已消逝不可复活
                 }
                 ++revive_calls;
-                c->seerRobot[side].elfPets[slot].hp = recorded_hp;   // 回"记录体力"，不是回满
+                c->seerRobot[side].elfPets[slot].hp() = recorded_hp;   // 回"记录体力"，不是回满
                 return true;
             }});
 
@@ -327,7 +327,7 @@ int main() {
         sync_pending_deaths(&x);
         CHECK_EQ(revive_calls, 1,
                  "E1 ★场下死亡必须触发死亡漏斗（官方：灵神/朱雀「在场下死亡时复活」）");
-        CHECK_EQ(x.seerRobot[0].elfPets[3].hp, recorded_hp,
+        CHECK_EQ(x.seerRobot[0].elfPets[3].hp(), recorded_hp,
                  "E2 ★后场复活回到「游戏开始记录的体力」，不是回满（官方 idx=224）");
         CHECK_EQ(count_dead(&x, 0, DeadScope::ROSTER), 0,
                  "E3 复活后该方应无阵亡（不该被计入任何阵亡口径）");

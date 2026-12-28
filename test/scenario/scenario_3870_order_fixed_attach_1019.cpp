@@ -70,12 +70,12 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(300, 300)), make_party(foe_pet(99999)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 66000;   // 预压血量（回复 33333 需足额余量，SOP §五.2）
-        const int hp0 = ctx.getPet(0).hp;
-        const int foe_hp0 = ctx.getPet(1).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 66000;   // 预压血量（回复 33333 需足额余量，SOP §五.2）
+        const int hp0 = ctx.getPet(0).hp();
+        const int foe_hp0 = ctx.getPet(1).hp();
         one_round(b);
-        CHECK_EQ(ctx.getPet(0).hp - hp0, 99999 / 3, "T3870.a 先手回复 = max/3");
-        const int foe_delta = foe_hp0 - ctx.getPet(1).hp;
+        CHECK_EQ(ctx.getPet(0).hp() - hp0, 99999 / 3, "T3870.a 先手回复 = max/3");
+        const int foe_delta = foe_hp0 - ctx.getPet(1).hp();
         CHECK(foe_delta > 25080 && foe_delta < 25110,
               "T3870.a 对手掉血 = 红伤带 + 附加 24999");
         std::cout << "  [T3870.a] 先手正例 通过（对手掉血=" << foe_delta << "）\n";
@@ -86,12 +86,12 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(300, 300)), make_party(foe_pet(800)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 99500;
-        const int hp0 = ctx.getPet(0).hp;
-        const int foe_hp0 = ctx.getPet(1).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 99500;
+        const int hp0 = ctx.getPet(0).hp();
+        const int foe_hp0 = ctx.getPet(1).hp();
         one_round(b);
-        CHECK_EQ(ctx.getPet(0).hp, hp0, "T3870.b 附加 200 不高于门 → 无回复");
-        const int foe_delta = foe_hp0 - ctx.getPet(1).hp;
+        CHECK_EQ(ctx.getPet(0).hp(), hp0, "T3870.b 附加 200 不高于门 → 无回复");
+        const int foe_delta = foe_hp0 - ctx.getPet(1).hp();
         CHECK(foe_delta > 285 && foe_delta < 306, "T3870.b 对手掉血 = 红伤带 + 附加 200");
         std::cout << "  [T3870.b] 先手门负例 通过（对手掉血=" << foe_delta << "）\n";
     }
@@ -101,12 +101,12 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(100, 300)), make_party(foe_pet(99999, 300)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 99500;
-        const int hp0 = ctx.getPet(0).hp;
-        const int foe_hp0 = ctx.getPet(1).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 99500;
+        const int hp0 = ctx.getPet(0).hp();
+        const int foe_hp0 = ctx.getPet(1).hp();
         one_round(b);
-        CHECK_EQ(ctx.getPet(0).hp, hp0, "T3870.c 附加 150 不高于门 → 无吸取");
-        const int foe_delta = foe_hp0 - ctx.getPet(1).hp;
+        CHECK_EQ(ctx.getPet(0).hp(), hp0, "T3870.c 附加 150 不高于门 → 无吸取");
+        const int foe_delta = foe_hp0 - ctx.getPet(1).hp();
         CHECK(foe_delta > 235 && foe_delta < 255, "T3870.c 对手掉血 = 红伤带 + 附加 150");
         std::cout << "  [T3870.c] 后手门负例 通过（对手掉血=" << foe_delta << "）\n";
     }
@@ -117,12 +117,12 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(100, 600)), make_party(foe_pet(99999, 200)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 66000;   // 预压血量（吸取回复 24999 需余量）
-        const int hp0 = ctx.getPet(0).hp;
-        const int foe_hp0 = ctx.getPet(1).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 66000;   // 预压血量（吸取回复 24999 需余量）
+        const int hp0 = ctx.getPet(0).hp();
+        const int foe_hp0 = ctx.getPet(1).hp();
         one_round(b);
-        CHECK_EQ(ctx.getPet(0).hp - hp0, 99999 / 4, "T3870.d 后手吸取 = 对手 max/4 等量回复");
-        const int foe_delta = foe_hp0 - ctx.getPet(1).hp;
+        CHECK_EQ(ctx.getPet(0).hp() - hp0, 99999 / 4, "T3870.d 后手吸取 = 对手 max/4 等量回复");
+        const int foe_delta = foe_hp0 - ctx.getPet(1).hp();
         CHECK(foe_delta > 25460 && foe_delta < 25515,
               "T3870.d 对手掉血 = 红伤带(atk600)[124,198] + 附加 300 + 吸取 24999");
         std::cout << "  [T3870.d] 后手正例 通过（对手掉血=" << foe_delta << "）\n";

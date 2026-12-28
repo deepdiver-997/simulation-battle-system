@@ -200,7 +200,7 @@ EffectResult j151_1050_arm_probe(BattleContext* c, const EffectArgs& a) {
     if (j151_bucket_acting_side(c) != self) {
         return EffectResult::kOk;
     }
-    if (c->getPet(1 - self).hp <= 0) {
+    if (c->getPet(1 - self).hp() <= 0) {
         return EffectResult::kOk;   // "未击败"门：对手在场 hp>0（897/1218/1307 判据）
     }
     c->plugin_storage[k1050TargetBase + self] = target_count;

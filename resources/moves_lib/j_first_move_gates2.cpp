@@ -239,7 +239,7 @@ EffectResult effect_1254_first_break_rounds(BattleContext* ctx, const EffectArgs
 
 SKILL_EFFECT(750, effect_750_first_ignore_damage_limit)
 SKILL_EFFECT(1508, effect_1508_first_ignore_attack_immunity)
-SKILL_EFFECT(790, effect_790_window_ignore_damage_limit)
+SKILL_EFFECT_AUDITED(790, effect_790_window_ignore_damage_limit)
 SKILL_EFFECT(680, effect_680_first_anomaly)
 SKILL_EFFECT(1467, effect_1467_random_boost_first_double)
 SKILL_EFFECT(528, effect_528_first_stat_drop_immune)

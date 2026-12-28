@@ -183,7 +183,7 @@ int main() {
                 BattleContext& ctx = b.ctx();
                 ctx.seed_rng(static_cast<unsigned>(s));
                 both_act(b, 0);
-                if (ctx.getPet(1).hp <= 0) {
+                if (ctx.getPet(1).hp() <= 0) {
                     seed_kill = s;
                 }
             }
@@ -195,7 +195,7 @@ int main() {
                 BattleContext& ctx = b.ctx();
                 ctx.seed_rng(static_cast<unsigned>(s));
                 both_act(b, 0);
-                if (ctx.getPet(1).hp > 0 && level_sum(ctx, 1) == -6) {
+                if (ctx.getPet(1).hp() > 0 && level_sum(ctx, 1) == -6) {
                     seed_drop = s;
                     drop_sum = level_sum(ctx, 1);
                 }

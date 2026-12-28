@@ -44,7 +44,7 @@ EffectResult effect_100_low_hp_power_linear(BattleContext* ctx, const EffectArgs
     }
     const int base = ctx->getPet(owner).skills[static_cast<std::size_t>(idx)].power;
     const int max_hp = max_hp_of(ctx, owner);
-    const int lost = max_hp - ctx->getPet(owner).hp;
+    const int lost = max_hp - ctx->getPet(owner).hp();
     if (base <= 0 || lost <= 0 || max_hp <= 0) {
         return EffectResult::kOk;
     }

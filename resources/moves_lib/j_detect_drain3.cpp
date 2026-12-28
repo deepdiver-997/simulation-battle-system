@@ -69,7 +69,7 @@ EffectResult effect_1415_damage_heal_low_up(BattleContext* ctx, const EffectArgs
                 return;   // 有红伤落地才回
             }
             // hp 对比在 DETECT 时点（红伤未扣血，工单口径）。
-            const bool low = c->getPet(owner).hp < c->getPet(d.defenderId).hp;
+            const bool low = c->getPet(owner).hp() < c->getPet(d.defenderId).hp();
             j137_heal_by_final(c, owner, low ? pct_up : pct);
         });
     return EffectResult::kOk;

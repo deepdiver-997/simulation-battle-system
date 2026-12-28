@@ -70,8 +70,8 @@ EffectResult suit_462_round_start(BattleContext* ctx, const EffectArgs& args) {
                 }
                 const auto flag_it = pctx->plugin_storage.find(kNoHoodFlagKeyBase + pink.target);
                 if (flag_it == pctx->plugin_storage.end()
-                    || !(std::any_cast<bool>(&flag_it->second)
-                         && *std::any_cast<bool>(&flag_it->second))) {
+                    || !(storage_cast<bool>(&flag_it->second)
+                         && *storage_cast<bool>(&flag_it->second))) {
                     return;   // 回合开始时有护罩 → 本回合减粉不成立
                 }
                 // 减 5% 起，体力每下降 15% 提升 5%，最高 25%（按当前在场精灵体力算）。
@@ -81,7 +81,7 @@ EffectResult suit_462_round_start(BattleContext* ctx, const EffectArgs& args) {
                     return;
                 }
                 const int lost_pct =
-                    (max_hp - defender.hp) * 100 / max_hp;
+                    (max_hp - defender.hp()) * 100 / max_hp;
                 int reduce = 5 + (lost_pct / 15) * 5;
                 if (reduce > 25) {
                     reduce = 25;

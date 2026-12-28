@@ -18,7 +18,7 @@ UndyingRuntime& undying_runtime(BattleContext* ctx, int owner) {
     if (!storage.count(kUndyingMarkId)) {
         storage[kUndyingMarkId] = UndyingRuntime{};
     }
-    return std::any_cast<UndyingRuntime&>(storage[kUndyingMarkId]);
+    return storage_cast<UndyingRuntime&>(storage[kUndyingMarkId]);
 }
 
 // ② 回合开始：体力>对手 → 置"本回合受击焚烬"待触发。
@@ -33,7 +33,7 @@ EffectResult soulmark_1067_round_start(BattleContext* ctx, const EffectArgs& arg
     ElfPet& self = ctx->getPet(owner);
     ElfPet& opp = ctx->getPet(ctx->opponent(owner));
     UndyingRuntime& rt = undying_runtime(ctx, owner);
-    rt.high_hp_pending = self.hp > 0 && opp.hp > 0 && self.hp > opp.hp;
+    rt.high_hp_pending = self.hp() > 0 && opp.hp() > 0 && self.hp() > opp.hp();
     return EffectResult::kOk;
 }
 
@@ -63,9 +63,9 @@ EffectResult soulmark_1067_arm_undying(BattleContext* ctx, const EffectArgs& arg
             ElfPet& self = wctx->getPet(owner);
             UndyingRuntime& und = undying_runtime(wctx, owner);
             // ① 致命伤（hp 已归 0）→ 不死锁血（全场仅一次）。
-            if (self.hp == 0 && !und.consumed) {
+            if (self.hp() == 0 && !und.consumed) {
                 und.consumed = true;   // 先耗, 幂等
-                self.hp = 1;           // 残留 1 点体力
+                self.hp() = 1;           // 残留 1 点体力
                 const int opp = wctx->opponent(owner);
                 g_core->clear_stat_boosts(wctx, owner);
                 g_core->clear_stat_boosts(wctx, opp);
@@ -105,9 +105,9 @@ EffectResult soulmark_1067_round_end(BattleContext* ctx, const EffectArgs& args)
         rt.high_hp_pending = false;
         g_core->break_round_effects(ctx, ctx->opponent(owner));
     }
-    if (self.hp > 0 && opp.hp > 0 && self.hp < opp.hp) {  // ③ 低体 → 回已损1/2
+    if (self.hp() > 0 && opp.hp() > 0 && self.hp() < opp.hp()) {  // ③ 低体 → 回已损1/2
         const int max_hp = self.numericalBase[NumericalPropertyIndex::HP];
-        const int lost = max_hp > 0 ? max_hp - self.hp : 0;
+        const int lost = max_hp > 0 ? max_hp - self.hp() : 0;
         if (lost > 0) {
             g_core->heal_amount(ctx, owner, lost / 2);
         }

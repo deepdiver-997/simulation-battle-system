@@ -144,7 +144,7 @@ int storage_int_local(BattleContext* ctx, int key, int def = 0) {
     if (it == ctx->plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -402,9 +402,9 @@ EffectResult leichen_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
         // 非 ㄣ → 恢复自身全部体力值 + 重置雷辰进度（effect_des 444 原文口径）。
         if (g_core && g_core->heal_amount) {
             const int max_hp = std::max(1, me.numericalBase[NumericalPropertyIndex::HP]);
-            const int before = me.hp;
+            const int before = me.hp();
             g_core->heal_amount(ctx, owner, max_hp);   // 封回血吃原语内查；上限封顶原语内钳
-            set_storage_int_local(ctx, audit_key_of(owner, 10), me.hp - before);
+            set_storage_int_local(ctx, audit_key_of(owner, 10), me.hp() - before);
         }
         leichen_set_state(me, kLeiChenResetState);
         set_storage_int_local(ctx, audit_key_of(owner, 9), 2);

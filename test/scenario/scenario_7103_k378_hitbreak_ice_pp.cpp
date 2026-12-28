@@ -16,7 +16,7 @@
 //   ⚠️ 概率断言跑前 srand 定种子。时点模型实测：ROUND_START/FMR 桶在**每次
 //   drive() 开头**触发（battle start 不触发当回合 ROUND_START）——降属置位要在
 //   drive 之前写、采样发生在下一次 drive（T7103.d 首版时点勘误）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 
@@ -69,16 +69,16 @@ ElfPet foe_pet(int atk) {
 // 印主攻击、对手 NONE；返回当刀伤害
 int holder_strike(ScenarioBattle& b) {
     BattleContext& ctx = b.ctx();
-    const int hp_before = ctx.getPet(1).hp;
+    const int hp_before = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
-    return hp_before - ctx.getPet(1).hp;
+    return hp_before - ctx.getPet(1).hp();
 }
 
 int audit_int(BattleContext& ctx, int key) {
     const auto it = ctx.plugin_storage.find(key);
-    return it == ctx.plugin_storage.end() ? -1 : std::any_cast<int>(it->second);
+    return it == ctx.plugin_storage.end() ? -1 : storage_cast<int>(it->second);
 }
 
 bool anomaly_landed(BattleContext& ctx) {

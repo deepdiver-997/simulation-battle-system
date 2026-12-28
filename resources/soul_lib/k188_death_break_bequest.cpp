@@ -97,7 +97,7 @@ EffectResult soulmark_983_death(BattleContext* ctx, const EffectArgs& args) {
         return EffectResult::kOk;
     }
     const int slot = ctx->on_stage[owner];
-    if (ctx->seerRobot[owner].elfPets[slot].hp > 0) {
+    if (ctx->seerRobot[owner].elfPets[slot].hp() > 0) {
         return EffectResult::kOk;   // 宿主未倒（死亡时点桶）
     }
     // ⚠️ 更新器每回合重注册节点、MOVER_DEATH 态每回合都走 → 同一具尸体在占槽期间

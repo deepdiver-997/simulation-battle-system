@@ -106,7 +106,7 @@ EffectResult effect_1360_higher_hp_damage_up(BattleContext* ctx, const EffectArg
     EFFECT_ARG_GUARD(owner >= 0 && owner <= 1 && opp >= 0 && opp <= 1 && opp != owner,
                      1360, args, "需要 owner/target ∈ {0,1}");
     EFFECT_ARG_GUARD(pct > 0, 1360, args, "需要 百分点 > 0");
-    if (ctx->getPet(owner).hp <= ctx->getPet(opp).hp) {
+    if (ctx->getPet(owner).hp() <= ctx->getPet(opp).hp()) {
         return EffectResult::kOk;   // 未"高于对手"（严格）：不增伤
     }
     ctx->ws.damage_add_pct[owner] += static_cast<float>(pct);
@@ -145,4 +145,4 @@ EffectResult effect_609_foe_status_power_double(BattleContext* ctx, const Effect
 
 SKILL_EFFECT(999, effect_999_per_boost_kind_damage_up);
 SKILL_EFFECT(1360, effect_1360_higher_hp_damage_up);
-SKILL_EFFECT(609, effect_609_foe_status_power_double);
+SKILL_EFFECT_AUDITED(609, effect_609_foe_status_power_double);

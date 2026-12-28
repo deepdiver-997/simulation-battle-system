@@ -136,9 +136,9 @@ int main() {
         BattleContext& ctx = b.ctx();
         give_defense_boost(ctx, 2);
 
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         strike(b);
-        dmg_no_vp = hp_before - ctx.getPet(1).hp;
+        dmg_no_vp = hp_before - ctx.getPet(1).hp();
 
         CHECK_EQ(ctx.ability_levels[1][kDefenseStat], 0,
                  "V1) 破防照常发生（+2 防御正等级归 0）");
@@ -160,9 +160,9 @@ int main() {
         give_defense_boost(ctx, 2);
         register_power_boost(ctx, 0, /*delta=*/0);   // ★ 只改 0 点威力
 
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         strike(b);
-        const int dmg_vp = hp_before - ctx.getPet(1).hp;
+        const int dmg_vp = hp_before - ctx.getPet(1).hp();
 
         CHECK_EQ(ctx.ability_levels[1][kDefenseStat], 0, "V2) 破防照常发生");
         CHECK(dmg_vp > dmg_no_vp * 3 / 2,
@@ -175,16 +175,16 @@ int main() {
     {
         scenario::ScenarioBattle ctrl = make_battle();
         ctrl.start();
-        const int hp_c = ctrl.ctx().getPet(1).hp;
+        const int hp_c = ctrl.ctx().getPet(1).hp();
         strike(ctrl);
-        const int dmg_ctrl = hp_c - ctrl.ctx().getPet(1).hp;
+        const int dmg_ctrl = hp_c - ctrl.ctx().getPet(1).hp();
 
         scenario::ScenarioBattle b = make_battle();
         b.start();
         register_power_boost(b.ctx(), 0, /*delta=*/100);   // 120 → 220
-        const int hp_b = b.ctx().getPet(1).hp;
+        const int hp_b = b.ctx().getPet(1).hp();
         strike(b);
-        const int dmg_vp = hp_b - b.ctx().getPet(1).hp;
+        const int dmg_vp = hp_b - b.ctx().getPet(1).hp();
 
         CHECK_EQ(g_runs > 0, true, "V3) 威力效果确实跑过");
         // 阈值取 4/3：理论比值区间是 [1.56, 2.15]（两次结算各自掷 217~255 浮动），留足余量。
@@ -204,9 +204,9 @@ int main() {
         ctx.getPet(0).skills[0].penetration_flags.force_execute = true;
         register_power_boost(ctx, 0, /*delta=*/120);   // 视图 0 → 120
 
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         strike(b);
-        const int dmg_vp = hp_before - ctx.getPet(1).hp;
+        const int dmg_vp = hp_before - ctx.getPet(1).hp();
         CHECK_EQ(ctx.ws.skill_exec_result[0], SkillExecResult::HIT,
                  "V4) 强制执行 → 盔不拦截、技能按 HIT 结算（效果照常注册）");
         CHECK(dmg_vp > 100, "V4) ★ 变威力把视图改回来 → 隔着盔打出正常红伤");
@@ -218,9 +218,9 @@ int main() {
         BattleContext& c2 = bc.ctx();
         grant_armor(c2, 2270);
         c2.getPet(0).skills[0].penetration_flags.force_execute = true;
-        const int hp_c = c2.getPet(1).hp;
+        const int hp_c = c2.getPet(1).hp();
         strike(bc);
-        const int dmg_ctrl = hp_c - c2.getPet(1).hp;
+        const int dmg_ctrl = hp_c - c2.getPet(1).hp();
         CHECK(dmg_ctrl <= 5, "V4) 对照：没有变威力 → 视图威力 0 → 只有常数项那一点点");
         std::cout << "  [V4] 对照（无变威力）: 伤害=" << dmg_ctrl << "（视图威力 0）\n";
     }

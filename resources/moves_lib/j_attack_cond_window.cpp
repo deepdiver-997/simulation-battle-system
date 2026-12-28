@@ -106,7 +106,7 @@ EffectResult effect_764_maxhp_cut_window(BattleContext* ctx, const EffectArgs& a
     EFFECT_ARG_GUARD(owner >= 0 && owner <= 1 && opp >= 0 && opp <= 1, 764, args,
                      "需要 owner/target ∈ {0,1}");
     j5_arm(ctx, owner, args.int_args[2], [owner, opp, denom](BattleContext* c) {
-        if (!g_core->reduce_max_hp_flat || denom <= 0 || c->getPet(opp).hp <= 0) {
+        if (!g_core->reduce_max_hp_flat || denom <= 0 || c->getPet(opp).hp() <= 0) {
             return;
         }
         const int cut = (max_hp_of(c, opp) + denom - 1) / denom;   // 削减向上取整

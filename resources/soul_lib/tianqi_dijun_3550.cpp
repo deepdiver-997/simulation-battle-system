@@ -30,9 +30,9 @@
 //   · 阵 ±10%：ws 加算通道（damage_add_pct / damage_reduce_add）+ ROUND_START 节点
 //     每回合重写（ws 每回合 reset → 776/32 套路，切换作废免费获得）；阵亡数用
 //     count_dead(ALL)（battle_primitives.h 注释预留的"帝君=ALL"口径）。
-//   · 阵 免断/封回血：EVENT_DEATH watcher 重判"最后一只存活"动态授/撤票
+//   · 阵 免断/封回血：普通死亡在殒之后重判"最后一只存活"；CleanupOnly 只重判阵票
 //     （grant_immunity 固定句柄 re-grant / revoke_immunity）。
-//   · 殒：EVENT_DEATH（target=帝君自己）→ 30% → 对手随机一只不在场存活精灵
+//   · 殒：普通 EVENT_DEATH（target=帝君自己）→ 30% → 对手随机一只不在场存活精灵
 //     hp=0 后走 defeat_pet 死亡漏斗（场下真2命复活照常响应，圣光灵神口径）。
 //   · 援：ENTER_STAGE watcher 给**任何满体力登场的己方宠**打戳（on_stage_storage，
 //     引擎换宠自动清 = "本次上场"生命周期）；MOVE_RIGHT 节点读戳 → preemptive+1。
@@ -64,11 +64,32 @@ inline bool used_skill_this_round_local(BattleContext* ctx, int owner) {
 inline int alive_count(BattleContext* ctx, int side) {
     int n = 0;
     for (int slot = 0; slot < 6; ++slot) {
-        if (!ctx->is_vanished(side, slot) && ctx->seerRobot[side].elfPets[slot].hp > 0) {
+        if (!ctx->is_vanished(side, slot) && ctx->seerRobot[side].elfPets[slot].hp() > 0) {
             ++n;
         }
     }
     return n;
+}
+
+// 阵的两张动态票：每次投递死亡事件后，按此刻的双方存活数幂等授/撤。
+void dijun_recheck_array_tickets(BattleContext* ctx, int owner, int host_slot) {
+    // 己方最后存活 → 免断。
+    if (alive_count(ctx, owner) == 1 && ctx->seerRobot[owner].elfPets[host_slot].hp() > 0) {
+        ctx->grant_immunity(owner, ImmunityType::BREAK, coverage_all(),
+                            0, 0, kHandleZhenBreak, /*soul=*/true,
+                            EffectScope::TEAM, 0, kDijunMarkId);
+    } else {
+        ctx->revoke_immunity(owner, kHandleZhenBreak);
+    }
+    // 对手最后存活 → 封回血。沿用旧口径，不另查帝君是否存活。
+    const int opp = 1 - owner;
+    if (alive_count(ctx, opp) == 1) {
+        ctx->grant_immunity(opp, ImmunityType::HEAL_BLOCK, coverage_all(),
+                            0, 0, kHandleZhenHealBlock, /*soul=*/false,
+                            EffectScope::TEAM, 0, kDijunMarkId);
+    } else {
+        ctx->revoke_immunity(opp, kHandleZhenHealBlock);
+    }
 }
 
 // ── 罚/赐 主体（entry_count 已 ++，削弱档按次数与 1308 标志定）──────────────
@@ -86,7 +107,7 @@ void dijun_punish_bless(BattleContext* ctx, int owner, int host_slot) {
             continue;   // 不在场限定
         }
         ElfPet& pet = ctx->seerRobot[opp].elfPets[slot];
-        if (pet.hp <= 0 || ctx->is_vanished(opp, slot)) {
+        if (pet.hp() <= 0 || ctx->is_vanished(opp, slot)) {
             continue;
         }
         if (ctx->off_field_stats_protected(opp, slot)) {
@@ -96,7 +117,7 @@ void dijun_punish_bless(BattleContext* ctx, int owner, int host_slot) {
         if (dmg <= 0) {
             continue;
         }
-        pet.hp = std::max(1, pet.hp - dmg);   // "致死时残留1点体力"
+        pet.hp() = std::max(1, pet.hp() - dmg);   // "致死时残留1点体力"
     }
 
     // 赐（boss有效）：己方所有不在场存活精灵 +maxhp/denom（钳上限；保护门只挡"减少"，
@@ -106,14 +127,15 @@ void dijun_punish_bless(BattleContext* ctx, int owner, int host_slot) {
             continue;
         }
         ElfPet& pet = ctx->seerRobot[owner].elfPets[slot];
-        if (pet.hp <= 0 || ctx->is_vanished(owner, slot)) {
+        if (pet.hp() <= 0 || ctx->is_vanished(owner, slot)
+            || ctx->is_heal_blocked_all(owner, slot)) {
             continue;
         }
         const int amount = resolve_pet_max_hp(pet) / denom;
         if (amount <= 0) {
             continue;
         }
-        pet.hp = std::min(resolve_pet_max_hp(pet), pet.hp + amount);
+        pet.hp() = std::min(resolve_pet_max_hp(pet), pet.hp() + amount);
     }
 }
 
@@ -162,7 +184,7 @@ EffectResult soulmark_1128_arm(BattleContext* ctx, const EffectArgs& args) {
                 ElfPet& entrant = wctx->seerRobot[owner].elfPets[enter_slot];
                 // 援戳：任何己方宠登场（满体力与否都记 round，MOVE_RIGHT 侧再判 full）
                 dijun_stamp_entry(entrant.on_stage_storage, wctx->roundCount,
-                                  entrant.hp > 0 && entrant.hp == resolve_pet_max_hp(entrant));
+                                  entrant.hp() > 0 && entrant.hp() == resolve_pet_max_hp(entrant));
                 // 罚/赐：只认帝君自己登场（未消逝）
                 if (enter_slot != host_slot || wctx->is_vanished(owner, host_slot)) {
                     return;
@@ -192,7 +214,7 @@ EffectResult soulmark_1128_arm(BattleContext* ctx, const EffectArgs& args) {
                             continue;   // 不在场限定
                         }
                         const ElfPet& pet = wctx->seerRobot[opp].elfPets[slot];
-                        if (pet.hp <= 0 || wctx->is_vanished(opp, slot)) {
+                        if (pet.hp() <= 0 || wctx->is_vanished(opp, slot)) {
                             continue;
                         }
                         if (wctx->off_field_stats_protected(opp, slot)) {
@@ -202,27 +224,21 @@ EffectResult soulmark_1128_arm(BattleContext* ctx, const EffectArgs& args) {
                     }
                     if (!candidates.empty()) {
                         const int slot = choose_soul_slot(*wctx, kDijunMarkId, 1, owner, opp, candidates);
-                        wctx->seerRobot[opp].elfPets[slot].hp = 0;
+                        wctx->seerRobot[opp].elfPets[slot].hp() = 0;
                         // 走死亡漏斗：场下真2命复活（圣光灵神族）照常响应
                         g_core->defeat_pet(wctx, opp, slot, owner, DefeatCause::EFFECT);
                     }
                 }
-                // 阵（己方最后存活 → 免断）：每次死亡后重判（幂等授/撤）
-                if (alive_count(wctx, owner) == 1
-                    && wctx->seerRobot[owner].elfPets[host_slot].hp > 0) {
-                    wctx->grant_immunity(owner, ImmunityType::BREAK, coverage_all(),
-                                         0, 0, kHandleZhenBreak, /*soul=*/true,
-                                         EffectScope::TEAM, 0, kDijunMarkId);
-                } else {
-                    wctx->revoke_immunity(owner, kHandleZhenBreak);
-                }
-                // 阵（对手最后存活 → 封回血）
-                if (alive_count(wctx, 1 - owner) == 1) {
-                    wctx->grant_immunity(1 - owner, ImmunityType::HEAL_BLOCK, coverage_all(),
-                                         0, 0, kHandleZhenHealBlock, /*soul=*/false,
-                                         EffectScope::TEAM, 0, kDijunMarkId);
-                } else {
-                    wctx->revoke_immunity(1 - owner, kHandleZhenHealBlock);
+                dijun_recheck_array_tickets(wctx, owner, host_slot);
+            },
+            WatcherScope::TEAM);
+
+        // 普通死亡沿用上面同一回调内的「殒 → 阵」，此处只补 CleanupOnly，避免重复重判。
+        ctx->event_center_.register_death_cleanup_watcher(
+            owner, ctx->roundCount, /*duration_rounds=*/0, /*once=*/false,
+            [owner, host_slot](BattleContext* wctx, const BattleEvent& ev) {
+                if (wctx && ev.defeat_reactions == DefeatReactionPolicy::CleanupOnly) {
+                    dijun_recheck_array_tickets(wctx, owner, host_slot);
                 }
             },
             WatcherScope::TEAM);
@@ -254,7 +270,7 @@ EffectResult soulmark_1128_arm(BattleContext* ctx, const EffectArgs& args) {
         rt.deploy_stamped = true;
         ElfPet& deploy = ctx->seerRobot[owner].elfPets[ctx->on_stage[owner]];
         dijun_stamp_entry(deploy.on_stage_storage, 0,
-                          deploy.hp > 0 && deploy.hp == resolve_pet_max_hp(deploy));
+                          deploy.hp() > 0 && deploy.hp() == resolve_pet_max_hp(deploy));
     }
     return EffectResult::kOk;
 }
@@ -320,7 +336,7 @@ EffectResult soulmark_1128_array_after_action(BattleContext* ctx, const EffectAr
         return EffectResult::kOk;
     }
     ElfPet& host = ctx->getPet(owner);
-    if (host.soulMark.id != kDijunMarkId || host.hp <= 0) {
+    if (host.soulMark.id != kDijunMarkId || host.hp() <= 0) {
         return EffectResult::kOk;
     }
     const int opp = 1 - owner;
@@ -330,7 +346,7 @@ EffectResult soulmark_1128_array_after_action(BattleContext* ctx, const EffectAr
             continue;
         }
         const ElfPet& pet = ctx->seerRobot[opp].elfPets[slot];
-        if (pet.hp > 0 && !ctx->is_vanished(opp, slot)) {
+        if (pet.hp() > 0 && !ctx->is_vanished(opp, slot)) {
             ++off_field_alive;
         }
     }
@@ -343,11 +359,11 @@ EffectResult soulmark_1128_array_after_action(BattleContext* ctx, const EffectAr
         return EffectResult::kOk;
     }
     // 等量绑定**实际回到的血**（532 口径：满血/被封回血 → 回 0 → 无伤害）
-    const int before = host.hp;
+    const int before = host.hp();
     if (g_core && g_core->heal_amount) {
         g_core->heal_amount(ctx, owner, amount);
     }
-    const int healed = ctx->getPet(owner).hp - before;
+    const int healed = ctx->getPet(owner).hp() - before;
     if (healed > 0 && g_core && g_core->deal_pink_damage) {
         g_core->deal_pink_damage(ctx, opp, healed, DamageKind::PERCENT_VALUE, owner);
     }

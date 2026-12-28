@@ -60,26 +60,26 @@ int main() {
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.drive();
-    const int p0_after_r1 = ctx.getPet(0).hp;
-    const int p1_after_r1 = ctx.getPet(1).hp;
+    const int p0_after_r1 = ctx.getPet(0).hp();
+    const int p1_after_r1 = ctx.getPet(1).hp();
 
     // R2：对手攻击 → 816 免疫（掉血=0）+ 等量真伤反弹（对手掉血>0）
     b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    const int p0_r2_loss = p0_after_r1 - ctx.getPet(0).hp;
-    const int p1_r2_loss = p1_after_r1 - ctx.getPet(1).hp;
+    const int p0_r2_loss = p0_after_r1 - ctx.getPet(0).hp();
+    const int p1_r2_loss = p1_after_r1 - ctx.getPet(1).hp();
     CHECK_EQ(p0_r2_loss, 0,
              "T1 核心：816 免疫生效——R1 挂票后 R2 挨攻击 0 伤害（修复前恒掉血）");
     CHECK(p1_r2_loss > 0,
           "T1 核心：附加免疫量的真实伤害——攻击方吃反弹（修复前为 0）");
 
     // R3：票已消费 → 恢复受击；且 R3 实伤与 R2 反弹量同带（同一技能随机样本）
-    const int p0_before_r3 = ctx.getPet(0).hp;
+    const int p0_before_r3 = ctx.getPet(0).hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    const int p0_r3_loss = p0_before_r3 - ctx.getPet(0).hp;
+    const int p0_r3_loss = p0_before_r3 - ctx.getPet(0).hp();
     CHECK(p0_r3_loss > 0, "T2 核心：1 次免疫已消费，R3 恢复正常受击");
     const int band = p0_r3_loss * 18 / 100 + 2;
     CHECK(p1_r2_loss <= p0_r3_loss + band && p1_r2_loss >= p0_r3_loss - band,

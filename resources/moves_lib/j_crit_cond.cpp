@@ -67,6 +67,10 @@ EffectResult j18_1204_must_crit_tick(BattleContext* ctx, const EffectArgs& args)
 // {1,2}。曾试"shared_ptr 计数 + SKILL_USED 消费"的严格次数窗：EffectFn 无捕获
 // 限制下 tick 拿不到计数（同键覆盖风险 > 收益），不取。
 EffectResult effect_1204_next_attacks_must_crit(BattleContext* ctx, const EffectArgs& args) {
+    if (args.int_count == 2 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 2) {
+        return j18_1204_must_crit_tick(ctx, args);
+    }
     EFFECT_ARG_GUARD(ctx != nullptr, 1204, args, "需要 ctx");
     EFFECT_ARG_GUARD(args.int_args != nullptr && args.int_count >= 3, 1204, args,
                      "布局=[owner,target,times]");
@@ -74,8 +78,13 @@ EffectResult effect_1204_next_attacks_must_crit(BattleContext* ctx, const Effect
     const int times = args.int_args[2];
     EFFECT_ARG_GUARD(self >= 0 && self <= 1, 1204, args, "owner 越界");
     EFFECT_ARG_GUARD(times > 0, 1204, args, "需要 times>0");
-    register_next_rounds_effect(ctx, State::BATTLE_ROUND_START, self, 1204, times,
-                                {self, 1 - self}, &j18_1204_must_crit_tick);
+    constexpr State trigger = State::BATTLE_ROUND_START;
+    const int start = ctx->round_effect_start_round(self, times, EffectWindowKind::NextRounds);
+    Effect e(1204, 0, self, times, EffectArgs({self, 1 - self}, {0}, {2}),
+             &effect_1204_next_attacks_must_crit);
+    ContinuousEffect node(std::move(e), trigger, self, times, start);
+    node.source_id_ = 1204;
+    ctx->register_skill_effect(trigger, self, std::move(node));
     return EffectResult::kOk;
 }
 
@@ -128,5 +137,5 @@ EffectResult effect_1483_crit_seal_attribute(BattleContext* ctx, const EffectArg
 
 }  // namespace
 
-SKILL_EFFECT(1204, effect_1204_next_attacks_must_crit)
+SKILL_EFFECT_AUDITED(1204, effect_1204_next_attacks_must_crit)
 SKILL_EFFECT(1483, effect_1483_crit_seal_attribute)

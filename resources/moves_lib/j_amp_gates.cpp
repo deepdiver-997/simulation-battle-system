@@ -46,7 +46,7 @@ EffectResult effect_903_hphigher_maxhp_pink(BattleContext* ctx, const EffectArgs
     if (!g_core || !g_core->deal_pink_damage) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(owner).hp <= ctx->getPet(opp).hp) {
+    if (ctx->getPet(owner).hp() <= ctx->getPet(opp).hp()) {
         return EffectResult::kOk;   // "高于"门（严格大于）
     }
     const int pink = max_hp_of(ctx, owner) * pct / 100;

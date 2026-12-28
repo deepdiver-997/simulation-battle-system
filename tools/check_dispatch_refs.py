@@ -10,7 +10,7 @@
    比较（CHECK*/audit*/assert(/REQUIRE( 行）；多场景求和，严格超 40 倍/低于 1/3
    才 warning（40 倍上界的校准依据见下方口径节）。
 
-默认目标：docs_local/docs/05-任务清单/**/*.md + tools/agents/tasks/*.md。
+默认目标：private/docs_local/docs/05-任务清单/**/*.md + private/tools/agents/tasks/*.md。
 用法：python3 tools/check_dispatch_refs.py [--root CHECKOUT] [文件或目录 ...]
       python3 tools/check_dispatch_refs.py --search-dir include 工单.md
 白名单：tools/dispatch_refs_whitelist.txt（与脚本同目录；prefix/basename + 理由与依据，
@@ -43,7 +43,7 @@ import sys
 
 
 SEARCH_DIRS = (
-    "resources/moves_lib", "resources/soul_lib", "tools", "docs_local", "src", "test", "include", "resources",
+    "resources/moves_lib", "resources/soul_lib", "tools", "private/tools", "private/docs_local", "src", "test", "include", "resources",
 )
 EXTENSIONS = r"cpp|cxx|cc|c|hpp|hh|h|md|sql|py|sh|jsonl|json|txt|ya?ml|toml"
 # Directories cannot contain an extension: a.h/b.cpp is a list, not a path.
@@ -394,8 +394,8 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 targets.add(path)
     else:
-        targets.update((root / "docs_local/docs/05-任务清单").rglob("*.md"))
-        targets.update((root / "tools/agents/tasks").glob("*.md"))
+        targets.update((root / "private/docs_local/docs/05-任务清单").rglob("*.md"))
+        targets.update((root / "private/tools/agents/tasks").glob("*.md"))
     if not targets:
         checker.report(root, 1, "error", "input", "检查目标", "没有找到 Markdown 文件")
     for doc in sorted(targets):

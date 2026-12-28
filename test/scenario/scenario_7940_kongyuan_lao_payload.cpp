@@ -53,7 +53,7 @@ ElfPet foe_pet(int hp = 9000, int speed = 100) {
 std::array<ElfPet, 6> kong_party(const std::array<int, 5>& sk, int hp, int max_hp, int speed) {
     std::array<ElfPet, 6> party = make_party(foe_pet());
     party[0] = kongyuan_pet(sk, hp, max_hp, speed);
-    party[1].hp = 0;
+    party[1].hp() = 0;
     return party;
 }
 
@@ -89,9 +89,9 @@ int main() {
                  "A) 前置：主行动消耗 1 PP → 剩余 2（剩余 = 初始 − 1）");
         CHECK_EQ(ctx.ws.preemptive_right, PreemptiveRight::SEER_ROBOT_1,
                  "A) 前置：空元行者先手（烙条件成立）");
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         b.step_past(State::BATTLE_FIRST_EXTRA_ACTION);
-        CHECK_EQ(hp_before - ctx.getPet(1).hp, 100,
+        CHECK_EQ(hp_before - ctx.getPet(1).hp(), 100,
                  "A) ★ 附加伤害 = 剩余 PP 2 × 50 = 100 点次元·龙伤害（精确）");
         CHECK_EQ(ctx.ws.extra_action_count[0], 1, "A) 额外行动已执行");
         CHECK_EQ(kongyuan::kongyuan_pub_poems(ctx.plugin_storage, 0), 0,
@@ -114,9 +114,9 @@ int main() {
         ctx.debug_step_mode = true;
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.step_past(State::BATTLE_FIRST_AFTER_ACTION_END);
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         b.step_past(State::BATTLE_FIRST_EXTRA_ACTION);
-        CHECK_EQ(hp_before - ctx.getPet(1).hp, 0,
+        CHECK_EQ(hp_before - ctx.getPet(1).hp(), 0,
                  "B) ★ 剩余 PP=0 → 附加 0 点伤害（零伤不空转）");
         CHECK_EQ(ctx.ws.extra_action_count[0], 1, "B) ★ 声明与额外行动照常执行");
         CHECK_EQ(kongyuan::kongyuan_pub_poems(ctx.plugin_storage, 0), 0, "B) 诗章照常抹除");
@@ -144,9 +144,9 @@ int main() {
         b.step_past(State::BATTLE_FIRST_AFTER_ACTION_END);
         CHECK_EQ(ctx.getPet(0).skills[1].pp, -1,
                  "C) 前置：无限 PP 不随使用消耗");
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         b.step_past(State::BATTLE_FIRST_EXTRA_ACTION);
-        CHECK_EQ(hp_before - ctx.getPet(1).hp, 0,
+        CHECK_EQ(hp_before - ctx.getPet(1).hp(), 0,
                  "C) ★ 无限 PP 按 0 计 → 附加 0 点（「每剩余 1 点」对无限 PP 无意义）");
         CHECK_EQ(ctx.ws.extra_action_count[0], 1, "C) 声明与额外行动照常");
         CHECK_EQ(ctx.event_center_.watch_count(EventType::EVENT_DEATH), baseline_watchers + 1,
@@ -181,7 +181,7 @@ int main() {
         //    "恢复全部体力"按恢复时点的上限读 → 3000 → 9900。
         CHECK_EQ(ctx.getPet(0).numericalBase[NumericalPropertyIndex::HP], 9900,
                  "D) 前置：之录上限增益已结算（9000 + 900 = 9900）");
-        CHECK_EQ(ctx.getPet(0).hp, ctx.getPet(0).numericalBase[NumericalPropertyIndex::HP],
+        CHECK_EQ(ctx.getPet(0).hp(), ctx.getPet(0).numericalBase[NumericalPropertyIndex::HP],
                  "D) ★ 「当刀击败」→ **同回合**恢复自身全部体力（3000 → 9900 = 当前上限）");
         CHECK_EQ(ctx.getPet(0).skills[1].pp, 5,
                  "D) ★ 恢复自身全部 PP（37004 剩余 2 → 回满 5）");
@@ -200,7 +200,7 @@ int main() {
         std::array<ElfPet, 6> party = make_party(foe_pet(/*hp=*/9000));
         party[0] = kongyuan_pet(skills(kHit, kShenQian), /*hp=*/3000, /*max_hp=*/9000,
                                 /*speed=*/200);
-        party[1].hp = 0;   // 1 具尸体 → 诗章 1 篇（R1 声明用）
+        party[1].hp() = 0;   // 1 具尸体 → 诗章 1 篇（R1 声明用）
         party[3] = make_pet(kSlayerId, "击杀替补", skills(kZhuangJi), /*speed=*/300,
                             /*atk=*/100000, /*hp=*/1000);   // 巨额攻击：R3/R4 击杀不受伤害浮动影响
         party[3].numericalBase[NumericalPropertyIndex::HP] = 9000;
@@ -216,7 +216,7 @@ int main() {
         play_round(b, /*kong_slot=*/1);
         CHECK_EQ(ctx.event_center_.watch_count(EventType::EVENT_DEATH), baseline_watchers + 1,
                  "E) R1：监听已装上");
-        CHECK(ctx.getPet(1).hp > 0 && ctx.getPet(1).hp < 8700,
+        CHECK(ctx.getPet(1).hp() > 0 && ctx.getPet(1).hp() < 8700,
               "E) 前置：守方大幅掉血但存活（R3 由替补击杀）");
 
         // R2：空元行者换宠下场（监听是 TEAM 作用域 → 存活）
@@ -227,7 +227,7 @@ int main() {
 
         // R3：替补（先手，速度 300）撞击击杀 → 监听开火 → **替补**被恢复
         play_round(b, /*kong_slot=*/0);
-        CHECK_EQ(ctx.getPet(0).hp, 9000,
+        CHECK_EQ(ctx.getPet(0).hp(), 9000,
                  "E) ★ TEAM 监听跨换宠存活：R3 击败 → **场上替补**体力回满（1000 → 9000）");
         CHECK_EQ(ctx.getPet(0).skills[0].pp, 35,
                  "E) ★ 恢复覆盖 PP（替补撞击 34 → 回满 35）");
@@ -241,11 +241,11 @@ int main() {
         ctx.debug_step_mode = true;
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.step_past(State::BATTLE_SECOND_SKILL_EFFECT);
-        const int slayer_hp = ctx.getPet(0).hp;
+        const int slayer_hp = ctx.getPet(0).hp();
         CHECK(slayer_hp < 9000,
               "F) 前置：替补本回合被补位宠打伤（恢复缺口存在，无恢复才可观测）");
         b.step_past(State::BATTLE_SECOND_MOVER_DEATH);
-        CHECK_EQ(ctx.getPet(0).hp, slayer_hp,
+        CHECK_EQ(ctx.getPet(0).hp(), slayer_hp,
                  "F) ★ 第二次击败**不再恢复**（once 已消费：监听已移除，体力原样）");
         b.drive();
         std::cout << "  [E/F] 烙·下一次击败+TEAM跨宠+只恢复一次 通过\n";

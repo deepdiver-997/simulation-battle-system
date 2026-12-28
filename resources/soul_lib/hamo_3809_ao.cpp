@@ -160,7 +160,7 @@ EffectResult ao_physique_round_start(BattleContext* ctx, const EffectArgs& args)
     if (max_hp <= 0) {
         max_hp = 1;
     }
-    const int lost = std::max(0, max_hp - self.hp);
+    const int lost = std::max(0, max_hp - self.hp());
     const int steps = std::min(10, lost * 10 / max_hp);
     // 受伤降低 = max(0, 50-10×steps)%：REDUCE_PCT 加算槽抢空位（ws 每回合 reset → 重写）。
     const int taken_reduce = std::max(0, 50 - 10 * steps);

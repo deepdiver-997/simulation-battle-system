@@ -76,7 +76,7 @@ K209Runtime& k209_runtime(BattleContext* ctx, int owner) {
     if (!storage.count(kMarkId)) {
         storage[kMarkId] = K209Runtime{};
     }
-    return std::any_cast<K209Runtime&>(storage[kMarkId]);
+    return storage_cast<K209Runtime&>(storage[kMarkId]);
 }
 
 EffectResult k209_326_arm(BattleContext* ctx, const SoulNodeArgs& a) {
@@ -134,7 +134,7 @@ EffectResult k209_326_round_completion(BattleContext* ctx, const SoulNodeArgs& a
         return EffectResult::kOk;   // 概率未触发（293 同款调用方自掷）
     }
     ElfPet& self = ctx->getPet(owner);
-    const int deficit = resolve_pet_max_hp(self) - self.hp;
+    const int deficit = resolve_pet_max_hp(self) - self.hp();
     if (deficit > 0) {
         (void)g_core->heal_amount(ctx, owner, taken < deficit ? taken : deficit);
     }

@@ -96,9 +96,9 @@ int heal_branch_hits(const std::vector<int>& args, int monster_id, int base_seed
         sbs_srand(base_seed + i);
         ScenarioBattle b(make_party(mark_pet(args, monster_id)), make_party(foe_pet()));
         b.start();
-        b.ctx().getPet(0).hp = 1000;   // 压低血量：恢复支可见 +250
+        b.ctx().getPet(0).hp() = 1000;   // 压低血量：恢复支可见 +250
         use_round(b, attack_line ? 0 : 1);
-        const int hp_after = b.ctx().getPet(0).hp;
+        const int hp_after = b.ctx().getPet(0).hp();
         const bool did_heal = (hp_after == 1250);
         // XOR：恢复支与"下回合攻击增伤窗"恰一支（3804 映射补偿>0 时）。
         float add = -1;
@@ -158,9 +158,9 @@ int main() {
             ScenarioBattle b(make_party(mark_pet({1, 50, 250, 50, 50, 250, 50, 1}, 3804)),
                              make_party(foe_pet()));
             b.start();
-            const int foe_hp0 = b.ctx().getPet(1).hp;
+            const int foe_hp0 = b.ctx().getPet(1).hp();
             use_round(b, 1);   // 属性技：本体无伤害，固伤支 → 对手 -250
-            const int delta = foe_hp0 - b.ctx().getPet(1).hp;
+            const int delta = foe_hp0 - b.ctx().getPet(1).hp();
             const bool did_fixed = (delta == 250);
             if (delta != 0 && !did_fixed) {
                 ++healed_wrong;   // 属性线不该出现别的落地量
@@ -191,7 +191,7 @@ int main() {
                          make_party(foe_pet()));
         b.start();
         none_round(b);
-        CHECK_EQ(b.ctx().getPet(0).hp, kMaxHp, "T7123 NONE 无回复");
+        CHECK_EQ(b.ctx().getPet(0).hp(), kMaxHp, "T7123 NONE 无回复");
         CHECK_EQ(foe_hit_level(b), -1, "T7123 命中降档不依赖用技");
         float add = -1;
         int red = -1;
@@ -210,9 +210,9 @@ int main() {
             ScenarioBattle b(make_party(mark_pet({0, 50, 500, 0, 50, 500, 0, 1}, 4945)),
                              make_party(foe_pet()));
             b.start();
-            const int foe_hp0 = b.ctx().getPet(1).hp;
+            const int foe_hp0 = b.ctx().getPet(1).hp();
             use_round(b, 0);   // 攻击技：本体 1~2 + 固伤支 500
-            const int delta = foe_hp0 - b.ctx().getPet(1).hp;
+            const int delta = foe_hp0 - b.ctx().getPet(1).hp();
             const bool did_fixed = (delta >= 500);
             if (!did_fixed && delta > 2) {
                 ++violations;   // 非固伤支只允许 1~2 保底伤
@@ -231,9 +231,9 @@ int main() {
             ScenarioBattle b(make_party(mark_pet({0, 50, 500, 0, 50, 500, 0, 1}, 4945)),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 1000;
+            b.ctx().getPet(0).hp() = 1000;
             use_round(b, 1);
-            const bool did_heal = (b.ctx().getPet(0).hp == 1500);
+            const bool did_heal = (b.ctx().getPet(0).hp() == 1500);
             if (did_heal) {
                 ++heal_hits;
             }
@@ -264,9 +264,9 @@ int main() {
         use_round(b, 0);
         CHECK_EQ(foe_hit_level(b), -2, "T7125 伙伴行：R1 命中-2");
         // 攻击线数值 350：XOR 单局断言（回复350 或 下回合+50% 窗，恰一支）。
-        b.ctx().getPet(0).hp = 1000;
+        b.ctx().getPet(0).hp() = 1000;
         use_round(b, 0);
-        const bool healed = (b.ctx().getPet(0).hp == 1350);
+        const bool healed = (b.ctx().getPet(0).hp() == 1350);
         float add = -1;
         int red = -1;
         read_windows(b, add, red);
@@ -281,9 +281,9 @@ int main() {
                          make_party(foe_pet()));
         b.ctx().is_boss_challenge = true;
         b.start();
-        b.ctx().getPet(0).hp = 1000;
+        b.ctx().getPet(0).hp() = 1000;
         use_round(b, 0);
-        CHECK_EQ(b.ctx().getPet(0).hp, 1000, "T7126 boss：无回复支");
+        CHECK_EQ(b.ctx().getPet(0).hp(), 1000, "T7126 boss：无回复支");
         CHECK_EQ(foe_hit_level(b), 0, "T7126 boss：无命中降档");
         float add = -1;
         int red = -1;
@@ -316,9 +316,9 @@ int main() {
             ScenarioBattle b(make_party(mark_pet({1, 50, 250, 50, 50, 250, 50, 1}, 3804)),
                              make_party(foe_pet()));
             b.start();
-            b.ctx().getPet(0).hp = 1000;
+            b.ctx().getPet(0).hp() = 1000;
             use_round(b, 0);   // 攻击技：只允许攻击线窗口/回复
-            const bool healed = (b.ctx().getPet(0).hp == 1250);
+            const bool healed = (b.ctx().getPet(0).hp() == 1250);
             float add = -1;
             int red = -1;
             read_windows(b, add, red);

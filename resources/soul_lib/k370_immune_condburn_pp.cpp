@@ -96,7 +96,7 @@ bool opp_has_stat_drop(BattleContext* ctx, int opp) {
 // 回合键旗标（any_int_or 安全读，禁抛式 any_cast——common.h 治理口径）。
 void flag_write(BattleContext* ctx, int base, int key, int value) {
     ctx->plugin_storage.insert_or_assign(
-        static_cast<unsigned long long>(base + key), std::any{value});
+        static_cast<unsigned long long>(base + key), StorageValue{value});
 }
 
 int flag_read(const BattleContext* ctx, int base, int key) {
@@ -178,11 +178,11 @@ EffectResult k370_1231_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
 
     // ③PP 分档（先乘后除防截断；等号档无归属不消耗）
     ElfPet& self = ctx->getPet(a.owner);
-    if (self.hp > 0) {
+    if (self.hp() > 0) {
         const int max_hp = resolve_pet_max_hp(self);
-        if (self.hp * 2 > max_hp && pp_high > 0) {
+        if (self.hp() * 2 > max_hp && pp_high > 0) {
             (void)g_core->pp_reduce(ctx, opp, pp_high);
-        } else if (self.hp * 2 < max_hp && pp_low > 0) {
+        } else if (self.hp() * 2 < max_hp && pp_low > 0) {
             (void)g_core->pp_reduce(ctx, opp, pp_low);
         }
     }

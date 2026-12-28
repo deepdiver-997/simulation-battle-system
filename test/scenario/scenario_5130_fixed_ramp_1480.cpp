@@ -63,12 +63,12 @@ int main() {
         BattleContext& ctx = b.ctx();
         const int expect_lo[4] = {150, 250, 350, 350};
         const int expect_hi[4] = {155, 255, 355, 355};
-        int prev_hp = ctx.getPet(1).hp;
+        int prev_hp = ctx.getPet(1).hp();
         for (int r = 0; r < 4; ++r) {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int hp = ctx.getPet(1).hp;
+            const int hp = ctx.getPet(1).hp();
             const int loss = prev_hp - hp;   // 固伤 + 主伤(1-2)
             CHECK(loss >= expect_lo[r] && loss <= expect_hi[r],
                   "T5130 第 " + std::to_string(r + 1) + " 次使用掉血=" +

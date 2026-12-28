@@ -82,10 +82,10 @@ void idle_round(scenario::ScenarioBattle& b) {
 int pink_hit(scenario::ScenarioBattle& b, int amount,
              DamageKind kind = DamageKind::FIXED, int actor = 0) {
     BattleContext& ctx = b.ctx();
-    const int before = ctx.getPet(1).hp;
+    const int before = ctx.getPet(1).hp();
     deal_pink_damage(&ctx, /*target=*/1, amount, kind, actor);
     ctx.event_center_.drain(&ctx, ctx.roundCount);
-    return before - ctx.getPet(1).hp;
+    return before - ctx.getPet(1).hp();
 }
 
 }  // namespace

@@ -163,11 +163,11 @@ inline std::string build_action_payload(int robot, int action_type, int index) {
     return out;
 }
 
-// 与 FSM 交接用的 4 int 缓冲（BattleContext::m_buffer）。
-// FSM 读 buf[0]=robot buf[1]=action_type buf[2]=index，buf[3] 未用。
+// 与 FSM 交接用的 4 int 包（进 BattleContext::m_buffer——一个按写入顺序逐包解析的 FIFO）。
+// FSM 每次取队首一包：buf[0]=robot buf[1]=action_type buf[2]=index，buf[3] 未用。
 //
 // ⚠️⚠️ 这里必须是**本机字节序**，不能写成大端。
-//    FSM 用 `memcpy(buf, m_buffer.data(), 4 * sizeof(int))` 直接把它当成 `int[4]` 读
+//    FSM 用 pop_input 取出队首 16 字节后直接当成 `int[4]` 读
 //    （见 battleFsm.cpp 的 handle_OperationChooseSkillMedicament / handle_ChooseAfterDeath）。
 //    线格式统一大端，大端→本机的转换就在这一行完成。
 //    写成大端的实际后果：小端机上 action_type=1 会变成 16777216，

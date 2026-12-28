@@ -102,7 +102,7 @@ EffectResult k301_1052_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
     k301_read_row(ctx, owner, boost, denom);
     const ElfPet& self = ctx->getPet(owner);
     const int max_hp = resolve_pet_max_hp(self);
-    if (self.hp > 0 && max_hp > 0) {
+    if (self.hp() > 0 && max_hp > 0) {
         (void)g_core->heal_amount(ctx, owner, max_hp / denom);
     }
     return EffectResult::kOk;

@@ -16,7 +16,7 @@
 //     boss 局照常免疫（与 K400 T7543h 反向对照）；
 //   - 全部 submit_operation + drive() 有限回合，绝不 while(!FINISHED)。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 #include <vector>
@@ -75,7 +75,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -135,7 +135,7 @@ int main() {
         CHECK_EQ(read_key(b, kImmCnt), 1, "T7730a 闭门支无免疫计数");
         CHECK_EQ(read_key(b, kAudit), 100, "T7730a 门闭支不重写审计（门判先于掷点）");
         // 回血 → 门重开（免疫窗未过期——ROUND_START 重授票仍在）。
-        ctx.getPet(0).hp = kMaxHp;
+        ctx.getPet(0).hp() = kMaxHp;
         CHECK_EQ(apply_anomaly(&ctx, 0, kFrostbite, 2, 1, 100),
                  ApplyAnomalyResult::TARGET_IMMUNE, "T7730a 回血门重开");
         ctx.event_center_.drain(&ctx, ctx.roundCount);

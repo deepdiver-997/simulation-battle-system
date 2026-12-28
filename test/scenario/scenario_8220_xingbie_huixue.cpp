@@ -60,7 +60,7 @@ constexpr int kAudit898 = 1008980000;   // K436 898 键段
 int audit_int(BattleContext& ctx, int base, int owner, int slot, int def = 0) {
     const auto it = ctx.plugin_storage.find(base + owner * 16 + slot);
     if (it == ctx.plugin_storage.end()) return def;
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 int a130(BattleContext& ctx, int owner, int slot, int def = 0) {
@@ -97,7 +97,7 @@ void run_cast(ScenarioBattle& b, int skill_index, int seed, Gender foe_gender,
               int self_debit = 0) {
     b.ctx().getPet(1).gender = foe_gender;
     if (self_debit > 0) {
-        b.ctx().getPet(0).hp = kMyMax - self_debit;
+        b.ctx().getPet(0).hp() = kMyMax - self_debit;
     }
     b.ctx().seed_rng(static_cast<unsigned>(seed));
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, skill_index);
@@ -109,8 +109,8 @@ void run_cast(ScenarioBattle& b, int skill_index, int seed, Gender foe_gender,
 void run_mirror(ScenarioBattle& b, int seed, Gender g0, Gender g1) {
     b.ctx().getPet(0).gender = g0;
     b.ctx().getPet(1).gender = g1;
-    b.ctx().getPet(0).hp = kMyMax - 500;
-    b.ctx().getPet(1).hp = kFoeMax - 500;
+    b.ctx().getPet(0).hp() = kMyMax - 500;
+    b.ctx().getPet(1).hp() = kFoeMax - 500;
     b.ctx().seed_rng(static_cast<unsigned>(seed));
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -132,7 +132,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         run_cast(b, 0, 20261108, Gender::FEMALE, /*self_debit=*/500);
-        CHECK_EQ(ctx.getPet(0).hp, kMyMax - 250,
+        CHECK_EQ(ctx.getPet(0).hp(), kMyMax - 250,
                  "T1 预扣 500 → 回 250 逐位（雌性对手=非雄性，898 开）");
         CHECK_EQ(a898(ctx, 0, 0), 250, "T1 申报恢复量=250");
         CHECK_EQ(a898(ctx, 0, 1), static_cast<int>(Gender::FEMALE), "T1 对手 gender 观测=FEMALE");
@@ -148,7 +148,7 @@ int main() {
         CHECK_EQ(a130(ctx, 0, 4), 0, "T1 130 条件=假（对手雌性）");
         CHECK_EQ(a130(ctx, 0, 6), 0, "T1 130 成功计数=0");
         CHECK_EQ(a130(ctx, 0, 7), 1, "T1 130 拒绝原因=1（条件假）");
-        const int foe_loss_on = kFoeMax - ctx.getPet(1).hp;
+        const int foe_loss_on = kFoeMax - ctx.getPet(1).hp();
         std::cout << "  [T1] 898 雌性门开 回250 + 双段隔离 通过\n";
     }
 
@@ -159,7 +159,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         run_cast(b, 0, 20261108, Gender::MALE, /*self_debit=*/500);
-        CHECK_EQ(ctx.getPet(0).hp, kMyMax - 500,
+        CHECK_EQ(ctx.getPet(0).hp(), kMyMax - 500,
                  "T2 雄性对手：898 闭、预扣 500 原样（不回血）");
         CHECK_EQ(a898(ctx, 0, 1), static_cast<int>(Gender::MALE), "T2 对手 gender 观测=MALE");
         CHECK_EQ(a898(ctx, 0, 2), 0, "T2 条件=闭（是雄性）");
@@ -175,8 +175,8 @@ int main() {
         b2.start();
         BattleContext& c2 = b2.ctx();
         run_cast(b2, 0, 20261108, Gender::FEMALE);
-        const int foe_loss_off = kFoeMax - c2.getPet(1).hp;
-        const int foe_loss_on = kFoeMax - ctx.getPet(1).hp;
+        const int foe_loss_off = kFoeMax - c2.getPet(1).hp();
+        const int foe_loss_on = kFoeMax - ctx.getPet(1).hp();
         CHECK_EQ(foe_loss_on - foe_loss_off, 250,
                  "T2 同种子精确差值：雄性对手多扣 250（130 rider 逐位）"
                  "（on=" + std::to_string(foe_loss_on) +
@@ -191,7 +191,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         run_cast(b, 0, 20261108, Gender::NONE, /*self_debit=*/500);
-        CHECK_EQ(ctx.getPet(0).hp, kMyMax - 250,
+        CHECK_EQ(ctx.getPet(0).hp(), kMyMax - 250,
                  "T3 无性别对手=「不是雄性精灵」→ 回 250（三向门 NONE 开腿）");
         CHECK_EQ(a898(ctx, 0, 1), static_cast<int>(Gender::NONE), "T3 对手 gender 观测=NONE");
         CHECK_EQ(a898(ctx, 0, 2), 1, "T3 条件=开（NONE≠MALE）");
@@ -210,8 +210,8 @@ int main() {
         run_cast(b, 0, 20261113, Gender::FEMALE, /*self_debit=*/500);
         CHECK_EQ(a898(ctx, 0, 0), 300, "T4 申报恢复量=300（9 参切片尾参归 898，585/89 不串位）");
         CHECK_EQ(a898(ctx, 0, 4), 300, "T4 实际恢复=300");
-        CHECK_EQ(ctx.getPet(0).hp, kMyMax - 200, "T4 预扣 500 → 回 300 逐位");
-        CHECK_EQ(ctx.getPet(1).hp, kFoeMax,
+        CHECK_EQ(ctx.getPet(0).hp(), kMyMax - 200, "T4 预扣 500 → 回 300 逐位");
+        CHECK_EQ(ctx.getPet(1).hp(), kFoeMax,
                  "T4 属性技不落伤害：对手 hp 原样（585 提升窗/89 吸血窗不动血）");
         std::cout << "  [T4] 29168 属性技 回300 切片隔离 通过\n";
     }
@@ -225,14 +225,14 @@ int main() {
         run_cast(b, 0, 20261114, Gender::FEMALE, /*self_debit=*/500);
         CHECK_EQ(a898(ctx, 0, 0), 200, "T5 申报恢复量=200（743 的 [1,1] 不入 898 审计）");
         CHECK_EQ(a898(ctx, 0, 4), 200, "T5 实际恢复=200");
-        const int self_hp_on = ctx.getPet(0).hp;
+        const int self_hp_on = ctx.getPet(0).hp();
         // 同种子雄性对照：898 关，差值即回血量（743 无提升可反→无 rand 消耗）。
         ScenarioBattle b2(scenario::make_party(caster({kHuGuang, kPaiDa, kPaiDa, kPaiDa, kPaiDa})),
                          scenario::make_party(foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b2.start();
         BattleContext& c2 = b2.ctx();
         run_cast(b2, 0, 20261114, Gender::MALE, /*self_debit=*/500);
-        CHECK_EQ(self_hp_on - c2.getPet(0).hp, 200,
+        CHECK_EQ(self_hp_on - c2.getPet(0).hp(), 200,
                  "T5 同种子精确差值：雌性对手多回 200");
         CHECK_EQ(a898(c2, 0, 6), 1, "T5 对照局拒绝原因=1（对手是雄性）");
         std::cout << "  [T5] 37894 回200 通过\n";
@@ -247,8 +247,8 @@ int main() {
         bc.start();
         BattleContext& cc = bc.ctx();
         run_mirror(bc, 20261110, Gender::MALE, Gender::MALE);
-        const int base0 = cc.getPet(0).hp;   // -500 -250(rider) -红伤(1→0)
-        const int base1 = cc.getPet(1).hp;   // -500 -250(rider) -红伤(0→1)
+        const int base0 = cc.getPet(0).hp();   // -500 -250(rider) -红伤(1→0)
+        const int base1 = cc.getPet(1).hp();   // -500 -250(rider) -红伤(0→1)
         CHECK_EQ(a898(cc, 0, 5), 0, "T6C 0 侧 898 计数=0（双雄性全闭）");
         CHECK_EQ(a130(cc, 0, 6), 1, "T6C 0 侧 130 计数=1");
         CHECK_EQ(a130(cc, 1, 6), 1, "T6C 1 侧 130 计数=1");
@@ -260,8 +260,8 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         run_mirror(b, 20261110, Gender::MALE, Gender::FEMALE);
-        CHECK_EQ(ctx.getPet(0).hp, base0 + 250, "T6A 0 侧 = 基线+250（898 回 250 逐位）");
-        CHECK_EQ(ctx.getPet(1).hp, base1 + 250, "T6A 1 侧 = 基线+250（0 侧 130 闭、少骑 250）");
+        CHECK_EQ(ctx.getPet(0).hp(), base0 + 250, "T6A 0 侧 = 基线+250（898 回 250 逐位）");
+        CHECK_EQ(ctx.getPet(1).hp(), base1 + 250, "T6A 1 侧 = 基线+250（0 侧 130 闭、少骑 250）");
         CHECK_EQ(a898(ctx, 0, 5), 1, "T6A 0 侧 898 计数=1");
         CHECK_EQ(a898(ctx, 1, 5), 0, "T6A 1 侧 898 计数=0（对手 MALE）");
         CHECK_EQ(a130(ctx, 0, 6), 0, "T6A 0 侧 130 计数=0（对手 FEMALE）");
@@ -274,9 +274,9 @@ int main() {
         b2.start();
         BattleContext& c2 = b2.ctx();
         run_mirror(b2, 20261110, Gender::FEMALE, Gender::MALE);
-        CHECK_EQ(c2.getPet(0).hp, base0 + 250,
+        CHECK_EQ(c2.getPet(0).hp(), base0 + 250,
                  "T6B 0 侧 = 基线+250（898 闭不回、也没吃 rider——rider 打到 1 侧）");
-        CHECK_EQ(c2.getPet(1).hp, base1 + 250,
+        CHECK_EQ(c2.getPet(1).hp(), base1 + 250,
                  "T6B 1 侧 = 基线+250（898 回 250 恰抵吃进的 0 侧 rider 250）");
         CHECK_EQ(a898(c2, 0, 5), 0, "T6B 0 侧 898 计数=0");
         CHECK_EQ(a898(c2, 1, 5), 1, "T6B 1 侧 898 计数=1");
@@ -292,7 +292,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         run_cast(b, 0, 20261108, Gender::FEMALE);   // 满血（不预扣）
-        CHECK_EQ(ctx.getPet(0).hp, kMyMax, "T7 满血回不上（clamp 封顶）");
+        CHECK_EQ(ctx.getPet(0).hp(), kMyMax, "T7 满血回不上（clamp 封顶）");
         CHECK_EQ(a898(ctx, 0, 2), 1, "T7 条件=开");
         CHECK_EQ(a898(ctx, 0, 3), static_cast<int>(HealResult::SUCCESS),
                  "T7 heal_amount 返回仍 SUCCESS（clamp 在原语内，只查参数）");
@@ -311,7 +311,7 @@ int main() {
         ctx.grant_immunity(0, ImmunityType::HEAL_BLOCK, coverage_all());  // 永久封我方回血
         run_cast(b, 0, 20261108, Gender::FEMALE, /*self_debit=*/500);
         CHECK_EQ(a898(ctx, 0, 2), 1, "T8 条件=开（票在通道内拦）");
-        CHECK_EQ(ctx.getPet(0).hp, kMyMax - 500,
+        CHECK_EQ(ctx.getPet(0).hp(), kMyMax - 500,
                  "T8 封回血：预扣 500 原样（heal_impl HEAL_BLOCK 档，battle_primitives.cpp:1487）");
         CHECK_EQ(a898(ctx, 0, 4), 0, "T8 实际恢复=0");
         CHECK_EQ(a898(ctx, 0, 5), 0, "T8 成功计数=0");
@@ -332,8 +332,8 @@ int main() {
                 if (rep == 0) audit_a[s] = a898(ctx, 0, s, -999);
                 else audit_b[s] = a898(ctx, 0, s, -999);
             }
-            if (rep == 0) hp_a = ctx.getPet(0).hp;
-            else hp_b = ctx.getPet(0).hp;
+            if (rep == 0) hp_a = ctx.getPet(0).hp();
+            else hp_b = ctx.getPet(0).hp();
         }
         for (int s = 0; s <= 7; ++s) {
             CHECK_EQ(audit_b[s], audit_a[s],

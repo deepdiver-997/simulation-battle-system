@@ -20,7 +20,7 @@
 //   - boss 门 = 帽/恢复/地板/附加/归零全哑（全节点 boss_invalid）；
 //   - 全部 submit_operation + drive() 有限回合，绝不 while(!FINISHED)。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <iostream>
 #include <vector>
@@ -85,7 +85,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -110,9 +110,9 @@ int main() {
         b.drive();
         CHECK(b.ctx().preemptive_right == PreemptiveRight::SEER_ROBOT_2,
               "T7617a 前置：对手先制等级 3 抢先手");
-        CHECK_EQ(b.ctx().getPet(0).hp, 99999 - 54999 + 290,
+        CHECK_EQ(b.ctx().getPet(0).hp(), 99999 - 54999 + 290,
                  "T7617a 帽 100-15×3=55%→54999 精确 + 恢复 200×(200-55)%=290 精确");
-        CHECK_EQ(kMaxHp - b.ctx().getPet(1).hp, 54999 + 275,
+        CHECK_EQ(kMaxHp - b.ctx().getPet(1).hp(), 54999 + 275,
                  "T7617a 地板 40+5×3=55%→54999 + 附加 500×55%=275 → 损失 55274 精确");
         std::cout << "  [T7617a] 帽+恢复+地板+附加 全精确 通过\n";
     }
@@ -130,11 +130,11 @@ int main() {
         b.drive();
         CHECK(b.ctx().preemptive_right == PreemptiveRight::SEER_ROBOT_1,
               "T7617b 前置：印主速度 300 先手");
-        const int loss = kMaxHp - b.ctx().getPet(0).hp;
+        const int loss = kMaxHp - b.ctx().getPet(0).hp();
         CHECK(loss >= 76125 && loss <= 89250,
               "T7617b 门槛外：损失=原生带 [76125,89250]（无 54999 帽钳）");
         CHECK_EQ(b.ctx().ws.last_heal_amount[0], 0, "T7617b 门槛外：无受攻恢复");
-        const int foe_loss = kMaxHp - b.ctx().getPet(1).hp;
+        const int foe_loss = kMaxHp - b.ctx().getPet(1).hp();
         CHECK(foe_loss >= 152 && foe_loss <= 178,
               "T7617b 门槛外：对手损失=纯红伤带 [152,178]（无 54999 地板/275 附加）");
         std::cout << "  [T7617b] 门槛对照 通过\n";
@@ -150,9 +150,9 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(b.ctx().getPet(0).hp, 99999 - 34999 + 330,
+        CHECK_EQ(b.ctx().getPet(0).hp(), 99999 - 34999 + 330,
                  "T7617c 伙伴行帽 80-45=35%→34999 精确 + 恢复 200×(200-35)%=330 精确");
-        CHECK_EQ(kMaxHp - b.ctx().getPet(1).hp, 54999 + 275,
+        CHECK_EQ(kMaxHp - b.ctx().getPet(1).hp(), 54999 + 275,
                  "T7617c 地板侧两行同值：损失 55274 精确");
         std::cout << "  [T7617c] 行≠宏差位 通过\n";
     }
@@ -167,14 +167,14 @@ int main() {
         ScenarioBattle b(own, make_party(plain_pet(/*speed=*/50, /*atk=*/150000,
                                                    /*prio_skill=*/true)));
         b.start();
-        b.ctx().getPet(0).hp = 50;
+        b.ctx().getPet(0).hp() = 50;
         sbs_srand(7625);
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();   // R1：对手 pl3 抢先手拍死 hp=1 托勒斯 → 死亡置戳
         CHECK(b.ctx().preemptive_right == PreemptiveRight::SEER_ROBOT_2,
               "T7617d R1 前置：对手 pl=3 抢先手（速度 50<100）");
-        CHECK(b.ctx().getPet(0).hp <= 0, "T7617d 前置：托勒斯被击倒");
+        CHECK(b.ctx().getPet(0).hp() <= 0, "T7617d 前置：托勒斯被击倒");
         CHECK_EQ(read_key(b, kBase + 0 * 16 + kZeroStamp), 1,
                  "T7617d 死亡置次回合戳=roundCount+1（回合 N 时 rc=N-1）");
         b.submit_operation(0, BattleFsm::ActionType::CHOOSE_PET, 1);
@@ -201,11 +201,11 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int loss = kMaxHp - b.ctx().getPet(0).hp;
+        const int loss = kMaxHp - b.ctx().getPet(0).hp();
         CHECK(loss >= 76125 && loss <= 89250,
               "T7617e boss：损失=原生带（无 54999 帽钳）");
         CHECK_EQ(b.ctx().ws.last_heal_amount[0], 0, "T7617e boss：无受攻恢复");
-        const int foe_loss = kMaxHp - b.ctx().getPet(1).hp;
+        const int foe_loss = kMaxHp - b.ctx().getPet(1).hp();
         CHECK(foe_loss >= 87 && foe_loss <= 102,
               "T7617e boss：对手损失=纯红伤带（无地板/附加）");
         std::cout << "  [T7617e] boss 门 通过\n";

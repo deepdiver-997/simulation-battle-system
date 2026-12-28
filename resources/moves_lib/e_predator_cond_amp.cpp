@@ -101,4 +101,4 @@ EffectResult effect_1020_all_up_cond_double(BattleContext* ctx, const EffectArgs
 
 SKILL_EFFECT(428, effect_428_predator_fixed);
 SKILL_EFFECT(188, effect_188_anomaly_power_double);
-SKILL_EFFECT(1020, effect_1020_all_up_cond_double);
+SKILL_EFFECT_AUDITED(1020, effect_1020_all_up_cond_double);

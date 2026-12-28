@@ -15,7 +15,7 @@
 //   - 对照位 = 门未达/未受击两路战阶末均无粉伤（pink 计数不动）；
 //   - boss 门 = is_boss_challenge 局不升防不受击结算；
 //   - 全部 submit_operation + drive() 有限回合，绝不 while(!FINISHED)。
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 #include <vector>
@@ -85,7 +85,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -115,18 +115,18 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(kRowBody)), make_party(foe_pet()));
         b.start();
         foe_attack_round(b);   // R1：sum=2 < 6
-        CHECK_EQ(b.pet(1).hp, 99999, "T7603b R1 门未达无粉伤");
+        CHECK_EQ(b.pet(1).hp(), 99999, "T7603b R1 门未达无粉伤");
         CHECK_EQ(read_key(b, kPend), -1, "T7603b R1 门未达无结算戳");
         foe_attack_round(b);   // R2：sum=4 < 6
-        CHECK_EQ(b.pet(1).hp, 99999, "T7603b R2 门未达无粉伤");
+        CHECK_EQ(b.pet(1).hp(), 99999, "T7603b R2 门未达无粉伤");
         idle_round(b);         // R3 前先看等级（RS 后 3/3、和=6 达门）
         CHECK_EQ(b.ctx().ability_levels[0][2], 3, "T7603c R3 RS 防御=3");
         CHECK_EQ(b.ctx().ability_levels[0][3], 3, "T7603c R3 RS 特防=3");
         foe_attack_round(b);   // R3：sum=6 ≥ 6 → 战阶末粉伤
-        CHECK_EQ(b.pet(1).hp, 99999 - 300, "T7603c 达门战阶末粉伤=自身maxHP×30% 精确");
+        CHECK_EQ(b.pet(1).hp(), 99999 - 300, "T7603c 达门战阶末粉伤=自身maxHP×30% 精确");
         CHECK_EQ(read_key(b, kPink), 1, "T7603c 粉伤落地计数=1");
         idle_round(b);         // R4：未受击对照
-        CHECK_EQ(b.pet(1).hp, 99999 - 300, "T7603d 未受击不结算");
+        CHECK_EQ(b.pet(1).hp(), 99999 - 300, "T7603d 未受击不结算");
         CHECK_EQ(read_key(b, kPink), 1, "T7603d 粉伤计数不动");
         std::cout << "  [T7603b/c/d] 门6→300 精确粉伤+两路对照 通过\n";
     }
@@ -138,7 +138,7 @@ int main() {
         foe_attack_round(b);   // R1：RS +2/+2 → sum=4 ≥ 门0 → 即达
         CHECK_EQ(b.ctx().ability_levels[0][2], 2, "T7603e R1 防御+2");
         CHECK_EQ(b.ctx().ability_levels[0][3], 2, "T7603e R1 特防+2");
-        CHECK_EQ(b.pet(1).hp, 99999 - 400, "T7603e 进化行粉伤=自身maxHP×40% 精确");
+        CHECK_EQ(b.pet(1).hp(), 99999 - 400, "T7603e 进化行粉伤=自身maxHP×40% 精确");
         CHECK_EQ(read_key(b, kPink), 1, "T7603e 粉伤落地计数=1");
         std::cout << "  [T7603e] 行≠宏 门0/40% 档位差 通过\n";
     }
@@ -151,7 +151,7 @@ int main() {
         foe_attack_round(b);
         CHECK_EQ(b.ctx().ability_levels[0][2], 0, "T7603f boss 局不升防");
         CHECK_EQ(b.ctx().ability_levels[0][3], 0, "T7603f boss 局不升特防");
-        CHECK_EQ(b.pet(1).hp, 99999, "T7603f boss 局无粉伤");
+        CHECK_EQ(b.pet(1).hp(), 99999, "T7603f boss 局无粉伤");
         CHECK_EQ(read_key(b, kPink), -1, "T7603f boss 局无粉伤计数");
         std::cout << "  [T7603f] boss 门 通过\n";
     }

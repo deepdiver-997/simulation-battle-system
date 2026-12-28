@@ -5,7 +5,7 @@
 //    + 恢复上只 + 庇 +1；无上只（首发）/上只死亡/无合格位 → 失败且无庇
 // B. 有律：选技能不受 PP 限制；回合末对手未选技能 → 耗 1 律 + 沉默
 // C. 回合末对手选了技能 → 最优系别 2 回合（候选取最优：克制系数高于单看在场系别）
-#include <any>
+#include <utils/flat_storage.h>
 #include <entities/pet_factory.h>
 #include <plugin/core_api.h>
 #include <primitives/battle_primitives.h>
@@ -26,7 +26,7 @@ int pub_get(BattleContext& x, int key) {
     if (it == x.plugin_storage.end()) {
         return 0;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : 0;
 }
 
@@ -129,25 +129,25 @@ int main() {
         b.start();
         BattleContext& x = b.ctx();
         auto& me = x.getPet(0);
-        const int max_hp = me.hp;
+        const int max_hp = me.hp();
 
-        me.hp = max_hp / 4;
+        me.hp() = max_hp / 4;
         x.heal_mod_pct[0] = -100;   // 封疗级减疗
         core_api().reset_hp(&x, 0, 100);
-        CHECK_EQ(me.hp, max_hp, "D1 体力重置无视减疗");
+        CHECK_EQ(me.hp(), max_hp, "D1 体力重置无视减疗");
 
-        me.hp = max_hp / 4;
+        me.hp() = max_hp / 4;
         x.grant_immunity(0, ImmunityType::HEAL_BLOCK, coverage_all(),
                          /*anomaly_mask=*/0, 3, /*source_id=*/0, /*soul_immunity=*/false,
                          EffectScope::ON_STAGE, /*counts=*/0, /*source_effect_id=*/999);
         core_api().heal_amount(&x, 0, 1000);
-        CHECK(me.hp == max_hp / 4, "D2 前置：heal 被封回血拦截");
+        CHECK(me.hp() == max_hp / 4, "D2 前置：heal 被封回血拦截");
         core_api().reset_hp(&x, 0, 100);
-        CHECK_EQ(me.hp, max_hp, "D3 体力重置无视封回血");
+        CHECK_EQ(me.hp(), max_hp, "D3 体力重置无视封回血");
         CHECK_EQ(x.ws.last_heal_amount[0], 0, "D4 重置不算恢复（last_heal 不落账）");
 
         core_api().reset_hp(&x, 0, 50);
-        CHECK_EQ(me.hp, max_hp / 2, "D5 部分重置可降体力（50%）");
+        CHECK_EQ(me.hp(), max_hp / 2, "D5 部分重置可降体力（50%）");
     }
 
     // ═══ E/F. 神谕新技集成 ══════════════════════════════════════════════════
@@ -161,13 +161,13 @@ int main() {
         ScenarioBattle b(own, scenario::make_party(plain_pet(10, 100000)));
         b.start();
         BattleContext& x = b.ctx();
-        x.getPet(0).hp = 3000;   // 半血起手 → 技能重置满
+        x.getPet(0).hp() = 3000;   // 半血起手 → 技能重置满
 
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         CHECK_EQ(pub_get(x, kMoniPubLv), 2, "E0 前置：2427 耗一半律（4→2）");
-        CHECK_EQ(x.getPet(0).hp, 6000,
+        CHECK_EQ(x.getPet(0).hp(), 6000,
                  "E1 鸾歌余音：回合内重置满，回合末仍>50% → 再触发补满");
 
         // E2/E3 奇数道消耗口径（用户 2026-09-25）：消耗=(int)(lv/2)，剩余=lv-(int)(lv/2)
@@ -234,7 +234,7 @@ int main() {
         b4.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b4.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b4.drive();
-        CHECK_EQ(x4.getPet(0).hp, 6000, "H1 非同系门：飞空系必中攻击技被无效（无伤）");
+        CHECK_EQ(x4.getPet(0).hp(), 6000, "H1 非同系门：飞空系必中攻击技被无效（无伤）");
         CHECK(pub_get(x4, kMoniPubLv) >= 3, "H1' 前置：律仍在（门持续武装）");
 
         // H2 正向对照：对手改用圣灵系（38318 ∈ 守方系别集）→ 门放行、伤害落地
@@ -251,7 +251,7 @@ int main() {
         b5.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b5.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b5.drive();
-        CHECK(x5.getPet(0).hp < 6000, "H2 同系（圣灵）攻击不受门拦截，伤害落地");
+        CHECK(x5.getPet(0).hp() < 6000, "H2 同系（圣灵）攻击不受门拦截，伤害落地");
     }
     {
         // I. 概率免控：律=4 → 25%×4=100% 免疫现代异常施加 → 拈花一笑的睡眠必被挡

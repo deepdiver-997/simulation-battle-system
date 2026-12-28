@@ -58,7 +58,7 @@ EffectResult k186_1880_round_end(BattleContext* ctx, const EffectArgs& args) {
     if (max_hp <= 0) {
         return EffectResult::kOk;
     }
-    const int lost_pct = (max_hp - self.hp) * 100 / max_hp;
+    const int lost_pct = (max_hp - self.hp()) * 100 / max_hp;
     if (!roll_soul_percent(*ctx, 1880, 0, owner, ctx->opponent(owner), lost_pct)) {
         return EffectResult::kOk;
     }
@@ -98,7 +98,7 @@ EffectResult k186_1880_arm(BattleContext* ctx, const EffectArgs& args) {
             }
             const ElfPet& foe = c->getPet(c->opponent(owner));
             const int foe_max = resolve_pet_max_hp(foe);
-            const int foe_lost = foe_max - foe.hp;
+            const int foe_lost = foe_max - foe.hp();
             if (foe_lost <= 0) {
                 return;
             }

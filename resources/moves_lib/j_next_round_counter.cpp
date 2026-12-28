@@ -70,7 +70,7 @@ EffectResult j84_560_attack_fixed_tick(BattleContext* c, const EffectArgs& a) {
         || !executed_skill_is_attack(c, self)) {
         return EffectResult::kOk;
     }
-    if (c->getPet(opp).hp <= 0) {
+    if (c->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;   // 对手已被击倒：无附加对象（956 同守卫）
     }
     (void)g_core->fixed_damage(c, opp, fixed);

@@ -11,7 +11,7 @@
 //       requested（场景断言"真的挑到并落地"，不是用例没走到）。
 //   - 统计型去重：每局挑出的异常**互不相同**（原语不重复挑选）；N=40 局覆盖不同组合。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/pet_factory.h>
 #include <entities/numerical-properties.h>
@@ -61,7 +61,7 @@ int audit(BattleContext& ctx) {
     if (it == ctx.plugin_storage.end()) {
         return -1;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -1;

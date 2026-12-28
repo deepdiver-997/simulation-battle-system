@@ -290,7 +290,7 @@ int main() {
         register_reduce_probe(b_curse.ctx());
         b_curse.start();
         play_round(b_curse);
-        const int hp_curse = b_curse.ctx().seerRobot[1].elfPets[b_curse.ctx().on_stage[1]].hp;
+        const int hp_curse = b_curse.ctx().seerRobot[1].elfPets[b_curse.ctx().on_stage[1]].hp();
         CHECK(hp_curse > 0 && hp_curse < 90000,
               "E1-a) ★ 被诅咒：百罗攻击无视对手 100000 点减伤（真实落血）");
 
@@ -298,7 +298,7 @@ int main() {
         register_reduce_probe(b_plain.ctx());
         b_plain.start();
         play_round(b_plain);
-        const int hp_plain = b_plain.ctx().seerRobot[1].elfPets[b_plain.ctx().on_stage[1]].hp;
+        const int hp_plain = b_plain.ctx().seerRobot[1].elfPets[b_plain.ctx().on_stage[1]].hp();
         CHECK_EQ(hp_plain, 90000,
                  "E1-b) ★ 对照（无诅咒）：同探针减伤把伤害全减没（减伤正常生效）");
         std::cout << "  [E1] 无视对手伤害减少 通过\n";
@@ -358,7 +358,7 @@ int main() {
         ScenarioBattle b(party_of(self), make_party(plain(100)));
         b.start();
         // 己方 slot2 阵亡（走死亡漏斗）
-        b.ctx().seerRobot[0].elfPets[2].hp = 0;
+        b.ctx().seerRobot[0].elfPets[2].hp() = 0;
         defeat_pet(&b.ctx(), 0, 2, 1, DefeatCause::EFFECT);
         // ⚠️ 38382 本身是攻击技 → 自身攻击后鬼祰分支同时给 魍（弱伤 <300 档），
         //    期望 = 魑(2473) | 魍(攻击后) = 0b0101。

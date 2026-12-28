@@ -96,7 +96,7 @@ void play_round_to_mid(ScenarioBattle& b, int self_slot, int foe_slot) {
 
 int storage_int(BattleContext& ctx, int key) {
     const auto it = ctx.plugin_storage.find(key);
-    return it == ctx.plugin_storage.end() ? -1 : std::any_cast<int>(it->second);
+    return it == ctx.plugin_storage.end() ? -1 : storage_cast<int>(it->second);
 }
 
 // 结构断言用：直接扫 RuleCenter 票条目。⚠️ has_seal_kind 的 window_expired 对
@@ -134,9 +134,9 @@ int main() {
         CHECK(seal_ticket_alive(ctx, 1, SealKind::SEAL_ATTACK),
               "720 结构：对手名下持有活跃 SEAL_ATTACK 票（回合中段查，见 play_round_to_mid）");
         b.drive();             // 跑完 R1 剩余时点
-        const int foe_loss = 100000 - ctx.getPet(1).hp;
+        const int foe_loss = 100000 - ctx.getPet(1).hp();
         CHECK(foe_loss > 0, "720 前提：己方红伤落地（atk=1 浮动）");
-        CHECK_EQ(ctx.getPet(0).hp, 5000,
+        CHECK_EQ(ctx.getPet(0).hp(), 5000,
                  "720 核心：先手授票 → 对手当回合攻击技能无效（自身不掉血）");
         std::cout << "  [720] 792 先手封攻主路径 通过\n";
     }
@@ -155,12 +155,12 @@ int main() {
         CHECK(seal_ticket_alive(ctx, 1, SealKind::SEAL_ATTACK),
               "722 结构：R1 封攻票在（回合中段查）");
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 5000,
+        CHECK_EQ(ctx.getPet(0).hp(), 5000,
                  "722 核心：R1 先手授票 → 对手攻击被拦（固有先制+3 载体）");
         play_round(b, 1, 1);   // R2：双拍打 → 票已当回合末递减失效 → 对手攻击照常
         CHECK(!seal_ticket_alive(ctx, 1, SealKind::SEAL_ATTACK),
               "722 结构：R2 封攻票已逝（duration=1 只覆盖当回合）");
-        CHECK(ctx.getPet(0).hp < 5000,
+        CHECK(ctx.getPet(0).hp() < 5000,
               "722 核心：R2 对手攻击恢复正常（掉血）");
         std::cout << "  [722] 792 当回合窗口 通过\n";
     }
@@ -178,7 +178,7 @@ int main() {
         play_round(b, 0, 0);   // R1：对手先手拍打（掉血）→ 己方后手 18122 门槛不成立
         CHECK(!seal_ticket_alive(ctx, 1, SealKind::SEAL_ATTACK),
               "723 核心：后手不授票（acting_side_is_first 门槛）");
-        CHECK(ctx.getPet(0).hp < 5000,
+        CHECK(ctx.getPet(0).hp() < 5000,
               "723 对照：对手先手攻击照常掉血");
         std::cout << "  [723] 792 先手门槛对照 通过\n";
     }
@@ -270,7 +270,7 @@ int main() {
         // J24 起 153（黄泉永生剑切片 [2]）生效：先手刀红伤（14±浮动）的 1/2 在 ROUND_END
         // 回自体 → 己方 hp = 5000 - 反击伤(5) + 回血(6~7) > 5000，"反击落地"改判
         // 严格低于 5000+回血上限 7（无反击时应恰为 5007，被严格不等式排除）。
-        CHECK(ctx.getPet(1).hp < 3000 && ctx.getPet(0).hp < 5000 + 7,
+        CHECK(ctx.getPet(1).hp() < 3000 && ctx.getPet(0).hp() < 5000 + 7,
               "727 方向：先手红伤落地 + 对手后手反击落地（153 回血计入上限带）");
         std::cout << "  [727] 836 体力高于先制+2 抢先手 通过\n";
     }

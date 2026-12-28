@@ -56,7 +56,7 @@ int main() {
     // 败方只留两个活口：场上 slot0（将被击杀）+ 替补 slot1；2..5 槽直写归零
     //（停等期直写不触发登记；PROTECTION_1 流程保护只拉场上，不碰场下）。
     for (int i = 2; i < 6; ++i) {
-        ctx.seerRobot[0].elfPets[i].hp = 0;
+        ctx.seerRobot[0].elfPets[i].hp() = 0;
     }
     // 先手燕返一击杀场上 → 本回合死亡漏斗登记 → 死切等待。
     b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
@@ -69,7 +69,7 @@ int main() {
                  static_cast<int>(State::CHOOSE_AFTER_DEATH), "A 停在死切等待");
         CHECK_EQ(ctx.current_player_id_, 0, "A 等的是败方");
         CHECK(ctx.pet_death_notified[0][ctx.on_stage[0]], "A 场上击杀已登记");
-        CHECK(ctx.seerRobot[0].elfPets[1].hp > 0, "A 有存活替补（不触发全灭终局）");
+        CHECK(ctx.seerRobot[0].elfPets[1].hp() > 0, "A 有存活替补（不触发全灭终局）");
 
         CHECK(server::player_must_switch_pet(ctx, 0), "A 败方必须换宠");
         CHECK(!server::player_must_switch_pet(ctx, 1), "A 健方不被要求换宠");
@@ -112,7 +112,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::CHOOSE_PET, 1);
         b.drive();
         CHECK_EQ(ctx.on_stage[0], 1, "C 替补登场");
-        CHECK(ctx.seerRobot[0].elfPets[1].hp > 0, "C 替补满血登场");
+        CHECK(ctx.seerRobot[0].elfPets[1].hp() > 0, "C 替补满血登场");
         CHECK(ctx.pet_death_notified[0][0], "C 倒下的前任保持死亡登记");
         CHECK(ctx.currentState == State::OPERATION_CHOOSE_SKILL_MEDICAMENT,
               "C 对局推进到下一回合选择期");

@@ -220,7 +220,7 @@ EffectResult k410_1035_arm(BattleContext* ctx, const SoulNodeArgs& a) {
             const ElfPet& self = c->getPet(owner);
             const ElfPet& foe = c->getPet(opp);
             // 「使用技能时自身体力低于对手」严格低于（恰等不结，K377 口径），逐刀现读
-            const bool gate = self.hp > 0 && foe.hp > 0 && self.hp < foe.hp;
+            const bool gate = self.hp() > 0 && foe.hp() > 0 && self.hp() < foe.hp();
             write_int(c, key_base + k1035GateAudit, gate ? 1 : 0);   // 掷前落账（K662）
             if (!gate) {
                 return;
@@ -276,7 +276,7 @@ EffectResult k410_1035_arm(BattleContext* ctx, const SoulNodeArgs& a) {
             }
             const int opp = c->opponent(owner);
             int amount = amount0;
-            const int foe_hp = c->getPet(opp).hp;
+            const int foe_hp = c->getPet(opp).hp();
             if (amount > foe_hp) {
                 amount = foe_hp;   // 吸取不越过存量（K302/K338 口径）
             }
@@ -347,10 +347,10 @@ EffectResult k410_1764_arm(BattleContext* ctx, const SoulNodeArgs& a) {
             }
             const ElfPet& self = c->getPet(owner);
             const int max_hp = resolve_pet_max_hp(self);
-            if (self.hp <= 0 || max_hp <= 0) {
+            if (self.hp() <= 0 || max_hp <= 0) {
                 return;
             }
-            const int amp = self.hp * 100 / max_hp;   // 提升值=当前体力百分比（截断，K371 同式）
+            const int amp = self.hp() * 100 / max_hp;   // 提升值=当前体力百分比（截断，K371 同式）
             if (amp <= 0) {
                 return;
             }
@@ -394,8 +394,8 @@ EffectResult k410_1764_arm(BattleContext* ctx, const SoulNodeArgs& a) {
             const int key_base = k1764Base + owner * kOwnerStride;
             const ElfPet& self = c->getPet(owner);
             const int max_hp = resolve_pet_max_hp(self);
-            const bool gate = heal_pct > 0 && gate_denom > 0 && self.hp > 0
-                && max_hp > 0 && self.hp * gate_denom < max_hp;
+            const bool gate = heal_pct > 0 && gate_denom > 0 && self.hp() > 0
+                && max_hp > 0 && self.hp() * gate_denom < max_hp;
             write_int(c, key_base + k1764HealGateAudit, gate ? 1 : 0);
             if (!gate) {
                 return;

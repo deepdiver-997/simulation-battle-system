@@ -23,12 +23,12 @@
 
 #include <cstdlib>
 #include <vector>
-#include <any>
+#include <utils/flat_storage.h>
 // ── storage 安全读取（2026-10-02 全库 any_cast 治理，与 moves/soul common.h 同款）──
 // 抛式 std::any_cast<int>(any) 类型不符时炸进程（fuzz any_cast_fault 家族）；
 // storage 是共享键空间，类型不符 = "不是你的" → 按缺失语义回退，取值形式全库禁用。
-inline int any_int_or(const std::any& a, int fallback = 0) {
-    if (const int* p = std::any_cast<int>(&a)) {
+inline int any_int_or(const StorageValue& a, int fallback = 0) {
+    if (const int* p = storage_cast<int>(&a)) {
         return *p;
     }
     return fallback;
@@ -60,7 +60,7 @@ inline int resolve_pet_max_hp(const ElfPet& pet) {
         max_hp = pet.numericalProperties[NumericalPropertyIndex::HP];
     }
     if (max_hp <= 0) {
-        max_hp = pet.hp;
+        max_hp = pet.hp();
     }
     return max_hp;
 }

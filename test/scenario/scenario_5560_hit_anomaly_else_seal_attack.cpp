@@ -83,11 +83,11 @@ int main() {
             self_cast(b);
             CHECK(ctx.has_active_abnormal_status(1, kBurn),
                   "T5560.a 1058 100% 档：对手灼伤(2)");
-            const int before = ctx.getPet(0).hp;
+            const int before = ctx.getPet(0).hp();
             foe_attacks(b);
-            CHECK(ctx.getPet(0).hp < before,
+            CHECK(ctx.getPet(0).hp() < before,
                   "T5560.a 1058：触发异常后不封攻（R2 对手攻击落地，掉血 " +
-                      std::to_string(before - ctx.getPet(0).hp) + "）");
+                      std::to_string(before - ctx.getPet(0).hp()) + "）");
         }
         {   // (c) 对照：R1 不施放 → R2 攻击必落地
             ScenarioBattle b(make_party(mk_self(kGuang)), make_party(mk_foe()));
@@ -96,11 +96,11 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int before = ctx.getPet(0).hp;
+            const int before = ctx.getPet(0).hp();
             foe_attacks(b);
-            CHECK(ctx.getPet(0).hp < before,
+            CHECK(ctx.getPet(0).hp() < before,
                   "T5560.c 对照：无 1058 时 R2 攻击照常造成伤害（掉血 " +
-                      std::to_string(before - ctx.getPet(0).hp) + "）");
+                      std::to_string(before - ctx.getPet(0).hp()) + "）");
         }
         {   // (b) 80% 档统计：灼伤 ⇔ 攻击落地；无灼伤 ⇔ 封攻 0 伤害
             int hits = 0;
@@ -112,9 +112,9 @@ int main() {
                 BattleContext& ctx = b.ctx();
                 self_cast(b);
                 const bool burned = ctx.has_active_abnormal_status(1, kBurn);
-                const int before = ctx.getPet(0).hp;
+                const int before = ctx.getPet(0).hp();
                 foe_attacks(b);
-                const int loss = before - ctx.getPet(0).hp;
+                const int loss = before - ctx.getPet(0).hp();
                 if (burned) {
                     ++hits;
                     CHECK(loss > 0,

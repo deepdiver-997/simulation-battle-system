@@ -68,12 +68,12 @@ int main() {
         BattleContext& ctx = b.ctx();
         sbs_srand(20261004);
         b.start();
-        ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp = 300000;
+        ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp() = 300000;
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
         CHECK_EQ(static_cast<int>(ctx.ws.damage_add_pct[0]), 50, "B1 超级行攻伤窗 50");
-        CHECK_EQ(ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp, 300000 + 1000000 / 3,
+        CHECK_EQ(ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp(), 300000 + 1000000 / 3,
                  "B2 双满足 → 回合末回最大体力 1/3");
     }
 
@@ -84,15 +84,15 @@ int main() {
         BattleContext& ctx = b.ctx();
         sbs_srand(20261004);
         b.start();
-        ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp = 500;
-        const int dummy_hp0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+        ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp() = 500;
+        const int dummy_hp0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        CHECK_EQ(dummy_hp0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp, 0,
+        CHECK_EQ(dummy_hp0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp(), 0,
                  "C1 属性技不触发吸取（也无伤害）");
         // 双满足（对手无提升+无回合类）→ 回合末回 1/3；无吸取份额 → 恰好 1/3
-        CHECK_EQ(ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp, 500 + 1000000 / 3,
+        CHECK_EQ(ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp(), 500 + 1000000 / 3,
                  "C2 属性技无吸取回血（只有双满足 1/3）");
     }
 

@@ -300,11 +300,11 @@ EffectResult effect_1523_break_then_drain_fixed(BattleContext* ctx, const Effect
         return EffectResult::kOk;   // 消除失败 → 不吸取
     }
     ElfPet& foe = ctx->getPet(opp);
-    if (foe.hp <= 0) {
+    if (foe.hp() <= 0) {
         return EffectResult::kOk;
     }
-    const int drained = std::min(amount, foe.hp);
-    foe.hp -= drained;
+    const int drained = std::min(amount, foe.hp());
+    foe.hp() -= drained;
     if (drained > 0) {
         (void)g_core->heal_amount(ctx, owner, drained);
     }
@@ -547,7 +547,7 @@ EffectResult effect_2438_break_then_double_anomaly(BattleContext* ctx, const Eff
     if (!g_core || !g_core->break_round_effects) {
         return EffectResult::kOk;
     }
-    const bool low_hp = ctx->getPet(owner).hp * 100 < max_hp_of(ctx, owner) * hpp;
+    const bool low_hp = ctx->getPet(owner).hp() * 100 < max_hp_of(ctx, owner) * hpp;
     if (!low_hp
         && g_core->break_round_effects(ctx, opp) != BreakResult::SUCCESS) {
         return EffectResult::kOk;   // 非低体需消除成功；低体（< {4}%）取消触发条件
@@ -619,7 +619,7 @@ EffectResult effect_2557_break_then_triple_anomaly(BattleContext* ctx, const Eff
 
 // ── 本批注册（19 实现；1094/1859/1900/2042/2123 记档跳过，见文件头）──
 SKILL_EFFECT(856, effect_856_break_then_heal)
-SKILL_EFFECT(973, effect_973_break_then_chance_anomaly)
+SKILL_EFFECT_AUDITED(973, effect_973_break_then_chance_anomaly)
 SKILL_EFFECT(1190, effect_1190_break_then_mask_down)
 SKILL_EFFECT(1234, effect_1234_break_then_all_down)
 SKILL_EFFECT(1332, effect_1332_break_then_random_anomalies)

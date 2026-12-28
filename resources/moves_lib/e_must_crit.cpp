@@ -104,6 +104,11 @@ EffectResult effect_475_low_damage_must_crit(BattleContext* ctx, const EffectArg
 // Args=[owner, target, rounds]。吸取 = transfer_stat_boosts 真原语（85/1287 同动作），
 // 返回搬走项数，>0 即"吸取成功"；SKILL_EFFECT 时点直接判直接开窗（无需桥）。
 EffectResult effect_1180_drain_must_crit(BattleContext* ctx, const EffectArgs& args) {
+    // Only the self-owned next-round payload enters the shared tick.
+    if (args.int_count == 2 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 2) {
+        return must_crit_tick(ctx, args);
+    }
     EFFECT_ARG_GUARD(ctx != nullptr, 1180, args, "需要 ctx");
     EFFECT_ARG_GUARD(args.int_count >= 3, 1180, args, "需要 [owner,target,rounds]");
     const int owner = args.int_args[0];
@@ -117,12 +122,16 @@ EffectResult effect_1180_drain_must_crit(BattleContext* ctx, const EffectArgs& a
     if (g_core->transfer_stat_boosts(ctx, /*from=*/target, /*to=*/owner) <= 0) {
         return EffectResult::kOk;   // 无可吸取或被免消除强化挡下 → 不给窗口
     }
-    register_next_rounds_effect(ctx, State::BATTLE_ROUND_START, owner, 1180, rounds,
-                                {owner, 1 - owner}, &must_crit_tick);
+    constexpr State trigger = State::BATTLE_ROUND_START;
+    const int start = ctx->round_effect_start_round(owner, rounds, EffectWindowKind::NextRounds);
+    Effect e(1180, 0, owner, rounds, EffectArgs({owner, 1 - owner}, {0}, {2}), &effect_1180_drain_must_crit);
+    auto ce = std::make_unique<ContinuousEffect>(std::move(e), trigger, owner, rounds, start);
+    ce->source_id_ = 1180;
+    ctx->register_skill_effect(trigger, owner, std::move(ce));
     return EffectResult::kOk;
 }
 
 }  // namespace
 
 SKILL_EFFECT(475, effect_475_low_damage_must_crit);
-SKILL_EFFECT(1180, effect_1180_drain_must_crit);
+SKILL_EFFECT_AUDITED(1180, effect_1180_drain_must_crit);

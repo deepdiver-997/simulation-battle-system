@@ -82,11 +82,11 @@ int main() {
         BattleContext& ctx = b.ctx();
         CHECK_EQ(apply_anomaly(&ctx, 1, kBurn, 3, 0), ApplyAnomalyResult::SUCCESS,
                  "T3830.b 预铺对手烧伤");
-        ctx.seerRobot[0].elfPets[0].hp = 99500;   // 回复余量
-        const int hp0 = ctx.getPet(0).hp;
-        const int foe_hp0 = ctx.getPet(1).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 99500;   // 回复余量
+        const int hp0 = ctx.getPet(0).hp();
+        const int foe_hp0 = ctx.getPet(1).hp();
         one_round(b);
-        const int self_gain = ctx.getPet(0).hp - hp0;
+        const int self_gain = ctx.getPet(0).hp() - hp0;
         const int raw = ctx.ws.raw_attack_damage[0];   // 裸伤台账（实现读数同源）
         CHECK(raw > 0, "T3830.b raw_attack_damage 台账可读");
         CHECK_EQ(self_gain, raw, "T3830.b 吸伤回血 = raw×100%");
@@ -98,10 +98,10 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 99500;
-        const int hp0 = ctx.getPet(0).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 99500;
+        const int hp0 = ctx.getPet(0).hp();
         one_round(b);
-        CHECK_EQ(ctx.getPet(0).hp, hp0, "T3830.c 未烧不回血");
+        CHECK_EQ(ctx.getPet(0).hp(), hp0, "T3830.c 未烧不回血");
         std::cout << "  [T3830.c] 未烧静默 通过\n";
     }
 
@@ -116,13 +116,13 @@ int main() {
         CHECK_EQ(apply_anomaly(&ctx, 1, static_cast<int>(AbnormalStatusId::Paralysis),
                                5, 0),
                  ApplyAnomalyResult::SUCCESS, "T3830.d 预铺麻痹（异常门源）");
-        const int foe_hp0 = ctx.getPet(1).hp;
+        const int foe_hp0 = ctx.getPet(1).hp();
         one_round(b);
-        const int d1 = foe_hp0 - ctx.getPet(1).hp;
+        const int d1 = foe_hp0 - ctx.getPet(1).hp();
         CHECK(d1 > 85 && d1 < 104, "T3830.d R1 常规红伤（无必暴）");
-        const int foe_hp1 = ctx.getPet(1).hp;
+        const int foe_hp1 = ctx.getPet(1).hp();
         one_round(b);
-        const int d2 = foe_hp1 - ctx.getPet(1).hp;
+        const int d2 = foe_hp1 - ctx.getPet(1).hp();
         CHECK(d2 > 115, "T3830.d R2 必暴伤害跃出常规带");
         std::cout << "  [T3830.d] 异常门必暴 通过（d1=" << d1 << " d2=" << d2 << "）\n";
     }

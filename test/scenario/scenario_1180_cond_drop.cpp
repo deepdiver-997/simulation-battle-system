@@ -129,28 +129,28 @@ int main() {
             make_party(foe_pet({kXiuFu, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(1).hp = kMaxHp / 2;   // 预扣对手血（修复可观测）
+        ctx.getPet(1).hp() = kMaxHp / 2;   // 预扣对手血（修复可观测）
         (void)stat_change(&ctx, 0, 0, 2);   // 自身有提升（供窗内消失）
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 挂窗
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         CHECK_EQ(clear_stat_boosts(&ctx, 0), 1, "T1182 前置：窗内提升消失（E13 广播）");
         // R2：事件 drain → 封属；对手属性技被封锁（修复不落地）
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(1).hp, hp0, "T1182.a 690：R2 对手属性技无效（未回血）");
+        CHECK_EQ(ctx.getPet(1).hp(), hp0, "T1182.a 690：R2 对手属性技无效（未回血）");
         for (int r = 0; r < 2; ++r) {   // R3/R4 窗内（NextRounds 3 = R2..R4）
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
         }
-        CHECK_EQ(ctx.getPet(1).hp, hp0, "T1182.b 690：R3/R4 窗内持续封");
+        CHECK_EQ(ctx.getPet(1).hp(), hp0, "T1182.b 690：R3/R4 窗内持续封");
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R5 窗过期
         b.drive();
-        CHECK(ctx.getPet(1).hp > hp0, "T1182.c 690：R5 窗过期恢复回血");
+        CHECK(ctx.getPet(1).hp() > hp0, "T1182.c 690：R5 窗过期恢复回血");
         std::cout << "  [T1182] 690 提升消失封属 通过\n";
     }
 

@@ -60,7 +60,7 @@ EffectResult self_destruct_effect(BattleContext* ctx, const EffectArgs& args) {
     if (owner < 0 || owner > 1) {
         return EffectResult::kOk;
     }
-    ctx->getPet(owner).hp = 0;  // 牺牲全部体力
+    ctx->getPet(owner).hp() = 0;  // 牺牲全部体力
 
     // "下一只登场"监控：TEAM scope（撑过死亡换宠/断回合的混乱）；once=false + 自删。
     auto watcher_id = std::make_shared<int>(-1);
@@ -125,7 +125,7 @@ int main() {
         ctx.registerEffect(State::BATTLE_FIRST_ON_SKILL_HIT, 0, std::move(ce),
                             EffectContainer::Skill);
     }
-    ctx.seerRobot[0].elfPets[1].hp = 4000;  // 继承者（0 号方 1 号槽，尚未登场）掉点血，
+    ctx.seerRobot[0].elfPets[1].hp() = 4000;  // 继承者（0 号方 1 号槽，尚未登场）掉点血，
                                             // R2 断言"没被打到"才有分辨力
 
     // R1：自爆（先手+2）→ 死亡 → 己方死亡换宠
@@ -133,7 +133,7 @@ int main() {
     battle.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
     battle.drive();  // 停在 CHOOSE_AFTER_DEATH（等 0 号方选替补）
 
-    REQUIRE(ctx.getPet(0).hp <= 0);                    // 自爆者阵亡
+    REQUIRE(ctx.getPet(0).hp() <= 0);                    // 自爆者阵亡
     for (const RuleTicket& t : ctx.rule_center_.entries()) {
         std::cerr << "[dbg] cat=" << static_cast<int>(t.category) << " sub=" << t.subtype
                   << " eff=" << t.source_effect_id << " src=" << t.source_owner
@@ -168,7 +168,7 @@ int main() {
 
     REQUIRE(ctx.ws.skill_exec_result[1] == SkillExecResult::SKILL_INVALID);  // 被盔挡下
     REQUIRE(ctx.rule_center_.size() == 1);                         // 盔响应即耗（桶内剩 2148 传承次免）
-    REQUIRE(ctx.getPet(0).hp == 4000);                                       // 继承者没被打到
+    REQUIRE(ctx.getPet(0).hp() == 4000);                                       // 继承者没被打到
     std::cout << "  [W2] 对手燕返被不可穿盔挡下（SKILL_INVALID），盔响应即耗，继承者无伤" << std::endl;
 
     // R3：盔已耗尽 → 对手攻击正常命中
@@ -178,9 +178,9 @@ int main() {
 
     REQUIRE(ctx.ws.skill_exec_result[1] != SkillExecResult::SKILL_INVALID);  // 不再被挡
     REQUIRE(ctx.ws.skill_power_view[1] == 60);                               // 燕返正常执行
-    REQUIRE(ctx.getPet(0).hp < 4000);                                        // 继承者掉血了
+    REQUIRE(ctx.getPet(0).hp() < 4000);                                        // 继承者掉血了
     std::cout << "  [W3] 盔耗尽后恢复：燕返正常命中，继承者 " << 4000 << "->"
-              << ctx.getPet(0).hp << std::endl;
+              << ctx.getPet(0).hp() << std::endl;
 
     std::cout << "scenario_w PASS (自爆传承：死亡不传/登场挂盔/不可穿盔一次性/耗尽恢复)"
               << std::endl;

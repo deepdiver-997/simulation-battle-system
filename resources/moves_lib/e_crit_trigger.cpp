@@ -53,4 +53,4 @@ EffectResult effect_553_crit_anomaly(BattleContext* ctx, const EffectArgs& args)
 }  // namespace
 
 SKILL_EFFECT(496, effect_496_crit_full_heal);
-SKILL_EFFECT(553, effect_553_crit_anomaly);
+SKILL_EFFECT_AUDITED(553, effect_553_crit_anomaly);

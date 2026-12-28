@@ -30,7 +30,7 @@ bool armed_this_epoch(BattleContext* ctx, int owner, int storage_key) {
     if (it == pet.soulmark_storage.end()) {
         it = pet.soulmark_storage.emplace(storage_key, int{-1}).first;
     }
-    int* armed_epoch = std::any_cast<int>(&it->second);
+    int* armed_epoch = storage_cast<int>(&it->second);
     if (!armed_epoch) {
         return true;
     }
@@ -199,7 +199,7 @@ EffectResult soulmark_133_death(BattleContext* ctx, const EffectArgs& args) {
         return EffectResult::kOk;
     }
     const int slot = ctx->on_stage[owner];
-    if (ctx->seerRobot[owner].elfPets[slot].hp > 0) {
+    if (ctx->seerRobot[owner].elfPets[slot].hp() > 0) {
         return EffectResult::kOk;
     }
     const int foe = 1 - owner;

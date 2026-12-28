@@ -158,7 +158,7 @@ int main() {
         b.step_past(State::BATTLE_FIRST_SKILL_EFFECT);
         CHECK_EQ(static_cast<int>(ctx.ws.damage_add_pct[0]), 60,
                  "B1) ★ 每篇 +20% × 3 篇 = 通用增伤 +60（AMP 阶段）");
-        CHECK_EQ(8000 - ctx.getPet(1).hp, 150,
+        CHECK_EQ(8000 - ctx.getPet(1).hp(), 150,
                  "B2) ★ 篇数 3 > 2 → 每篇额外 50 点真伤（3×50，无视减免直接落血）");
         b.drive();
 
@@ -177,7 +177,7 @@ int main() {
         kongyuan::kongyuan_publish_poems(ctx.plugin_storage, 0, 2);
         b.step_past(State::BATTLE_FIRST_SKILL_EFFECT);
         CHECK_EQ(static_cast<int>(ctx.ws.damage_add_pct[0]), 40, "B3) 2 篇 → +40%");
-        CHECK_EQ(8000 - ctx.getPet(1).hp, 0, "B3) 篇数不高于 2 → **无**真伤（阈值门）");
+        CHECK_EQ(8000 - ctx.getPet(1).hp(), 0, "B3) 篇数不高于 2 → **无**真伤（阈值门）");
         b.drive();
         std::cout << "  [B'] 阈值门（2 篇不附加真伤）通过\n";
     }
@@ -298,13 +298,13 @@ int main() {
         ctx.debug_step_mode = true;
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.step_past(State::BATTLE_SECOND_ATTACK_DAMAGE);   // 空元已打完伤害、尚未"使用后"
-        const int kong_before = ctx.getPet(0).hp;
-        const int foe_before = ctx.getPet(1).hp;
+        const int kong_before = ctx.getPet(0).hp();
+        const int foe_before = ctx.getPet(1).hp();
         b.step_past(State::BATTLE_SECOND_AFTER_ACTION);    // ★ 2093 的 tick 时点
         // 空元 2000 < 9000/2=4500 → 效果翻倍 → 对手最大体力/3 = 3000，×2 = 6000
-        CHECK_EQ(foe_before - ctx.getPet(1).hp, 6000,
+        CHECK_EQ(foe_before - ctx.getPet(1).hp(), 6000,
                  "F1) ★ 吸取对手最大体力 1/3 的**翻倍档**（自身低于 1/{2} 体力）");
-        CHECK_EQ(ctx.getPet(0).hp - kong_before, 6000,
+        CHECK_EQ(ctx.getPet(0).hp() - kong_before, 6000,
                  "F1) ★ 吸取 = 按**实际减少量**回血（自身 +6000）");
         b.drive();
         std::cout << "  [F1] 2093 吸取（翻倍档）通过\n";
@@ -318,7 +318,7 @@ int main() {
         ctx.grant_immunity(1, ImmunityType::PINK_DAMAGE, coverage_all(), /*anomaly_mask=*/0,
                            /*duration_rounds=*/0, /*source_id=*/9002);
         play_round(b, /*kong_slot=*/0);
-        CHECK_EQ(ctx.getPet(1).hp, 9000, "F2) 前置：免粉 → 吸取一点血都没吸到");
+        CHECK_EQ(ctx.getPet(1).hp(), 9000, "F2) 前置：免粉 → 吸取一点血都没吸到");
         CHECK(ctx.is_immune(1, ImmunityType::HEAL_BLOCK, ctx.currentState),
               "F2) ★ 「吸取后若对手体力未减少」→ 2 回合内对手无法恢复体力（封回血票）");
         std::cout << "  [F2] 2093 吸取失败的封回血后件 通过\n";
@@ -377,9 +377,9 @@ int main() {
         ctx.debug_step_mode = true;
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.step_past(State::BATTLE_FIRST_AFTER_ACTION_END);
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         b.step_past(State::BATTLE_FIRST_EXTRA_ACTION);
-        CHECK_EQ(hp_before - ctx.getPet(1).hp, 50,
+        CHECK_EQ(hp_before - ctx.getPet(1).hp(), 50,
                  "G3) ★ 缺 PP 数 1 → 附加 1×50 点次元·龙伤害（精确）");
         CHECK(ctx.rule_center_.is_switch_locked(1, ctx.roundCount),
               "G3) ★ 伤害与锁切**共同发生**（同一成立的条件门，缺一即红）");
@@ -399,9 +399,9 @@ int main() {
         ctx.debug_step_mode = true;
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.step_past(State::BATTLE_FIRST_AFTER_ACTION_END);
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         b.step_past(State::BATTLE_FIRST_EXTRA_ACTION);
-        CHECK_EQ(hp_before - ctx.getPet(1).hp, 100,
+        CHECK_EQ(hp_before - ctx.getPet(1).hp(), 100,
                  "G4) ★ 缺 PP 数 2 → 附加 2×50 点次元·龙伤害（多项线性）");
         std::cout << "  [G4] 2088 缺PP=2 通过\n";
     }
@@ -424,9 +424,9 @@ int main() {
         ctx.debug_step_mode = true;
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.step_past(State::BATTLE_FIRST_AFTER_ACTION_END);
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         b.step_past(State::BATTLE_FIRST_EXTRA_ACTION);
-        CHECK_EQ(hp_before - ctx.getPet(1).hp, 0,
+        CHECK_EQ(hp_before - ctx.getPet(1).hp(), 0,
                  "G5) ★ 缺 PP 数 0 → 附加伤害 0（点数 ≤0 时原语不打伤害）");
         CHECK(ctx.rule_center_.is_switch_locked(1, ctx.roundCount),
               "G5) ★ 伤害为 0 不豁免锁切 —— 锁切半边照常落地");
@@ -485,8 +485,8 @@ int main() {
     {
         std::array<ElfPet, 6> party = make_party(foe_pet(/*hp=*/9000));
         party[0] = kongyuan_pet(skills(kGaoMing), /*hp=*/9000, /*max_hp=*/9000, /*speed=*/200);
-        party[1].hp = 0;   // 场下尸体 → 之录转化 2 篇
-        party[2].hp = 0;
+        party[1].hp() = 0;   // 场下尸体 → 之录转化 2 篇
+        party[2].hp() = 0;
         ScenarioBattle b(party, make_party(foe_pet(/*hp=*/9000)));
         b.start();
         BattleContext& ctx = b.ctx();
@@ -506,13 +506,13 @@ int main() {
         CHECK(ctx.ws.skill_exec_result[0] == SkillExecResult::SKILL_INVALID,
               "G8) 前置：封属 → 技能走无效趟（2092/2093/2098 都不运行）");
         CHECK_EQ(poems(ctx, 0), 1, "G8) ★ 只扣 1 章（2 → 1；封属趟无 2092 写入，账目干净）");
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         b.step_past(State::BATTLE_FIRST_EXTRA_ACTION);
         // ⚠️ extra_action_count 在额外行动**状态执行后**才置位（106 A 同款时机）→ 断言
         //    落在 EXTRA_ACTION 之后。
         CHECK_EQ(ctx.ws.extra_action_count[0], 1,
                  "G8) ★ 无效趟照常声明并执行（固有效果两趟注册）");
-        CHECK_EQ(hp_before - ctx.getPet(1).hp, 50,
+        CHECK_EQ(hp_before - ctx.getPet(1).hp(), 50,
                  "G8) ★ 无效趟载荷照常：缺 PP 数 1 → 1×50 点次元·龙伤害");
         CHECK(ctx.rule_center_.is_switch_locked(1, ctx.roundCount),
               "G8) ★ 无效趟锁切半边照常落地");
@@ -564,8 +564,8 @@ int main() {
         //    必须给守方挂一条回合类效果，否则不声明（这正是场景 106 B 组的反向锁）。
         std::array<ElfPet, 6> party = make_party(foe_pet());
         party[0] = kongyuan_pet(skills(kHit, kGaoMing), /*hp=*/9000, /*max_hp=*/9000);
-        party[1].hp = 0;   // 场下尸体 → 之录每具转化 1 篇
-        party[2].hp = 0;
+        party[1].hp() = 0;   // 场下尸体 → 之录每具转化 1 篇
+        party[2].hp() = 0;
         ScenarioBattle b(party, make_party(foe_pet(/*hp=*/9000, /*max_hp=*/9000,
                                                   /*speed=*/200)));
         b.start();

@@ -102,7 +102,7 @@ EffectResult k338_701_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
     }
     const int opp = 1 - owner;
     ElfPet& foe = ctx->getPet(opp);
-    if (foe.hp <= 0 || ctx->getPet(owner).hp <= 0) {
+    if (foe.hp() <= 0 || ctx->getPet(owner).hp() <= 0) {
         return EffectResult::kOk;
     }
     if (count_raised(ctx, owner) > 0) {
@@ -111,7 +111,7 @@ EffectResult k338_701_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
     int per_state = 50;
     int drain = 200;
     k338_read_row(ctx, owner, per_state, drain);
-    int dmg = (drain > foe.hp) ? foe.hp : drain;   // 吸取不越过存量（K302 口径）
+    int dmg = (drain > foe.hp()) ? foe.hp() : drain;   // 吸取不越过存量（K302 口径）
     if (dmg <= 0) {
         return EffectResult::kOk;
     }

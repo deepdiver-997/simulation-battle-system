@@ -11,7 +11,7 @@
 //   - 对照：不进管线（不施放载体）时同技能不存在——本族用 (b) 的 rolled=0 分支兼作
 //     "未翻倍"实证；伤害带绝对量断言。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/pet_factory.h>
 #include <entities/numerical-properties.h>
@@ -58,7 +58,7 @@ int audit(const BattleContext& ctx) {
     if (it == ctx.plugin_storage.end()) {
         return -1;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -1;
@@ -79,11 +79,11 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             (void)stat_drop(&ctx, /*target=*/1, /*stat=*/0, /*amount=*/1);
-            const int before = ctx.getPet(1).hp;
+            const int before = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = before - ctx.getPet(1).hp;
+            const int loss = before - ctx.getPet(1).hp();
             CHECK_EQ(audit(ctx), 1100,
                      "T5180.a 1481：对手降态 → 概率翻倍 100 且必命中（审计 " +
                          std::to_string(audit(ctx)) + "）");
@@ -94,11 +94,11 @@ int main() {
             ScenarioBattle b(make_party(mk_attacker()), make_party(mk_foe()));
             b.start();
             BattleContext& ctx = b.ctx();
-            const int before = ctx.getPet(1).hp;
+            const int before = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = before - ctx.getPet(1).hp;
+            const int loss = before - ctx.getPet(1).hp();
             const int a = audit(ctx);
             const int p = a % 1000;
             const bool rolled = (a / 1000) == 1;

@@ -65,25 +65,25 @@ int main() {
         ScenarioBattle b(make_party(mark_pet()), make_party(plain_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 30000;   // 压血防封顶（缺口 69999 > 33333）
-        const int foe_hp0 = ctx.getPet(1).hp;
+        ctx.getPet(0).hp() = 30000;   // 压血防封顶（缺口 69999 > 33333）
+        const int foe_hp0 = ctx.getPet(1).hp();
 
         both_none(b);   // R1（rc=0）：吸取
-        CHECK_EQ(foe_hp0 - ctx.getPet(1).hp, kMaxHp / 3,
+        CHECK_EQ(foe_hp0 - ctx.getPet(1).hp(), kMaxHp / 3,
                  "T3810 665：R1 吸取对手 1/3 maxHP（双方 NONE 唯一变量）");
-        CHECK_EQ(ctx.getPet(0).hp - 30000, kMaxHp / 3,
+        CHECK_EQ(ctx.getPet(0).hp() - 30000, kMaxHp / 3,
                  "T3810 665：自身回复同量");
 
-        const int foe_after_r1 = ctx.getPet(1).hp;
-        const int self_after_r1 = ctx.getPet(0).hp;
+        const int foe_after_r1 = ctx.getPet(1).hp();
+        const int self_after_r1 = ctx.getPet(0).hp();
         both_none(b);   // R2（rc=1）：周期外
-        CHECK_EQ(ctx.getPet(1).hp, foe_after_r1, "T3810 665：R2 不吸取（对手）");
-        CHECK_EQ(ctx.getPet(0).hp, self_after_r1, "T3810 665：R2 不回复（自身）");
+        CHECK_EQ(ctx.getPet(1).hp(), foe_after_r1, "T3810 665：R2 不吸取（对手）");
+        CHECK_EQ(ctx.getPet(0).hp(), self_after_r1, "T3810 665：R2 不回复（自身）");
 
         both_none(b);   // R3（rc=2）：再吸
-        CHECK_EQ(foe_after_r1 - ctx.getPet(1).hp, kMaxHp / 3,
+        CHECK_EQ(foe_after_r1 - ctx.getPet(1).hp(), kMaxHp / 3,
                  "T3810 665：R3 再吸 1/3");
-        CHECK_EQ(ctx.getPet(0).hp - self_after_r1, kMaxHp / 3,
+        CHECK_EQ(ctx.getPet(0).hp() - self_after_r1, kMaxHp / 3,
                  "T3810 665：R3 再回复");
         std::cout << "  [T3810] 周期节奏 通过\n";
     }

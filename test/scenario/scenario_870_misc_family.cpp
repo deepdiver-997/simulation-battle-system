@@ -109,18 +109,18 @@ int main() {
                                             /*speed=*/100, /*atk=*/60, /*hp=*/100000)));
         b.start();
         BattleContext& ctx = b.ctx();
-        int prev = ctx.getPet(0).hp;
+        int prev = ctx.getPet(0).hp();
         play_round(b, 0, 0);   // R1：先手触手强击（窗口 R1-R2）；对手拍打 → 减半
-        const int l1 = prev - ctx.getPet(0).hp;
-        prev = ctx.getPet(0).hp;
+        const int l1 = prev - ctx.getPet(0).hp();
+        prev = ctx.getPet(0).hp();
         play_round(b, 1, 0);   // R2：窗口末回合 → 仍减半
-        const int l2 = prev - ctx.getPet(0).hp;
-        prev = ctx.getPet(0).hp;
+        const int l2 = prev - ctx.getPet(0).hp();
+        prev = ctx.getPet(0).hp();
         play_round(b, 1, 0);   // R3：过期 → 全额
-        const int l3 = prev - ctx.getPet(0).hp;
-        prev = ctx.getPet(0).hp;
+        const int l3 = prev - ctx.getPet(0).hp();
+        prev = ctx.getPet(0).hp();
         play_round(b, 1, 0);   // R4：全额基线
-        const int l4 = prev - ctx.getPet(0).hp;
+        const int l4 = prev - ctx.getPet(0).hp();
         CHECK(l1 > 0 && l3 > 0, "870 前提：对手攻击两侧都落地");
         const double reduced = static_cast<double>(l1 + l2);
         const double full = static_cast<double>(l3 + l4);
@@ -199,7 +199,7 @@ int main() {
                                             /*speed=*/100, /*atk=*/1, /*hp=*/100000)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 2000;   // 2000 < 5000/2 → 低体
+        ctx.getPet(0).hp() = 2000;   // 2000 < 5000/2 → 低体
         play_round(b, 0, 0);   // R1：先手不屈意志 → 强化翻倍
         CHECK_EQ(ctx.ability_levels[0][0], 2, "873 核心：攻+2（低体翻倍）");
         CHECK_EQ(ctx.ability_levels[0][2], 2, "873 核心：防+2");
@@ -218,16 +218,16 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         play_round_foe_none(b, 0);   // R1：先手紫电红雷爆（对手干净 → 不吸）
-        CHECK_EQ(ctx.getPet(0).hp, 5000, "874 核心：对手未害怕 → 不吸血（hp 精确不动）");
+        CHECK_EQ(ctx.getPet(0).hp(), 5000, "874 核心：对手未害怕 → 不吸血（hp 精确不动）");
         play_round_foe_none(b, 1);   // R2：战栗 → 对手 100% 害怕（古早 15，无跳伤）
         CHECK(has_anomaly(ctx, 1, AbnormalStatusId::Fear), "874 前提：对手已害怕");
-        ctx.getPet(0).hp = 3000;   // 留出恢复空间（避免回血触顶）
-        const int foe_before = ctx.getPet(1).hp;
+        ctx.getPet(0).hp() = 3000;   // 留出恢复空间（避免回血触顶）
+        const int foe_before = ctx.getPet(1).hp();
         play_round_foe_none(b, 0);   // R3：紫电红雷爆红伤 X → 吸全额 X
-        const int dealt = foe_before - ctx.getPet(1).hp;
+        const int dealt = foe_before - ctx.getPet(1).hp();
         CHECK(dealt > 0, "874 前提：红伤落地");
-        CHECK_EQ(ctx.getPet(0).hp, 3000 + dealt,
-                 "874 核心：吸血全额（回血=" << ctx.getPet(0).hp - 3000 << " == 伤害 " << dealt
+        CHECK_EQ(ctx.getPet(0).hp(), 3000 + dealt,
+                 "874 核心：吸血全额（回血=" << ctx.getPet(0).hp() - 3000 << " == 伤害 " << dealt
  << "）");
         std::cout << "  [874] 472 异常吸血全额 通过\n";
     }
@@ -243,11 +243,11 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         play_round_foe_none(b, 0);   // R1：先手深渊之爪（对手干净 → 不吸）
-        CHECK_EQ(ctx.getPet(0).hp, 5000, "875 核心：对手未中毒 → 不吸血");
+        CHECK_EQ(ctx.getPet(0).hp(), 5000, "875 核心：对手未中毒 → 不吸血");
         play_round_foe_none(b, 1);   // R2：卷紧（古早 100% 上毒）
         CHECK(has_anomaly(ctx, 1, AbnormalStatusId::Poison), "875 前提：对手已中毒");
-        ctx.getPet(0).hp = 3000;
-        const int foe_before = ctx.getPet(1).hp;
+        ctx.getPet(0).hp() = 3000;
+        const int foe_before = ctx.getPet(1).hp();
         // 中毒有回合跳伤（首跑踩坑：foe 整回合掉血 = 红伤+跳伤，账目被污染）→
         // 在 FIRST_AFTER_ACTION 快照：我的红伤/吸血已落地、跳伤未发生。
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -255,8 +255,8 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.ctx().debug_step_mode = false;
         b.step_past(State::BATTLE_FIRST_AFTER_ACTION);
-        const int dealt = foe_before - ctx.getPet(1).hp;
-        const int healed = ctx.getPet(0).hp - 3000;
+        const int dealt = foe_before - ctx.getPet(1).hp();
+        const int healed = ctx.getPet(0).hp() - 3000;
         b.drive();   // 跑完剩余时点（跳伤在这之后落地，与断言无关）
         CHECK(dealt > 0, "875 前提：红伤落地");
         CHECK_EQ(healed, dealt / 4,
@@ -313,21 +313,21 @@ int main() {
                                             /*speed=*/100, /*atk=*/60, /*hp=*/100000)));
         b.start();
         BattleContext& ctx = b.ctx();
-        int prev = ctx.getPet(0).hp;
+        int prev = ctx.getPet(0).hp();
         play_round(b, 0, 0);   // R1：窗口起
-        const int l1 = prev - ctx.getPet(0).hp;
-        prev = ctx.getPet(0).hp;
+        const int l1 = prev - ctx.getPet(0).hp();
+        prev = ctx.getPet(0).hp();
         play_round(b, 1, 0);   // R2
-        const int l2 = prev - ctx.getPet(0).hp;
-        prev = ctx.getPet(0).hp;
+        const int l2 = prev - ctx.getPet(0).hp();
+        prev = ctx.getPet(0).hp();
         play_round(b, 1, 0);   // R3：窗口末回合
-        const int l3 = prev - ctx.getPet(0).hp;
-        prev = ctx.getPet(0).hp;
+        const int l3 = prev - ctx.getPet(0).hp();
+        prev = ctx.getPet(0).hp();
         play_round(b, 1, 0);   // R4：过期
-        const int l4 = prev - ctx.getPet(0).hp;
-        prev = ctx.getPet(0).hp;
+        const int l4 = prev - ctx.getPet(0).hp();
+        prev = ctx.getPet(0).hp();
         play_round(b, 1, 0);   // R5：全额基线
-        const int l5 = prev - ctx.getPet(0).hp;
+        const int l5 = prev - ctx.getPet(0).hp();
         CHECK(l1 > 0 && l4 > 0, "878 前提：两侧落地");
         // 按回合均值比（3 回合窗 vs 2 回合基线——直接比和会带 3/2 的基线偏移）
         const double reduced = (static_cast<double>(l1) + l2 + l3) / 3.0;

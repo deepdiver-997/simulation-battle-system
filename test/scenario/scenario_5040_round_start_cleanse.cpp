@@ -43,7 +43,7 @@ void check_round(bool marked, bool boss, int owner, int rounds) {
                 CHECK(ctx.has_active_abnormal_status(side, kStatuses[i]), "前置：异常确实生效");
             }
         }
-        const int hp_before = ctx.getPet(owner).hp;
+        const int hp_before = ctx.getPet(owner).hp();
         b.step_past(State::BATTLE_ROUND_START);
         for (int side = 0; side < 2; ++side) {
             const bool cleared = marked && !boss && side == owner;
@@ -53,7 +53,7 @@ void check_round(bool marked, bool boss, int owner, int rounds) {
                          "2433：逐异常槽前后快照，只有非boss印主被解除");
             }
         }
-        CHECK_EQ(ctx.getPet(owner).hp, hp_before, "效果解除不触发异常到期伤害");
+        CHECK_EQ(ctx.getPet(owner).hp(), hp_before, "效果解除不触发异常到期伤害");
         std::cout << "2433 owner=" << owner << " marked=" << marked << " boss=" << boss
                   << " round=" << r + 1 << " before=" << before[owner][0]
                   << " after=" << ctx.get_abnormal_status_end_round(owner, kStatuses[0]) << '\n';

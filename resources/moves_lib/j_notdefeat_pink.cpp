@@ -66,7 +66,7 @@ bool j58_not_defeated(BattleContext* ctx, const EffectArgs& args) {
     if (opp < 0 || opp > 1) {
         return false;
     }
-    return ctx->getPet(opp).hp > 0;
+    return ctx->getPet(opp).hp() > 0;
 }
 
 // AFTER_ACTION 双侧单发注册（InRounds rounds=1 含当回合；桶只跑行动方，52 教训）。
@@ -129,6 +129,10 @@ EffectResult effect_752_statused_max_fraction(BattleContext* ctx, const EffectAr
 // ── 1285 —— 当回合未击败对手则减少对方所有技能PP{0}点 ──
 // int_args = [owner, target, reduce]（args_num=1）。
 EffectResult effect_1285_not_defeat_pp_reduce(BattleContext* ctx, const EffectArgs& args) {
+    if (args.int_count == 3 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 3) {
+        return j58_1285_tick(ctx, args);
+    }
     EFFECT_ARG_GUARD(ctx != nullptr, 1285, args, "需要 ctx");
     EFFECT_ARG_GUARD(args.int_args != nullptr && args.int_count >= 3, 1285, args,
                      "1285 布局=[owner,target,点数]");
@@ -138,7 +142,17 @@ EffectResult effect_1285_not_defeat_pp_reduce(BattleContext* ctx, const EffectAr
     EFFECT_ARG_GUARD(owner >= 0 && owner <= 1 && target >= 0 && target <= 1 && owner != target,
                      1285, args, "需要 owner/target ∈ {0,1}");
     EFFECT_ARG_GUARD(reduce > 0, 1285, args, "需要 点数 > 0");
-    j58_register_after_action(ctx, owner, 1285, {owner, target, reduce}, &j58_1285_tick);
+    constexpr int rounds = 1;
+    const EffectWindowKind kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(1285) : EffectWindowKind::InRounds;
+    const int start = ctx->round_effect_start_round(owner, rounds, kind);
+    for (State timing : {State::BATTLE_FIRST_AFTER_ACTION, State::BATTLE_SECOND_AFTER_ACTION}) {
+        Effect tick(1285, 0, owner, rounds, EffectArgs({owner, target, reduce}, {0}, {3}),
+                    &effect_1285_not_defeat_pp_reduce);
+        ContinuousEffect node(std::move(tick), timing, owner, rounds, start);
+        node.source_id_ = 1285;
+        ctx->register_skill_effect(timing, owner, std::move(node));
+    }
     return EffectResult::kOk;
 }
 
@@ -168,7 +182,7 @@ EffectResult effect_411_ramp_cur_pct_pink(BattleContext* ctx, const EffectArgs& 
     ctx->plugin_storage[key] = uses;
     const int pct = std::min(base + (uses - 1) * step, cap);   // 首用 = base
     ctx->plugin_storage[k411PctAuditBase + owner] = pct;
-    const int cur = ctx->getPet(target).hp;   // 实扣前快照（SKILL_EFFECT 在伤害管线前）
+    const int cur = ctx->getPet(target).hp();   // 实扣前快照（SKILL_EFFECT 在伤害管线前）
     const int amount = cur * pct / 100;
     if (amount > 0 && cur > 0 && g_core && g_core->deal_pink_damage) {
         (void)g_core->deal_pink_damage(ctx, target, amount, DamageKind::FIXED, owner);
@@ -179,5 +193,5 @@ EffectResult effect_411_ramp_cur_pct_pink(BattleContext* ctx, const EffectArgs& 
 }  // namespace
 
 SKILL_EFFECT(752, effect_752_statused_max_fraction)
-SKILL_EFFECT(1285, effect_1285_not_defeat_pp_reduce)
-SKILL_EFFECT(411, effect_411_ramp_cur_pct_pink)
+SKILL_EFFECT_AUDITED(1285, effect_1285_not_defeat_pp_reduce)
+SKILL_EFFECT_AUDITED(411, effect_411_ramp_cur_pct_pink)

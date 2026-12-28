@@ -61,7 +61,7 @@ EffectResult j92_percent_tick(BattleContext* c, const EffectArgs& a) {
     if (j92_bucket_acting_side(c) != self || !used_skill_this_round(c, self)) {
         return EffectResult::kOk;   // 每回合用技才附加（嗑药/空转不算）
     }
-    const int amount = c->getPet(opp).hp > 0 ? max_hp_of(c, opp) / denom : 0;
+    const int amount = c->getPet(opp).hp() > 0 ? max_hp_of(c, opp) / denom : 0;
     if (amount > 0) {
         (void)g_core->deal_pink_damage(c, opp, amount, DamageKind::PERCENT_VALUE, self);
     }

@@ -73,7 +73,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int foe_loss = kMaxHp - ctx.getPet(1).hp;
+        const int foe_loss = kMaxHp - ctx.getPet(1).hp();
         CHECK(foe_loss >= 1 && foe_loss <= 3,
               "T2150.a 前置：红伤小带已落地（实测 " + std::to_string(foe_loss) + "）");
         CHECK_EQ(ctx.ability_levels[0][0], 2,
@@ -102,7 +102,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int foe_loss = kMaxHp - ctx.getPet(1).hp;
+        const int foe_loss = kMaxHp - ctx.getPet(1).hp();
         CHECK(foe_loss >= 3000,
               "T2150.c 前置：红伤已越阈值（实测 " + std::to_string(foe_loss) + "）");
         CHECK_EQ(ctx.ability_levels[0][0], 0,
@@ -131,7 +131,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int foe_loss = kMaxHp - ctx.getPet(1).hp;
+        const int foe_loss = kMaxHp - ctx.getPet(1).hp();
         const int red = ctx.ws.raw_attack_damage[0];
         CHECK(red > 0 && red < 100, "T2150.e 前置：实际红伤小于阈值 100");
         CHECK_EQ(foe_loss, red + 200, "T2150.e 503：红伤之外精确附加 200");
@@ -144,7 +144,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int foe_loss = kMaxHp - ctx.getPet(1).hp;
+        const int foe_loss = kMaxHp - ctx.getPet(1).hp();
         CHECK(foe_loss >= 249 && foe_loss <= 294,
               "T2150.f 503：红伤带内落地（实测 " + std::to_string(foe_loss) + "）");
         CHECK(foe_loss <= 294,

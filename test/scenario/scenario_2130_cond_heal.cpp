@@ -67,14 +67,14 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 激光刀削血
             b.drive();
-            const int after_hit = ctx.getPet(0).hp;
+            const int after_hit = ctx.getPet(0).hp();
             CHECK(after_hit < 250 && after_hit > 0,
                   "T2130.a 前置：hp∈(0,250)（实测 " + std::to_string(after_hit) + "）");
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 烈阳瞬闪
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 1000,
-                     "T2130.a 704 低体：直接回满（实测 " + std::to_string(ctx.getPet(0).hp) +
+            CHECK_EQ(ctx.getPet(0).hp(), 1000,
+                     "T2130.a 704 低体：直接回满（实测 " + std::to_string(ctx.getPet(0).hp()) +
                          "）");
         }
         {   // (b) 轻削一刀（hp 680-728，仍>250）→ 施放恰 +250
@@ -86,14 +86,14 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 拍打轻削
             b.drive();
-            const int after_hit = ctx.getPet(0).hp;
+            const int after_hit = ctx.getPet(0).hp();
             CHECK(after_hit > 250 && after_hit < 1000,
                   "T2130.b 前置：hp∈(250,1000)（实测 " + std::to_string(after_hit) + "）");
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 烈阳瞬闪
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, after_hit + 250,
-                     "T2130.b 704 常规：恰 +250（实测 " + std::to_string(ctx.getPet(0).hp) +
+            CHECK_EQ(ctx.getPet(0).hp(), after_hit + 250,
+                     "T2130.b 704 常规：恰 +250（实测 " + std::to_string(ctx.getPet(0).hp()) +
                          "）");
         }
         std::cout << "  [T2130] 704 低体回满门+对照 通过\n";
@@ -110,27 +110,27 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 削血（-680..800）
             b.drive();
-            const int after_hit = ctx.getPet(0).hp;
+            const int after_hit = ctx.getPet(0).hp();
             CHECK(after_hit >= 200 && after_hit < 1000,
                   "T2131.a 前置：缺血可恢复（实测 " + std::to_string(after_hit) + "）");
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 誓言之约
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, after_hit + 200,
-                     "T2131.a 1635 立刻恢复恰 +200（实测 " + std::to_string(ctx.getPet(0).hp) +
+            CHECK_EQ(ctx.getPet(0).hp(), after_hit + 200,
+                     "T2131.a 1635 立刻恢复恰 +200（实测 " + std::to_string(ctx.getPet(0).hp()) +
                          "）");
             for (int r = 2; r <= 5; ++r) {   // R2-R5：未到期，foe pass，血量不变
                 b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
                 b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
                 b.drive();
-                CHECK_EQ(ctx.getPet(0).hp, after_hit + 200,
+                CHECK_EQ(ctx.getPet(0).hp(), after_hit + 200,
                          "T2131.a R" + std::to_string(r) + " 未到期不回满");
             }
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);           // R6：到期
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 1000,
-                     "T2131.a R6 回合开始回满（实测 " + std::to_string(ctx.getPet(0).hp) +
+            CHECK_EQ(ctx.getPet(0).hp(), 1000,
+                     "T2131.a R6 回合开始回满（实测 " + std::to_string(ctx.getPet(0).hp()) +
                          "）");
         }
         {   // (b) 满血施放对照：立刻恢复无变化、到期回满无变化
@@ -141,11 +141,11 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 1000, "T2131.b 满血施放：无变化");
+            CHECK_EQ(ctx.getPet(0).hp(), 1000, "T2131.b 满血施放：无变化");
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 1000, "T2131.b 到期：恒满无变化");
+            CHECK_EQ(ctx.getPet(0).hp(), 1000, "T2131.b 到期：恒满无变化");
         }
         std::cout << "  [T2131] 1635 延迟回满+对照 通过\n";
     }

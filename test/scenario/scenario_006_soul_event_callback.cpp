@@ -72,8 +72,8 @@ void test_control_no_1581() {
         battle.drive();
         // 对照组：0 号、1 号 所有 pet hp 都应仍 = 1000
         for (int slot = 0; slot < 6; ++slot) {
-            const int p0 = battle.ctx().seerRobot[0].elfPets[slot].hp;
-            const int p1 = battle.ctx().seerRobot[1].elfPets[slot].hp;
+            const int p0 = battle.ctx().seerRobot[0].elfPets[slot].hp();
+            const int p1 = battle.ctx().seerRobot[1].elfPets[slot].hp();
             REQUIRE(p0 == 1000);
             REQUIRE(p1 == 1000);
         }
@@ -132,26 +132,26 @@ void test_main_1581_on_0() {
     // 验证 R6 末状态
     std::cout << "  [main r6] 0号(持有者) 槽0~5 hp: ";
     for (int slot = 0; slot < 6; ++slot) {
-        std::cout << battle.ctx().seerRobot[0].elfPets[slot].hp << " ";
+        std::cout << battle.ctx().seerRobot[0].elfPets[slot].hp() << " ";
     }
     std::cout << "(均应为 1000 — 0号是watcher持有者，event.actor=0 不触发)\n";
 
     std::cout << "  [main r6] 1号(被挂方) 槽0~5 hp: ";
     for (int slot = 0; slot < 6; ++slot) {
-        std::cout << battle.ctx().seerRobot[1].elfPets[slot].hp << " ";
+        std::cout << battle.ctx().seerRobot[1].elfPets[slot].hp() << " ";
     }
     std::cout << "\n";
     // 0 号所有 pet 永远 HP=1000
     for (int slot = 0; slot < 6; ++slot) {
-        REQUIRE(battle.ctx().seerRobot[0].elfPets[slot].hp == 1000);
+        REQUIRE(battle.ctx().seerRobot[0].elfPets[slot].hp() == 1000);
     }
     // 1 号各 pet 状态
-    REQUIRE(battle.ctx().seerRobot[1].elfPets[0].hp == 1000);  // pet0: 从未切上
-    REQUIRE(battle.ctx().seerRobot[1].elfPets[1].hp == 209);   // pet1: R1(125)+R3(166)+R5(250)+R7(250) = 791 扣，1000-791=209
-    REQUIRE(battle.ctx().seerRobot[1].elfPets[2].hp == 459);   // pet2: R2(125)+R4(166)+R6(250) = 541 扣，1000-541=459
-    REQUIRE(battle.ctx().seerRobot[1].elfPets[3].hp == 1000);  // pet3: 从未切上
-    REQUIRE(battle.ctx().seerRobot[1].elfPets[4].hp == 1000);  // pet4: 从未切上
-    REQUIRE(battle.ctx().seerRobot[1].elfPets[5].hp == 1000);  // pet5: 从未切上
+    REQUIRE(battle.ctx().seerRobot[1].elfPets[0].hp() == 1000);  // pet0: 从未切上
+    REQUIRE(battle.ctx().seerRobot[1].elfPets[1].hp() == 209);   // pet1: R1(125)+R3(166)+R5(250)+R7(250) = 791 扣，1000-791=209
+    REQUIRE(battle.ctx().seerRobot[1].elfPets[2].hp() == 459);   // pet2: R2(125)+R4(166)+R6(250) = 541 扣，1000-541=459
+    REQUIRE(battle.ctx().seerRobot[1].elfPets[3].hp() == 1000);  // pet3: 从未切上
+    REQUIRE(battle.ctx().seerRobot[1].elfPets[4].hp() == 1000);  // pet4: 从未切上
+    REQUIRE(battle.ctx().seerRobot[1].elfPets[5].hp() == 1000);  // pet5: 从未切上
     // 注：stacks 累计的行为已经通过 HP 隐式验证——petA 第 4 次切上若 stacks 清零，
     // 只扣 125，则 HP=750；实际 HP=209 说明 4 次切上都按累计层数扣了 125+166+250+250=791。
     // ShenyinStorage 类型在插件内（匿名 namespace），不在头文件暴露，故不直接 any_cast 校验。

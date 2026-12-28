@@ -110,6 +110,11 @@ EffectResult effect_432_all_miss_tick(BattleContext* ctx, const EffectArgs& args
 // ── 432 —— {0}回合内对手所有攻击必定MISS，必中技能有效 ──
 // int_args = [owner, target, {0}=回合数]。
 EffectResult effect_432_all_miss_window(BattleContext* ctx, const EffectArgs& args) {
+    // Tagged ticks keep the registered cast identity across cloning.
+    if (args.int_count == 2 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 2) {
+        return effect_432_all_miss_tick(ctx, args);
+    }
     EFFECT_ARG_GUARD(ctx != nullptr, 432, args, "需要 ctx");
     EFFECT_ARG_GUARD(args.int_args != nullptr && args.int_count >= 3, 432, args,
                      "432 布局=[owner,target,回合数]（int_count>=3）");
@@ -120,12 +125,18 @@ EffectResult effect_432_all_miss_window(BattleContext* ctx, const EffectArgs& ar
                      args, "需要 owner/target ∈ {0,1}");
     EFFECT_ARG_GUARD(rounds > 0, 432, args, "需要 回合数 > 0");
     (void)effect_432_all_miss_tick(ctx, args);   // 当回合立即（950 双写口径）
-    register_round_effect(ctx, State::BATTLE_ROUND_START, owner, 432, rounds,
-                          {owner, opp}, &effect_432_all_miss_tick);
+    const auto timing = State::BATTLE_ROUND_START;
+    const auto kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(432) : EffectWindowKind::InRounds;
+    const int start = ctx->round_effect_start_round(owner, rounds, kind);
+    Effect effect(432, 0, owner, rounds, EffectArgs({owner, opp}, {0}, {2}), &effect_432_all_miss_window);
+    ContinuousEffect node(std::move(effect), timing, owner, rounds, start);
+    node.source_id_ = 432;
+    ctx->register_skill_effect(timing, owner, std::move(node));
     return EffectResult::kOk;
 }
 
 }  // namespace
 
 SKILL_EFFECT(78, effect_78_physical_miss_window);
-SKILL_EFFECT(432, effect_432_all_miss_window);
+SKILL_EFFECT_AUDITED(432, effect_432_all_miss_window);

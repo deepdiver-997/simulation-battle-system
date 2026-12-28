@@ -57,7 +57,7 @@ MistikeRuntime& mist_rt(BattleContext* ctx, int side) {
     if (it == ctx->plugin_storage.end()) {
         it = ctx->plugin_storage.emplace(kRtKeyBase + side, MistikeRuntime{}).first;
     }
-    return std::any_cast<MistikeRuntime&>(it->second);
+    return storage_cast<MistikeRuntime&>(it->second);
 }
 
 int host_slot(BattleContext* ctx, int side) {
@@ -68,7 +68,7 @@ int host_slot(BattleContext* ctx, int side) {
 bool she_on_stage(BattleContext* ctx, int side) {
     const int slot = host_slot(ctx, side);
     return slot >= 0 && ctx->on_stage[side] == slot
-        && ctx->seerRobot[side].elfPets[slot].hp > 0;
+        && ctx->seerRobot[side].elfPets[slot].hp() > 0;
 }
 
 int lock_count(BattleContext* ctx, int opp_side, int slot) {

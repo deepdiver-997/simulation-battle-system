@@ -13,7 +13,7 @@
 //
 // 官方依据：4399 图鉴 954832（极战·阿尔斯兰）/ 981682（卫岳）/ 995365（无为觉者）。
 
-#include <any>
+#include <utils/flat_storage.h>
 #include <entities/pet_factory.h>
 
 #include "scenario_harness.h"
@@ -87,7 +87,7 @@ bool stored_flag(BattleContext& x, int side, int slot) {
     if (it == st.end()) {
         return false;
     }
-    const bool* flag = std::any_cast<bool>(&it->second);
+    const bool* flag = storage_cast<bool>(&it->second);
     return flag && *flag;
 }
 

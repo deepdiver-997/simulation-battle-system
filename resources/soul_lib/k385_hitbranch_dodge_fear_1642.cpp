@@ -94,7 +94,7 @@ int read_int(BattleContext* ctx, int key) {
     if (it == ctx->plugin_storage.end()) {
         return 0;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : 0;
 }
 

@@ -95,13 +95,13 @@ int main() {
         BattleContext& ctx = b.ctx();
         grant_foe_round_ticket(b);
         play_round(b, 0, 0);   // R1：己方先手鬼影千重阵消除 SUCCESS；对手攻击应 MISS
-        CHECK(ctx.getPet(0).hp >= 5000,
+        CHECK(ctx.getPet(0).hp() >= 5000,
               "T1a 核心：消除当回合对手攻击 MISS（{0}回合内含当回合；101 吸血只加不减）");
         play_round(b, 1, 1);   // R2：窗口 tick 补写 → 对手攻击仍 MISS
-        CHECK(ctx.getPet(0).hp >= 5000,
+        CHECK(ctx.getPet(0).hp() >= 5000,
               "T1a 核心：窗口第 2 回合对手攻击仍 MISS（ROUND_START tick 重写）");
         play_round(b, 2, 2);   // R3：窗口过期（2 回合已满）→ 对手命中
-        CHECK(ctx.getPet(0).hp < 5000,
+        CHECK(ctx.getPet(0).hp() < 5000,
               "T1a 核心：窗口过期 → 对手攻击恢复命中（atk=200 打出实际伤害）");
         std::cout << "  [T1a] 950 消除成功→MISS 窗口（含当回合+tick+过期）通过\n";
     }
@@ -115,7 +115,7 @@ int main() {
                                             /*speed=*/100, /*atk=*/200)));
         b.start();
         play_round(b, 0, 0);
-        CHECK(b.ctx().getPet(0).hp < 5000,
+        CHECK(b.ctx().getPet(0).hp() < 5000,
               "T1b 对照：无回合类效果可消 → 子句不触发 → 对手攻击命中");
         std::cout << "  [T1b] 950 门槛对照 通过\n";
     }
@@ -132,12 +132,12 @@ int main() {
         BattleContext& ctx = b.ctx();
         grant_foe_round_ticket(b);
         play_round(b, 0, 0);   // R1：光辉之羽消除 SUCCESS（NextRounds 窗口=R2）
-        const int hp_after_r1 = ctx.getPet(1).hp;
+        const int hp_after_r1 = ctx.getPet(1).hp();
         play_round(b, 1, 1);   // R2：己方撞击 → 翻倍 d2
-        const int d2 = hp_after_r1 - ctx.getPet(1).hp;
-        const int hp_after_r2 = ctx.getPet(1).hp;
+        const int d2 = hp_after_r1 - ctx.getPet(1).hp();
+        const int hp_after_r2 = ctx.getPet(1).hp();
         play_round(b, 1, 1);   // R3：窗口过期 → 正常 d3
-        const int d3 = hp_after_r2 - ctx.getPet(1).hp;
+        const int d3 = hp_after_r2 - ctx.getPet(1).hp();
         CHECK(d3 > 0, "T2a 前置：R3 正常伤害为正（atk=100 vs def=100）");
         // d2 = 2·u2·base、d3 = u3·base（u∈[0.85,1]）→ 比例 ∈ [1.7, 2.3529]
         CHECK(d2 * 20 >= 34 * d3 && d2 * 17 <= 40 * d3,
@@ -155,12 +155,12 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         play_round(b, 0, 0);
-        const int hp_after_r1 = ctx.getPet(1).hp;
+        const int hp_after_r1 = ctx.getPet(1).hp();
         play_round(b, 1, 1);
-        const int d2 = hp_after_r1 - ctx.getPet(1).hp;
-        const int hp_after_r2 = ctx.getPet(1).hp;
+        const int d2 = hp_after_r1 - ctx.getPet(1).hp();
+        const int hp_after_r2 = ctx.getPet(1).hp();
         play_round(b, 1, 1);
-        const int d3 = hp_after_r2 - ctx.getPet(1).hp;
+        const int d3 = hp_after_r2 - ctx.getPet(1).hp();
         CHECK(d3 > 0, "T2b 前置：R3 正常伤害为正");
         // 比例 u2/u3 ∈ [0.85, 1.176] → 界 [0.8, 1.25]
         CHECK(d2 * 100 >= 80 * d3 && d2 * 100 <= 125 * d3,
@@ -180,14 +180,14 @@ int main() {
         BattleContext& ctx = b.ctx();
         grant_foe_round_ticket(b);
         play_round(b, 0, 0);   // R1：极品乐淘淘消除 SUCCESS（计数武装=1）
-        const int hp_after_r1 = ctx.getPet(1).hp;
+        const int hp_after_r1 = ctx.getPet(1).hp();
         play_round(b, 1, 1);   // R2：己方撞击 → 300 固伤 + 红伤 1~2（atk=1 主伤钳小）
-        const int loss2 = hp_after_r1 - ctx.getPet(1).hp;
+        const int loss2 = hp_after_r1 - ctx.getPet(1).hp();
         CHECK(loss2 >= 301 && loss2 <= 302,
               "T3a 核心：下1次攻击附加300点固定伤害（红伤 1~2 浮动）");
-        const int hp_after_r2 = ctx.getPet(1).hp;
+        const int hp_after_r2 = ctx.getPet(1).hp();
         play_round(b, 1, 1);   // R3：计数耗尽 → 只剩红伤 1~2
-        const int loss3 = hp_after_r2 - ctx.getPet(1).hp;
+        const int loss3 = hp_after_r2 - ctx.getPet(1).hp();
         CHECK(loss3 >= 1 && loss3 <= 2,
               "T3a 核心：计次型——用掉 1 次后不再附加");
         std::cout << "  [T3a] 1036 消除成功→下1次攻击+300固伤 通过\n";
@@ -203,9 +203,9 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         play_round(b, 0, 0);
-        const int hp_after_r1 = ctx.getPet(1).hp;
+        const int hp_after_r1 = ctx.getPet(1).hp();
         play_round(b, 1, 1);
-        const int loss2 = hp_after_r1 - ctx.getPet(1).hp;
+        const int loss2 = hp_after_r1 - ctx.getPet(1).hp();
         CHECK(loss2 >= 1 && loss2 <= 2,
               "T3b 对照：无回合类效果可消 → 无固伤附加（只剩红伤 1~2）");
         std::cout << "  [T3b] 1036 门槛对照 通过\n";
@@ -222,12 +222,12 @@ int main() {
         BattleContext& ctx = b.ctx();
         grant_foe_round_ticket(b);
         play_round(b, 0, 0);   // R1：消除 SUCCESS（计数武装=1）
-        const int hp_after_r1 = ctx.getPet(1).hp;
+        const int hp_after_r1 = ctx.getPet(1).hp();
         play_round(b, 1, 1);   // R2：属性技（虚空之遗）→ 无红伤、不消费计次
-        CHECK_EQ(hp_after_r1 - ctx.getPet(1).hp, 0,
+        CHECK_EQ(hp_after_r1 - ctx.getPet(1).hp(), 0,
                  "T3c 前置：属性技能不造成伤害、不附加固伤");
         play_round(b, 2, 2);   // R3：撞击 → 固伤仍在（未被属性技消耗）
-        const int loss3 = hp_after_r1 - ctx.getPet(1).hp;
+        const int loss3 = hp_after_r1 - ctx.getPet(1).hp();
         CHECK(loss3 >= 301 && loss3 <= 302,
               "T3c 核心：属性技能命中不消费计次（300 固伤留给下次攻击）");
         std::cout << "  [T3c] 1036 属性技不消费 通过\n";

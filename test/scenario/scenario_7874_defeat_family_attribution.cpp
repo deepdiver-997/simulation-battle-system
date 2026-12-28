@@ -13,7 +13,7 @@
 //
 //   注：探针注入发生在战斗静止点（CHOOSE 状态，FSM 已 drain 完真实事件队列），
 //   手动 drain 只投递本场景注入的事件——不经过 FSM 状态推进，无干扰面。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <effects/event_center.h>
@@ -81,7 +81,7 @@ int read_int_key(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return 0;   // any_cast 指针形式：类型不符按缺失回退（全库 any_cast 治理口径）
@@ -142,19 +142,19 @@ int main() {
         ScenarioBattle b(std::move(party), std::move(foes));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 400;   // 受援者残血
+        ctx.getPet(0).hp() = 400;   // 受援者残血
 
         emit_and_drain(ctx, /*actor=*/-1, /*target=*/1);
-        CHECK_EQ(ctx.getPet(0).hp, 400, "349 [actor=-1] 无归因致死 → 零恢复");
+        CHECK_EQ(ctx.getPet(0).hp(), 400, "349 [actor=-1] 无归因致死 → 零恢复");
 
         emit_and_drain(ctx, /*actor=*/1, /*target=*/1);
-        CHECK_EQ(ctx.getPet(0).hp, 400, "349 [actor=1≠0] 非自己击败 → 零恢复");
+        CHECK_EQ(ctx.getPet(0).hp(), 400, "349 [actor=1≠0] 非自己击败 → 零恢复");
 
         emit_and_drain(ctx, /*actor=*/0, /*target=*/0);
-        CHECK_EQ(ctx.getPet(0).hp, 400, "349 [actor==target==0] 自毁类 → 零恢复");
+        CHECK_EQ(ctx.getPet(0).hp(), 400, "349 [actor==target==0] 自毁类 → 零恢复");
 
         emit_and_drain(ctx, /*actor=*/0, /*target=*/1);
-        CHECK_EQ(ctx.getPet(0).hp, 400 + 350,
+        CHECK_EQ(ctx.getPet(0).hp(), 400 + 350,
                  "349 ★ [actor=0≠target=1] 正常击败 → 恢复 35%（+350，正向对照）");
         CHECK_EQ(read_int_key(ctx, j324keys::k349AuditBase), ctx.roundCount,
                  "349 ★ 正常击败 → 审计落位");

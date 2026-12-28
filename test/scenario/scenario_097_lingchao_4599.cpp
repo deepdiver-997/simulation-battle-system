@@ -44,7 +44,7 @@ ElfPet plain_pet(int hp = 4000, int atk = 1) {
 int layers_of(BattleContext& x, int side, int slot, int key) {
     auto& storage = x.seerRobot[side].elfPets[slot].soulmark_storage;
     auto it = storage.find(key);
-    return it == storage.end() ? 0 : std::any_cast<int>(it->second);
+    return it == storage.end() ? 0 : storage_cast<int>(it->second);
 }
 
 }  // namespace
@@ -100,7 +100,7 @@ int main() {
         CHECK(rd != ps.end(),
               "B：睡眠未触发 → 补偿盔挂账（当回合旗）");
         auto th = ps.find(kArmorThresholdKey + 0);
-        CHECK(th != ps.end() && std::any_cast<int>(th->second) == 160,
+        CHECK(th != ps.end() && storage_cast<int>(th->second) == 160,
               "B：威力阈值 = 40×(1+3) = 160");
         CHECK(!b.ctx().has_active_abnormal_status(1, static_cast<int>(AbnormalStatusId::Sleep)),
               "B：对手免疫睡眠 → 未被睡眠");
@@ -156,7 +156,7 @@ int main() {
         b.drive();
         CHECK_EQ(layers_of(b.ctx(), 0, 0, kHunluoKey), 1, "C：魂落-1（自己 0 威力攻击）");
         CHECK_EQ(layers_of(b.ctx(), 0, 0, kMingqiKey), 3, "C：命起同步+1");
-        const int foe_hp = b.ctx().getPet(1).hp;
+        const int foe_hp = b.ctx().getPet(1).hp();
         CHECK(foe_hp <= foe_max - foe_max / 3, "C：睡眠未触发 → 对手掉 1/3 最大体力粉伤");
     }
 
@@ -187,7 +187,7 @@ int main() {
         b.drive();
         std::cerr << "[debug] mq=" << layers_of(b.ctx(), 0, 0, kMingqiKey)
                   << " hl=" << layers_of(b.ctx(), 0, 0, kHunluoKey)
-                  << " foe_hp=" << b.ctx().getPet(1).hp
+                  << " foe_hp=" << b.ctx().getPet(1).hp()
                   << " state=" << static_cast<int>(b.state()) << std::endl;
         CHECK_EQ(b.pet(0).skills[3].pp, pp_before + 1, "D：魂落≥命起 → 恢复所有技能 1 点 PP");
         CHECK(!b.ctx().is_immune(0, ImmunityType::ANOMALY, State::BATTLE_OPPONENT_DEFEAT_STATUS),
@@ -217,12 +217,12 @@ int main() {
         b.drive();
         // 回血每回合都触发（他常驻满血）→ 先手动压低体力再观察精确恢复：
         // 30000 − 对手撞击 2 + 回 1/4(12500) = 42498。
-        b.pet(0).hp = 30000;
+        b.pet(0).hp() = 30000;
         const int hp_before = 30000;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.drive();
-        CHECK_EQ(b.pet(0).hp, hp_before - 2 + 50000 / 4, "D2：命起≥魂落 → 回复最大体力 1/4");
+        CHECK_EQ(b.pet(0).hp(), hp_before - 2 + 50000 / 4, "D2：命起≥魂落 → 回复最大体力 1/4");
         CHECK(b.ctx().is_immune(0, ImmunityType::ANOMALY, State::BATTLE_OPPONENT_DEFEAT_STATUS),
               "D2：层数相等 → 己方免疫下次异常（次免票在）");
     }
@@ -265,7 +265,7 @@ int main() {
         ScenarioBattle b(p0, p1);
         b.start();
         CHECK_EQ(layers_of(b.ctx(), 0, 0, kMingqiKey), 2, "F 前置：2 层命起");
-        b.pet(0).hp = 0;   // 漏斗只认 hp<=0（NOT_DOWN 门）
+        b.pet(0).hp() = 0;   // 漏斗只认 hp<=0（NOT_DOWN 门）
         defeat_pet(&b.ctx(), 0, 0, /*actor=*/1, DefeatCause::DAMAGE);
         b.ctx().event_center_.drain(&b.ctx(), b.ctx().roundCount);   // 死亡 watcher 在 drain 点投递
         CHECK_EQ(layers_of(b.ctx(), 0, 0, kMingqiKey), 0, "F：阵亡 → 命起清零");

@@ -68,20 +68,20 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 开窗（窗=R2）
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int hp_r1 = ctx.getPet(0).hp;
+        const int hp_r1 = ctx.getPet(0).hp();
         std::cerr << "[DBG] hp_r1=" << hp_r1 << " mylv=[";
         for (int i = 0; i < 6; ++i) std::cerr << ctx.ability_levels[0][i] << ",";
-        std::cerr << "] foehp=" << ctx.getPet(1).hp << "\n";
+        std::cerr << "] foehp=" << ctx.getPet(1).hp() << "\n";
         CHECK(hp_r1 < 4300 && hp_r1 > 3600,
               "T1100 前置：R1 不回满（窗在下回合，raw 带 771~907）");
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 5000, "T1100 507：R2 受伤>200 → 恢复全部体力");
+        CHECK_EQ(ctx.getPet(0).hp(), 5000, "T1100 507：R2 受伤>200 → 恢复全部体力");
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK(ctx.getPet(0).hp < 5000 && ctx.getPet(0).hp > 4000,
+        CHECK(ctx.getPet(0).hp() < 5000 && ctx.getPet(0).hp() > 4000,
               "T1100 507：R3 窗口过期不再回满（raw 带 771~907）");
         std::cout << "  [T1100] 507 下回合阈值回满 通过\n";
     }
@@ -99,7 +99,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);       // R1 耀光斩杀
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int l1 = 5000 - ctx.getPet(0).hp;
+            const int l1 = 5000 - ctx.getPet(0).hp();
             CHECK(l1 > 0 && l1 < 720, "T1101.a 624：R1 受击 -200（InRounds 含当回合，实测 " +
                                           std::to_string(l1) + "）");
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
@@ -108,11 +108,11 @@ int main() {
             // 注：本对局 R2 的 drive 发生跨回合合并（FSM 输入节拍偶发），R2 窗内受击
             // 不作断言锚点——窗口 [R1,R2] 由 R1 窗内（l1）+ R3 过期（l3）两点夹逼；
             // R2 窗内受击已由探针运行验证（702=902-200，lambda 逐回合触发）。
-            const int hp_r2 = ctx.getPet(0).hp;
+            const int hp_r2 = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int l3 = hp_r2 - ctx.getPet(0).hp;
+            const int l3 = hp_r2 - ctx.getPet(0).hp();
             CHECK(l3 > 750, "T1101.a 624：R3 窗口过期（实测 " +
                                 std::to_string(l3) + "）");
         }
@@ -126,7 +126,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int l1 = 5000 - ctx.getPet(0).hp;
+            const int l1 = 5000 - ctx.getPet(0).hp();
             CHECK(l1 > 750, "T1101.b 624 门：消强失败不减伤（实测 " + std::to_string(l1) + "）");
         }
         std::cout << "  [T1101] 624 消强点数减伤窗+门 通过\n";

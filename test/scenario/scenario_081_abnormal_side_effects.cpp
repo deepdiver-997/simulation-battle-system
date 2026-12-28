@@ -113,9 +113,9 @@ int one_round_attack_damage(int attacker_status = -1) {
     if (attacker_status >= 0) {
         apply_anomaly(&ctx, 0, attacker_status, /*duration_rounds=*/3, /*actor=*/1);
     }
-    const int hp0 = ctx.getPet(1).hp;
+    const int hp0 = ctx.getPet(1).hp();
     run_round(b);
-    return hp0 - ctx.getPet(1).hp;
+    return hp0 - ctx.getPet(1).hp();
 }
 
 }  // namespace
@@ -150,9 +150,9 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         apply_anomaly(&ctx, 1, kDeathCurse, 3, 0);
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         run_round(b);
-        CHECK_EQ(hp0 - ctx.getPet(1).hp, base_dmg * 150 / 100,
+        CHECK_EQ(hp0 - ctx.getPet(1).hp(), base_dmg * 150 / 100,
                  "G3 致命诅咒应令受到的攻击伤害额外 +50%");
         std::cout << "G3 PASS 致命诅咒 +50%\n";
     }
@@ -163,9 +163,9 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         apply_anomaly(&ctx, 0, kMountainGuardian, 3, 1);
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         run_round(b);
-        CHECK_EQ(hp0 - ctx.getPet(1).hp, base_dmg * 20 / 100,
+        CHECK_EQ(hp0 - ctx.getPet(1).hp(), base_dmg * 20 / 100,
                  "G4 山神守护应令**对手**受到的攻击伤害 -80%（判定方是持有者的对面）");
         std::cout << "G4 PASS 山神守护令对手受伤 -80%\n";
     }
@@ -189,9 +189,9 @@ int main() {
             if (status >= 0) {
                 apply_anomaly(&c2, 0, status, 3, 1);
             }
-            const int hp0 = c2.getPet(1).hp;
+            const int hp0 = c2.getPet(1).hp();
             deal_pink_damage(&c2, 1, 1000, DamageKind::FIXED, /*actor=*/0);
-            return hp0 - c2.getPet(1).hp;
+            return hp0 - c2.getPet(1).hp();
         };
         const int plain = pink(-1);
         const int amped = pink(kStarWisdom);
@@ -379,11 +379,11 @@ int main() {
         auto b = make_battle(all_gaosu(), all_gaosu());
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;   // 先掉血，便于观察回复
+        ctx.getPet(0).hp() = 1000;   // 先掉血，便于观察回复
         apply_anomaly(&ctx, 0, kStarWisdom, 3, 1);
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         run_round(b, 1, 0);
-        CHECK_EQ(ctx.getPet(0).hp - hp_before, kHp / 4, "K2 星哲应令每回合结束回最大体力 1/4");
+        CHECK_EQ(ctx.getPet(0).hp() - hp_before, kHp / 4, "K2 星哲应令每回合结束回最大体力 1/4");
         std::cout << "K2 PASS 星哲回合结束回 1/4 体力\n";
     }
 
@@ -413,14 +413,14 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         apply_anomaly(&ctx, 0, kSubmission, 3, 1);
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         deal_pink_damage(&ctx, 1, 1000, DamageKind::FIXED, /*actor=*/0);
-        CHECK_EQ(hp0 - ctx.getPet(1).hp, 0, "L1 臣服应拦下粉伤（固定伤害档）");
+        CHECK_EQ(hp0 - ctx.getPet(1).hp(), 0, "L1 臣服应拦下粉伤（固定伤害档）");
 
         // L2 真伤放行：臣服持有者造成的真伤照打
-        const int hp1 = ctx.getPet(1).hp;
+        const int hp1 = ctx.getPet(1).hp();
         deal_true_damage(&ctx, 1, 300, /*actor=*/0);
-        CHECK_EQ(hp1 - ctx.getPet(1).hp, 300, "L2 臣服**拦不住真伤**（用户口径）");
+        CHECK_EQ(hp1 - ctx.getPet(1).hp(), 300, "L2 臣服**拦不住真伤**（用户口径）");
         std::cout << "L1/L2 PASS 臣服拦粉伤、放行真伤\n";
     }
     {
@@ -429,10 +429,10 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         apply_anomaly(&ctx, 0, kSubmission, 3, 1);
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         const int kElement[2] = {3, 3};   // 属性直伤要带系别（火系做例子）
         deal_attribute_damage(&ctx, 1, 400, kElement, /*actor=*/0);
-        CHECK(hp0 - ctx.getPet(1).hp > 0, "L3 臣服**拦不住属性直伤**（用户口径）");
+        CHECK(hp0 - ctx.getPet(1).hp() > 0, "L3 臣服**拦不住属性直伤**（用户口径）");
         std::cout << "L3 PASS 臣服放行属性直伤\n";
     }
     {
@@ -442,9 +442,9 @@ int main() {
         BattleContext& ctx = b.ctx();
         apply_anomaly(&ctx, 0, kSubmission, 3, 1);
         apply_anomaly(&ctx, 1, kBurn, /*duration_rounds=*/2, /*actor=*/0);
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         run_round(b);
-        CHECK_EQ(hp0 - ctx.getPet(1).hp, kHp / 8,
+        CHECK_EQ(hp0 - ctx.getPet(1).hp(), kHp / 8,
                  "L4 臣服持有者给对面挂的烧伤，其真伤照常结算（不吃臣服）");
         std::cout << "L4 PASS 臣服不拦对面身上由它挂的烧伤真伤\n";
     }
@@ -455,11 +455,11 @@ int main() {
         auto b = make_battle();
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 1000;
+        ctx.getPet(0).hp() = 1000;
         apply_anomaly(&ctx, 0, kStarRedemption, 3, 1);
-        const int hp0 = ctx.getPet(0).hp;
+        const int hp0 = ctx.getPet(0).hp();
         heal(&ctx, 0, 4);   // 恢复最大体力 1/4 = 1250 → 星赎后 1625
-        CHECK_EQ(ctx.getPet(0).hp - hp0, kHp / 4 * 130 / 100,
+        CHECK_EQ(ctx.getPet(0).hp() - hp0, kHp / 4 * 130 / 100,
                  "M1 星赎应令体力恢复效果 +30%");
         std::cout << "M1 PASS 星赎回复 +30%\n";
     }
@@ -529,9 +529,9 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         apply_anomaly(&ctx, 0, kThunderRelease, 3, 1);
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         run_round(b);
-        const int dealt = hp0 - ctx.getPet(1).hp;
+        const int dealt = hp0 - ctx.getPet(1).hp();
         CHECK(dealt > base_dmg, "O 雷解应在攻击伤害之外补一段真伤");
         CHECK_EQ(dealt, base_dmg + base_dmg * 60 / 100, "O 雷解应附裸伤 60% 的真伤");
         std::cout << "O PASS 雷解附 60% 真伤（" << base_dmg << " → " << dealt << "）\n";

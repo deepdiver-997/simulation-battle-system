@@ -14,7 +14,7 @@
 //     受击 ×0.8 派生带）；
 //   - 全部 submit_operation + drive() 有限回合，绝不 while(!FINISHED)。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 #include <vector>
@@ -60,7 +60,7 @@ ElfPet mate_pet(bool alive) {
     ElfPet p = make_pet(2, "队友", {kHit, kHit, kHit, kHit, kHit},
                         /*speed=*/100, /*atk=*/100, kMaxHp);
     if (!alive) {
-        p.hp = 0;
+        p.hp() = 0;
     }
     return p;
 }
@@ -105,7 +105,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -148,7 +148,7 @@ int main() {
         b.start();
         sbs_srand(7571);
         foe_attack_round(b);
-        CHECK_EQ(b.ctx().getPet(0).hp, kMaxHp, "T7570b 盾全吸收 hp 不动");
+        CHECK_EQ(b.ctx().getPet(0).hp(), kMaxHp, "T7570b 盾全吸收 hp 不动");
         const int left = b.ctx().getPet(0).shield_bank_.quantity_of(kShieldSource);
         CHECK(left >= 498 && left <= 513, "T7570b 盾余量=600-raw ∈ [498,513]");
         std::cout << "  [T7570b] 护盾吸收 通过 (left=" << left << ")\n";
@@ -161,7 +161,7 @@ int main() {
             b.start();
             sbs_srand(7572);
             own_hit_round(b);
-            const int drop = kMaxHp - b.ctx().getPet(1).hp;
+            const int drop = kMaxHp - b.ctx().getPet(1).hp();
             CHECK(drop >= 113 && drop <= 133, "T7570c 增伤30% → raw×1.3 ∈ [113,133]");
         }
         {
@@ -169,7 +169,7 @@ int main() {
             b.start();
             sbs_srand(7572);
             own_hit_round(b);
-            const int drop = kMaxHp - b.ctx().getPet(1).hp;
+            const int drop = kMaxHp - b.ctx().getPet(1).hp();
             CHECK(drop >= 87 && drop <= 102, "T7570c 对照无阵亡 → 原始带 [87,102]");
         }
         {
@@ -177,7 +177,7 @@ int main() {
             b.start();
             sbs_srand(7572);
             own_hit_round(b);
-            const int drop = kMaxHp - b.ctx().getPet(1).hp;
+            const int drop = kMaxHp - b.ctx().getPet(1).hp();
             CHECK(drop >= 130 && drop <= 154, "T7570c 增伤50% 封顶 → raw×1.5 ∈ [130,154]");
         }
         std::cout << "  [T7570c] 阵亡增伤三档+对照 通过\n";
@@ -188,21 +188,21 @@ int main() {
         {
             ScenarioBattle b(my_party(kRowEvo, 5, 0), make_party(foe_pet()));
             b.start();
-            CHECK_EQ(b.ctx().getPet(0).hp, 119998, "T7570d 进化行 maxHP 99999×1.2=119998");
+            CHECK_EQ(b.ctx().getPet(0).hp(), 119998, "T7570d 进化行 maxHP 99999×1.2=119998");
             b.ctx().getPet(0).shield_bank_.clear();   // 排除盾干扰（手术排空）
             sbs_srand(7573);
             foe_attack_round(b);
-            const int drop = 119998 - b.ctx().getPet(0).hp;
+            const int drop = 119998 - b.ctx().getPet(0).hp();
             CHECK(drop >= 69 && drop <= 82, "T7570d 受伤减20% → raw×0.8 ∈ [69,82]");
         }
         {
             ScenarioBattle b(my_party(kRowBase, 5, 0), make_party(foe_pet()));
             b.start();
-            CHECK_EQ(b.ctx().getPet(0).hp, kMaxHp, "T7570d 本体行无 maxHP 子句（99999）");
+            CHECK_EQ(b.ctx().getPet(0).hp(), kMaxHp, "T7570d 本体行无 maxHP 子句（99999）");
             b.ctx().getPet(0).shield_bank_.clear();
             sbs_srand(7573);
             foe_attack_round(b);
-            const int drop = kMaxHp - b.ctx().getPet(0).hp;
+            const int drop = kMaxHp - b.ctx().getPet(0).hp();
             CHECK(drop >= 87 && drop <= 102, "T7570d 本体行无受伤减 → 原始带 [87,102]");
         }
         std::cout << "  [T7570d] 行≠宏差位（maxHP/受伤减） 通过\n";
@@ -216,7 +216,7 @@ int main() {
                  "T7570e 初登场盾 600");
         // 阵亡 4 名队友（手术：仅留 1 名存活）→ 重登场应重算 100+100×1=200。
         for (int slot = 2; slot <= 5; ++slot) {
-            b.ctx().seerRobot[0].elfPets[slot].hp = 0;
+            b.ctx().seerRobot[0].elfPets[slot].hp() = 0;
         }
         b.submit_operation(0, BattleFsm::ActionType::CHOOSE_PET, 1);   // 主动切走
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);

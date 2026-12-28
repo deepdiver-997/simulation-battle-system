@@ -79,9 +79,9 @@ int main() {
             CHECK_EQ(ctx.getPet(1).hood_bank_.total(), 0,
                      "T5410.a 1828：护罩清空（实测 " +
                          std::to_string(ctx.getPet(1).hood_bank_.total()) + "）");
-            CHECK_EQ(ctx.getPet(1).hp, kFoeMax - kPink,
+            CHECK_EQ(ctx.getPet(1).hp(), kFoeMax - kPink,
                      "T5410.a 1828：附伤 500×150%=750（foe hp 实测 " +
-                         std::to_string(ctx.getPet(1).hp) + "，应 9250）");
+                         std::to_string(ctx.getPet(1).hp()) + "，应 9250）");
         }
         {   // (b) 对照：无盾无罩 → 不附伤
             ScenarioBattle b(make_party(mk_self()), make_party(mk_foe()));
@@ -90,9 +90,9 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(1).hp, kFoeMax,
+            CHECK_EQ(ctx.getPet(1).hp(), kFoeMax,
                      "T5410.b 1828 对照：无盾罩无附伤（foe hp 实测 " +
-                         std::to_string(ctx.getPet(1).hp) + "，应 10000）");
+                         std::to_string(ctx.getPet(1).hp()) + "，应 10000）");
         }
         std::cout << "  [T5410] 1828 两清 + 150% 粉伤 + 无盾对照 通过\n";
     }

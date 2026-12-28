@@ -11,7 +11,7 @@
 // 2010 无驻留显示态（一次性改写），不挂伪窗；审计槽 1020100000+owner×16+slot 头注登记。
 // 〔源: docs/07-工具与测试/效果显示gate规范.md:39〕
 
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <cmath>
 #include <iostream>
@@ -42,7 +42,7 @@ int audit(const BattleContext& c, int owner, int slot) {
     if (it == c.plugin_storage.end()) {
         return -1;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -1;
@@ -286,11 +286,11 @@ int main() {
         CHECK_EQ(audit(miss->ctx(), 0, 9), -1, "J miss 未执行（审计无痕）");
         auto attr = solo(kMove200, -1, -1, 0, 200);
         attr->pet(0).skills[0].type = SkillType::Attribute;
-        const int hp = attr->pet(1).hp;
+        const int hp = attr->pet(1).hp();
         turn(*attr, 0, -1);
         CHECK_EQ(attr->ctx().ws.skill_power_view[0].value, 150, "J 属性视图不改");
         CHECK(!attr->ctx().ws.skill_power_view[0].rewritten, "J 属性无改写");
-        CHECK_EQ(attr->pet(1).hp, hp, "J 属性无红伤");
+        CHECK_EQ(attr->pet(1).hp(), hp, "J 属性无红伤");
         CHECK_EQ(audit(attr->ctx(), 0, 9), 1, "J 属性技 skip=非攻击");
     }
 

@@ -148,10 +148,10 @@ EffectResult soulmark_1536_round_end(BattleContext* ctx, const EffectArgs& args)
     }
     const ElfPet& self = ctx->getPet(owner);
     const int max_hp = resolve_pet_max_hp(self);
-    if (max_hp <= 0 || self.hp <= 0) {
+    if (max_hp <= 0 || self.hp() <= 0) {
         return EffectResult::kOk;
     }
-    const bool low = self.hp < max_hp / attach_gate;   // db[1]/db[3] 同值同门
+    const bool low = self.hp() < max_hp / attach_gate;   // db[1]/db[3] 同值同门
     const auto uit = ctx->plugin_storage.find(kUsedAttackBase + owner);
     if (uit != ctx->plugin_storage.end()) {
         ctx->plugin_storage.erase(uit);

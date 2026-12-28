@@ -106,16 +106,16 @@ int main() {
                          make_party(foe_pet({kZhuangJi, kZhuangJi, kZhuangJi, kZhuangJi, kZhuangJi})));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp0 = ctx.getPet(1).hp;
-        const int self_hp0 = ctx.getPet(0).hp;
+        const int hp0 = ctx.getPet(1).hp();
+        const int self_hp0 = ctx.getPet(0).hp();
         play_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,   // 光之翼
                    BattleFsm::ActionType::NONE, 0);
-        const int loss = hp0 - ctx.getPet(1).hp;
+        const int loss = hp0 - ctx.getPet(1).hp();
         const int lo = red_min(2000, 80) + 300;
         const int hi = red_max(2000, 80) + 300;
         CHECK(loss >= lo, "T1 核心：总掉血 ≥ 红伤下界+300（附加自身攻击15%落地）");
         CHECK(loss <= hi, "T1 核心：总掉血 ≤ 红伤上界+300（附加不多不少恰 300）");
-        CHECK_EQ(ctx.getPet(0).hp, self_hp0, "T1：对手未出手，自身无伤");
+        CHECK_EQ(ctx.getPet(0).hp(), self_hp0, "T1：对手未出手，自身无伤");
         std::cout << "  [T1] 593 光之翼 自身攻击15%（粉=" << loss - red_min(2000, 80)
                   << ".." << loss - red_max(2000, 80) << " 界=[300,300]）通过\n";
     }
@@ -132,10 +132,10 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         ctx.getPet(1).numericalProperties[NumericalPropertyIndex::SPECIAL_DEFENSE] = 137;
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,   // 圣熄之力
                    BattleFsm::ActionType::NONE, 0);
-        const int loss = hp0 - ctx.getPet(1).hp;
+        const int loss = hp0 - ctx.getPet(1).hp();
         CHECK(loss >= 138, "T2a 核心：附加对方特防值的100%（粉=137 落地，红伤≥1）");
         CHECK(loss <= 139, "T2a 核心：粉伤恰 137（红伤 ∈ {1,2} 封顶）");
         std::cout << "  [T2a] 593 圣熄之力 对方特防100% 通过 (loss=" << loss << ")\n";
@@ -152,10 +152,10 @@ int main() {
                          make_party(foe_pet({kZhuangJi, kZhuangJi, kZhuangJi, kZhuangJi, kZhuangJi})));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,   // 圣光创世盾
                    BattleFsm::ActionType::NONE, 0);
-        const int loss = hp0 - ctx.getPet(1).hp;
+        const int loss = hp0 - ctx.getPet(1).hp();
         CHECK(loss >= 27, "T2b 核心：官方码1=防御（粉=100×25%=25 落地）");
         CHECK(loss <= 28, "T2b 核心：粉伤恰 25（红伤威力160 atk=1 ∈ [2,3] 封顶）");
         std::cout << "  [T2b] 593 官方码1→防御映射钉子 通过 (loss=" << loss << ")\n";
@@ -173,10 +173,10 @@ int main() {
                          make_party(foe_pet({kZhuangJi, kZhuangJi, kZhuangJi, kZhuangJi, kZhuangJi})));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,   // 真龙千言诀
                    BattleFsm::ActionType::NONE, 0);
-        const int loss = hp0 - ctx.getPet(1).hp;
+        const int loss = hp0 - ctx.getPet(1).hp();
         CHECK(loss >= 2546, "T2c 核心：官方码2=特攻（粉=2000×20%=400 落地）");
         CHECK(loss <= 2922, "T2c 核心：粉伤恰 400（红伤界封顶）");
         std::cout << "  [T2c] 593 官方码2→特攻映射钉子 通过 (loss=" << loss << ")\n";
@@ -194,11 +194,11 @@ int main() {
                          make_party(foe_pet({kZhuangJi, kZhuangJi, kZhuangJi, kZhuangJi, kZhuangJi})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 100000;   // 压血：损失 200000（017/T2a 直写同款）
-        const int hp0 = ctx.getPet(1).hp;
+        ctx.getPet(0).hp() = 100000;   // 压血：损失 200000（017/T2a 直写同款）
+        const int hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,   // 创世弹
                    BattleFsm::ActionType::NONE, 0);
-        CHECK_EQ(ctx.getPet(1).hp, hp0 - kLoss200k - 2,
+        CHECK_EQ(ctx.getPet(1).hp(), hp0 - kLoss200k - 2,
                  "T3 核心：附加损失体力×1（粉=200000 精确）+ 红伤恒 2（威力90 atk=1 确定性）");
         std::cout << "  [T3] 455 创世弹 损体折算固伤（精确 200002）通过\n";
     }
@@ -218,50 +218,50 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         // R1：狂龙啸傲（窗口 R+1 起，当回合自身的 EVENT_HIT 已 drain，不附加）
-        int hp0 = ctx.getPet(1).hp;
+        int hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,   // 狂龙啸傲
                    BattleFsm::ActionType::NONE, 0);
-        const int loss1 = hp0 - ctx.getPet(1).hp;
+        const int loss1 = hp0 - ctx.getPet(1).hp();
         CHECK(loss1 >= 1 && loss1 <= 2,
               "T4 核心：用技当回合不附加（NextRounds 窗口从下回合起，只有威力0保底红伤）");
         // R2：自身满血 1000000 > 对手（已被 R1 打掉 1-2 点）→ 附加翻倍 300
-        CHECK(ctx.getPet(0).hp > ctx.getPet(1).hp, "T4 前提：自身体力严格高于对手");
-        hp0 = ctx.getPet(1).hp;
+        CHECK(ctx.getPet(0).hp() > ctx.getPet(1).hp(), "T4 前提：自身体力严格高于对手");
+        hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::SELECT_SKILL, 1,   // 撞击
                    BattleFsm::ActionType::NONE, 0);
-        const int loss2 = hp0 - ctx.getPet(1).hp;
+        const int loss2 = hp0 - ctx.getPet(1).hp();
         CHECK(loss2 >= 301 && loss2 <= 302,
               "T4 核心：窗口内命中附加 150 且体力高于对手翻倍（红伤 ∈ {1,2}）");
         // R3：压自身血低于对手 → 附加恢复 150
-        ctx.getPet(0).hp = 500000;
-        hp0 = ctx.getPet(1).hp;
+        ctx.getPet(0).hp() = 500000;
+        hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::SELECT_SKILL, 1,
                    BattleFsm::ActionType::NONE, 0);
-        const int loss3 = hp0 - ctx.getPet(1).hp;
+        const int loss3 = hp0 - ctx.getPet(1).hp();
         CHECK(loss3 >= 151 && loss3 <= 152,
               "T4 核心：体力不高于对手 → 附加恰 150（不翻倍）");
         // R4：自身不出手（对手出手）→ 无"使用技能"，不附加
-        hp0 = ctx.getPet(1).hp;
+        hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::NONE, 0,
                    BattleFsm::ActionType::SELECT_SKILL, 0);
-        CHECK_EQ(ctx.getPet(1).hp, hp0, "T4 核心：自身没用技能 → 对手不掉血（EVENT_HIT actor 过滤）");
+        CHECK_EQ(ctx.getPet(1).hp(), hp0, "T4 核心：自身没用技能 → 对手不掉血（EVENT_HIT actor 过滤）");
         // R5：窗口内（第 4 跳）照常附加 150
-        hp0 = ctx.getPet(1).hp;
+        hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::SELECT_SKILL, 1,
                    BattleFsm::ActionType::NONE, 0);
-        const int loss5 = hp0 - ctx.getPet(1).hp;
+        const int loss5 = hp0 - ctx.getPet(1).hp();
         CHECK(loss5 >= 151 && loss5 <= 152, "T4 核心：窗口中段（R5）附加仍 150");
         // R6：窗口最后一跳（R+1..R+{0} = R2..R6）
-        hp0 = ctx.getPet(1).hp;
+        hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::SELECT_SKILL, 1,
                    BattleFsm::ActionType::NONE, 0);
-        const int loss6 = hp0 - ctx.getPet(1).hp;
+        const int loss6 = hp0 - ctx.getPet(1).hp();
         CHECK(loss6 >= 151 && loss6 <= 152, "T4 核心：窗口末跳（R6）附加仍 150");
         // R7：窗口已过期 → 只剩红伤
-        hp0 = ctx.getPet(1).hp;
+        hp0 = ctx.getPet(1).hp();
         play_round(b, BattleFsm::ActionType::SELECT_SKILL, 1,
                    BattleFsm::ActionType::NONE, 0);
-        const int loss7 = hp0 - ctx.getPet(1).hp;
+        const int loss7 = hp0 - ctx.getPet(1).hp();
         CHECK(loss7 >= 1 && loss7 <= 2, "T4 核心：5 回合窗口过期（R7 无附加）");
         std::cout << "  [T4] 1004 狂龙啸傲 窗口固伤+高体翻倍 通过 (R1=" << loss1
                   << " R2=" << loss2 << " R3=" << loss3 << " R5=" << loss5
@@ -285,10 +285,10 @@ int main() {
             b.ctx().seed_rng(trial_seeds.next());
             b.start();
             BattleContext& ctx = b.ctx();
-            const int hp0 = ctx.getPet(1).hp;
+            const int hp0 = ctx.getPet(1).hp();
             play_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,   // 荒芜之爪
                        BattleFsm::ActionType::NONE, 0);
-            const int loss = hp0 - ctx.getPet(1).hp;
+            const int loss = hp0 - ctx.getPet(1).hp();
             CHECK(loss >= 102, "T5a 硬界：普通档下限（粉 ≥100 + 红 2）");
             CHECK(loss <= 302, "T5a 硬界：普通档上限（粉 ≤300 + 红 2）");
             min_a = std::min(min_a, loss);
@@ -308,10 +308,10 @@ int main() {
             BattleContext& ctx = b.ctx();
             // 注入对手攻击 -1（六槽权威态直写，630 grant_foe_boosts 同款）→ 下降档
             ctx.ability_levels[1][0] = -1;
-            const int hp0 = ctx.getPet(1).hp;
+            const int hp0 = ctx.getPet(1).hp();
             play_round(b, BattleFsm::ActionType::SELECT_SKILL, 0,   // 荒芜之爪
                        BattleFsm::ActionType::NONE, 0);
-            const int loss = hp0 - ctx.getPet(1).hp;
+            const int loss = hp0 - ctx.getPet(1).hp();
             CHECK(loss >= 202, "T5b 硬界：下降档下限（粉 ≥200 + 红 2）");
             CHECK(loss <= 402, "T5b 硬界：下降档上限（粉 ≤400 + 红 2）");
             min_b = std::min(min_b, loss);

@@ -9,7 +9,7 @@
 //     · 20 局（p=50）内两个分支都出现，且每局行为与审计自洽。
 //   - 不猜随机结果：分支由审计决定，断言各分支的绝对量。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/pet_factory.h>
 #include <entities/numerical-properties.h>
@@ -58,7 +58,7 @@ int storage_int(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -1;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -1;
@@ -81,11 +81,11 @@ int main() {
             b.ctx().seed_rng(1 + trial * 104729u);  // 每局独立且可复现的抽样序列
             b.start();
             BattleContext& ctx = b.ctx();
-            const int before = ctx.getPet(1).hp;
+            const int before = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = before - ctx.getPet(1).hp;
+            const int loss = before - ctx.getPet(1).hp();
             const int result = storage_int(ctx, kResultKey);
             if (result == static_cast<int>(ApplyAnomalyResult::ROLL_FAILED)) {
                 ++fallback_trials;

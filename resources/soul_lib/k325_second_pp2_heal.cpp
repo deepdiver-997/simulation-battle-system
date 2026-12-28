@@ -123,8 +123,8 @@ EffectResult k325_643_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
     // 效果②：自身恢复"已损失体力 / db[2]"——已损失 = max_hp - hp（K10 693 同款口径）。
     const ElfPet& self = ctx->getPet(owner);
     const int max_hp = resolve_pet_max_hp(self);
-    if (max_hp > 0 && self.hp > 0 && self.hp < max_hp) {
-        const int lost = max_hp - self.hp;
+    if (max_hp > 0 && self.hp() > 0 && self.hp() < max_hp) {
+        const int lost = max_hp - self.hp();
         const int amount = lost / heal_denom;
         if (amount > 0) {
             (void)g_core->heal_amount(ctx, owner, amount);

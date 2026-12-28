@@ -29,7 +29,7 @@ int gla_max_hp(const ElfPet& pet) {
         max_hp = pet.numericalProperties[NumericalPropertyIndex::HP];
     }
     if (max_hp <= 0) {
-        max_hp = pet.hp;
+        max_hp = pet.hp();
     }
     return max_hp;
 }
@@ -62,7 +62,7 @@ EffectResult effect_1551_self_destruct(BattleContext* ctx, const EffectArgs& arg
     int consumers = 0;
     for (int side = 0; side < 2; ++side) {
         for (int slot = 0; slot < 6; ++slot) {
-            if (ctx->seerRobot[side].elfPets[slot].has_hp_consume_kit) {
+            if (g_core->has_hp_consume_kit(ctx, side, slot)) {
                 ++consumers;
             }
         }
@@ -79,13 +79,13 @@ EffectResult effect_1551_self_destruct(BattleContext* ctx, const EffectArgs& arg
 
     auto consume_all = [&](int side) -> bool {
         ElfPet& pet = ctx->getPet(side);
-        if (pet.hp <= 0) {
+        if (pet.hp() <= 0) {
             return false;
         }
         if (over_five) {
-            pet.hp = 1;   // 官方：>5 只时自爆改为消耗至 1 点体力（不挂斩杀印记）
+            pet.hp() = 1;   // 官方：>5 只时自爆改为消耗至 1 点体力（不挂斩杀印记）
         } else {
-            pet.hp = 0;
+            pet.hp() = 0;
         }
         return true;
     };
@@ -114,13 +114,13 @@ EffectResult effect_1551_self_destruct(BattleContext* ctx, const EffectArgs& arg
     if (exactly_five) {
         for (int slot = 0; slot < 6; ++slot) {
             ElfPet& pet = ctx->seerRobot[owner].elfPets[slot];
-            if (pet.is_spirit_king && slot != ctx->on_stage[owner] && pet.hp > 0) {
-                pet.hp = gla_max_hp(pet);
+            if (g_core->is_spirit_king(ctx, owner, slot) && slot != ctx->on_stage[owner] && pet.hp() > 0) {
+                pet.hp() = gla_max_hp(pet);
             }
         }
         for (int slot = 0; slot < 6; ++slot) {
             const ElfPet& pet = ctx->seerRobot[owner].elfPets[slot];
-            if (pet.is_spirit_king && pet.id > 0) {
+            if (g_core->is_spirit_king(ctx, owner, slot) && pet.id > 0) {
                 gla_pub_set(ctx->plugin_storage, kGlaPubMarkBase + pet.id, 1);
             }
         }
@@ -190,9 +190,9 @@ EffectResult effect_2548_dual_dispel(BattleContext* ctx, const EffectArgs& args)
         // 吸取 = 固伤 + 按实际回（2264 同款）
         if (g_core->fixed_damage) {
             ElfPet& tgt = ctx->getPet(target);
-            const int before = tgt.hp;
+            const int before = tgt.hp();
             g_core->fixed_damage(ctx, target, def_sum * drain_pct / 100);
-            const int dealt = before - tgt.hp;
+            const int dealt = before - tgt.hp();
             if (dealt > 0 && g_core->heal_amount) {
                 g_core->heal_amount(ctx, owner, dealt);
             }
@@ -207,7 +207,7 @@ EffectResult effect_2551_kill_ting(BattleContext* ctx, const EffectArgs& args) {
         return EffectResult::kOk;
     }
     const int owner = args.int_args[0];
-    if (ctx->getPet(1 - owner).hp > 0) {
+    if (ctx->getPet(1 - owner).hp() > 0) {
         return EffectResult::kOk;   // 未击败
     }
     // 复用魂印侧发放（发布槽直接写，镜像逻辑一致）
@@ -236,7 +236,7 @@ EffectResult effect_2552_arm_next_attribute(BattleContext* ctx, const EffectArgs
     }
     const int owner = args.int_args[0];
     const int pct = args.int_args[2];
-    if (ctx->getPet(1 - owner).hp > 0) {
+    if (ctx->getPet(1 - owner).hp() > 0) {
         auto& store = ctx->getPet(owner).soulmark_storage;
         store[2552000 + owner] = pct;   // 记旗（下次属性技消费）
     }
@@ -245,7 +245,7 @@ EffectResult effect_2552_arm_next_attribute(BattleContext* ctx, const EffectArgs
 
 }  // namespace
 
-SKILL_EFFECT(760, effect_760_no_weak);
+SKILL_EFFECT_AUDITED(760, effect_760_no_weak);
 SKILL_EFFECT(1551, effect_1551_self_destruct);
 SKILL_EFFECT(967, effect_967_def_pink);
 SKILL_EFFECT(968, effect_968_chance_anomaly);

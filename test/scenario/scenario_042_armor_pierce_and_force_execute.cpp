@@ -217,21 +217,21 @@ int main() {
         grant_armor(ctx, kArmorWithClause, /*consumed_when_pierced=*/true);
         ctx.getPet(0).skills[0].penetration_flags.force_execute = true;
 
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int dmg = hp_before - ctx.getPet(1).hp;
+        const int dmg = hp_before - ctx.getPet(1).hp();
 
         // 对照：不带强制执行的同一次攻击（无盔）伤害
         scenario::ScenarioBattle bc = make_battle();
         bc.start();
         BattleContext& c2 = bc.ctx();
-        const int hp_before_c = c2.getPet(1).hp;
+        const int hp_before_c = c2.getPet(1).hp();
         bc.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         bc.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         bc.drive();
-        const int dmg_ctrl = hp_before_c - c2.getPet(1).hp;
+        const int dmg_ctrl = hp_before_c - c2.getPet(1).hp();
 
         // 技能走的是 HIT 分支（效果照常注册），但视图威力 0 → 只剩公式常数项
         CHECK_EQ(ctx.ws.skill_exec_result[0], SkillExecResult::HIT,
@@ -258,7 +258,7 @@ int main() {
         grant_armor(ctx, kArmorWithClause, /*consumed_when_pierced=*/true);
         ctx.getPet(0).skills[0].penetration_flags.force_execute = true;
 
-        const int hp_before = ctx.getPet(1).hp;
+        const int hp_before = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         ctx.debug_step_mode = true;
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
@@ -267,7 +267,7 @@ int main() {
         // 模拟"技能自己的威力效果在 SKILL_EFFECT 改写视图"（如无相谛 179 的 威力+170）
         ctx.ws.skill_power_view[0] = 120;
         b.drive();
-        const int dmg = hp_before - ctx.getPet(1).hp;
+        const int dmg = hp_before - ctx.getPet(1).hp();
         CHECK(dmg > 10, "N8) ★ 视图威力被效果改回 → 伤害自动恢复（无需专门的重新结算机制）");
         std::cout << "  [N8] 改威力=自动重算: 视图威力 0→120 后伤害=" << dmg << "（恢复）\n";
     }

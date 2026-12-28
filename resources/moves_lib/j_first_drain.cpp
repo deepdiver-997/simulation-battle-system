@@ -43,11 +43,11 @@ EffectResult effect_1362_first_mover_drain(BattleContext* ctx, const EffectArgs&
         return EffectResult::kOk;   // "先出手时"门
     }
     ElfPet& foe = ctx->getPet(target);
-    if (foe.hp <= 0 || amount <= 0) {
+    if (foe.hp() <= 0 || amount <= 0) {
         return EffectResult::kOk;
     }
-    const int drained = std::min(amount, foe.hp);
-    foe.hp -= drained;
+    const int drained = std::min(amount, foe.hp());
+    foe.hp() -= drained;
     g_core->heal_amount(ctx, owner, drained);
     return EffectResult::kOk;
 }

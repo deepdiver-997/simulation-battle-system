@@ -52,7 +52,7 @@ int strike(ScenarioBattle& b, bool foe_drop) {
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.drive();
-    return 99999 - ctx.getPet(1).hp;
+    return 99999 - ctx.getPet(1).hp();
 }
 
 }  // namespace

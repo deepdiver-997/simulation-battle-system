@@ -21,7 +21,7 @@
 //     case 72 的直接结构面）。
 //   - 场景纪律：无 while(!FINISHED)、无概率断言；seed 固定隔离（失明预置 apply_
 //     anomaly 零 rand、36 秒杀 100% 短路零 rand、miss 分支零掷骰——全链确定性）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <abnormal-system/abnormal-types.h>
@@ -50,7 +50,7 @@ int read_key(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -999;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -999;
@@ -90,7 +90,7 @@ void cast(ScenarioBattle& b, int skill_index) {
 
 int count_branch_nodes(const Skills& s, int eid) {
     int n = 0;
-    for (const auto& [result, nodes] : s.effectBranches) {
+    for (const auto& [result, nodes] : s.effectBranches()) {
         (void)result;
         for (const SkillEffectNode& node : nodes) {
             if (node.effect.id == eid) {
@@ -118,7 +118,7 @@ int main() {
                  "T8090a 72（miss 趟自灭）在 SKILL_INVALID 分支恰 1 个"
                  "（缺内核 case 72 时落 HIT 分支 → 本断言转红）");
         int hit_72 = 0, invalid_36 = 0;
-        for (const auto& [result, nodes] : s.effectBranches) {
+        for (const auto& [result, nodes] : s.effectBranches()) {
             if (result == SkillExecResult::HIT) {
                 for (const SkillEffectNode& node : nodes) {
                     if (node.effect.id == 72) {
@@ -159,9 +159,9 @@ int main() {
         CHECK_EQ(read_key(ctx, k72ResultAudit + 0),
                  static_cast<int>(DefeatResult::DEFEATED),
                  "T8090b 死亡漏斗登记 DEFEATED（HP_CONSUME 自爆族口径）");
-        CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp, 0,
+        CHECK_EQ(ctx.seerRobot[0].elfPets[0].hp(), 0,
                  "T8090b 失去全部体力：倒下者槽位 hp==0（官方语义「自己倒下」）");
-        CHECK_EQ(ctx.getPet(1).hp, kMaxHp, "T8090b 对手 HP 不动（miss 无伤害）");
+        CHECK_EQ(ctx.getPet(1).hp(), kMaxHp, "T8090b 对手 HP 不动（miss 无伤害）");
         CHECK(!ctx.has_active_abnormal_status(1, 0),
               "T8090b 对手无异常（36 秒杀掷骰不跑——miss 趟 HIT 分支未注册）");
         // 死亡已登记的行为面：提交 CHOOSE_PET 完成补位（6100 自爆族同款流程）。
@@ -169,7 +169,7 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
         CHECK_EQ(ctx.on_stage[0], 1, "T8090b 补位完成：下一只出战宠登场");
-        CHECK(ctx.getPet(0).hp > 0, "T8090b 补位宠存活（hp>0）");
+        CHECK(ctx.getPet(0).hp() > 0, "T8090b 补位宠存活（hp>0）");
         std::cout << "  [T8090b] miss 趟自灭（失明+非必中确定性构造） 通过\n";
     }
 
@@ -181,9 +181,9 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         cast(b, 0);   // R1 无为·魂切：必中 → HIT 分支（36 秒杀），72 不注册
-        CHECK_EQ(ctx.getPet(1).hp, 0,
+        CHECK_EQ(ctx.getPet(1).hp(), 0,
                  "T8090c 命中趟 36 切片 [100] 秒杀掷骰 100% 档短路 → 对手 hp==0");
-        CHECK_EQ(ctx.getPet(0).hp, kMaxHp,
+        CHECK_EQ(ctx.getPet(0).hp(), kMaxHp,
                  "T8090c 命中趟 72 不注册（「没有命中」恒假）→ 自身 HP 不动");
         CHECK_EQ(read_key(ctx, k72ExecAudit + 0), -999,
                  "T8090c 72 执行位绝对缺席（审计槽双键零写入）");
@@ -214,9 +214,9 @@ int main() {
                  "T8090d 对手侧 miss 自灭 → 审计写 +1 侧别键");
         CHECK_EQ(read_key(ctx, k72ExecAudit + 0), -999,
                  "T8090d 我方侧键未被覆盖（侧别键隔离）");
-        CHECK_EQ(ctx.seerRobot[1].elfPets[0].hp, 0,
+        CHECK_EQ(ctx.seerRobot[1].elfPets[0].hp(), 0,
                  "T8090d 对手（72 载体方）倒下者槽位 hp==0");
-        CHECK(ctx.getPet(0).hp > 0, "T8090d 我方存活（未受 72 影响）");
+        CHECK(ctx.getPet(0).hp() > 0, "T8090d 我方存活（未受 72 影响）");
         std::cout << "  [T8090d] 侧别审计键隔离（对手侧自灭） 通过\n";
     }
 

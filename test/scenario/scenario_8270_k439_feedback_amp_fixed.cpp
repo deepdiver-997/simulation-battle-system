@@ -22,7 +22,7 @@
 //     （差值恰 = {1}）+ 审计槽绝对值断言；观测槽选 速/命中（不入伤害公式，不翻先手）。
 // 断言种子无关，无随机裸跑；对手侧一律无还手（NONE），我方技能 must_hit=1。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <vector>
 
@@ -60,7 +60,7 @@ constexpr int kPoolObs   = 2092498000;   // T2 恒等观测票落点（场景私
 int audit_int(BattleContext& ctx, int base, int owner, int slot, int def = -99) {
     const auto it = ctx.plugin_storage.find(base + owner * 16 + slot);
     if (it == ctx.plugin_storage.end()) return def;
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 int a1498(BattleContext& ctx, int owner, int slot) { return audit_int(ctx, kAudit1498, owner, slot); }
@@ -209,7 +209,7 @@ int main() {
         const auto get = [&](int slot) {
             const auto it = ctx.plugin_storage.find(2092498000 + slot);
             if (it == ctx.plugin_storage.end()) return -99;
-            const int* v = std::any_cast<int>(&it->second);
+            const int* v = storage_cast<int>(&it->second);
             return v ? *v : -99;
         };
         CHECK_EQ(get(0), 4, "T2 核心：命名池大小=4");
@@ -466,9 +466,9 @@ int main() {
         boost_self(b, 4, 1);  // 自身速度+1（1 种）
         boost_foe(b, 4, 1);   // 对手速度+1（2 种）
         boost_foe(b, 5, 1);   // 对手命中+1（3 种；速/命不入伤害公式、不翻先手）
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         run_cast(b, 0, 20261109);
-        const int loss = hp0 - b.pet(1).hp;
+        const int loss = hp0 - b.pet(1).hp();
         CHECK(loss >= 150, "T15 对手掉血 ≥ 150（攻击伤害 + 固伤 150）");
         CHECK_EQ(a1146(ctx, 0, 0), 1, "T15 行参 {0}=1（全族恒 1，在位即消费）");
         CHECK_EQ(a1146(ctx, 0, 1), 50, "T15 行参 {1}=50");
@@ -488,9 +488,9 @@ int main() {
                              scenario::make_party(foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             boost_foe(b, 4, 1);   // 对手 1 种
-            const int hp0 = b.pet(1).hp;
+            const int hp0 = b.pet(1).hp();
             run_cast(b, 0, 555);
-            loss_a = hp0 - b.pet(1).hp;
+            loss_a = hp0 - b.pet(1).hp();
             CHECK_EQ(a1146(b.ctx(), 0, 5), 50, "T16 A 局固伤=1×50");
         }
         {
@@ -499,9 +499,9 @@ int main() {
             b.start();
             boost_foe(b, 4, 1);   // 对手 2 种（速+命中，均不入伤害公式）
             boost_foe(b, 5, 1);
-            const int hp0 = b.pet(1).hp;
+            const int hp0 = b.pet(1).hp();
             run_cast(b, 0, 555);  // 同 seed → 攻击伤害 roll 逐位同
-            loss_b = hp0 - b.pet(1).hp;
+            loss_b = hp0 - b.pet(1).hp();
             CHECK_EQ(a1146(b.ctx(), 0, 5), 100, "T16 B 局固伤=2×50");
         }
         CHECK_EQ(loss_b - loss_a, 50, "T16 核心：同 seed 差分恰 +50（固伤随种数线性、攻击分量同）");

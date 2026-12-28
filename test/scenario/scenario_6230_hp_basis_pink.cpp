@@ -12,7 +12,7 @@
 //   - 1045（30247 暴君狂怒吼 纯链 [3]）：SKILL_EFFECT 注册、AFTER_ACTION 结算；
 //     未击败 → 自身 max/3；击败局门关（审计槽缺省 0，loss 只剩红伤）。
 //   - 审计槽记录本次实际粉伤/已损失体力（无随机），与 hp 差值双向核对。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <abnormal-system/abnormal-types.h>
@@ -60,7 +60,7 @@ ElfPet mk_foe(int max_hp = 10000, int cur_hp = -1, int atk = 1) {
     ElfPet p = make_pet(2, "对手", {kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa},
                         /*speed=*/100, atk, /*hp=*/max_hp);
     if (cur_hp >= 0) {
-        p.hp = cur_hp;   // make_pet 的 hp 同时是 max；单独压当前体力（坑集 §4）
+        p.hp() = cur_hp;   // make_pet 的 hp 同时是 max；单独压当前体力（坑集 §4）
     }
     accuracy_100(p, /*must_hit=*/false);
     return p;
@@ -71,7 +71,7 @@ int stor(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : 0;
 }
 
@@ -96,10 +96,10 @@ int main() {
                              make_party(mk_foe(/*max=*/10000, /*cur=*/3000)));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 4000;
+            ctx.getPet(0).hp() = 4000;
             run(b);
             CHECK_EQ(stor(ctx, k1229Pink), 1333, "T6230.a 1229：自身 4000/3 粉伤 1333");
-            CHECK_EQ(3000 - ctx.getPet(1).hp, ctx.resolvedDamage.final + 1333,
+            CHECK_EQ(3000 - ctx.getPet(1).hp(), ctx.resolvedDamage.final + 1333,
                      "T6230.a 1229：对手 loss = 红 + 1333");
         }
         {   // (b) 门闭：自身 2000 < 对手 3000 → 无粉伤
@@ -107,10 +107,10 @@ int main() {
                              make_party(mk_foe(/*max=*/10000, /*cur=*/3000)));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 2000;
+            ctx.getPet(0).hp() = 2000;
             run(b);
             CHECK_EQ(stor(ctx, k1229Pink), 0, "T6230.b 1229 门：体力低于对手 → 无粉伤");
-            CHECK_EQ(3000 - ctx.getPet(1).hp, ctx.resolvedDamage.final,
+            CHECK_EQ(3000 - ctx.getPet(1).hp(), ctx.resolvedDamage.final,
                      "T6230.b 1229 门：对手 loss 只剩红伤");
         }
         {   // (c) 边界：双方体力相等 → "高于"严格不成立
@@ -118,10 +118,10 @@ int main() {
                              make_party(mk_foe(/*max=*/10000, /*cur=*/3000)));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 3000;
+            ctx.getPet(0).hp() = 3000;
             run(b);
             CHECK_EQ(stor(ctx, k1229Pink), 0, "T6230.c 1229 边界：体力相等不触发（严格高于）");
-            CHECK_EQ(3000 - ctx.getPet(1).hp, ctx.resolvedDamage.final,
+            CHECK_EQ(3000 - ctx.getPet(1).hp(), ctx.resolvedDamage.final,
                      "T6230.c 1229 边界：对手 loss 只剩红伤");
         }
         {   // (d) 第二载体 35350（同宏同参）：自身 4500/3=1500
@@ -129,10 +129,10 @@ int main() {
                              make_party(mk_foe(/*max=*/10000, /*cur=*/2000)));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = 4500;
+            ctx.getPet(0).hp() = 4500;
             run(b);
             CHECK_EQ(stor(ctx, k1229Pink), 1500, "T6230.d 1229 载体 35350：4500/3=1500");
-            CHECK_EQ(2000 - ctx.getPet(1).hp, ctx.resolvedDamage.final + 1500,
+            CHECK_EQ(2000 - ctx.getPet(1).hp(), ctx.resolvedDamage.final + 1500,
                      "T6230.d 1229 载体 35350：对手 loss = 红 + 1500");
         }
         std::cout << "  [T6230] 1229 体力优势门粉伤 通过\n";
@@ -148,7 +148,7 @@ int main() {
             run(b);
             CHECK_EQ(stor(ctx, k673Lost), 4000, "T6231.a 673：已损失体力基数 4000");
             CHECK_EQ(stor(ctx, k673Pink), 1000, "T6231.a 673：4000×25%=1000 粉伤");
-            CHECK_EQ(6000 - ctx.getPet(1).hp, ctx.resolvedDamage.final + 1000,
+            CHECK_EQ(6000 - ctx.getPet(1).hp(), ctx.resolvedDamage.final + 1000,
                      "T6231.a 673：对手 loss = 红 + 1000");
         }
         {   // (b) 门闭：对手麻痹(0) → 指定状态命中，无粉伤
@@ -162,7 +162,7 @@ int main() {
             CHECK(ctx.has_active_abnormal_status(1, static_cast<int>(AbnormalStatusId::Paralysis)),
                   "T6231.b 前置：对手确处于麻痹");
             CHECK_EQ(stor(ctx, k673Pink), 0, "T6231.b 673 门：对手处于麻痹 → 无粉伤");
-            CHECK_EQ(6000 - ctx.getPet(1).hp, ctx.resolvedDamage.final,
+            CHECK_EQ(6000 - ctx.getPet(1).hp(), ctx.resolvedDamage.final,
                      "T6231.b 673 门：对手 loss 只剩红伤");
         }
         {   // (c) 只判指定码：对手睡眠(8) ≠ 麻痹(0) → 门仍开，粉伤 1000
@@ -182,7 +182,7 @@ int main() {
             BattleContext& ctx = b.ctx();
             run(b);
             CHECK_EQ(stor(ctx, k673Pink), 1200, "T6231.d 673 载体 36911：4000×30%=1200");
-            CHECK_EQ(6000 - ctx.getPet(1).hp, ctx.resolvedDamage.final + 1200,
+            CHECK_EQ(6000 - ctx.getPet(1).hp(), ctx.resolvedDamage.final + 1200,
                      "T6231.d 673 载体 36911：对手 loss = 红 + 1200");
         }
         {   // (e) 36911 门闭：对手冻伤(5) → 无粉伤
@@ -219,9 +219,9 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             run(b);
-            CHECK(ctx.getPet(1).hp > 0, "T6232.a 前置：对手存活（未击败）");
+            CHECK(ctx.getPet(1).hp() > 0, "T6232.a 前置：对手存活（未击败）");
             CHECK_EQ(stor(ctx, k1045Pink), 1666, "T6232.a 1045：5000/3=1666 粉伤");
-            CHECK_EQ(10000 - ctx.getPet(1).hp, ctx.resolvedDamage.final + 1666,
+            CHECK_EQ(10000 - ctx.getPet(1).hp(), ctx.resolvedDamage.final + 1666,
                      "T6232.a 1045：对手 loss = 红 + 1666");
         }
         {   // (b) max 9999 → 3333（取整向下），验证读的是最大体力
@@ -231,7 +231,7 @@ int main() {
             BattleContext& ctx = b.ctx();
             run(b);
             CHECK_EQ(stor(ctx, k1045Pink), 3333, "T6232.b 1045：9999/3=3333（最大体力分母）");
-            CHECK_EQ(20000 - ctx.getPet(1).hp, ctx.resolvedDamage.final + 3333,
+            CHECK_EQ(20000 - ctx.getPet(1).hp(), ctx.resolvedDamage.final + 3333,
                      "T6232.b 1045：对手 loss = 红 + 3333");
         }
         {   // (c) 击杀局：门关 → 无粉伤，审计槽缺省 0
@@ -240,7 +240,7 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             run(b);
-            CHECK(ctx.getPet(1).hp <= 0, "T6232.c 前置：对手被击败");
+            CHECK(ctx.getPet(1).hp() <= 0, "T6232.c 前置：对手被击败");
             CHECK_EQ(stor(ctx, k1045Pink), 0, "T6232.c 1045 门：击败局不触发粉伤");
             CHECK(ctx.resolvedDamage.final >= 2000,
                   "T6232.c 1045 门：击杀红伤 ≥ 对手最大体力");

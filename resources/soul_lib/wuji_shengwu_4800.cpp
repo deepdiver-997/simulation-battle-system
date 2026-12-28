@@ -131,7 +131,7 @@ void dinli_for_entering(BattleContext* ctx, int shengwu_owner, int entering_side
         return;   // 圣武不在背包（在场/不存在）→ 不触发
     }
     ElfPet& entering = ctx->seerRobot[entering_side].elfPets[ctx->on_stage[entering_side]];
-    if (entering.hp <= 0) {
+    if (entering.hp() <= 0) {
         return;
     }
     if (!g_core || !g_core->apply_anomaly) {
@@ -304,9 +304,9 @@ EffectResult soulmark_4800_battle_start_wuji(BattleContext* ctx, const EffectArg
                         return;
                     }
                     const int max_hp = resolve_pet_max_hp(holder);
-                    if (d.defenderId == bucket_owner && holder.hp * 2 > max_hp) {
+                    if (d.defenderId == bucket_owner && holder.hp() * 2 > max_hp) {
                         d.final = d.final * (100 + kWeizhuDmgPct) / 100;   // 受伤 +50%
-                    } else if (d.attackerId == bucket_owner && holder.hp * 2 < max_hp) {
+                    } else if (d.attackerId == bucket_owner && holder.hp() * 2 < max_hp) {
                         d.final = d.final * (100 - kWeizhuDmgPct) / 100;   // 造成 -50%
                     }
                 });
@@ -390,7 +390,7 @@ EffectResult soulmark_4800_entry_wuzhu(BattleContext* ctx, const EffectArgs& arg
     }
     const int foe = 1 - owner;
     ElfPet& defender = ctx->seerRobot[foe].elfPets[ctx->on_stage[foe]];
-    if (defender.hp > 0) {
+    if (defender.hp() > 0) {
         wuji_mark_grant(defender.on_stage_storage, kWujiWuzhuKey, ctx->roundCount + layers);
     }
     return EffectResult::kOk;
@@ -556,7 +556,7 @@ EffectResult soulmark_4800_after_action_wuji(BattleContext* ctx, const EffectArg
         ctx->plugin_storage[kViewClamped] = 0;
         auto it = ctx->plugin_storage.find(kViewSnap);
         if (it != ctx->plugin_storage.end()) {
-            const auto snap = std::any_cast<std::array<int, 12>>(it->second);
+            const auto snap = storage_cast<std::array<int, 12>>(it->second);
             for (int side = 0; side < 2; ++side) {
                 for (int i = 0; i < BattleContext::kAbilityLevelSlotCount; ++i) {
                     ctx->ws.view_levels[side][i] = snap[side * 6 + i];

@@ -78,15 +78,15 @@ int main() {
 
         // ② 无护罩减粉：满血 → 5%；未穿戴方不减
         //    （deal_pink_damage 后 final 已落体力：1000 粉 → 扣 950）
-        x.seerRobot[0].elfPets[x.on_stage[0]].hp = 4000;   // 满血（无损失 → 5% 档）
-        const int hp0_before = x.seerRobot[0].elfPets[x.on_stage[0]].hp;
+        x.seerRobot[0].elfPets[x.on_stage[0]].hp() = 4000;   // 满血（无损失 → 5% 档）
+        const int hp0_before = x.seerRobot[0].elfPets[x.on_stage[0]].hp();
         (void)deal_pink_damage(&x, 0, 1000, DamageKind::FIXED, 1);
-        const int lost0 = hp0_before - x.seerRobot[0].elfPets[x.on_stage[0]].hp;
+        const int lost0 = hp0_before - x.seerRobot[0].elfPets[x.on_stage[0]].hp();
         CHECK_EQ(lost0, 950, "D1 穿戴方无护罩 → 粉伤 1000×95%（5% 档，乘法向下取整）");
 
-        const int hp1_before = x.seerRobot[1].elfPets[x.on_stage[1]].hp;
+        const int hp1_before = x.seerRobot[1].elfPets[x.on_stage[1]].hp();
         (void)deal_pink_damage(&x, 1, 1000, DamageKind::FIXED, 0);
-        const int lost1 = hp1_before - x.seerRobot[1].elfPets[x.on_stage[1]].hp;
+        const int lost1 = hp1_before - x.seerRobot[1].elfPets[x.on_stage[1]].hp();
         CHECK_EQ(lost1, 1000, "D2 未穿戴方粉伤全额（不减）");
 
         std::cout << "  [A-D] 影翼裁决成套链路通过\n";

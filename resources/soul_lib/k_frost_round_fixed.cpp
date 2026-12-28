@@ -20,7 +20,7 @@ EffectResult frost_round_fixed(BattleContext* ctx, const SoulNodeArgs& a) {
     }
     const int enemy = 1 - a.owner;
     const auto& self = ctx->getPet(a.owner);
-    if (self.hp <= 0 || ctx->getPet(enemy).hp <= 0) return EffectResult::kOk;
+    if (self.hp() <= 0 || ctx->getPet(enemy).hp() <= 0) return EffectResult::kOk;
     const int base = db_at(self.soulMark.args.owned_int_args, 0, 200);
     if (base <= 0) return EffectResult::kOk;  // 显式0不被fallback覆盖
     // checked_pct_mul的第二参是增幅百分数：+100%才是翻倍，不是传200。

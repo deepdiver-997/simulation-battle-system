@@ -32,7 +32,7 @@ EffectResult effect_972_lowhp_first_immune(BattleContext* ctx, const EffectArgs&
                      972, args, "需要 owner/target ∈ {0,1}");
     EFFECT_ARG_GUARD(counts > 0, 972, args, "需要 次数 > 0");
     // "出手时"：我方在场宠 hp < 对手在场宠 hp（当前值直比）。
-    if (ctx->getPet(self).hp >= ctx->getPet(opp).hp) {
+    if (ctx->getPet(self).hp() >= ctx->getPet(opp).hp()) {
         return EffectResult::kOk;
     }
     ctx->grant_immunity(self, ImmunityType::DAMAGE, coverage_all(), /*anomaly_mask=*/0,

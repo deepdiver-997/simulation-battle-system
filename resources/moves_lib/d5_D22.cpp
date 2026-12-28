@@ -112,9 +112,9 @@ EffectResult effect_1740_pp_fixed_damage(BattleContext* ctx, const EffectArgs& a
         return EffectResult::kOk;
     }
     const int opp_slot = ctx->on_stage[opp];
-    const int hp_before = ctx->seerRobot[opp].elfPets[opp_slot].hp;
+    const int hp_before = ctx->seerRobot[opp].elfPets[opp_slot].hp();
     (void)g_core->deal_pink_damage(ctx, opp, per * not_full, DamageKind::FIXED, self);
-    const int dealt = hp_before - ctx->seerRobot[opp].elfPets[opp_slot].hp;
+    const int dealt = hp_before - ctx->seerRobot[opp].elfPets[opp_slot].hp();
     if (dealt <= 0) {
         // 免疫固定伤害 → 额外附加 200 点真实伤害（真伤独立通道）
         (void)g_core->deal_true_damage(ctx, opp, 200, self);
@@ -133,7 +133,7 @@ EffectResult effect_1821_restore_bridge(BattleContext* ctx, const EffectArgs& ar
     if (self < 0 || self > 1 || opp < 0 || opp > 1 || amount <= 0) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;   // 击败了对手 → 不恢复
     }
     (void)g_core->pp_restore(ctx, self, amount, /*only_empty=*/false);

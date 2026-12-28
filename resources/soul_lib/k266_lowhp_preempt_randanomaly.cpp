@@ -59,7 +59,7 @@ EffectResult k266_366_move_right(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     const ElfPet& self = ctx->getPet(owner);
-    if (self.hp > 0 && self.hp * 2 < resolve_pet_max_hp(self)) {
+    if (self.hp() > 0 && self.hp() * 2 < resolve_pet_max_hp(self)) {
         ctx->ws.preemptive_level[owner] += 2;
     }
     return EffectResult::kOk;

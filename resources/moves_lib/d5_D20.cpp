@@ -59,7 +59,7 @@ int pet_int(const ElfPet& pet, int key, int def = 0) {
     if (it == pet.soulmark_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 void set_pet_int(ElfPet& pet, int key, int value) {
@@ -195,17 +195,17 @@ EffectResult effect_1995_release_scales(BattleContext* ctx, const EffectArgs& ar
     // a. 自身下1次攻击技能伤害提升100%（1850 通道；攻击管线结算后自动消费）。
     ctx->grant_attack_boost(owner, /*source_effect_id=*/1995, /*count=*/1, /*pct=*/100);
     // b. 附加给对手 300 点固定伤害（即时；774 时点口径）。
-    if (g_core && g_core->fixed_damage && ctx->getPet(opp).hp > 0) {
+    if (g_core && g_core->fixed_damage && ctx->getPet(opp).hp() > 0) {
         (void)g_core->fixed_damage(ctx, opp, 300);
     }
     // c. 附加自身最大体力 30% 的百分比伤害（PERCENT_VALUE 即时；774/1987 同款换算源 numericalBase）。
-    if (g_core && g_core->deal_pink_damage && ctx->getPet(opp).hp > 0) {
+    if (g_core && g_core->deal_pink_damage && ctx->getPet(opp).hp() > 0) {
         (void)g_core->deal_pink_damage(ctx, opp, max_hp_of(ctx, owner) * 30 / 100,
                                        DamageKind::PERCENT_VALUE, owner);
     }
     // d. 随机附加 2 种控制类异常（1988 控制池通道：attach_random_anomalies 申报概率闸门、
     //    不重复挑选；目标已倒地则跳过）。
-    if (g_core && g_core->attach_random_anomalies && ctx->getPet(opp).hp > 0) {
+    if (g_core && g_core->attach_random_anomalies && ctx->getPet(opp).hp() > 0) {
         (void)g_core->attach_random_anomalies(ctx, opp, anomaly_pool_control(),
                                               /*count=*/2, /*probability_pct=*/100, owner,
                                               ChanceSource::Skill);

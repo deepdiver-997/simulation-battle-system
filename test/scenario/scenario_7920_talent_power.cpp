@@ -60,14 +60,14 @@ void submit_first(ScenarioBattle& b, int slot = 0) {
 
 bool assembled(const Skills& skill, const Carrier& expected) {
     if (skill.power != expected.power || skill.type != expected.type
-        || skill.rawEffectRecords.size() != expected.chain.size()) return false;
+        || skill.rawEffectRecords().size() != expected.chain.size()) return false;
     for (std::size_t i = 0; i < expected.chain.size(); ++i) {
-        const auto& record = skill.rawEffectRecords[i];
+        const auto& record = skill.rawEffectRecords()[i];
         if (record.effect_id != expected.chain[i].first
             || record.args != expected.chain[i].second) return false;
     }
     int nodes = 0;
-    for (const auto& [branch, entries] : skill.effectBranches) {
+    for (const auto& [branch, entries] : skill.effectBranches()) {
         for (const auto& node : entries) {
             if (node.effect.id != 1470) continue;
             ++nodes;

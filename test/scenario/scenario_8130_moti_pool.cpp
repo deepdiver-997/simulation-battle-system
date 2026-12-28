@@ -76,7 +76,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -174,7 +174,7 @@ int main() {
         CHECK_EQ(read_key(b, k1908Base + 2), 50000, "T8130a 粉伤=100000/2（行参 {3} 消费钉）");
         CHECK_EQ(read_key(b, k1908Base), -1, "T8130a roll 短路未掷（{0}=0 且 {2}=100）");
         CHECK_EQ(read_key(b, k1908Base + 3), kMaxHp, "T8130a 体力池=自身最大体力");
-        CHECK_EQ(ctx.getPet(1).hp, 50000, "T8130a 行为精确：对手恰好 -50000");
+        CHECK_EQ(ctx.getPet(1).hp(), 50000, "T8130a 行为精确：对手恰好 -50000");
     }
 
     // ══ T8130b 1908 主分支：神予慈悲 [100,1,0,1]（{0}=100 短路，兜底 {2}=0 永闭）══
@@ -190,7 +190,7 @@ int main() {
         CHECK_EQ(read_key(b, k1908Base + 1), 1, "T8130b 分支=1（主）");
         CHECK_EQ(read_key(b, k1908Base + 2), 40000, "T8130b 粉伤=40000/1（{1}=1 全池）");
         CHECK_EQ(read_key(b, k1908Base), -1, "T8130b roll 短路未掷（{0}=100）");
-        CHECK_EQ(ctx.getPet(1).hp, 60000, "T8130b 行为精确：0 红伤 + 40000 粉伤");
+        CHECK_EQ(ctx.getPet(1).hp(), 60000, "T8130b 行为精确：0 红伤 + 40000 粉伤");
     }
 
     // ══ T8130c 1908 血骸抉择 [50,2,50,2]：一段两切 partition 边界两侧全钉 ══════
@@ -217,7 +217,7 @@ int main() {
                      "（partition 边界锁定）");
             CHECK_EQ(read_key(b, k1908Base + 2), 50000,
                      "T8130c[" + std::to_string(i) + "] 两分支同分母 2 → 恒 50000");
-            CHECK_EQ(ctx.getPet(1).hp, 50000,
+            CHECK_EQ(ctx.getPet(1).hp(), 50000,
                      "T8130c[" + std::to_string(i) + "] 行为精确：0 红伤 + 50000 粉伤");
         }
     }
@@ -232,7 +232,7 @@ int main() {
         CHECK_EQ(read_key(b, k1908Base), -1, "T8130d 无载体：roll 键未写");
         CHECK_EQ(read_key(b, k1908Base + 1), -1, "T8130d 无载体：分支键未写");
         CHECK_EQ(read_key(b, k1908Base + 2), -1, "T8130d 无载体：粉伤键未写");
-        CHECK(ctx.getPet(1).hp < kMaxHp,
+        CHECK(ctx.getPet(1).hp() < kMaxHp,
               "T8130d 对手只挨我方拍打（无粉伤段；拍打命中 100 必中）");
     }
 
@@ -254,7 +254,7 @@ int main() {
                  "T8130e R1 bank 有 200 盾（source 156100）");
         CHECK_EQ(read_key(b, k1561Base + 2), 0, "T8130e R1 凭证未武装（盾未破）");
         // R2 我拍打 + 对手大拍打破盾：盾吸 200 → 破 → 凭证武装（威力=授予账面 200）。
-        const int hp_before_r2 = ctx.getPet(0).hp;
+        const int hp_before_r2 = ctx.getPet(0).hp();
         cast(b, 1, 1);
         CHECK_EQ(read_key(b, k1561Base + 1), 0, "T8130e R2 在盾旗清（本源盾已破）");
         CHECK_EQ(ctx.getPet(0).shield_bank_.quantity_of(k1561ShieldSource), 0,
@@ -264,7 +264,7 @@ int main() {
         CHECK_EQ(read_key(b, k1561Base + 5), ctx.on_stage[0], "T8130e R2 武装槽=在场槽位");
         // 行为：我掉的血 = 对手 final - 200（盾吸走的那段；resolvedDamage 末位写手=
         // 速度慢的对手）。
-        CHECK_EQ(hp_before_r2 - ctx.getPet(0).hp, ctx.resolvedDamage.final - 200,
+        CHECK_EQ(hp_before_r2 - ctx.getPet(0).hp(), ctx.resolvedDamage.final - 200,
                  "T8130e R2 盾先吸 200（hp_drop == final-200）");
         // R3 带凭证攻击：停泊读威力视图（坑集 #6）——拍打 40 + 200 = 240。
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
@@ -374,17 +374,17 @@ int main() {
         ScenarioBattle b(make_party(me), make_party(foe));
         BattleContext& ctx = b.ctx();
         b.start();
-        ctx.getPet(0).hp = 50000;   // 只压当前体力（最大仍 100000——坑集 #4）
-        const int foe_before = ctx.getPet(1).hp;
+        ctx.getPet(0).hp() = 50000;   // 只压当前体力（最大仍 100000——坑集 #4）
+        const int foe_before = ctx.getPet(1).hp();
         cast(b, 0, 0);   // 紫印先制+3 先手
         CHECK_EQ(read_key(b, k2121Base), 30000,
                  "T8130i 吸取量=100000×30/100（行参 {0} 消费钉）");
         CHECK_EQ(read_key(b, k2121Base + 1), 1, "T8130i 落地旗=1");
         CHECK_EQ(read_key(b, k2121Base + 5), 1, "T8130i 链尝试计数=1");
         CHECK_EQ(read_key(b, k2121Base + 2), 0, "T8130i 无延续（已落地）");
-        CHECK_EQ(foe_before - ctx.getPet(1).hp, 30000,
+        CHECK_EQ(foe_before - ctx.getPet(1).hp(), 30000,
                  "T8130i 行为精确：0 红伤 + 30000 吸取粉伤");
-        CHECK_EQ(ctx.getPet(0).hp, 80000, "T8130i 吸取回血=按实际扣血（50000+30000）");
+        CHECK_EQ(ctx.getPet(0).hp(), 80000, "T8130i 吸取回血=按实际扣血（50000+30000）");
     }
 
     // ══ T8130j 2121 延续链：护罩全吸 → 延续 → 下回合部分落地 → 收束 ═══════════
@@ -398,17 +398,17 @@ int main() {
         ScenarioBattle b(make_party(me), make_party(foe));
         BattleContext& ctx = b.ctx();
         b.start();
-        ctx.getPet(0).hp = 50000;
+        ctx.getPet(0).hp() = 50000;
         ctx.getPet(1).hood_bank_.add(/*priority=*/0, /*quantity=*/45000,
                                      /*source_id=*/9002, /*duration=*/0);
-        const int foe_before_r1 = ctx.getPet(1).hp;
+        const int foe_before_r1 = ctx.getPet(1).hp();
         cast(b, 0, 0);   // R1
         CHECK_EQ(read_key(b, k2121Base), 0, "T8130j R1 received=0（护罩全吸）");
         CHECK_EQ(read_key(b, k2121Base + 1), 0, "T8130j R1 落地旗=0");
         CHECK_EQ(read_key(b, k2121Base + 2), 1, "T8130j R1 延续旗=1");
-        CHECK_EQ(ctx.getPet(0).hp, 50000, "T8130j R1 不落不回（吸取与落地耦合——坑集 #9 规避）");
+        CHECK_EQ(ctx.getPet(0).hp(), 50000, "T8130j R1 不落不回（吸取与落地耦合——坑集 #9 规避）");
         CHECK_EQ(ctx.getPet(1).hood_bank_.total(), 15000, "T8130j R1 护罩 45000-30000=15000");
-        CHECK_EQ(ctx.getPet(1).hp, foe_before_r1,
+        CHECK_EQ(ctx.getPet(1).hp(), foe_before_r1,
                  "T8130j R1 对手体力纹丝不动（0 红伤 + 吸取被护罩全吃）");
         // R2：我拍打、对手拍打——延续 tick 在我 AFTER_ACTION 跑；护罩 15000 吃一半。
         cast(b, 1, 0);
@@ -417,8 +417,8 @@ int main() {
         CHECK_EQ(read_key(b, k2121Base + 2), 0, "T8130j R2 延续旗清");
         CHECK_EQ(read_key(b, k2121Base + 5), 2, "T8130j R2 尝试计数=2");
         CHECK_EQ(ctx.getPet(1).hood_bank_.total(), 0, "T8130j R2 护罩清空");
-        CHECK_EQ(ctx.getPet(0).hp, 65000, "T8130j R2 回血=15000（50000+15000；红伤 0）");
-        CHECK_EQ(foe_before_r1 - ctx.getPet(1).hp, 15000,
+        CHECK_EQ(ctx.getPet(0).hp(), 65000, "T8130j R2 回血=15000（50000+15000；红伤 0）");
+        CHECK_EQ(foe_before_r1 - ctx.getPet(1).hp(), 15000,
                  "T8130j R2 对手累计掉血=15000（0 红伤 + 15000 落地粉伤）");
         // R3：链已收束——无第三次尝试。
         cast(b, 1, 0);
@@ -433,10 +433,10 @@ int main() {
         BattleContext& ctx = b.ctx();
         b.start();
         cast(b, 0, 0);   // 紫印击倒对手（红伤 4250± > 3000）
-        CHECK(ctx.getPet(1).hp <= 0, "T8130k 前提：对手被击败");
+        CHECK(ctx.getPet(1).hp() <= 0, "T8130k 前提：对手被击败");
         CHECK(read_key(b, k2121Base + 2) <= 0,
               "T8130k 延续未武装（键缺席或显式 0——击败门关）");
-        CHECK_EQ(ctx.getPet(0).hp, kMaxHp, "T8130k 未吸取 → 不回血（满血对照）");
+        CHECK_EQ(ctx.getPet(0).hp(), kMaxHp, "T8130k 未吸取 → 不回血（满血对照）");
     }
 
     // ══ T8130l 2121 第二载体：无悔之落日 [699,697,2297,2121][1,25]（{0}=25）═════
@@ -447,10 +447,10 @@ int main() {
                          make_party(foe_pet({kDengYan})));
         BattleContext& ctx = b.ctx();
         b.start();
-        ctx.getPet(0).hp = 50000;
+        ctx.getPet(0).hp() = 50000;
         cast(b, 0, 0);
         CHECK_EQ(read_key(b, k2121Base), 25000, "T8130l 吸取量=25%（第二载体行参消费钉）");
-        CHECK_EQ(ctx.getPet(0).hp, 75000, "T8130l 回血 25000");
+        CHECK_EQ(ctx.getPet(0).hp(), 75000, "T8130l 回血 25000");
         (void)ctx;
     }
 
@@ -504,21 +504,21 @@ int main() {
                          make_party(foe_pet({kPaiDa})));
         BattleContext& ctx = b.ctx();
         b.start();
-        ctx.getPet(0).hp = 50000;
+        ctx.getPet(0).hp() = 50000;
         cast(b, 0, 0);   // R1 我瞪眼（对手某槽 -1）、对手拍打
         CHECK(any_negative_level(ctx, 1), "T8130n R1 前提：瞪眼使对手降级");
-        const int hp_before_r2 = ctx.getPet(0).hp;
+        const int hp_before_r2 = ctx.getPet(0).hp();
         cast(b, 1, 0);   // R2 理律：无交换 → 门1 开 → 免疫 1 次；吸取回血 30000
         CHECK_EQ(read_key(b, k2459Base), 0, "T8130n 无交换（我全 0 不低于对手负槽）");
         CHECK_EQ(read_key(b, k2459Base + 2), 1, "T8130n 门1 开（对手处于能力下降）");
         CHECK_EQ(read_key(b, k2459Base + 4), 1, "T8130n 免疫票 counts=1（{0} 消费钉）");
         CHECK_EQ(read_key(b, k2459Base + 3), 0, "T8130n 门2 闭（我无提升槽）");
-        CHECK_EQ(ctx.getPet(0).hp, hp_before_r2 + 30000,
+        CHECK_EQ(ctx.getPet(0).hp(), hp_before_r2 + 30000,
                  "T8130n R2 对手同回合攻击被免疫票挡下（+0）+ 吸取回血 30000（精确）");
         // R3 票已在 R2 消费 → 对手攻击落地。
-        const int hp_before_r3 = ctx.getPet(0).hp;
+        const int hp_before_r3 = ctx.getPet(0).hp();
         cast(b, 2, 0);
-        CHECK(ctx.getPet(0).hp < hp_before_r3, "T8130n R3 次数型票已耗 → 攻击落地");
+        CHECK(ctx.getPet(0).hp() < hp_before_r3, "T8130n R3 次数型票已耗 → 攻击落地");
     }
 
     // ══ T8130o 2459 镜像：side1 交换 + 门2 ════════════════════════════════════

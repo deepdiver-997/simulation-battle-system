@@ -41,7 +41,7 @@ int audit_value(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -2;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : -2;
 }
 
@@ -67,12 +67,12 @@ std::vector<RoundTrace> run_battle(unsigned seed) {
     BattleContext& ctx = b.ctx();
     std::vector<RoundTrace> out;
     for (int r = 0; r < kRounds; ++r) {
-        const int before = ctx.getPet(1).hp;
+        const int before = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
         RoundTrace t;
-        t.loss = before - ctx.getPet(1).hp;
+        t.loss = before - ctx.getPet(1).hp();
         t.chance = audit_value(ctx, kChanceAuditBase + 0);
         t.proc = audit_value(ctx, kProcAuditBase + 0);
         t.mult = audit_value(ctx, kMultAuditBase + 0);

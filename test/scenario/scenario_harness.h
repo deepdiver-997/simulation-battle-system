@@ -136,9 +136,8 @@ inline ElfPet make_pet(int id, const std::string& name,
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
     // 元素类型用 0（克制矩阵 [0][0]=1 正常 1x；类型 1 相互克制=0 会打出 0 伤害）。
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, std::move(soul_mark),
-                  std::move(common_trait), base, /*initial_hp=*/hp,
-                  /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, std::move(soul_mark),
+                  std::move(common_trait), base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 

@@ -73,7 +73,7 @@ EffectResult effect_488_lowhp_cond_amp(BattleContext* ctx, const EffectArgs& arg
     EFFECT_ARG_GUARD(owner >= 0 && owner <= 1 && target >= 0 && target <= 1, 488, args,
                      "需要 owner/target ∈ {0,1}");
     EFFECT_ARG_GUARD(hp_threshold > 0 && pct > 0, 488, args, "需要 hp阈值/pct > 0");
-    if (ctx->getPet(target).hp < hp_threshold) {
+    if (ctx->getPet(target).hp() < hp_threshold) {
         ctx->ws.damage_add_pct[owner] += static_cast<float>(pct);   // 施放期求值，落本次攻击
     }
     return EffectResult::kOk;

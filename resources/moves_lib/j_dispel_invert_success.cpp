@@ -38,9 +38,9 @@ void j10_drain_points(BattleContext* ctx, int owner, int opp, int points) {
     if (!g_core || !g_core->fixed_damage || !g_core->heal_amount) {
         return;
     }
-    const int before = ctx->getPet(opp).hp;
+    const int before = ctx->getPet(opp).hp();
     (void)g_core->fixed_damage(ctx, opp, points);
-    const int dealt = before - ctx->getPet(opp).hp;
+    const int dealt = before - ctx->getPet(opp).hp();
     if (dealt > 0) {
         (void)g_core->heal_amount(ctx, owner, dealt);
     }
@@ -228,7 +228,7 @@ EffectResult effect_1153_flat_reduce_gate(BattleContext* ctx, const EffectArgs& 
         ctx->round_effect_start_round(self, rounds, EffectWindowKind::NextRounds);
     auto win = std::make_shared<Win>(start, start + rounds);
     if (ctx->plugin_storage.count(key)) {
-        *std::any_cast<std::shared_ptr<Win>>(ctx->plugin_storage[key]) = *win;
+        *storage_cast<std::shared_ptr<Win>>(ctx->plugin_storage[key]) = *win;
         return EffectResult::kOk;   // 已有条目：只刷新窗口（408 同款）
     }
     ctx->plugin_storage[key] = win;

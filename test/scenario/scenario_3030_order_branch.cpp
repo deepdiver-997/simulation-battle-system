@@ -66,11 +66,11 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         for (int round = 1; round <= 3; ++round) {
-            const int foe0 = ctx.getPet(1).hp;
+            const int foe0 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int loss = foe0 - ctx.getPet(1).hp;
+            const int loss = foe0 - ctx.getPet(1).hp();
             CHECK_EQ(loss, 2 + kAttachAugust,
                      "T3030 393：先手回合攻击 +100 固定（逐回合）");
         }
@@ -83,16 +83,16 @@ int main() {
                          make_party(plain_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 5000;
-        int my0 = ctx.getPet(0).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 5000;
+        int my0 = ctx.getPet(0).hp();
         for (int round = 1; round <= 3; ++round) {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int gain = ctx.getPet(0).hp - my0;
+            const int gain = ctx.getPet(0).hp() - my0;
             CHECK_EQ(gain, kHealAugust - 2,
                      "T3031 393：后手回合回 150（净 +148，扣对手拍打 2 点）");
-            my0 = ctx.getPet(0).hp;
+            my0 = ctx.getPet(0).hp();
         }
     }
 
@@ -103,11 +103,11 @@ int main() {
                          make_party(plain_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int foe0 = ctx.getPet(1).hp;
+        const int foe0 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(foe0 - ctx.getPet(1).hp, 2 + kAttachDizang,
+        CHECK_EQ(foe0 - ctx.getPet(1).hp(), 2 + kAttachDizang,
                  "T3032 393 地葬界王：先手攻附 200（args 驱动）");
     }
 

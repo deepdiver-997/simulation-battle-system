@@ -75,7 +75,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int foe_loss = kMaxHp - ctx.getPet(1).hp;
+            const int foe_loss = kMaxHp - ctx.getPet(1).hp();
             CHECK(foe_loss >= 516 && foe_loss <= 554,
                   "T1735.a 552：异常门 → 红伤带+300（实测 " + std::to_string(foe_loss) +
                       "，带 [516,554]）");
@@ -89,7 +89,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int foe_loss = kMaxHp - ctx.getPet(1).hp;
+            const int foe_loss = kMaxHp - ctx.getPet(1).hp();
             CHECK(foe_loss >= 216 && foe_loss <= 254,
                   "T1735.b 552 门：对手干净仅红伤（实测 " + std::to_string(foe_loss) +
                       "，带 [216,254]）");
@@ -106,12 +106,12 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             (void)apply_anomaly(&ctx, 1, kFrost, /*duration_rounds=*/9, /*actor=*/0);
-            ctx.getPet(0).hp = kMaxHp / 2;
+            ctx.getPet(0).hp() = kMaxHp / 2;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
             const int raw = ctx.ws.raw_attack_damage[0];
-            const int gain = ctx.getPet(0).hp - kMaxHp / 2;
+            const int gain = ctx.getPet(0).hp() - kMaxHp / 2;
             CHECK(raw > 0, "T1735b.a 194：台账已落地（raw=" + std::to_string(raw) + "）");
             CHECK_EQ(gain, raw / 3,
                      "T1735b.a 194：对手冻伤升档回 raw/3（实测回 " + std::to_string(gain) +
@@ -123,12 +123,12 @@ int main() {
                              make_party(foe_pet({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = kMaxHp / 2;
+            ctx.getPet(0).hp() = kMaxHp / 2;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
             const int raw = ctx.ws.raw_attack_damage[0];
-            const int gain = ctx.getPet(0).hp - kMaxHp / 2;
+            const int gain = ctx.getPet(0).hp() - kMaxHp / 2;
             CHECK_EQ(gain, raw / 6,
                      "T1735b.b 194：基础档回 raw/6（实测回 " + std::to_string(gain) +
                          "，期望 " + std::to_string(raw / 6) + "）");

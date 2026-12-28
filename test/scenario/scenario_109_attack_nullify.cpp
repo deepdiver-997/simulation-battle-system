@@ -54,7 +54,9 @@ int main() {
                          make_party(attacker(/*speed=*/100, /*atk=*/500)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).shield = 400;   // 受方挂盾：若归零发生在护盾之后，盾会被消耗
+        ctx.getPet(0).shield_bank_.add(/*priority=*/0, /*quantity=*/400,
+                                         /*source_id=*/109001, /*duration=*/0);
+        // 真护盾夹具：若归零晚于护盾吸收，本来源的 400 点会被消耗。
         // 缭乱式：票挂在 1 号方（被缭乱的一方）身上，压它自己打出的攻击
         const int sid = ctx.rule_center_.grant_attack_nullify(
             /*source_owner=*/1, /*source_effect_id=*/109001, /*target=*/1,
@@ -63,8 +65,8 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 9000, "A1) ★ 被压制方的攻击伤害归零");
-        CHECK_EQ(ctx.getPet(0).shield, 400,
+        CHECK_EQ(ctx.getPet(0).hp(), 9000, "A1) ★ 被压制方的攻击伤害归零");
+        CHECK_EQ(ctx.getPet(0).shield_bank_.quantity_of(109001), 400,
                  "A2) ★ 护盾**不消耗**（归零发生在伤害管线介入护盾之前）");
         std::cout << "  [A] 缭乱式·压制其攻击且护盾不消耗 通过\n";
     }
@@ -78,16 +80,16 @@ int main() {
         BattleContext& ctx = b.ctx();
         const int sid = ctx.rule_center_.grant_attack_nullify(
             1, 109002, 1, /*rounds=*/2, ctx.roundCount);
-        CHECK_EQ(ctx.getPet(0).hp, 9000, "B) 前置：满血");
+        CHECK_EQ(ctx.getPet(0).hp(), 9000, "B) 前置：满血");
         CHECK_EQ(deal_pink_damage(&ctx, /*target=*/0, /*amount=*/100,
                                   DamageKind::FIXED, /*actor=*/1),
                  FixedDamageResult::SUCCESS,
                  "B) 前置：粉伤原语被调用（返回已处理）");
-        CHECK_EQ(ctx.getPet(0).hp, 9000, "B1) ★ 被压制方的攻击效果粉伤被封锁（红粉双封）");
+        CHECK_EQ(ctx.getPet(0).hp(), 9000, "B1) ★ 被压制方的攻击效果粉伤被封锁（红粉双封）");
         ctx.rule_center_.revoke(sid);
         CHECK_EQ(deal_pink_damage(&ctx, 0, 100, DamageKind::FIXED, 1),
                  FixedDamageResult::SUCCESS, "B) 前置：撤票后粉伤原语照常");
-        CHECK_EQ(ctx.getPet(0).hp, 8900, "B2) ★ 撤票后粉伤正常落地（封锁只跟票走）");
+        CHECK_EQ(ctx.getPet(0).hp(), 8900, "B2) ★ 撤票后粉伤正常落地（封锁只跟票走）");
         std::cout << "  [B] 攻击效果粉伤同步封锁 通过\n";
     }
 
@@ -104,11 +106,11 @@ int main() {
             /*source_owner=*/0, /*source_effect_id=*/109003, /*target=*/1,
             /*rounds=*/3, ctx.roundCount, EffectScope::ON_STAGE,
             /*source_valid_id=*/ctx.round_effect_valid_id[0]);
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, hp_before, "C1) ★ 光环生效：对面打来的攻击伤害归零");
+        CHECK_EQ(ctx.getPet(0).hp(), hp_before, "C1) ★ 光环生效：对面打来的攻击伤害归零");
 
         // 无相谛式强制断回合（force 效果在真实对局里走 ③层绕过；这里直调内核等价操作）
         ctx.invalidate_all_round_effects(/*robotId=*/0);
@@ -117,7 +119,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK(ctx.getPet(0).hp < hp_before,
+        CHECK(ctx.getPet(0).hp() < hp_before,
               "C3) ★ 光环被拆后伤害正常结算（变威力重结算打得出伤害）");
         std::cout << "  [C] 缔笙光环式·强制断回合拆光环后恢复伤害 通过\n";
     }

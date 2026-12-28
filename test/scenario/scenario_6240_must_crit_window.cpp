@@ -11,7 +11,7 @@
 //     对手用属性技 / 窗外用攻击技均不触发（used_attribute + 回合窗双重门）。
 //   - 审计槽 996230000/996230100（623 清除数/开窗数）、994930000/994930100
 //     （493 触发/候选数）与行为断言双向核对。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <entities/pet_factory.h>
@@ -63,7 +63,7 @@ int stor(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : 0;
 }
 

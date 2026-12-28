@@ -163,12 +163,12 @@ void k471_on_attack_hit(BattleContext* c, const BattleEvent& ev, int self, int d
         return;
     }
     ElfPet& armed = c->getPet(self);
-    if (armed.hp <= 0) {
+    if (armed.hp() <= 0) {
         return;   // 存活门（K453 同款保守读法；攻击命中者理论上必存活）
     }
 
     // 消耗 = 自身当前体力 1/{1}（1185 直系；整数除法 floor）。
-    const int cost = armed.hp / denom;
+    const int cost = armed.hp() / denom;
     set_storage_int_local(c, audit_key_of(k2231AuditBase, self, 2), c->roundCount);
     set_storage_int_local(c, audit_key_of(k2231AuditBase, self, 3),
                           storage_int_local(c, audit_key_of(k2231AuditBase, self, 3)) + 1);
@@ -187,11 +187,11 @@ void k471_on_attack_hit(BattleContext* c, const BattleEvent& ev, int self, int d
     }
     // 自耗：粉伤 FIXED 档打自己（吃自身护罩；emit TAKE_PINK_DAMAGE——
     // kind 过滤保证不自我递归触发）。
-    const int hp_before = armed.hp;
+    const int hp_before = armed.hp();
     (void)g_core->deal_pink_damage(c, self, cost, DamageKind::FIXED, self);
     // "等量"= 实耗量（hp delta；1005 家族实耗口径——自耗被自身护罩吸收时
     // 实耗=0 → 不反噬；干净路径实耗==cost）。
-    const int consumed = hp_before - c->getPet(self).hp;
+    const int consumed = hp_before - c->getPet(self).hp();
     set_storage_int_local(c, audit_key_of(k2231AuditBase, self, 5), consumed);
     set_storage_int_local(c, audit_key_of(k2231AuditBase, self, 6), consumed);
     if (consumed > 0) {

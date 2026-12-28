@@ -134,7 +134,7 @@ EffectResult effect_1088_dealt_threshold_drain(BattleContext* ctx, const EffectA
             if (g_core && g_core->drain_hp) {
                 g_core->drain_hp(c, /*actor=*/owner, /*target=*/d.defenderId, denom);
             }
-        });
+        }, EffectScope::ON_STAGE, BattleCallbackCopy::Audited);
     return EffectResult::kOk;
 }
 
@@ -142,4 +142,4 @@ EffectResult effect_1088_dealt_threshold_drain(BattleContext* ctx, const EffectA
 
 SKILL_EFFECT(729, effect_729_dealt_threshold_anomaly)
 SKILL_EFFECT(775, effect_775_taken_threshold_heal_full)
-SKILL_EFFECT(1088, effect_1088_dealt_threshold_drain)
+SKILL_EFFECT_AUDITED(1088, effect_1088_dealt_threshold_drain)

@@ -67,10 +67,10 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(100)), make_party(foe_pet(300)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 99500;   // 预压血量（满血回复会封顶，SOP §五.2）
-        const int hp0 = ctx.getPet(0).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 99500;   // 预压血量（满血回复会封顶，SOP §五.2）
+        const int hp0 = ctx.getPet(0).hp();
         one_round(b);
-        const int net = ctx.getPet(0).hp - hp0;
+        const int net = ctx.getPet(0).hp() - hp0;
         CHECK(net > 148 && net < 160,
               "T3790.a 后手净值 = 回200 - 减半红伤[31,50]");
         std::cout << "  [T3790.a] 后手减伤+回血 通过（净值=" << net << "）\n";
@@ -81,9 +81,9 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(300)), make_party(foe_pet(100)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp0 = ctx.getPet(0).hp;
+        const int hp0 = ctx.getPet(0).hp();
         one_round(b);
-        const int net = ctx.getPet(0).hp - hp0;
+        const int net = ctx.getPet(0).hp() - hp0;
         CHECK(net > -105 && net < -85, "T3790.b 先手 = 全额红伤、无回复");
         std::cout << "  [T3790.b] 先手静默 通过（净值=" << net << "）\n";
     }

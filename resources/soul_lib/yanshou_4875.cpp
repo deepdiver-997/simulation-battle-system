@@ -255,15 +255,15 @@ EffectResult yanshou_round_end(BattleContext* ctx, const EffectArgs& args) {
         yanshou_set_shenju_rounds(host, was_active ? yanshou_shenju_rounds(host) + 1 : 3);
     } else if (g_core->heal_amount) {
         // 对手没烧：恢复 1/3 → 附加恢复量的百分比伤害（PERCENT_VALUE）。
-        const int before = host.hp;
+        const int before = host.hp();
         g_core->heal_amount(ctx, side, resolve_pet_max_hp(host) / 3);
-        const int healed = host.hp - before;
-        const int foe_hp_before = foe.hp;
+        const int healed = host.hp() - before;
+        const int foe_hp_before = foe.hp();
         if (healed > 0 && g_core->deal_pink_damage) {
             g_core->deal_pink_damage(ctx, opp, healed, DamageKind::PERCENT_VALUE, side);
         }
         // 此伤害未减少对手体力（护罩全吸/免粉/零恢复都没打进）→ 额外获得 1/3 魂印盾。
-        if (healed > 0 && foe.hp == foe_hp_before) {
+        if (healed > 0 && foe.hp() == foe_hp_before) {
             host.shield_bank_.add(ShieldBank::kSoulShieldPriority,
                                   resolve_pet_max_hp(host) / 3, kYanshouMarkId,
                                   /*duration=*/0);

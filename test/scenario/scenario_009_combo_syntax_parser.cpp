@@ -152,9 +152,9 @@ int main() {
         battle.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         battle.drive();
         // 1257 吸取 1/3 = 2000（固定）；另有 179 威力提升后的普通攻击伤害，故掉血 ≥ 2000
-        REQUIRE(6000 - battle.ctx().getPet(1).hp >= 2000);
+        REQUIRE(6000 - battle.ctx().getPet(1).hp() >= 2000);
         std::cout << "  [1257-no-anomaly] 对手掉血 = "
-                  << (6000 - battle.ctx().getPet(1).hp) << " (≥2000 吸取)" << std::endl;
+                  << (6000 - battle.ctx().getPet(1).hp()) << " (≥2000 吸取)" << std::endl;
     }
 
     // E) 对手体力不足 300 → 456 秒杀
@@ -168,7 +168,7 @@ int main() {
         battle.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         battle.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         battle.drive();
-        REQUIRE(battle.ctx().getPet(1).hp == 0);  // 秒杀
+        REQUIRE(battle.ctx().getPet(1).hp() == 0);  // 秒杀
         std::cout << "  [456-hp-below-300] 对手 hp = 0 (秒杀)" << std::endl;
     }
 

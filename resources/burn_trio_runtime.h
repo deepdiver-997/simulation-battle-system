@@ -36,7 +36,7 @@
 //     int：回合结束桶内按"先结算（PP调整/先手衰减）→ 自然-1 → 本桶获得（+3/+1，封顶8）"
 //     定序，保证"获得3回合"字面成立。
 //   ★ "每次使用额外附加100点"（秘纹护体 837）的累计档存 soulmark_storage（下场保留）。
-#include <any>
+#include <utils/flat_storage.h>
 #include <map>
 
 #include <abnormal-system/abnormal-types.h>
@@ -83,7 +83,7 @@ constexpr int kElementFire = 3;             // skill_types：火（单属性 id�
 // ── 战意（希拓，仅 soul 侧读写）────────────────────────────
 inline int xitao_zhanyi_stacks(const ElfPet& pet) {
     auto it = pet.soulmark_storage.find(kXitaoZhanYiStacksKey);
-    return it == pet.soulmark_storage.end() ? 0 : std::any_cast<int>(it->second);
+    return it == pet.soulmark_storage.end() ? 0 : storage_cast<int>(it->second);
 }
 
 inline void xitao_set_zhanyi_stacks(ElfPet& pet, int stacks) {
@@ -98,7 +98,7 @@ inline void xitao_set_zhanyi_stacks(ElfPet& pet, int stacks) {
 
 inline bool xitao_has_destiny_guard(const ElfPet& pet) {
     auto it = pet.soulmark_storage.find(kXitaoDestinyGuardKey);
-    return it != pet.soulmark_storage.end() && std::any_cast<int>(it->second) != 0;
+    return it != pet.soulmark_storage.end() && storage_cast<int>(it->second) != 0;
 }
 
 inline void xitao_set_destiny_guard(ElfPet& pet) {
@@ -126,7 +126,7 @@ inline void xitao_apply_destiny_guard(ElfPet& pet) {
 // ── 秘纹护体吸取递增档（moves 侧 837 独占；on_stage_storage = 下场清）──────
 inline int miwen_drain_bonus(const ElfPet& pet) {
     auto it = pet.on_stage_storage.find(kMiwenDrainBonusKey);
-    return it == pet.on_stage_storage.end() ? 0 : std::any_cast<int>(it->second);
+    return it == pet.on_stage_storage.end() ? 0 : storage_cast<int>(it->second);
 }
 
 inline void miwen_set_drain_bonus(ElfPet& pet, int bonus) {
@@ -141,7 +141,7 @@ constexpr int kMiwenImmuneRemainKey = 205902;
 
 inline int miwen_immune_remain(const ElfPet& pet) {
     auto it = pet.on_stage_storage.find(kMiwenImmuneRemainKey);
-    return it == pet.on_stage_storage.end() ? 0 : std::any_cast<int>(it->second);
+    return it == pet.on_stage_storage.end() ? 0 : storage_cast<int>(it->second);
 }
 
 inline void miwen_set_immune_remain(ElfPet& pet, int remain) {
@@ -151,7 +151,7 @@ inline void miwen_set_immune_remain(ElfPet& pet, int remain) {
 // ── 神惧劫炎（soul 写、moves 2419 也写 → int 槽跨 dylib）────
 inline int yanshou_shenju_rounds(const ElfPet& pet) {
     auto it = pet.on_stage_storage.find(kYanshouShenjuRoundsKey);
-    return it == pet.on_stage_storage.end() ? 0 : std::any_cast<int>(it->second);
+    return it == pet.on_stage_storage.end() ? 0 : storage_cast<int>(it->second);
 }
 
 inline void yanshou_set_shenju_rounds(ElfPet& pet, int rounds) {
@@ -172,7 +172,7 @@ inline void yanshou_gain_shenju(ElfPet& pet, int base_rounds) {
 
 inline int yanshou_first_mover_round(const ElfPet& pet) {
     auto it = pet.on_stage_storage.find(kYanshouFirstMoverRoundKey);
-    return it == pet.on_stage_storage.end() ? -1 : std::any_cast<int>(it->second);
+    return it == pet.on_stage_storage.end() ? -1 : storage_cast<int>(it->second);
 }
 
 inline void yanshou_set_first_mover_round(ElfPet& pet, int round) {

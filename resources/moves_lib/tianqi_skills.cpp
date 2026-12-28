@@ -120,13 +120,13 @@ EffectResult effect_2209_dial_drain(BattleContext* ctx, const EffectArgs& args) 
         return EffectResult::kOk;
     }
     ElfPet& opp = ctx->seerRobot[1 - owner].elfPets[ctx->on_stage[1 - owner]];
-    if (amount > opp.hp) {
-        amount = opp.hp;
+    if (amount > opp.hp()) {
+        amount = opp.hp();
     }
     if (amount <= 0) {
         return EffectResult::kOk;
     }
-    opp.hp -= amount;
+    opp.hp() -= amount;
     if (g_core && g_core->heal_amount) {
         g_core->heal_amount(ctx, owner, amount);
     }
@@ -290,7 +290,7 @@ EffectResult effect_935_bind_if_higher(BattleContext* ctx, const EffectArgs& arg
     }
     ElfPet& self = ctx->seerRobot[owner].elfPets[ctx->on_stage[owner]];
     ElfPet& other = ctx->seerRobot[opp].elfPets[ctx->on_stage[opp]];
-    if (self.hp <= other.hp) {
+    if (self.hp() <= other.hp()) {
         return EffectResult::kOk;   // "高于"= 严格大于
     }
     if (g_core && g_core->apply_anomaly) {
@@ -311,7 +311,7 @@ EffectResult effect_773_swap_hp(BattleContext* ctx, const EffectArgs& args) {
     }
     ElfPet& self = ctx->seerRobot[owner].elfPets[ctx->on_stage[owner]];
     ElfPet& other = ctx->seerRobot[opp].elfPets[ctx->on_stage[opp]];
-    if (self.hp >= other.hp) {
+    if (self.hp() >= other.hp()) {
         return EffectResult::kOk;   // "低于"= 严格小于
     }
     // ⚠️ 互换也要各自钳到自身最大体力（fuzz seed 17026 首曝：hp=185 > max=144——
@@ -321,10 +321,10 @@ EffectResult effect_773_swap_hp(BattleContext* ctx, const EffectArgs& args) {
     //   先算后写（effect_2496_swap_tick 同款）。
     const int self_max = std::max(1, self.numericalBase[NumericalPropertyIndex::HP]);
     const int other_max = std::max(1, other.numericalBase[NumericalPropertyIndex::HP]);
-    const int new_self = std::min(other.hp, self_max);
-    const int new_other = std::min(self.hp, other_max);
-    self.hp = new_self;
-    other.hp = new_other;
+    const int new_self = std::min(other.hp(), self_max);
+    const int new_other = std::min(self.hp(), other_max);
+    self.hp() = new_self;
+    other.hp() = new_other;
     return EffectResult::kOk;
 }
 
@@ -337,7 +337,7 @@ SKILL_EFFECT(2209, effect_2209_dial_drain);
 SKILL_EFFECT(2218, effect_2218_attach_or_boost);
 SKILL_EFFECT(802, effect_802_immune_control);
 SKILL_EFFECT(1060, effect_1060_drain_boosts);
-SKILL_EFFECT(1056, effect_1056_reverse_and_seal);
+SKILL_EFFECT_AUDITED(1056, effect_1056_reverse_and_seal);
 SKILL_EFFECT(976, effect_976_break_then_seal);
 SKILL_EFFECT(935, effect_935_bind_if_higher);
 SKILL_EFFECT(773, effect_773_swap_hp);

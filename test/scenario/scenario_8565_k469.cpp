@@ -45,7 +45,7 @@
 //   - 场景纪律：无 while(!FINISHED)（单回合 submit+drive）、无概率断言、
 //     must_hit+acc100+crit0 → 命中/暴击零抽。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <filesystem>
 #include <iostream>
@@ -122,7 +122,7 @@ int stor_int(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : 0;
 }
 
@@ -147,8 +147,8 @@ ElfPet carrier_pet(int id, const char* name, int carrier, int speed, int atk, in
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -169,8 +169,8 @@ ElfPet foe_pet(int id, const char* name, int speed, int atk, int hp) {
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, /*soul_seal=*/0, Gender::NONE, SoulMark{},
-                  CommonTrait{}, base, /*initial_hp=*/hp, /*shield=*/0, /*cover=*/0,
+    return ElfPet(id, name, {0, 0}, Gender::NONE, SoulMark{},
+                  CommonTrait{}, base, /*initial_hp=*/hp, /*cover=*/0,
                   /*is_locked=*/false, std::move(skills));
 }
 
@@ -185,7 +185,7 @@ DamageBand band_for(int n, int power) {
 }
 
 int hp_of(const BattleContext& ctx, int side) {
-    return ctx.seerRobot[side].elfPets[ctx.on_stage[side]].hp;
+    return ctx.seerRobot[side].elfPets[ctx.on_stage[side]].hp();
 }
 
 // 一回合驱动（K463 run_round 同款）：双提交 + drive；若停在 CHOOSE_AFTER_DEATH
@@ -196,7 +196,7 @@ void run_round(ScenarioBattle& b, BattleFsm::ActionType a0, int i0, BattleFsm::A
     b.submit_operation(1, a1, i1);
     b.drive();
     while (b.state() == State::CHOOSE_AFTER_DEATH) {
-        const int dead = b.ctx().getPet(0).hp <= 0 ? 0 : 1;
+        const int dead = b.ctx().getPet(0).hp() <= 0 ? 0 : 1;
         b.submit_operation(dead, BattleFsm::ActionType::CHOOSE_PET,
                            /*slot=*/0);
         b.drive();
@@ -286,7 +286,7 @@ int main() {
         ScenarioBattle b(scenario::make_party(p0), scenario::make_party(p1));
         BattleContext& ctx = b.ctx();
         b.start();
-        ctx.getPet(0).hp = 9999;   // 满血构造后压当前体力（坑集 #4 口径）
+        ctx.getPet(0).hp() = 9999;   // 满血构造后压当前体力（坑集 #4 口径）
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
@@ -309,7 +309,7 @@ int main() {
         ScenarioBattle b(scenario::make_party(p0), scenario::make_party(p1));
         BattleContext& ctx = b.ctx();
         b.start();
-        ctx.getPet(0).hp = 10000;   // 恰 1/3（严格低于口径 → 不触发）
+        ctx.getPet(0).hp() = 10000;   // 恰 1/3（严格低于口径 → 不触发）
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
@@ -331,7 +331,7 @@ int main() {
         ScenarioBattle b(scenario::make_party(p0), scenario::make_party(p1));
         BattleContext& ctx = b.ctx();
         b.start();
-        ctx.getPet(0).hp = 9999;
+        ctx.getPet(0).hp() = 9999;
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, -1);
         CHECK(ctx.preemptive_right == PreemptiveRight::SEER_ROBOT_1,
               "T8565.d R0 门开 → 自身先手");
@@ -346,7 +346,7 @@ int main() {
         CHECK_EQ(a616(ctx, 0, 3), 2, "T8565.d R1 累计门开=2（第二次开）");
         CHECK_EQ(a616(ctx, 0, 4), 2, "T8565.d R1 累计判门=2");
         // R2 前回血到阈值上方（场景手术：满血构造单独压当前体力的逆操作）。
-        ctx.getPet(0).hp = 20000;
+        ctx.getPet(0).hp() = 20000;
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, -1);
         CHECK(ctx.preemptive_right == PreemptiveRight::SEER_ROBOT_2,
               "T8565.d R2 回血后门闭 → 对手先手（加成无 latch）");
@@ -396,8 +396,8 @@ int main() {
         ScenarioBattle b(scenario::make_party(p0), scenario::make_party(p1));
         BattleContext& ctx = b.ctx();
         b.start();
-        ctx.getPet(0).hp = 9999;
-        ctx.getPet(1).hp = 9999;
+        ctx.getPet(0).hp() = 9999;
+        ctx.getPet(1).hp() = 9999;
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
@@ -419,12 +419,12 @@ int main() {
         ScenarioBattle b(scenario::make_party(p0), scenario::make_party(p1));
         BattleContext& ctx = b.ctx();
         b.start();
-        ctx.getPet(0).hp = 9999;
+        ctx.getPet(0).hp() = 9999;
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 0, BattleFsm::ActionType::NONE, -1);
         CHECK(ctx.preemptive_right == PreemptiveRight::SEER_ROBOT_1,
               "T8565.g R0 门开 → 自身先手");
         // R1：回满血 + 改点拍打（槽1，无 616）→ 无判门无加成 → 速度序。
-        ctx.getPet(0).hp = 30000;
+        ctx.getPet(0).hp() = 30000;
         run_round(b, BattleFsm::ActionType::SELECT_SKILL, 1, BattleFsm::ActionType::NONE, -1);
         CHECK(ctx.preemptive_right == PreemptiveRight::SEER_ROBOT_2,
               "T8565.g R1 未选载体 → 无加成 → 对手先手");

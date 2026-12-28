@@ -55,7 +55,7 @@ ElfPet plain_pet() {
 
 int audit_int(BattleContext& ctx, int key) {
     const auto it = ctx.plugin_storage.find(key);
-    return it == ctx.plugin_storage.end() ? -1 : std::any_cast<int>(it->second);
+    return it == ctx.plugin_storage.end() ? -1 : storage_cast<int>(it->second);
 }
 
 }  // namespace
@@ -87,7 +87,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        CHECK_EQ(ctx.getPet(1).hp, 0,
+        CHECK_EQ(ctx.getPet(1).hp(), 0,
                  "T4441 627：100% 档 → 印主用攻击技后对手被秒杀");
         std::cout << "  [T4441] 100% 秒杀 通过\n";
     }
@@ -98,7 +98,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        CHECK(ctx.getPet(1).hp > 0,
+        CHECK(ctx.getPet(1).hp() > 0,
               "T4441 627：用属性技 → 不触发秒杀（攻击技门）");
         std::cout << "  [T4441b] 属性技门对照 通过\n";
     }

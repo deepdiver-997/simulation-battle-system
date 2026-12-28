@@ -32,7 +32,7 @@
 // 模板，与魂印无关；③registry soul=78 无三 id；未合并分支无实现。
 #include "common.h"
 
-#include <map>
+#include <utils/flat_storage.h>
 
 namespace {
 
@@ -127,7 +127,7 @@ bool armed_this_epoch(BattleContext* ctx, int owner, int storage_key) {
     if (it == pet.soulmark_storage.end()) {
         it = pet.soulmark_storage.emplace(storage_key, int{-1}).first;
     }
-    int* armed_epoch = std::any_cast<int>(&it->second);
+    int* armed_epoch = storage_cast<int>(&it->second);
     if (!armed_epoch) {
         return true;   // 键位被异类型占用 → 视为已武装（共享键空间，不抛）
     }

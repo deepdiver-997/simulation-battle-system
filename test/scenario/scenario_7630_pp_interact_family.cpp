@@ -19,7 +19,7 @@
 //     后直调 deal_pink/apply_anomaly 行为门——窗前 -1000 / 窗内 -1250 / 免疫被拦）。
 //   - boss 门=三宏全节点 boss_invalid（is_boss_challenge start 前置位，K294 勘误）。
 //   - 全部 submit_operation + drive()/step_past 有限推进，绝不 while(!FINISHED)。
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 #include <vector>
@@ -117,7 +117,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -145,13 +145,13 @@ int main() {
         b.start();
         set_pp(b, 0, {34, 34, 34, 34, 34});   // own sum 170
         set_pp(b, 1, {17, 17, 17, 17, 17});   // opp sum 85 → k=2
-        const int hp0 = b.pet(0).hp;
+        const int hp0 = b.pet(0).hp();
         (void)deal_pink_damage(&b.ctx(), /*target=*/0, 10000, DamageKind::FIXED,
                                /*actor=*/1);
-        CHECK_EQ(b.pet(0).hp, hp0 - 2500, "T7630a 固伤 10000 减半2次=2500 精确");
-        const int hp1 = b.pet(0).hp;
+        CHECK_EQ(b.pet(0).hp(), hp0 - 2500, "T7630a 固伤 10000 减半2次=2500 精确");
+        const int hp1 = b.pet(0).hp();
         (void)deal_pink_damage(&b.ctx(), 0, 8000, DamageKind::PERCENT_VALUE, 1);
-        CHECK_EQ(b.pet(0).hp, hp1 - 2000, "T7630a 百分比 8000 减半2次=2000 精确");
+        CHECK_EQ(b.pet(0).hp(), hp1 - 2000, "T7630a 百分比 8000 减半2次=2000 精确");
         std::cout << "  [T7630a] 2475 k=2 固伤/百分比减半 通过\n";
     }
 
@@ -163,11 +163,11 @@ int main() {
         b.start();
         set_pp(b, 0, {34, 34, 34, 34, 34});
         set_pp(b, 1, {17, 17, 17, 17, 17});
-        const int hp0 = b.pet(0).hp;
+        const int hp0 = b.pet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int delta = hp0 - b.pet(0).hp;
+        const int delta = hp0 - b.pet(0).hp();
         CHECK(delta >= 85 && delta <= 104,
               "T7630b 红伤不带减半（[87,102] 外扩 [85,104]，实测 " +
                   std::to_string(delta) + "）");
@@ -182,9 +182,9 @@ int main() {
         b.start();
         set_pp(b, 0, {34, 34, 34, 34, 34});   // 170
         set_pp(b, 1, {1, 1, 1, 1, 1});        // 5 → k=34 → cap 8
-        const int hp0 = b.pet(0).hp;
+        const int hp0 = b.pet(0).hp();
         (void)deal_pink_damage(&b.ctx(), 0, 10000, DamageKind::FIXED, 1);
-        CHECK_EQ(b.pet(0).hp, hp0 - halve_times(10000, 8),
+        CHECK_EQ(b.pet(0).hp(), hp0 - halve_times(10000, 8),
                  "T7630c 本体档 cap=8（逐次取整 39）精确");
         std::cout << "  [T7630c] 2475 cap 8 档 通过\n";
     }
@@ -197,9 +197,9 @@ int main() {
         b.start();
         set_pp(b, 0, {34, 34, 34, 34, 34});
         set_pp(b, 1, {1, 1, 1, 1, 1});        // k=34 → 伙伴档 cap 10
-        const int hp0 = b.pet(0).hp;
+        const int hp0 = b.pet(0).hp();
         (void)deal_pink_damage(&b.ctx(), 0, 10000, DamageKind::FIXED, 1);
-        CHECK_EQ(b.pet(0).hp, hp0 - halve_times(10000, 10),
+        CHECK_EQ(b.pet(0).hp(), hp0 - halve_times(10000, 10),
                  "T7630d 伙伴档 cap=10（逐次取整 9）精确——双行档位差直证");
         std::cout << "  [T7630d] 2475 cap 10 档（行≠宏）通过\n";
     }
@@ -212,9 +212,9 @@ int main() {
         b.start();
         set_pp(b, 0, {34, 34, 34, 34, 34});
         set_pp(b, 1, {0, 0, 0, 0, 0});        // opp sum 0 → k=0
-        const int hp0 = b.pet(0).hp;
+        const int hp0 = b.pet(0).hp();
         (void)deal_pink_damage(&b.ctx(), 0, 10000, DamageKind::FIXED, 1);
-        CHECK_EQ(b.pet(0).hp, hp0 - 10000, "T7630e 对手 PP=0 → 分母无从度量不减免");
+        CHECK_EQ(b.pet(0).hp(), hp0 - 10000, "T7630e 对手 PP=0 → 分母无从度量不减免");
         std::cout << "  [T7630e] 2475 零票保守档 通过\n";
     }
 
@@ -227,9 +227,9 @@ int main() {
         b.start();
         set_pp(b, 0, {34, 34, 34, 34, 34});
         set_pp(b, 1, {17, 17, 17, 17, 17});
-        const int hp0 = b.pet(0).hp;
+        const int hp0 = b.pet(0).hp();
         (void)deal_pink_damage(&b.ctx(), 0, 10000, DamageKind::FIXED, 1);
-        CHECK_EQ(b.pet(0).hp, hp0 - 10000, "T7630f boss 局全票不挂（boss无效）");
+        CHECK_EQ(b.pet(0).hp(), hp0 - 10000, "T7630f boss 局全票不挂（boss无效）");
         std::cout << "  [T7630f] 2475 boss 门 通过\n";
     }
 
@@ -244,10 +244,10 @@ int main() {
         idle_round(b);   // R1 空跑：ROUND_START 采样写 ws（不耗攻击 rand）
         CHECK(b.ctx().ws.damage_add_pct[0] > 59.9f && b.ctx().ws.damage_add_pct[0] < 60.1f,
               "T7630g 白盒：damage_add_pct=30×k(2)=60");
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         const auto pp0 = pp_snapshot(b, 0);
         own_use(b, 0);   // R2：拍打（相等支：恢复5点→drain=400-80×5=0）
-        const int delta = hp0 - b.pet(1).hp;
+        const int delta = hp0 - b.pet(1).hp();
         CHECK(delta >= 137 && delta <= 166,
               "T7630g 行为带：红伤[87,102]×1.6=[139,163] 外扩（实测 " +
                   std::to_string(delta) + "）");
@@ -271,10 +271,10 @@ int main() {
         idle_round(b);
         CHECK(b.ctx().ws.damage_add_pct[0] > -0.1f && b.ctx().ws.damage_add_pct[0] < 0.1f,
               "T7630h 白盒：own≥opp → k=0 不增伤");
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         const auto pp0 = pp_snapshot(b, 0);
         own_use(b, 0);
-        const int delta = hp0 - b.pet(1).hp;
+        const int delta = hp0 - b.pet(1).hp();
         CHECK(delta >= 85 && delta <= 104,
               "T7630h 门闭带 [87,102] 外扩（实测 " + std::to_string(delta) + "）");
         const auto pp1 = pp_snapshot(b, 0);
@@ -296,9 +296,9 @@ int main() {
         b.start();
         set_pp(b, 0, {34, 35, 10, 35, 35});   // 相等支成立（3/4 同值）；3 槽可恢复
         set_pp(b, 1, {10, 10, 10, 10, 10});   // opp 50 < own 149 → k=0
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         own_use(b, 0);
-        const int delta = hp0 - b.pet(1).hp;
+        const int delta = hp0 - b.pet(1).hp();
         CHECK(delta - 160 >= 85 && delta - 160 <= 104,
               "T7630i 掉血-吸取160 落红伤带 [85,104]（实测 " + std::to_string(delta) + "）");
         const auto pp1 = pp_snapshot(b, 0);
@@ -318,9 +318,9 @@ int main() {
         b.start();
         set_pp(b, 0, {35, 34, 33, 32, 31});   // 全互异 → else 支
         set_pp(b, 1, {10, 10, 10, 10, 10});
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         own_use(b, 0);
-        const int delta = hp0 - b.pet(1).hp;
+        const int delta = hp0 - b.pet(1).hp();
         CHECK(delta >= 172 && delta <= 206,
               "T7630j 必暴带 [174,204] 外扩（实测 " + std::to_string(delta) + "）");
         const auto pp1 = pp_snapshot(b, 0);
@@ -343,9 +343,9 @@ int main() {
         CHECK(b.ctx().ws.damage_add_pct[0] > -0.1f && b.ctx().ws.damage_add_pct[0] < 0.1f,
               "T7630k boss 局不增伤");
         CHECK(b.ctx().ws.must_crit[0] == false, "T7630k boss 局不写必暴");
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         own_use(b, 0);
-        const int delta = hp0 - b.pet(1).hp;
+        const int delta = hp0 - b.pet(1).hp();
         CHECK(delta >= 85 && delta <= 104,
               "T7630k boss 局纯红伤带（实测 " + std::to_string(delta) + "）");
         const auto pp1 = pp_snapshot(b, 0);
@@ -391,12 +391,12 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(2510, kRow2510Partner, 4902, {1, 10},
                                                    /*hp=*/800)),
                          make_party(foe_pet(/*hp=*/99999)));
-        b.pet(0).hp = 400;                    // max 800、现血 400 → 已损 400 → a=b=4（m=n 定值）
+        b.pet(0).hp() = 400;                    // max 800、现血 400 → 已损 400 → a=b=4（m=n 定值）
         b.start();
         // 负对照：重置前（R1 未结束、戳未写）→ 粉伤无增幅
-        const int foe_hp0 = b.pet(1).hp;
+        const int foe_hp0 = b.pet(1).hp();
         (void)deal_pink_damage(&b.ctx(), 1, 1000, DamageKind::FIXED, /*actor=*/0);
-        CHECK_EQ(b.pet(1).hp, foe_hp0 - 1000, "T7630m 重置前无增幅");
+        CHECK_EQ(b.pet(1).hp(), foe_hp0 - 1000, "T7630m 重置前无增幅");
         idle_round(b);
         for (const Skills& s : b.pet(0).skills) {
             CHECK_EQ(s.pp, 4, "T7630m m=n=4 → 每槽恰 4（区间定值）");
@@ -413,9 +413,9 @@ int main() {
         std::cout << "  [T7630m] 2510 伙伴行定值档+双支齐发 通过\n";
 
         // ── 窗内行为：post-drive r1（roundCount=1==until）→ 粉伤 ×1.25 ──
-        const int foe_hp1 = b.pet(1).hp;
+        const int foe_hp1 = b.pet(1).hp();
         (void)deal_pink_damage(&b.ctx(), 1, 1000, DamageKind::FIXED, /*actor=*/0);
-        CHECK_EQ(b.pet(1).hp, foe_hp1 - 1250, "T7630m 窗内粉伤 ×1.25=1250 精确");
+        CHECK_EQ(b.pet(1).hp(), foe_hp1 - 1250, "T7630m 窗内粉伤 ×1.25=1250 精确");
     }
 
     // ══ T7630n 免异常行为门：R2 对手火焰漩涡（命中后100%烧伤）被票拦下 ═════════
@@ -468,9 +468,9 @@ int main() {
                          make_party(foe_pet()));
         b.start();
         idle_round(b);
-        const int foe_hp_pre = b.pet(1).hp;
+        const int foe_hp_pre = b.pet(1).hp();
         (void)deal_pink_damage(&b.ctx(), 1, 1000, DamageKind::FIXED, /*actor=*/0);
-        CHECK_EQ(b.pet(1).hp, foe_hp_pre - 1000,
+        CHECK_EQ(b.pet(1).hp(), foe_hp_pre - 1000,
                  "T7630n2 负对照：分支 A 未触发 → 粉伤无增幅");
         std::cout << "  [T7630n2] 增伤窗负对照 通过\n";
     }

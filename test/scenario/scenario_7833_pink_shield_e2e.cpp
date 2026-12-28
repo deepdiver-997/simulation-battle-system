@@ -218,7 +218,7 @@ int main() {
         b.ctx().getPet(1).hood_bank_.add(/*priority=*/50, /*quantity=*/300,
                                          kHoodHighSrc, /*duration=*/0);
         install_probes(b.ctx());
-        CHECK_EQ(b.ctx().getPet(1).hp, kBigHp, "A0) 开局满血");
+        CHECK_EQ(b.ctx().getPet(1).hp(), kBigHp, "A0) 开局满血");
         CHECK_EQ(b.ctx().getPet(1).shield_bank_.total(), 400, "A0) 盾 400 在账");
         CHECK_EQ(b.ctx().getPet(1).hood_bank_.total(), 800, "A0) 罩 500+300=800 在账");
 
@@ -226,7 +226,7 @@ int main() {
         reset_probes();
         play_round(b);
         {
-            const int drop = kBigHp - b.ctx().getPet(1).hp;
+            const int drop = kBigHp - b.ctx().getPet(1).hp();
             CHECK_EQ(drop, 0, "A1) 罩 800 吃下两段粉（234+270 全被吸收）→ 掉 0");
             CHECK(b.ctx().getPet(1).shield_bank_.quantity_of(kShieldSrc) >= 298 &&
                       b.ctx().getPet(1).shield_bank_.quantity_of(kShieldSrc) <= 313,
@@ -257,7 +257,7 @@ int main() {
         reset_probes();
         play_round(b);
         {
-            const int drop = kBigHp - b.ctx().getPet(1).hp;
+            const int drop = kBigHp - b.ctx().getPet(1).hp();
             CHECK_EQ(drop, 208, "A2) ★ 段2：罩 62 吃不尽 270 → 溢出 208 落本体（穿透）");
             CHECK_EQ(g_pink_events, 1, "A2) 只有段2 落到本体 → 发 1 次粉伤事件");
             CHECK_EQ(g_last_pink_amount, 208, "A2) ★ 事件 amount=实际扣血量 208（§2.5）");
@@ -275,7 +275,7 @@ int main() {
         }
 
         // ── R3：免伤票在场（红）→ 红被挡、粉照掉（负面验证）────────────────
-        const int hp_after_r2 = b.ctx().getPet(1).hp;
+        const int hp_after_r2 = b.ctx().getPet(1).hp();
         reset_probes();
         b.ctx().grant_immunity(/*owner=*/1, ImmunityType::DAMAGE, coverage_all(),
                                /*anomaly_mask=*/0, /*duration_rounds=*/0,
@@ -286,7 +286,7 @@ int main() {
               "A3) 前置：红伤票在账");
         play_round(b);
         {
-            const int drop = hp_after_r2 - b.ctx().getPet(1).hp;
+            const int drop = hp_after_r2 - b.ctx().getPet(1).hp();
             CHECK_EQ(drop, 504, "A3) ★ 红伤被票挡下 → 本回合掉血全为粉伤 234+270=504"
                                 "（§五 推论 1：粉伤不进主伤害管线，红票不代用）");
             CHECK_EQ(g_pink_events, 2, "A3) 两段粉均落本体（免伤票在场照掉）");
@@ -298,7 +298,7 @@ int main() {
         }
 
         // ── 全场总账（多段取整跨回合精确累计）────────────────────────────
-        CHECK_EQ(b.ctx().getPet(1).hp, kBigHp - (0 + 208 + 504),
+        CHECK_EQ(b.ctx().getPet(1).hp(), kBigHp - (0 + 208 + 504),
                  "A4) ★ 全场体力精确：掉 712 = R1 0 + R2 208 + R3 504（逐段取整无漂移）");
         const int fixed_resist_math = 333 - 333 * 30 / 100;    // 234（逐段整数除法）
         const int percent_resist_math = 300 - 300 * 10 / 100;  // 270
@@ -328,7 +328,7 @@ int main() {
         install_b_probe(b.ctx());
 
         // ── R1：真实红伤先消耗盾 → ROUND_END 粉 600 被 CAP 钳到盾现值 ──────
-        int hp_before = b.ctx().getPet(1).hp;
+        int hp_before = b.ctx().getPet(1).hp();
         g_b_pink_events = 0;
         g_b_last_amount = -1;
         play_round(b);
@@ -342,13 +342,13 @@ int main() {
                      "B1) ★ 粉 600 实落 = quantity_of(2343) **现值**（CAP 实时求值；"
                      "落体事件 amount=现值——钳值跟着真实红伤消耗后的账走，不是缓存 400）");
             std::cout << "  [B1] 盾现值 " << q1 << "、粉落事件 amount=" << g_b_last_amount
-                      << "、本回合净掉血 " << (hp_before - b.ctx().getPet(1).hp)
+                      << "、本回合净掉血 " << (hp_before - b.ctx().getPet(1).hp())
                       << "（2343 回合末 heal 分支抵平——R1 flag 未置位走 heal，如实记档）\n";
         }
 
         // ── R2：攻方属性技轮空（槽 1 = 高速移动，无人消耗盾）→ 钳值不变 ─────
         const int q1 = bank.quantity_of(kCanglanMark);
-        hp_before = b.ctx().getPet(1).hp;
+        hp_before = b.ctx().getPet(1).hp();
         g_b_pink_events = 0;
         g_b_last_amount = -1;
         play_round(b, /*p0_slot=*/1, /*p1_slot=*/0);
@@ -358,11 +358,11 @@ int main() {
             CHECK_EQ(g_b_last_amount, q2,
                      "B2) 粉 600 再落 = 现值（CAP 只钳不耗盾——051 P5 同款口径）");
             std::cout << "  [B2] 盾现值 " << q2 << "、粉落 amount=" << g_b_last_amount
-                      << "、净掉血 " << (hp_before - b.ctx().getPet(1).hp) << "\n";
+                      << "、净掉血 " << (hp_before - b.ctx().getPet(1).hp()) << "\n";
         }
 
         // ── R3：再打一轮红（槽 0）→ 粉实落仍等于当时的盾现值（两分支同式成立）
-        hp_before = b.ctx().getPet(1).hp;
+        hp_before = b.ctx().getPet(1).hp();
         g_b_pink_events = 0;
         g_b_last_amount = -1;
         play_round(b);
@@ -374,7 +374,7 @@ int main() {
                      "两分支下「实落=现值」等式同成立（实时求值的分支鲁棒证）");
             CHECK(q3 <= 400, "B3) 现值不高于初始 400（盾从未被 CAP 补回）");
             std::cout << "  [B3] 盾现值 " << q3 << "、粉落 amount=" << g_b_last_amount
-                      << "、净掉血 " << (hp_before - b.ctx().getPet(1).hp) << "\n";
+                      << "、净掉血 " << (hp_before - b.ctx().getPet(1).hp()) << "\n";
         }
     }
 

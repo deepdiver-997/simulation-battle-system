@@ -17,7 +17,7 @@
 //     (i) 免弱对照：攻击方挂 STAT_DROP 免疫 → 弱化被挡下、六槽不变
 #include <array>
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 #include <string>
 
 #include <entities/pet_factory.h>
@@ -70,7 +70,7 @@ int audit439(const BattleContext& ctx) {
     if (it == ctx.plugin_storage.end()) {
         return -1;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -1;
@@ -113,9 +113,9 @@ int main() {
         const auto dropped = levels_of(ctx, 0);
         CHECK_EQ(dropped[kSlotDef], before[kSlotDef] - 1,
                  "T6460.a 前置：己方降态（防御槽 2 = -1）");
-        const int foe_before = ctx.getPet(1).hp;
+        const int foe_before = ctx.getPet(1).hp();
         play_round(b, /*owner_uses_carrier=*/true, /*foe_attacks=*/false);
-        const int loss = foe_before - ctx.getPet(1).hp;
+        const int loss = foe_before - ctx.getPet(1).hp();
         CHECK_EQ(loss, 200,
                  "T6460.a 439：己方降态 → R1 回合末对手精确掉 200（实测 " +
                      std::to_string(loss) + "）");
@@ -127,9 +127,9 @@ int main() {
         ScenarioBattle b(make_party(mk_owner(kSenLuoWanXiang)), make_party(mk_foe()));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int foe_before = ctx.getPet(1).hp;
+        const int foe_before = ctx.getPet(1).hp();
         play_round(b, /*owner_uses_carrier=*/true, /*foe_attacks=*/false);
-        const int loss = foe_before - ctx.getPet(1).hp;
+        const int loss = foe_before - ctx.getPet(1).hp();
         CHECK_EQ(loss, 0,
                  "T6460.b 439 对照：无降态无异常 → 对手不掉血（实测 " +
                      std::to_string(loss) + "）");
@@ -144,9 +144,9 @@ int main() {
         (void)apply_anomaly(&ctx, /*target=*/0,
                             static_cast<int>(AbnormalStatusId::Sleep),
                             /*duration_rounds=*/3, /*actor=*/1);
-        const int foe_before = ctx.getPet(1).hp;
+        const int foe_before = ctx.getPet(1).hp();
         play_round(b, /*owner_uses_carrier=*/false, /*foe_attacks=*/false);  // R2
-        const int loss = foe_before - ctx.getPet(1).hp;
+        const int loss = foe_before - ctx.getPet(1).hp();
         CHECK_EQ(loss, 200,
                  "T6460.c 439：己方睡眠 → R2 回合末对手精确掉 200（实测 " +
                      std::to_string(loss) + "）");
@@ -157,9 +157,9 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         (void)stat_drop(&ctx, /*target=*/1, /*stat=*/kSlotDef, /*amount=*/1);
-        const int foe_before = ctx.getPet(1).hp;
+        const int foe_before = ctx.getPet(1).hp();
         play_round(b, /*owner_uses_carrier=*/true, /*foe_attacks=*/false);
-        const int loss = foe_before - ctx.getPet(1).hp;
+        const int loss = foe_before - ctx.getPet(1).hp();
         CHECK_EQ(loss, 0,
                  "T6460.d 439：降态在对手侧 → 不触发（门只看自身，实测掉血 " +
                      std::to_string(loss) + "）");
@@ -170,7 +170,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         (void)stat_drop(&ctx, /*target=*/0, /*stat=*/kSlotDef, /*amount=*/1);
-        const int foe_before = ctx.getPet(1).hp;
+        const int foe_before = ctx.getPet(1).hp();
         play_round(b, /*owner_uses_carrier=*/true, /*foe_attacks=*/false);   // R1
         CHECK_EQ(audit439(ctx), 1, "T6460.e 439：R1 触发一次");
         for (int r = 2; r <= 5; ++r) {
@@ -179,11 +179,11 @@ int main() {
         CHECK_EQ(audit439(ctx), 5,
                  "T6460.e 439：R1-R5 共触发 5 次（窗长 5，实测 " +
                      std::to_string(audit439(ctx)) + "）");
-        CHECK_EQ(foe_before - ctx.getPet(1).hp, 1000,
+        CHECK_EQ(foe_before - ctx.getPet(1).hp(), 1000,
                  "T6460.e 439：对手累计精确掉 1000（5×200）");
-        const int hp_r6 = ctx.getPet(1).hp;
+        const int hp_r6 = ctx.getPet(1).hp();
         play_round(b, /*owner_uses_carrier=*/false, /*foe_attacks=*/false);  // R6 过期
-        CHECK_EQ(ctx.getPet(1).hp, hp_r6, "T6460.e 439：R6 窗过期 → 对手不再掉血");
+        CHECK_EQ(ctx.getPet(1).hp(), hp_r6, "T6460.e 439：R6 窗过期 → 对手不再掉血");
         CHECK_EQ(audit439(ctx), 5, "T6460.e 439：R6 审计仍=5");
     }
 

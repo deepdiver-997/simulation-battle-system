@@ -395,7 +395,7 @@ EffectResult k481_2035_stat_drop_tick(BattleContext* ctx, const EffectArgs& args
     int immune_mask = 0;
     int floor_mask = 0;
     if (pending > 0) {
-        if (ctx->getPet(opp).hp > 0 && g_core && g_core->stat_drop) {
+        if (ctx->getPet(opp).hp() > 0 && g_core && g_core->stat_drop) {
             for (int s = 0; s < 6; ++s) {
                 const StatDropResult r = g_core->stat_drop(ctx, opp, s, pending, self);
                 switch (r) {
@@ -483,12 +483,12 @@ EffectResult k481_728_round_end_tick(BattleContext* ctx, const EffectArgs& args)
     set_storage_int_local(ctx, audit_key_of(k728AuditBase, self, 5),
                           storage_int_local(ctx, audit_key_of(k728AuditBase, self, 5)) + 1);
     // 存活门：owner 已倒（同归/亡语同波窗口）→ 扣血无来源（K453 T8413 同款）。
-    if (ctx->getPet(self).hp <= 0) {
+    if (ctx->getPet(self).hp() <= 0) {
         set_storage_int_local(ctx, audit_key_of(k728AuditBase, self, 9), 2);
         return EffectResult::kOk;
     }
     // 生存门：目标已倒 → 整条跳过（K430/K470 口径）。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, audit_key_of(k728AuditBase, self, 9), 1);
         return EffectResult::kOk;
     }
@@ -502,9 +502,9 @@ EffectResult k481_728_round_end_tick(BattleContext* ctx, const EffectArgs& args)
     if (amount <= 0) {
         return EffectResult::kOk;
     }
-    const int hp0 = ctx->getPet(opp).hp;
+    const int hp0 = ctx->getPet(opp).hp();
     (void)g_core->deal_pink_damage(ctx, opp, amount, DamageKind::FIXED, self);
-    const int actual = hp0 - ctx->getPet(opp).hp;
+    const int actual = hp0 - ctx->getPet(opp).hp();
     set_storage_int_local(ctx, audit_key_of(k728AuditBase, self, 4), actual);
     if (actual > 0) {
         set_storage_int_local(ctx, audit_key_of(k728AuditBase, self, 7),

@@ -143,6 +143,10 @@ EffectResult effect_160_miss_next_crit(BattleContext* ctx, const EffectArgs& arg
 
 // ── 652 —— 消除对手能力上升状态，消除成功下{0}回合必定暴击 ──
 EffectResult effect_652_purge_then_crit(BattleContext* ctx, const EffectArgs& args) {
+    if (args.int_count == 1 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 1) {
+        return j55_must_crit_tick(ctx, args);
+    }
     EFFECT_ARG_GUARD(ctx != nullptr, 652, args, "需要 ctx");
     EFFECT_ARG_GUARD(args.int_args != nullptr && args.int_count >= 3, 652, args,
                      "652 布局=[owner,target,回合]");
@@ -156,13 +160,22 @@ EffectResult effect_652_purge_then_crit(BattleContext* ctx, const EffectArgs& ar
         || g_core->clear_stat_boosts(ctx, opp) <= 0) {
         return EffectResult::kOk;   // "消除成功"门槛（STAT_CLEAR 免票挡下=失败）
     }
-    register_next_rounds_effect(ctx, State::BATTLE_ROUND_START, owner, 652, rounds,
-                                {owner}, &j55_must_crit_tick);
+    constexpr State trigger = State::BATTLE_ROUND_START;
+    const int start = ctx->round_effect_start_round(owner, rounds, EffectWindowKind::NextRounds);
+    Effect e(652, 0, owner, rounds, EffectArgs({owner}, {0}, {1}), &effect_652_purge_then_crit);
+    ContinuousEffect node(std::move(e), trigger, owner, rounds, start);
+    node.source_id_ = 652;
+    ctx->register_skill_effect(trigger, owner, std::move(node));
     return EffectResult::kOk;
 }
 
 // ── 702 —— 下{0}回合若打出致命一击则必定恢复全部体力 ──
 EffectResult effect_702_crit_heal_full(BattleContext* ctx, const EffectArgs& args) {
+    // Only the owned probe group dispatches to the original healing tick.
+    if (args.int_count == 1 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 1) {
+        return j55_702_after_action_probe(ctx, args);
+    }
     EFFECT_ARG_GUARD(ctx != nullptr, 702, args, "需要 ctx");
     EFFECT_ARG_GUARD(args.int_args != nullptr && args.int_count >= 3, 702, args,
                      "702 布局=[owner,target,回合]");
@@ -172,15 +185,18 @@ EffectResult effect_702_crit_heal_full(BattleContext* ctx, const EffectArgs& arg
     EFFECT_ARG_GUARD(rounds > 0, 702, args, "需要 回合 > 0");
     // 双态 AFTER_ACTION 探针（1483 同构，duration=窗长）：窗内每次自己行动结束
     // 都判 crit_happened——多回合多暴击各回各的（"若打出…则恢复"逐次成立）。
-    register_next_rounds_effect(ctx, State::BATTLE_FIRST_AFTER_ACTION, self, 702, rounds,
-                                {self}, &j55_702_after_action_probe);
-    register_next_rounds_effect(ctx, State::BATTLE_SECOND_AFTER_ACTION, self, 702, rounds,
-                                {self}, &j55_702_after_action_probe);
+    const int start = ctx->round_effect_start_round(self, rounds, EffectWindowKind::NextRounds);
+    for (const State trigger : {State::BATTLE_FIRST_AFTER_ACTION, State::BATTLE_SECOND_AFTER_ACTION}) {
+        Effect e(702, 0, self, rounds, EffectArgs({self}, {0}, {1}), &effect_702_crit_heal_full);
+        auto ce = std::make_unique<ContinuousEffect>(std::move(e), trigger, self, rounds, start);
+        ce->source_id_ = 702;
+        ctx->register_skill_effect(trigger, self, std::move(ce));
+    }
     return EffectResult::kOk;
 }
 
 }  // namespace
 
 SKILL_EFFECT(160, effect_160_miss_next_crit)
-SKILL_EFFECT(652, effect_652_purge_then_crit)
-SKILL_EFFECT(702, effect_702_crit_heal_full)
+SKILL_EFFECT_AUDITED(652, effect_652_purge_then_crit)
+SKILL_EFFECT_AUDITED(702, effect_702_crit_heal_full)

@@ -139,7 +139,7 @@ int main() {
         play_round(b, 0, 0);   // R1：己方先手 16794 → 100% 烧伤
         CHECK(has_anomaly(ctx, 1, AbnormalStatusId::Burn),
               "800 核心：先手 173 → 对手烧伤落地（切片[100,2] 确定档）");
-        CHECK(ctx.getPet(1).hp < 100000, "800 方向：己方红伤落地");
+        CHECK(ctx.getPet(1).hp() < 100000, "800 方向：己方红伤落地");
         std::cout << "  [800] 173 先手概率异常主路径 通过\n";
     }
 
@@ -156,7 +156,7 @@ int main() {
         play_round(b, 0, 0);   // R1：对手先手拍打 → 己方后手 16004 门槛短路
         CHECK(!has_anomaly(ctx, 1, AbnormalStatusId::Fear),
               "801 核心：后手门槛短路（不掷骰）→ 对手无害怕（确定性）");
-        CHECK(ctx.getPet(0).hp < 5000, "801 对照：对手先手攻击照常掉血");
+        CHECK(ctx.getPet(0).hp() < 5000, "801 对照：对手先手攻击照常掉血");
         std::cout << "  [801] 173 先手门槛对照 通过\n";
     }
 
@@ -177,7 +177,7 @@ int main() {
                 b.ctx().has_active_abnormal_status(1, static_cast<int>(AbnormalStatusId::Infection))
                     ? 1
                     : 0;
-            CHECK(b.ctx().getPet(0).hp < 5000, "802 前提：对手先手攻击落地（后手条件真）");
+            CHECK(b.ctx().getPet(0).hp() < 5000, "802 前提：对手先手攻击落地（后手条件真）");
             triggered += infected;
         }
         CHECK(triggered >= 1,
@@ -285,18 +285,18 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         play_round(b, 1, 0);   // R1：双拍打热身（对手后手打我一下）
-        ctx.getPet(0).hp = 3000;   // 手术：留足恢复空间（5000/3=1666，3000+1666<5000 不触顶）
+        ctx.getPet(0).hp() = 3000;   // 手术：留足恢复空间（5000/3=1666，3000+1666<5000 不触顶）
         play_round_to_mid(b, 0, 0);   // R2：己方先手 19318 → 授双票 + 回 1/3；对手攻击判定已过
-        CHECK_EQ(ctx.getPet(0).hp, 4666,
+        CHECK_EQ(ctx.getPet(0).hp(), 4666,
                  "807 核心：先手回复 1/3 最大体力（3000+5000/3=4666 精确）");
         CHECK(immune_alive(ctx, 0, ImmunityType::DAMAGE),
                  "807 结构：DAMAGE 免伤票在（source_effect_id=170）");
         CHECK(immune_alive(ctx, 0, ImmunityType::PINK_DAMAGE),
                  "807 结构：PINK_DAMAGE 免粉票在（双票各占一条）");
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 4666,
+        CHECK_EQ(ctx.getPet(0).hp(), 4666,
                  "807 核心：对手当回合反击被免（duration=1 绝对窗口覆盖 R2 全回合）");
-        CHECK(ctx.getPet(1).hp < 100000, "807 方向：己方红伤落地（对手掉血）");
+        CHECK(ctx.getPet(1).hp() < 100000, "807 方向：己方红伤落地（对手掉血）");
         play_round_foe_none(b, 1);   // R3：票已过期（对手 NONE 不掉血做对照）
         CHECK(!immune_alive(ctx, 0, ImmunityType::DAMAGE),
                  "807 结构：R3 免伤票已过期（register R2 + 1 ≤ R3）");
@@ -315,11 +315,11 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         play_round(b, 1, 0);   // R1 热身
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         play_round(b, 0, 0);   // R2：己方后手 19318 → 门槛不成立（186×3 会 +防/特防/速，正交）
         CHECK(!immune_alive(ctx, 0, ImmunityType::DAMAGE),
                  "808 核心：后手不授免伤票");
-        CHECK(ctx.getPet(0).hp < hp_before,
+        CHECK(ctx.getPet(0).hp() < hp_before,
               "808 核心：后手无回复（若回复了 1666 会反超扣血量 atk=10 档）");
         std::cout << "  [808a] 170 后手门槛对照 通过\n";
     }
@@ -331,9 +331,9 @@ int main() {
                                             /*speed=*/100, /*atk=*/10, /*hp=*/100000)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 3000;
+        ctx.getPet(0).hp() = 3000;
         play_round_foe_none(b, 0);   // R1：己方先手止水清心（属性技无伤害阶段）→ 回 1/5
-        CHECK_EQ(ctx.getPet(0).hp, 4000,
+        CHECK_EQ(ctx.getPet(0).hp(), 4000,
                  "808 核心：第二载体回复 1/5（3000+5000/5=4000 精确）");
         //（免伤票结构断言不在此重复：NONE 出手整回合 drive 后 duration=1 票已过窗，
         //  而 heal 与授票同分支，807 已在回合中段钉死双票结构。）
@@ -353,7 +353,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         play_round(b, 0, 0);   // R1：先手击杀（foe hp=1）→ 探针 100% 特攻+1
-        CHECK(ctx.getPet(1).hp <= 0, "809 前提：击败对手");
+        CHECK(ctx.getPet(1).hp() <= 0, "809 前提：击败对手");
         CHECK_EQ(ctx.ability_levels[0][1], 1,
                  "809 核心：语义序 {0}=2 → 引擎特攻槽+1（黑暗冰渊 4399'特攻等级+1'）");
         CHECK_EQ(ctx.ability_levels[0][2], 0, "809 核心：防槽不动（映射不串位）");
@@ -368,7 +368,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         play_round(b, 0, 0);
-        CHECK(ctx.getPet(1).hp <= 0, "809 前提：击败对手");
+        CHECK(ctx.getPet(1).hp() <= 0, "809 前提：击败对手");
         CHECK_EQ(ctx.ability_levels[0][0], 1, "809 核心：{0}=0 → 攻击槽+1（第二载体）");
         std::cout << "  [809b] 158 击败攻击+1 通过\n";
     }
@@ -381,7 +381,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         play_round(b, 0, 0);   // R1：打不死（hp 100000, atk=1）→ 无强化
-        CHECK(ctx.getPet(1).hp > 0, "809 前提：未击败");
+        CHECK(ctx.getPet(1).hp() > 0, "809 前提：未击败");
         CHECK_EQ(ctx.ability_levels[0][1], 0, "809 核心：未击败 → 特攻不加");
         CHECK_EQ(ctx.ability_levels[0][2], 0, "809 核心：未击败 → 防不加");
         std::cout << "  [809c] 158 未击杀对照 通过\n";

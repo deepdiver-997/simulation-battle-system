@@ -96,7 +96,7 @@ int main() {
             b.ctx().seed_rng(7);
             b.start();
             round_actions(b, /*attack=*/true);
-            const int foe_loss = kMaxHp - b.ctx().getPet(1).hp;
+            const int foe_loss = kMaxHp - b.ctx().getPet(1).hp();
             if (side == 0) {
                 marked_foe_loss = foe_loss;
             } else {
@@ -120,9 +120,9 @@ int main() {
         b.start();
         int grinds = 0;
         for (int r = 0; r < 20; ++r) {
-            const int before = b.ctx().getPet(1).hp;
+            const int before = b.ctx().getPet(1).hp();
             round_actions(b, /*attack=*/true);
-            const int loss = before - b.ctx().getPet(1).hp;
+            const int loss = before - b.ctx().getPet(1).hp();
             if (loss >= 10000) {
                 ++grinds;   // 攻击红伤个位-十位，≥10000 必含磨血
             }
@@ -144,9 +144,9 @@ int main() {
         b.start();
         int grinds = 0;
         for (int r = 0; r < 20; ++r) {
-            const int before = b.ctx().getPet(1).hp;
+            const int before = b.ctx().getPet(1).hp();
             round_actions(b, /*attack=*/true);
-            if (before - b.ctx().getPet(1).hp >= 10000) {
+            if (before - b.ctx().getPet(1).hp() >= 10000) {
                 ++grinds;
             }
         }
@@ -163,9 +163,9 @@ int main() {
         b.ctx().seed_rng(7);
         b.start();
         round_actions(b, /*attack=*/true);
-        const int foe_after_r1 = b.ctx().getPet(1).hp;
+        const int foe_after_r1 = b.ctx().getPet(1).hp();
         round_actions(b, /*attack=*/false);   // R2 双 NONE：无使用 → 无磨血
-        CHECK_EQ(b.ctx().getPet(1).hp, foe_after_r1,
+        CHECK_EQ(b.ctx().getPet(1).hp(), foe_after_r1,
                  "T3103 351：无攻击技使用回合 → 对手 0 失血（旗不残留）");
         std::cout << "  [T3103] 旗消费 通过\n";
     }

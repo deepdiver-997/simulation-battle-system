@@ -30,7 +30,7 @@
 #include "common.h"
 #include "../bailuo_runtime.h"
 
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdio>
 #include <memory>
 #include <vector>
@@ -49,7 +49,7 @@ int storage_int(const BattleContext* ctx, int key) {
     if (it == ctx->plugin_storage.end()) {
         return 0;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : 0;
 }
 
@@ -127,6 +127,10 @@ EffectResult effect_820_prio_window_tick(BattleContext* ctx, const EffectArgs& a
 }
 
 EffectResult effect_820_undeathed_bridge(BattleContext* ctx, const EffectArgs& args) {
+    if (args.int_count == 2 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 2) {
+        return effect_820_prio_window_tick(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 4) {
         return EffectResult::kOk;
     }
@@ -137,11 +141,15 @@ EffectResult effect_820_undeathed_bridge(BattleContext* ctx, const EffectArgs& a
     if (self < 0 || self > 1 || opp < 0 || opp > 1 || rounds <= 0 || bonus <= 0) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;   // 击败了对手 → 不给
     }
-    register_next_rounds_effect(ctx, State::BATTLE_FIRST_MOVE_RIGHT, self, 820, rounds,
-                                {self, bonus}, &effect_820_prio_window_tick);
+    constexpr State timing = State::BATTLE_FIRST_MOVE_RIGHT;
+    Effect tick(820, 0, self, rounds, EffectArgs({self, bonus}, {0}, {2}), &effect_820_undeathed_bridge);
+    const int start = ctx->round_effect_start_round(self, rounds, EffectWindowKind::NextRounds);
+    ContinuousEffect node(std::move(tick), timing, self, rounds, start);
+    node.source_id_ = 820;
+    ctx->register_skill_effect(timing, self, std::move(node));
     return EffectResult::kOk;
 }
 
@@ -257,18 +265,18 @@ EffectResult effect_2472_roster_bomb(BattleContext* ctx, const EffectArgs& args)
     const int on_stage = ctx->on_stage[opp];
     for (int slot = 0; slot < 6; ++slot) {
         ElfPet& pet = ctx->seerRobot[opp].elfPets[slot];
-        if (ctx->is_vanished(opp, slot) || pet.hp <= 0) {
+        if (ctx->is_vanished(opp, slot) || pet.hp() <= 0) {
             ++untouched;   // 消逝/已阵亡：未受到此伤害
             continue;
         }
         if (slot == on_stage) {
             (void)g_core->deal_pink_damage(ctx, opp, dmg, DamageKind::FIXED, self);
-            if (pet.hp <= 0) {
+            if (pet.hp() <= 0) {
                 ++untouched;   // 在场但被护罩/臣服等拦下 → 视为未受到
             }
             continue;
         }
-        pet.hp = pet.hp > dmg ? pet.hp - dmg : 0;   // 背包直写（无盾/罩数据，保守实现）
+        pet.hp() = pet.hp() > dmg ? pet.hp() - dmg : 0;   // 背包直写（无盾/罩数据，保守实现）
     }
     // 每有一只未受到 → 倍率 ×4（战斗级持久；封顶防溢出）
     for (int i = 0; i < untouched && mult <= (1 << 20); ++i) {
@@ -281,7 +289,7 @@ EffectResult effect_2472_roster_bomb(BattleContext* ctx, const EffectArgs& args)
 }  // namespace
 
 SKILL_EFFECT(726, effect_726_arm_window);
-SKILL_EFFECT(820, effect_820_undeathed_bridge);
+SKILL_EFFECT_AUDITED(820, effect_820_undeathed_bridge);
 SKILL_EFFECT(1843, effect_1843_damage_threshold_anomaly);
 SKILL_EFFECT(2469, effect_2469_consume_guixiao);
 SKILL_EFFECT(2472, effect_2472_roster_bomb);

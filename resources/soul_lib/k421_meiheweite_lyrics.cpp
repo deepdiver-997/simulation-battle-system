@@ -233,7 +233,7 @@ inline int k421_lyric_kind_of_skill(const ElfPet& pet, int skill_id) {
         if (s.id != skill_id) {
             continue;
         }
-        for (const auto& rec : s.rawEffectRecords) {
+        for (const auto& rec : s.rawEffectRecords()) {
             if (rec.effect_id >= 2372 && rec.effect_id <= 2375) {
                 return rec.effect_id - 2372;
             }
@@ -309,7 +309,7 @@ inline int k421_yongmu_host_slot(BattleContext* ctx, int owner) {
     }
     for (int slot = 0; slot < 6; ++slot) {
         const ElfPet& pet = ctx->seerRobot[owner].elfPets[slot];
-        if (pet.id == meiheweite_bao::kMeiheweitePetId && pet.hp > 0) {
+        if (pet.id == meiheweite_bao::kMeiheweitePetId && pet.hp() > 0) {
             return slot;
         }
     }
@@ -333,7 +333,7 @@ void k421_shared_passive_eval(BattleContext* ctx, int owner) {
         return;
     }
     const ElfPet& self = ctx->getPet(owner);
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return;   // "续航效果默认0血不触发"（语料行 130）
     }
     const int huan_copies = k421_song_copies(ctx, owner, 1);   // 欢歌 2373
@@ -344,7 +344,7 @@ void k421_shared_passive_eval(BattleContext* ctx, int owner) {
     }
     const bool cond_yaolan = ctx->has_round_effects(1 - owner);   // 对手处于回合类效果
     const bool cond_narr   = k421_foe_has_boost(ctx, owner);      // 对手处于能力提升
-    const bool cond_huan   = self.hp < ctx->getPet(1 - owner).hp; // 自身体力低于对手
+    const bool cond_huan   = self.hp() < ctx->getPet(1 - owner).hp(); // 自身体力低于对手
     if (!(cond_yaolan || cond_narr || cond_huan)) {
         return;
     }
@@ -410,7 +410,7 @@ EffectResult k421_2456_arm(BattleContext* ctx, const SoulNodeArgs& a) {
             if (mark_on_stage && foe_has_bao && g_core && g_core->heal_amount
                 && g_core->pp_restore) {
                 const ElfPet& self = c->getPet(owner);
-                if (self.hp > 0) {
+                if (self.hp() > 0) {
                     (void)g_core->heal_amount(c, owner, resolve_pet_max_hp(self));
                     (void)g_core->pp_restore(c, owner, kFullPpGrant, /*only_empty=*/false);
                     c->grant_immunity(owner, ImmunityType::ANOMALY, coverage_all(),

@@ -40,7 +40,7 @@ ElfPet mark_pet(int hp) {
         s.accuracy = 100;
     }
     if (hp > 0) {
-        p.hp = hp;
+        p.hp() = hp;
     }
     return p;
 }
@@ -64,7 +64,7 @@ ElfPet plain_pet(int hp) {
         s.accuracy = 100;
     }
     if (hp > 0) {
-        p.hp = hp;
+        p.hp() = hp;
     }
     return p;
 }

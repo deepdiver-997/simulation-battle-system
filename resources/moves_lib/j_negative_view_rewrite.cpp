@@ -71,7 +71,7 @@ int storage_int(BattleContext* ctx, int key, int def = 0) {
     if (it == ctx->plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -138,7 +138,8 @@ EffectResult rewrite_impl(BattleContext* ctx, const EffectArgs& args, int effect
     const std::vector<int> payload{owner};
     for (const State st :
          {State::BATTLE_FIRST_AFTER_ACTION, State::BATTLE_SECOND_AFTER_ACTION}) {
-        Effect e(effect_id, 0, owner, 1, EffectArgs(payload), restore_fn);
+        auto restore_args = effect_id == 1874 ? EffectArgs(payload, {0}, {1}) : EffectArgs(payload);
+        Effect e(effect_id, 0, owner, 1, std::move(restore_args), restore_fn);
         auto ce = std::make_unique<ContinuousEffect>(e, st, owner, /*duration=*/1,
                                                      ctx->roundCount);
         ce->source_id_ = effect_id;
@@ -155,11 +156,16 @@ EffectResult effect_1750_ignore_own_drops(BattleContext* ctx, const EffectArgs& 
 
 // ── 1874 —— 攻击时将自身的能力下降状态视为相应的能力提升状态 ──
 EffectResult effect_1874_drops_as_boosts(BattleContext* ctx, const EffectArgs& args) {
+    // Tagged ticks keep the registered cast identity across cloning.
+    if (args.int_count == 1 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 1) {
+        return effect_1874_restore(ctx, args);
+    }
     return rewrite_impl(ctx, args, 1874, k1874SaveBase, k1874MaskBase, k1874AuditBase,
-                        /*mirror=*/true, &effect_1874_restore);
+                        /*mirror=*/true, &effect_1874_drops_as_boosts);
 }
 
 }  // namespace
 
 SKILL_EFFECT(1750, effect_1750_ignore_own_drops)
-SKILL_EFFECT(1874, effect_1874_drops_as_boosts)
+SKILL_EFFECT_AUDITED(1874, effect_1874_drops_as_boosts)

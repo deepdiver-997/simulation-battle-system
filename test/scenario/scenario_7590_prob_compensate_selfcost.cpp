@@ -12,7 +12,7 @@
 //   - 79 走纯链 血之契约 20585（cat4 属性技、must_hit）：损失=当前体力 1/2 直写 +
 //     特攻+2/速+1/命中+1（ability_levels 精确断言）。
 //   - 无 while(!FINISHED) 步进：全部 submit_operation + drive 有限回合驱动。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <entities/pet_factory.h>
@@ -140,13 +140,13 @@ int main() {
         const auto it_p = ctx.plugin_storage.find(kAuditPct);
         CHECK(it_t != ctx.plugin_storage.end(), "T7592 2161：未触发 → 补偿审计槽（次数）在");
         CHECK(it_p != ctx.plugin_storage.end(), "T7592 2161：未触发 → 补偿审计槽（增伤%）在");
-        CHECK_EQ(std::any_cast<int>(it_t->second), 1, "T7592 2161：审计次数={7}=1");
-        CHECK_EQ(std::any_cast<int>(it_p->second), 100, "T7592 2161：审计增伤%={8}=100");
+        CHECK_EQ(storage_cast<int>(it_t->second), 1, "T7592 2161：审计次数={7}=1");
+        CHECK_EQ(storage_cast<int>(it_p->second), 100, "T7592 2161：审计增伤%={8}=100");
         int d[6] = {0, 0, 0, 0, 0, 0};
         for (int r = 2; r <= 5; ++r) {
-            const int hp_before = b.pet(1).hp;
+            const int hp_before = b.pet(1).hp();
             both_act(b, 1);
-            d[r] = hp_before - b.pet(1).hp;
+            d[r] = hp_before - b.pet(1).hp();
             CHECK(d[r] > 0, "T7592 2161：拍打红伤 >0");
         }
         // R3（boost 在、776 amp 已过期）对 R5（票尽）比值 ≈ ×2（浮动带 [0.85,1.0]² →
@@ -171,7 +171,7 @@ int main() {
         CHECK(storage_has(ctx, kAuditTimes), "T7593 2161：R1 补偿在");
         self_none(b);       // R2 NONE：不结算（无弱化无补偿）
         CHECK_EQ(level_at(ctx, 1, 0), 0, "T7593 2161：NONE 回合 → 对手攻槽仍 0");
-        CHECK_EQ(std::any_cast<int>(ctx.plugin_storage.find(kAuditTimes)->second), 1,
+        CHECK_EQ(storage_cast<int>(ctx.plugin_storage.find(kAuditTimes)->second), 1,
                  "T7593 2161：NONE 回合 → 无二次补偿（审计次数仍 1）");
         std::cout << "  [T7593] 2161 未用技回合不结算 通过\n";
     }
@@ -196,9 +196,9 @@ int main() {
                          make_party(foe_pet({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        CHECK_EQ(b.pet(0).hp, 4000, "T7595 79：施放前满血 4000");
+        CHECK_EQ(b.pet(0).hp(), 4000, "T7595 79：施放前满血 4000");
         self_skill(b, 0);   // R1 施放
-        CHECK_EQ(b.pet(0).hp, 2000, "T7595 79：损失当前体力 1/2（4000→2000）");
+        CHECK_EQ(b.pet(0).hp(), 2000, "T7595 79：损失当前体力 1/2（4000→2000）");
         CHECK_EQ(level_at(ctx, 0, 1), 2, "T7595 79：特攻+2（提升了许多）");
         CHECK_EQ(level_at(ctx, 0, 4), 1, "T7595 79：速度+1（提升了）");
         CHECK_EQ(level_at(ctx, 0, 5), 1, "T7595 79：命中+1（提升了；槽5=命中）");
@@ -216,9 +216,9 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         self_skill(b, 0);   // R1：401/2=200 下取整 → 201
-        CHECK_EQ(b.pet(0).hp, 201, "T7596 79：401 体力损失 200（下取整）→201");
+        CHECK_EQ(b.pet(0).hp(), 201, "T7596 79：401 体力损失 200（下取整）→201");
         self_skill(b, 0);   // R2 再施放（血之契约在槽 0）：201/2=100 → 101
-        CHECK_EQ(b.pet(0).hp, 101, "T7596 79：二次施放按当前体力 201→101");
+        CHECK_EQ(b.pet(0).hp(), 101, "T7596 79：二次施放按当前体力 201→101");
         CHECK_EQ(level_at(ctx, 0, 1), 4, "T7596 79：特攻累计 +4（2+2）");
         CHECK_EQ(level_at(ctx, 0, 4), 2, "T7596 79：速度累计 +2");
         std::cout << "  [T7596] 79 下取整+连用 通过\n";
@@ -232,7 +232,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         self_skill(b, 0);
-        CHECK_EQ(b.pet(0).hp, 1, "T7597 79：hp=1 → cost=0 → 体力不变且不死");
+        CHECK_EQ(b.pet(0).hp(), 1, "T7597 79：hp=1 → cost=0 → 体力不变且不死");
         CHECK_EQ(level_at(ctx, 0, 1), 2, "T7597 79：损失空转 → 提升照常（特攻+2）");
         CHECK_EQ(level_at(ctx, 0, 5), 1, "T7597 79：命中+1 照常");
         std::cout << "  [T7597] 79 hp=1 边界 通过\n";

@@ -59,7 +59,7 @@ ElfPet foe_pet(int atk, int hp) {
 
 int audit_int(BattleContext& ctx, int key) {
     const auto it = ctx.plugin_storage.find(key);
-    return it == ctx.plugin_storage.end() ? -1 : std::any_cast<int>(it->second);
+    return it == ctx.plugin_storage.end() ? -1 : storage_cast<int>(it->second);
 }
 
 void round2(ScenarioBattle& b, BattleFsm::ActionType a0, int i0,
@@ -88,9 +88,9 @@ double mitigate_ratio(const std::vector<int>& row, int holder_hp, int foe_hp, in
         ScenarioBattle b(make_party(mark_pet(row, holder_hp)), make_party(foe_pet(foe_atk, foe_hp)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp0 = ctx.getPet(0).hp;
+        const int hp0 = ctx.getPet(0).hp();
         round2(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::SELECT_SKILL, 0);
-        const int net = hp0 - ctx.getPet(0).hp;
+        const int net = hp0 - ctx.getPet(0).hp();
         const int drained = audit_int(ctx, kDrainBase + 0);
         CHECK(drained >= 0, "T3730 实吸审计槽必须在（含 0）");
         return net + drained;   // 重构：净承伤 + 回血 = 真实承伤
@@ -99,9 +99,9 @@ double mitigate_ratio(const std::vector<int>& row, int holder_hp, int foe_hp, in
         ScenarioBattle b(make_party(plain_pet(holder_hp)), make_party(foe_pet(foe_atk, foe_hp)));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int hp0 = ctx.getPet(0).hp;
+        const int hp0 = ctx.getPet(0).hp();
         round2(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::SELECT_SKILL, 0);
-        return hp0 - ctx.getPet(0).hp;
+        return hp0 - ctx.getPet(0).hp();
     }();
     CHECK(dmg_c > 0, "T3730 对照承伤必须为正");
     return static_cast<double>(dmg_t) / static_cast<double>(dmg_c);
@@ -163,13 +163,13 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(row1, 99000)), make_party(foe_pet(1, 99999)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[1].elfPets[0].hp = 149;
-        ctx.seerRobot[0].elfPets[0].hp = 98500;   // 压到上限下（满血回复会封顶，等式断言需要余量）
-        const int hp0 = ctx.getPet(0).hp;
+        ctx.seerRobot[1].elfPets[0].hp() = 149;
+        ctx.seerRobot[0].elfPets[0].hp() = 98500;   // 压到上限下（满血回复会封顶，等式断言需要余量）
+        const int hp0 = ctx.getPet(0).hp();
         round2(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::NONE, -1);
         const int drained = audit_int(ctx, kDrainBase + 0);
         CHECK(drained >= 1 && drained <= 149, "T3730.d 实吸(HP差真值) ∈[1,149]");
-        CHECK_EQ(ctx.getPet(0).hp - hp0, drained, "T3730.d 回复等式 = 实吸");
+        CHECK_EQ(ctx.getPet(0).hp() - hp0, drained, "T3730.d 回复等式 = 实吸");
         CHECK_EQ(dropped_slots(ctx), 3, "T3730.d 实吸<150 → 恰 3 槽 -1");
         std::cout << "  [T3730.d] 吸取+降属门正例 通过（实吸=" << drained << "）\n";
     }
@@ -179,12 +179,12 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(row2, 99000)), make_party(foe_pet(1, 99999)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[0].elfPets[0].hp = 98500;   // 压到上限下（回复封顶防护，同 T.d）
-        const int hp0 = ctx.getPet(0).hp;
+        ctx.seerRobot[0].elfPets[0].hp() = 98500;   // 压到上限下（回复封顶防护，同 T.d）
+        const int hp0 = ctx.getPet(0).hp();
         round2(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::NONE, -1);
         const int drained = audit_int(ctx, kDrainBase + 0);
         CHECK(drained >= 100 && drained <= 300, "T3730.e row2 实吸 ∈[100,300]（db[2]/db[3] 消费）");
-        CHECK_EQ(ctx.getPet(0).hp - hp0, drained, "T3730.e 回复等式 = 实吸");
+        CHECK_EQ(ctx.getPet(0).hp() - hp0, drained, "T3730.e 回复等式 = 实吸");
         if (drained < 200) {
             CHECK_EQ(dropped_slots(ctx), 3, "T3730.e 实吸<200 → 恰 3 槽 -1");
         } else {
@@ -200,7 +200,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         round2(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::NONE, -1);
         CHECK_EQ(audit_int(ctx, kLedgerBase + 0), kRow1High, "T3730.f R1 高于 → 30");
-        ctx.seerRobot[0].elfPets[0].hp = 100;   // 翻血量（回合间直铺）
+        ctx.seerRobot[0].elfPets[0].hp() = 100;   // 翻血量（回合间直铺）
         round2(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::NONE, -1);
         CHECK_EQ(audit_int(ctx, kLedgerBase + 0), kRow1Low, "T3730.f R2 重估 → 40");
         std::cout << "  [T3730.f] 账本每回合重估 通过\n";
@@ -212,13 +212,13 @@ int main() {
         ScenarioBattle b(make_party(mark_pet(row1, 99000)), make_party(foe_pet(1, 99999)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[1].elfPets[0].hp = 1;
-        ctx.seerRobot[0].elfPets[0].hp = 98500;
-        const int hp0 = ctx.getPet(0).hp;
+        ctx.seerRobot[1].elfPets[0].hp() = 1;
+        ctx.seerRobot[0].elfPets[0].hp() = 98500;
+        const int hp0 = ctx.getPet(0).hp();
         round2(b, BattleFsm::ActionType::NONE, -1, BattleFsm::ActionType::NONE, -1);
         const int drained = audit_int(ctx, kDrainBase + 0);
         CHECK_EQ(drained, 1, "T3730.g 对手仅 1 血 → 实吸恒 1（击杀）");
-        CHECK_EQ(ctx.getPet(0).hp - hp0, drained, "T3730.g 击杀分支回复等式");
+        CHECK_EQ(ctx.getPet(0).hp() - hp0, drained, "T3730.g 击杀分支回复等式");
         CHECK_EQ(dropped_slots(ctx), 3, "T3730.g 击杀分支降属照常落地");
         std::cout << "  [T3730.g] 吸死分支 通过\n";
     }

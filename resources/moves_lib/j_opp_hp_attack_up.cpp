@@ -36,7 +36,7 @@ EffectResult effect_487_opp_hp_attack_up(BattleContext* ctx, const EffectArgs& a
     EFFECT_ARG_GUARD(self >= 0 && self <= 1 && opp >= 0 && opp <= 1 && self != opp,
                      487, args, "需要 owner/target ∈ {0,1}");
     EFFECT_ARG_GUARD(threshold > 0 && delta > 0, 487, args, "需要 阈值/提升点 > 0");
-    if (ctx->getPet(opp).hp <= threshold) {
+    if (ctx->getPet(opp).hp() <= threshold) {
         return EffectResult::kOk;   // 门：对手体力严格大于阈值
     }
     if (g_core && g_core->stat_change) {

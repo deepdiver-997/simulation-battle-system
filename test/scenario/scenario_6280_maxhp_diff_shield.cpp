@@ -9,7 +9,7 @@
 //     bank 减少等量（验证盾真实进了伤害链，而不是只写了审计槽）。
 #include <iostream>
 #include <string>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/numerical-properties.h>
 #include <entities/pet_factory.h>
@@ -39,7 +39,7 @@ void accuracy_100(ElfPet& p) {
 ElfPet mk_self(int max_hp, int cur_hp, int atk = 1) {
     ElfPet p = make_pet(1, "己方", {kShield1871, kPaiDa, kPaiDa, kPaiDa, kPaiDa},
                         /*speed=*/300, atk, max_hp);
-    p.hp = cur_hp;
+    p.hp() = cur_hp;
     accuracy_100(p);
     return p;
 }
@@ -47,7 +47,7 @@ ElfPet mk_self(int max_hp, int cur_hp, int atk = 1) {
 ElfPet mk_foe(int max_hp, int cur_hp, int atk = 1) {
     ElfPet p = make_pet(2, "对手", {kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa},
                         /*speed=*/100, atk, max_hp);
-    p.hp = cur_hp;
+    p.hp() = cur_hp;
     accuracy_100(p);
     return p;
 }
@@ -57,7 +57,7 @@ int stor(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : 0;
 }
 
@@ -84,7 +84,7 @@ int main() {
         CHECK_EQ(stor(ctx, kGateKey + 0), 1, "T6280.a 门开（3000 < 8000）");
         CHECK_EQ(stor(ctx, kAmountKey + 0), 3000, "T6280.a |5000-8000| = 3000");
         CHECK_EQ(shield_total(ctx, 0), 3000, "T6280.a 护盾槽 = 3000");
-        CHECK_EQ(ctx.getPet(0).hp, 3000, "T6280.a 授予盾本身不改体力");
+        CHECK_EQ(ctx.getPet(0).hp(), 3000, "T6280.a 授予盾本身不改体力");
     }
 
     // ══ T6280.b 门闭：当前体力 9000 > 8000 → 不授予 ══
@@ -146,11 +146,11 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
         CHECK_EQ(shield_total(ctx, 0), 3000, "T6280.f 前置：盾 3000");
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);           // R2 挨打
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 对手拍打
         b.drive();
-        const int loss = hp_before - ctx.getPet(0).hp;
+        const int loss = hp_before - ctx.getPet(0).hp();
         CHECK_EQ(loss, 0, "T6280.f 盾完全吸收红伤（hp 不变，实测掉 " +
                               std::to_string(loss) + "）");
         const int remain = shield_total(ctx, 0);

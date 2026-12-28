@@ -73,7 +73,7 @@ EffectResult k314_371_arm(BattleContext* ctx, const SoulNodeArgs& a) {
             }
             const int opp = 1 - owner;
             ElfPet& foe = c->getPet(opp);
-            if (foe.hp <= 0) {
+            if (foe.hp() <= 0) {
                 return;   // 存活门
             }
             int pct = 50;
@@ -82,7 +82,7 @@ EffectResult k314_371_arm(BattleContext* ctx, const SoulNodeArgs& a) {
             if (pct <= 0 || !roll_soul_percent(*c, kMarkId, 0, owner, opp, pct)) {
                 return;   // 关闸 / 未中
             }
-            int dmg = foe.hp * percent / 100;
+            int dmg = foe.hp() * percent / 100;
             if (dmg <= 0) {
                 return;
             }

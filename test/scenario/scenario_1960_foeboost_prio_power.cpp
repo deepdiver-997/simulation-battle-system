@@ -71,7 +71,7 @@ int main() {
             CHECK_EQ(static_cast<int>(ctx.preemptive_right),
                      static_cast<int>(PreemptiveRight::SEER_ROBOT_1),
                      "T1960.a 539：先制+1 → 慢速自身先手");
-            const int foe_loss = kMaxHp - ctx.getPet(1).hp;
+            const int foe_loss = kMaxHp - ctx.getPet(1).hp();
             CHECK(foe_loss >= 374 && foe_loss <= 440,
                   "T1960.a 539：威力 ×2（实测 " + std::to_string(foe_loss) +
                       "，带 [374,440]）");
@@ -88,7 +88,7 @@ int main() {
             CHECK_EQ(static_cast<int>(ctx.preemptive_right),
                      static_cast<int>(PreemptiveRight::SEER_ROBOT_2),
                      "T1960.b 539 门：对手无提升 → 对手先手");
-            const int foe_loss = kMaxHp - ctx.getPet(1).hp;
+            const int foe_loss = kMaxHp - ctx.getPet(1).hp();
             CHECK(foe_loss >= 187 && foe_loss <= 220,
                   "T1960.b 539 门：无翻倍基带（实测 " + std::to_string(foe_loss) +
                       "，带 [187,220]）");

@@ -90,7 +90,7 @@ int main() {
             }
             if (mask & (1 << slot)) {
                 exiled = slot;
-            } else if (ctx.seerRobot[1].elfPets[slot].hp > 0 && free_slot < 0) {
+            } else if (ctx.seerRobot[1].elfPets[slot].hp() > 0 && free_slot < 0) {
                 free_slot = slot;
             }
         }
@@ -113,10 +113,10 @@ int main() {
         BattleContext& ctx = b.ctx();
         ElfPet& bench = ctx.seerRobot[0].elfPets[1];
         const int bench_max = bench.numericalBase[NumericalPropertyIndex::HP];   // 9000
-        bench.hp = bench_max * 2 / 5;   // 40% < 1/2
+        bench.hp() = bench_max * 2 / 5;   // 40% < 1/2
         CHECK(ctx.off_field_stats_protected(0, 1),
               "B1) ★ 场下半血以下 → 体力不可削弱（防炸背包）");
-        bench.hp = bench_max * 4 / 5;   // 80% ≥ 1/2
+        bench.hp() = bench_max * 4 / 5;   // 80% ≥ 1/2
         CHECK(!ctx.off_field_stats_protected(0, 1), "B2) 半血以上不保护（条件门）");
         CHECK(!ctx.off_field_stats_protected(0, ctx.on_stage[0]),
               "B3) 在场精灵不归神谕管（只护场下）");
@@ -185,7 +185,7 @@ int main() {
         CHECK(apply_anomaly(&ctx, /*target=*/0, kCurse, /*dur=*/3, /*actor=*/1)
                   != ApplyAnomalyResult::SUCCESS, "D2) 免疫确生效：诅咒施加被挡");
         b.drive();                  // 跑完本回合
-        ctx.seerRobot[0].elfPets[1].hp = 1000;    // 4000 的 1/4 < 1/2 → 转 R4 档
+        ctx.seerRobot[0].elfPets[1].hp() = 1000;    // 4000 的 1/4 < 1/2 → 转 R4 档
         play_round_all_attack(b);   // 本回合 ROUND_START：低体力 → R4 自盾、不授免控
         CHECK(!ctx.is_immune(0, ImmunityType::ANOMALY, ctx.currentState),
               "D3) ★ 低体力 → 不再免控（R1 已被首次命中撤销 + R3/R4 互斥）");
@@ -220,7 +220,7 @@ int main() {
             const int raw = ctx.ws.raw_attack_damage[0];
             CHECK(raw > 0 && raw < 350, "E1) 前置：低攻使伤害落在 (0, 350)");
             const int expected_extra = (350 - raw) * 12 / 10;   // （350 − 伤害）× 1.2
-            CHECK_EQ(9000 - ctx.getPet(1).hp, raw + expected_extra,
+            CHECK_EQ(9000 - ctx.getPet(1).hp(), raw + expected_extra,
                      "E1) ★ 伤害 <350 → 追加真伤 =（350 − 伤害）× 1.2（4399 内置公式）");
             b.drive();
             std::cout << "  [E1] 1533 低伤补真（公式）通过\n";
@@ -235,7 +235,7 @@ int main() {
             b.step_past(State::BATTLE_FIRST_AFTER_ACTION);
             const int raw = ctx.ws.raw_attack_damage[0];
             CHECK(raw >= 350, "E2) 前置：高攻使伤害达到 350");
-            CHECK_EQ(9000 - ctx.getPet(1).hp, raw,
+            CHECK_EQ(9000 - ctx.getPet(1).hp(), raw,
                      "E2) ★ 伤害 ≥350 → 不追加真伤（阈值门）");
             b.drive();   // 后手（守方）这 时才出手 → PP 断言放在整回合结束后
             // 1534 无被放逐 → 对手**当前精灵**全部 PP-1（0 号槽另有自身使用的 -1）

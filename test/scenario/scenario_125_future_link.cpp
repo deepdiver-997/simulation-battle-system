@@ -77,7 +77,7 @@ int damage_to(BattleContext& x, int side) {
     static int baseline[2] = {0, 0};
     (void)baseline;
     // 由调用方先记录 hp，这里只做差值；保留简单直读。
-    return x.getPet(side).hp;
+    return x.getPet(side).hp();
 }
 
 }  // namespace
@@ -101,7 +101,7 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         CHECK_EQ(b.ctx().ws.restraint_view[0], 2.0, "A1：光打光微弱 → 锁抬到2倍");
-        CHECK(b.ctx().getPet(1).hp < 4000, "A1：微弱被抬成2倍后打出真实伤害");
+        CHECK(b.ctx().getPet(1).hp() < 4000, "A1：微弱被抬成2倍后打出真实伤害");
     }
     {
         // A2 免疫(超能→光=0) → 2.0 且有伤害
@@ -121,7 +121,7 @@ int main() {
         CHECK(shield_after < shield_before, "A2：护盾被红伤消耗（吃盾实证）");
         // 魂印②（<280 分支）吸取 max/3 = 1333：体力只掉吸取那部分，红伤全被盾吃掉
         // → "抬倍数是正常红伤"的完整实证（红不穿盾、真伤才穿）。
-        CHECK_EQ(b.ctx().getPet(1).hp, 4000 - 4000 / 3,
+        CHECK_EQ(b.ctx().getPet(1).hp(), 4000 - 4000 / 3,
                  "A2：红伤被盾吸收，体力只掉魂印②的 1/3 吸取");
     }
     {
@@ -133,7 +133,7 @@ int main() {
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         CHECK_EQ(b.ctx().ws.restraint_view[0], -1.0, "A0：无锁不写视图");
-        CHECK_EQ(b.ctx().getPet(1).hp, 4000, "A0：免疫 0 伤害");
+        CHECK_EQ(b.ctx().getPet(1).hp(), 4000, "A0：免疫 0 伤害");
     }
     {
         // A4 门控：属性技能不触发锁（无伤害公式，不写视图）
@@ -167,7 +167,7 @@ int main() {
         CHECK_EQ(level_of(b.ctx(), 1, 2), 2, "B1：被选用倍数的水系队友 -1 级");
         CHECK_EQ(level_of(b.ctx(), 1, 0), 3, "B1：在场受击者不掉级（最低不是我）");
         CHECK_EQ(level_of(b.ctx(), 1, 3), 3, "B1：填充不掉级");
-        CHECK(b.ctx().getPet(1).hp < 4000, "B1：1.0倍伤害已结算");
+        CHECK(b.ctx().getPet(1).hp() < 4000, "B1：1.0倍伤害已结算");
     }
 
     // ════════════════════════════════════════════════════════════════
@@ -206,7 +206,7 @@ int main() {
         CHECK_EQ(b.ctx().ws.restraint_view[0], 1.0,
                  "C：锁的『至少为2』被未来链接拦住（不计算克制倍数→池内最低1.0）");
         CHECK_EQ(level_of(b.ctx(), 1, 2), 2, "C：触发扣级照常（水系队友-1）");
-        CHECK(b.ctx().getPet(1).hp < 4000, "C：1.0倍伤害已结算（若锁生效应为2倍）");
+        CHECK(b.ctx().getPet(1).hp() < 4000, "C：1.0倍伤害已结算（若锁生效应为2倍）");
     }
 
     // ════════════════════════════════════════════════════════════════
@@ -248,8 +248,8 @@ int main() {
             make_defender(5, "填充", 4000, kElemPsychic, 0),
             make_defender(6, "填充", 4000, kElemPsychic, 0),
         };
-        party[1].hp = 500;           // 当前体力压低（上限仍2000），回补空间=900不触顶
-        party[2].hp = 500;
+        party[1].hp() = 500;           // 当前体力压低（上限仍2000），回补空间=900不触顶
+        party[2].hp() = 500;
         party[1].skills[0].pp = 1;   // 验证 +1PP×3级
         party[2].skills[0].pp = 1;
         ScenarioBattle b(make_party(make_attacker(8, "无锁光系", kSkillLight)), party);
@@ -265,16 +265,16 @@ int main() {
         CHECK_EQ(level_of(b.ctx(), 1, 1), 0, "B5：全队层级清零（槽1）");
         CHECK_EQ(level_of(b.ctx(), 1, 2), 0, "B5：全队层级清零（槽2）");
         CHECK_EQ(level_of(b.ctx(), 1, 4), 0, "B5：全队层级清零（槽4）");
-        CHECK_EQ(b.ctx().getPet(1).hp, 500 + 300 * 3, "B5：替补登场者按3级回900体力");
+        CHECK_EQ(b.ctx().getPet(1).hp(), 500 + 300 * 3, "B5：替补登场者按3级回900体力");
         CHECK_EQ(b.ctx().getPet(1).skills[0].pp, 1 + 3, "B5：全技能 +1PP×3级");
-        CHECK_EQ(b.ctx().seerRobot[1].elfPets[2].hp, 500 + 300 * 3, "B5：场下队友同享回补");
+        CHECK_EQ(b.ctx().seerRobot[1].elfPets[2].hp(), 500 + 300 * 3, "B5：场下队友同享回补");
         CHECK_EQ(b.ctx().seerRobot[1].elfPets[2].skills[0].pp, 1 + 3, "B5：场下队友PP回补");
         // E. 清层后接管失效：自然倍数结算、不写视图。
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
         CHECK_EQ(b.ctx().ws.restraint_view[0], -1.0, "E：链接已清 → 不接管（自然倍数）");
-        CHECK(b.ctx().getPet(1).hp < 500 + 900, "E：自然倍数伤害已结算");
+        CHECK(b.ctx().getPet(1).hp() < 500 + 900, "E：自然倍数伤害已结算");
     }
 
     // ════════════════════════════════════════════════════════════════
@@ -290,7 +290,7 @@ int main() {
             make_defender(5, "填充", 2000, kElemPsychic, 0),
             make_defender(6, "填充", 2000, kElemPsychic, 0),
         };
-        p0[0].hp = 777;             // 本人当前体力（同步源）
+        p0[0].hp() = 777;             // 本人当前体力（同步源）
         p0[0].skills[0].pp = 3;     // 本人 PP（同步源）
         p0[1].skills[0].pp = 10;    // 登场者原 PP
         // 攻方用属性技能：本回合无人攻击，链接池不被消耗，断言纯净。
@@ -303,7 +303,7 @@ int main() {
         CHECK_EQ(b.ctx().on_stage[0], 1, "D 前置：替补已登场");
         CHECK_EQ(incoming.numericalBase[NumericalPropertyIndex::HP], 1000,
                  "D：3级 体力上限同步（2000 → 斯布林蒂的1000）");
-        CHECK_EQ(incoming.hp, 777, "D：2级 体力值同步");
+        CHECK_EQ(incoming.hp(), 777, "D：2级 体力值同步");
         CHECK_EQ(incoming.skills[0].pp, 3, "D：1级 PP同步（10 → 斯布林蒂的3）");
         CHECK_EQ(level_of(b.ctx(), 0, 1), 3, "D：同步不消耗层级");
         CHECK_EQ(b.ctx().ws.restraint_view[1], -1.0, "D：属性技能不触发接管");

@@ -23,7 +23,7 @@
 //   - roundCount 映射：人类第 N 回合处理期间 roundCount == N-1——所有窗口过期断言
 //     按行为（触发数不再增长/伤害恢复落地）表达，不直读 roundCount。
 #include <utils/sbs_rand.h>
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <vector>
 
@@ -74,7 +74,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -117,8 +117,8 @@ void round_drive(ScenarioBattle& b, int my_idx, int foe_action, int foe_idx = -1
 }
 
 void top_up(ScenarioBattle& b) {
-    b.ctx().getPet(0).hp = kMaxHp;
-    b.ctx().getPet(1).hp = kMaxHp;
+    b.ctx().getPet(0).hp() = kMaxHp;
+    b.ctx().getPet(1).hp() = kMaxHp;
 }
 
 }  // namespace
@@ -138,10 +138,10 @@ int main() {
         b.start();
         round_drive(b, 0, 1, 0);   // R1 红光幻盾 vs 拍打
         CHECK_EQ(read_key(b, k131GenderAudit), 1, "T7970a 雄性命中（切片 [1]=码1 雄门）");
-        CHECK_EQ(b.ctx().getPet(0).hp, kMaxHp, "T7970a 免疫当前回合伤害（HP 不变）");
+        CHECK_EQ(b.ctx().getPet(0).hp(), kMaxHp, "T7970a 免疫当前回合伤害（HP 不变）");
         round_drive(b, 1, 1, 0);   // R2 拍打过渡 vs 拍打
-        CHECK(b.ctx().getPet(0).hp < kMaxHp, "T7970a 次回合票过期（伤害恢复落地）");
-        CHECK(b.ctx().getPet(1).hp < kMaxHp, "T7970a 我方拍打照常落地（对照组内嵌）");
+        CHECK(b.ctx().getPet(0).hp() < kMaxHp, "T7970a 次回合票过期（伤害恢复落地）");
+        CHECK(b.ctx().getPet(1).hp() < kMaxHp, "T7970a 我方拍打照常落地（对照组内嵌）");
         std::cout << "  [T7970a] 131 命中/挡伤/过期 通过\n";
     }
     // ══ T7970b 131 反例：红光幻盾 [1]雄门 vs 雌性对手 → 不授予、伤害照常 ════
@@ -152,7 +152,7 @@ int main() {
         b.start();
         round_drive(b, 0, 1, 0);
         CHECK_EQ(read_key(b, k131GenderAudit), 0, "T7970b [1]雄门 vs 雌性 → 匹配位=0");
-        CHECK(b.ctx().getPet(0).hp < kMaxHp, "T7970b 无免疫 → 对手拍打落地");
+        CHECK(b.ctx().getPet(0).hp() < kMaxHp, "T7970b 无免疫 → 对手拍打落地");
         std::cout << "  [T7970b] 131 性别不匹配反例 通过\n";
     }
     // ══ T7970c 131 码 2→雌直证：蓝光幻盾 [2]雌门 vs 雌性对手 → 免疫挡伤 ══
@@ -163,7 +163,7 @@ int main() {
         b.start();
         round_drive(b, 0, 1, 0);
         CHECK_EQ(read_key(b, k131GenderAudit), 1, "T7970c [2]雌门 vs 雌性命中（码2→雌直证）");
-        CHECK_EQ(b.ctx().getPet(0).hp, kMaxHp, "T7970c 雌性条件免疫挡伤");
+        CHECK_EQ(b.ctx().getPet(0).hp(), kMaxHp, "T7970c 雌性条件免疫挡伤");
         std::cout << "  [T7970c] 131 性别门双向判定 通过\n";
     }
 
@@ -178,9 +178,9 @@ int main() {
                  "T7970d 砥砺施加 SUCCESS（切片 [100,37,1] 行参消费）");
         CHECK(b.ctx().has_active_abnormal_status(0, 37), "T7970d 自身砥砺(37)在身");
         CHECK_EQ(read_key(b, k2371ImmuneAudit), 1, "T7970d 免疫次数=切片{2}=1");
-        CHECK_EQ(b.ctx().getPet(0).hp, kMaxHp, "T7970d 对手拍打被次数票挡下（HP 不变）");
+        CHECK_EQ(b.ctx().getPet(0).hp(), kMaxHp, "T7970d 对手拍打被次数票挡下（HP 不变）");
         round_drive(b, 2, 1, 0);   // R2 拍打 vs 拍打（票已被 R1 挡下攻击消费）
-        CHECK(b.ctx().getPet(0).hp < kMaxHp, "T7970d 次数票扣完注销（伤害恢复落地）");
+        CHECK(b.ctx().getPet(0).hp() < kMaxHp, "T7970d 次数票扣完注销（伤害恢复落地）");
         std::cout << "  [T7970d] 2371 砥砺+次数免伤 通过\n";
     }
     // ══ T7970e 2340 转移：持砥砺 → 携沙神舞解除自身+附加给对手 ═════════════

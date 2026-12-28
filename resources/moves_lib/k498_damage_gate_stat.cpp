@@ -73,7 +73,7 @@ EffectResult effect_518_damage_gate_stat(BattleContext* ctx, const EffectArgs& a
                      518, args, "需要不同的双方");
     EFFECT_ARG_GUARD(threshold >= 0 && official_slot >= 0 && official_slot < 6,
                      518, args, "阈值非负，官方能力槽0..5");
-    if (!g_core || !g_core->stat_change || delta == 0 || ctx->getPet(owner).hp <= 0) {
+    if (!g_core || !g_core->stat_change || delta == 0 || ctx->getPet(owner).hp() <= 0) {
         return EffectResult::kOk;
     }
     const int stat = kOfficialToEngine[official_slot];
@@ -91,7 +91,7 @@ EffectResult effect_518_damage_gate_stat(BattleContext* ctx, const EffectArgs& a
             if (ev.state != static_cast<int>(State::BATTLE_FIRST_ATTACK_DAMAGE)
                 && ev.state != static_cast<int>(State::BATTLE_SECOND_ATTACK_DAMAGE)) return;
             c->event_center_.remove_watcher(*watch_id);
-            if (ev.amount > threshold && c->getPet(owner).hp > 0) {
+            if (ev.amount > threshold && c->getPet(owner).hp() > 0) {
                 (void)g_core->stat_change(c, owner, stat, delta);
             }
         }, WatcherScope::ON_STAGE, ctx->watcher_valid_id[owner]);

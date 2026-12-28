@@ -81,10 +81,10 @@ EffectResult effect_468_drop_power_double(BattleContext* ctx, const EffectArgs& 
         int slot = -1;
         for (int i = 0; i < 6 && slot < 0; ++i) {
             for (const Skills& s : ctx->seerRobot[owner].elfPets[i].skills) {
-                if (std::find_if(s.rawEffectRecords.begin(), s.rawEffectRecords.end(),
+                if (std::find_if(s.rawEffectRecords().begin(), s.rawEffectRecords().end(),
                                  [](const official_data::SkillEffectRecord& r) {
                                      return r.effect_id == 468;
-                                 }) != s.rawEffectRecords.end()) {
+                                 }) != s.rawEffectRecords().end()) {
                     slot = i;
                     break;
                 }

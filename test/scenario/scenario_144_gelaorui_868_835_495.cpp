@@ -80,14 +80,14 @@ int main() {
             BattleContext& ctx = b.ctx();
             REQUIRE(stat_change(&ctx, 1, /*防御=*/2, 1) == StatChangeResult::SUCCESS);
             REQUIRE(stat_drop(&ctx, 0, /*攻击=*/0, 2, 1) == StatDropResult::SUCCESS);
-            ctx.getPet(0).hp = 2200;   // 预留回满空间
+            ctx.getPet(0).hp() = 2200;   // 预留回满空间
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 万钧奔腾
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
             d_def = ctx.ws.raw_attack_damage[0];
             CHECK_EQ(ctx.ability_level(1, 2), 0, "T1 868：对手防御提升被消除");
             CHECK_EQ(ctx.ability_level(0, 0), 2, "T1 835：自身攻击-2 反转为 +2");
-            CHECK_EQ(ctx.getPet(0).hp, 3000, "T1 835：反转成功 → 恢复自身全部体力");
+            CHECK_EQ(ctx.getPet(0).hp(), 3000, "T1 835：反转成功 → 恢复自身全部体力");
         }
         // 对照：同给对手防+1，但挂"免消除强化"（STAT_CLEAR）票 → 868 消除**失败**、
         // 防等级保留到伤害公式时 → 伤害更低。两场同种子、rand 序一致，差值只来自
@@ -106,7 +106,7 @@ int main() {
                                /*soul_immunity=*/false, EffectScope::ON_STAGE,
                                /*counts=*/0, /*source_effect_id=*/9994);
             REQUIRE(ctx.ability_level(1, 2) == 1);
-            ctx.getPet(0).hp = 2200;
+            ctx.getPet(0).hp() = 2200;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
@@ -155,7 +155,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 化影神雷
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(1).hp, 0,
+            CHECK_EQ(ctx.getPet(1).hp(), 0,
                      "T2 核心：对手处于麻痹 → 10% 概率秒杀（force_hp_to_zero 体力归零）");
             std::cout << "  [T2a] 495 秒杀分支 通过\n";
         }
@@ -169,7 +169,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK(ctx.getPet(1).hp > 0, "T2 对照：无麻痹不秒杀（伤害打不死 10 万血）");
+            CHECK(ctx.getPet(1).hp() > 0, "T2 对照：无麻痹不秒杀（伤害打不死 10 万血）");
             std::cout << "  [T2b] 495 无麻痹对照 通过\n";
         }
     }

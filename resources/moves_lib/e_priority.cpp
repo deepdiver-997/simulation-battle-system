@@ -56,7 +56,7 @@ bool selected_skill_has_effect(BattleContext* ctx, int owner, int effect_id) {
         return false;
     }
     for (const official_data::SkillEffectRecord& rec :
-         skills[static_cast<std::size_t>(slot)].rawEffectRecords) {
+         skills[static_cast<std::size_t>(slot)].rawEffectRecords()) {
         if (rec.effect_id == effect_id) {
             return true;
         }
@@ -161,7 +161,7 @@ EffectResult effect_523_bitmap_boost_tick(BattleContext* ctx, const EffectArgs& 
     if (owner < 0 || owner > 1 || target < 0 || target > 1) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(target).hp <= 0) {
+    if (ctx->getPet(target).hp() <= 0) {
         return EffectResult::kOk;   // 已击败对手：不提升
     }
     for (int i = 0; i < 6; ++i) {   // 位图序 = [攻,防,特攻,特防,速,命中]
@@ -175,6 +175,10 @@ EffectResult effect_523_bitmap_boost_tick(BattleContext* ctx, const EffectArgs& 
 
 // ── 523 —— （若当回合未击败对手）攻击结束时自身{位图}（AFTER_ACTION 桥武装）──
 EffectResult effect_523_after_attack_boost(BattleContext* ctx, const EffectArgs& args) {
+    if (args.int_count == 8 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 8) {
+        return effect_523_bitmap_boost_tick(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 8) {
         return EffectResult::kOk;
     }
@@ -183,12 +187,18 @@ EffectResult effect_523_after_attack_boost(BattleContext* ctx, const EffectArgs&
     if (owner < 0 || owner > 1 || target < 0 || target > 1) {
         return EffectResult::kOk;
     }
+    constexpr int rounds = 1;
+    const auto kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(523) : EffectWindowKind::InRounds;
+    const int start = ctx->round_effect_start_round(owner, rounds, kind);
     for (State st : {State::BATTLE_FIRST_AFTER_ACTION, State::BATTLE_SECOND_AFTER_ACTION}) {
-        register_round_effect(ctx, st, owner, 523, /*rounds=*/1,
-                              {owner, target, args.int_args[2], args.int_args[3],
-                               args.int_args[4], args.int_args[5], args.int_args[6],
-                               args.int_args[7]},
-                              &effect_523_bitmap_boost_tick);
+        Effect e(523, 0, owner, rounds,
+                 EffectArgs({owner, target, args.int_args[2], args.int_args[3], args.int_args[4],
+                             args.int_args[5], args.int_args[6], args.int_args[7]}, {0}, {8}),
+                 &effect_523_after_attack_boost);
+        ContinuousEffect node(std::move(e), st, owner, rounds, start);
+        node.source_id_ = 523;
+        ctx->register_skill_effect(st, owner, std::move(node));
     }
     return EffectResult::kOk;
 }
@@ -198,4 +208,4 @@ EffectResult effect_523_after_attack_boost(BattleContext* ctx, const EffectArgs&
 // ── 效果注册（静态自注册：dlopen 时进本 dylib 的表）──
 SKILL_EFFECT(828, effect_828_boost_priority);
 SKILL_EFFECT(1080, effect_1080_consecutive_priority);
-SKILL_EFFECT(523, effect_523_after_attack_boost);
+SKILL_EFFECT_AUDITED(523, effect_523_after_attack_boost);

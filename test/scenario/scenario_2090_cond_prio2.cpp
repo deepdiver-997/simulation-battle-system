@@ -193,11 +193,11 @@ int main() {
             b.ctx().seed_rng(trial_seeds.next());
             b.start();
             BattleContext& ctx = b.ctx();
-            const int hp0 = ctx.getPet(1).hp;
+            const int hp0 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 载体
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss1 = hp0 - ctx.getPet(1).hp;
+            const int loss1 = hp0 - ctx.getPet(1).hp();
             CHECK(loss1 > 0, "T2093 前置：R1 载体应造成伤害");
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 载体
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);

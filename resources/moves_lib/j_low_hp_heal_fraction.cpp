@@ -44,7 +44,7 @@ EffectResult effect_1093_low_hp_heal_fraction(BattleContext* ctx, const EffectAr
         return EffectResult::kOk;
     }
     // "体力低于对手" = 当前体力**严格小于**（相等不触发）。
-    if (ctx->getPet(owner).hp >= ctx->getPet(opp).hp) {
+    if (ctx->getPet(owner).hp() >= ctx->getPet(opp).hp()) {
         return EffectResult::kOk;
     }
     (void)heal_max_hp_fraction(ctx, owner, denom);

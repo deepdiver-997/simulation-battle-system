@@ -122,15 +122,15 @@ EffectResult effect_16_ancient_sleep(BattleContext* ctx, const EffectArgs& args)
 // ── 效果注册（静态自注册：dlopen 时进本 dylib 的表）──
 
     // ── 异常双通道验收件（2026-09-16，古早施加/古代纯免/现代弹控/现代参数化施加）──
-    SKILL_EFFECT(10, effect_10_ancient_paralysis);    // 命中后{0}%令对方麻痹(古早;瞬雷天闪)
-    SKILL_EFFECT(11, effect_11_ancient_poison);       // 命中后{0}%令对方中毒(古早族)
+    SKILL_EFFECT_AUDITED(10, effect_10_ancient_paralysis);    // 命中后{0}%令对方麻痹(古早;瞬雷天闪)
+    SKILL_EFFECT_AUDITED(11, effect_11_ancient_poison);       // 命中后{0}%令对方中毒(古早族)
     SKILL_EFFECT(12, effect_12_ancient_burn);         // 命中后{0}%令对方烧伤(古早族)
-    SKILL_EFFECT(14, effect_14_ancient_frostbite);    // 命中后{0}%令对方冻伤(古早族)
-    SKILL_EFFECT(15, effect_15_ancient_fear);         // 命中后{0}%令对方害怕(古早族)
+    SKILL_EFFECT_AUDITED(14, effect_14_ancient_frostbite);    // 命中后{0}%令对方冻伤(古早族)
+    SKILL_EFFECT_AUDITED(15, effect_15_ancient_fear);  // Ancient 概率走本局 RNG，固定时长落异常计时器
     SKILL_EFFECT(114, effect_114_ancient_flammable);  // 命中后{0}%概率令对方易燃(古早族)
-    SKILL_EFFECT(48, effect_48_ancient_pure_immunity); // {N}回合内免疫所有异常(古代纯免)
-    SKILL_EFFECT(191, effect_191_modern_reflect);     // {N}回合内免疫并反弹所有异常(弹控)
+    SKILL_EFFECT_AUDITED(48, effect_48_ancient_pure_immunity);  // {N}回合内免疫所有异常(古代纯免)
+    SKILL_EFFECT_AUDITED(191, effect_191_modern_reflect);  // {N}回合内免疫并反弹所有异常(弹控)
     SKILL_EFFECT(2189, effect_2189_pp_higher_anomaly); // PP总和高于对手时{0}%令对手{1}(月下伏)
-    SKILL_EFFECT(16, effect_16_ancient_sleep);         // 命中后{0}%令对手睡眠(古早族)
+    SKILL_EFFECT_AUDITED(16, effect_16_ancient_sleep);         // 命中后{0}%令对手睡眠(古早族)
 
 }  // namespace

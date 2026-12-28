@@ -81,7 +81,7 @@ EffectResult k349_941_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     ElfPet& self = ctx->getPet(owner);
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return EffectResult::kOk;
     }
     const HostRow row = host_row(ctx, owner, kMark941);
@@ -103,7 +103,7 @@ EffectResult k349_941_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
     }
     ElfPet& self = ctx->getPet(owner);
     const int opp = ctx->opponent(owner);
-    if (self.hp <= 0 || ctx->getPet(opp).hp <= 0) {
+    if (self.hp() <= 0 || ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;
     }
     if (self.shield_bank_.total() <= 0) {
@@ -131,7 +131,7 @@ EffectResult k349_951_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
     }
     ElfPet& self = ctx->getPet(owner);
     ElfPet& foe = ctx->getPet(ctx->opponent(owner));
-    if (self.hp <= 0 || foe.hp <= 0 || self.hp <= foe.hp) {
+    if (self.hp() <= 0 || foe.hp() <= 0 || self.hp() <= foe.hp()) {
         return EffectResult::kOk;   // 自身体力高于对手
     }
     const HostRow row = host_row(ctx, owner, kMark951);
@@ -155,7 +155,7 @@ EffectResult k349_951_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
     }
     ElfPet& self = ctx->getPet(owner);
     const int opp = ctx->opponent(owner);
-    if (self.hp <= 0 || ctx->getPet(opp).hp <= 0) {
+    if (self.hp() <= 0 || ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;
     }
     const HostRow row = host_row(ctx, owner, kMark951);

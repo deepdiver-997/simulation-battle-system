@@ -382,7 +382,7 @@ EffectResult k2477_arm(BattleContext* ctx, const SoulNodeArgs& a) {
                 return;   // 恢复点数吃满递减 → 不吸（majority：负量无效）
             }
             const int opp = 1 - owner;
-            const int foe_hp = c->getPet(opp).hp;
+            const int foe_hp = c->getPet(opp).hp();
             if (foe_hp <= 0) {
                 return;
             }
@@ -407,13 +407,13 @@ EffectResult k2510_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     ElfPet& self = ctx->getPet(owner);
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return EffectResult::kOk;   // 阵亡不结（K367 口径）
     }
     // m/n（记档【2510 m/n】）：a=hp/100、b=已损/100；m=较小项(下限0)、n=较大项(上限10)。
     const int max_hp = resolve_pet_max_hp(self);
-    const int a100 = self.hp / 100;
-    const int b100 = (max_hp - self.hp) / 100;
+    const int a100 = self.hp() / 100;
+    const int b100 = (max_hp - self.hp()) / 100;
     if (max_hp <= 0) {
         return EffectResult::kOk;
     }

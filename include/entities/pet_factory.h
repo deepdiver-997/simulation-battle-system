@@ -95,6 +95,10 @@ class PetFactory {
 public:
     static bool initialize_runtime_data(const std::string& db_path = official_data::kDefaultOfficialDatabasePath);
     static ElfPet create_pet(const BattlePetMessage& message);
+    // 预载精灵池的定义（精灵 + 技能 + 魂印 + 特性 + 装备）。预载后这些定义的读取走无锁只读
+    // 快照（见 pet_factory.cpp 的 DefinitionCache 快照层）。须在 initialize_runtime_data()
+    // 之后、没有对局在飞时调用；definition_cache::invalidate()/configure() 会作废快照。
+    static void prewarm_definitions(const std::vector<BattlePetMessage>& pool);
     // 空位精灵（id=0、hp=0、无技能无魂印）：队伍 <6 只时垫底——
     // legal/换宠天然隔离（hp=0 → fainted），heal/revive 入口有 id<=0 守卫。
     static ElfPet create_empty_pet();

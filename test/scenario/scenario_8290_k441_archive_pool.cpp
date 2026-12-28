@@ -27,7 +27,7 @@
 //     → 精确等于对照。伤害阈值 <300 防链上 1088 高伤吸取造料。
 // 断言种子无关（显式 sbs_srand），无随机裸跑；对手侧一律无还手（除指定腿）。
 #include <algorithm>
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 #include <vector>
 
@@ -66,7 +66,7 @@ constexpr int kAudit2100 = 1021000000;
 int audit_int(BattleContext& ctx, int base, int owner, int slot, int def = -99) {
     const auto it = ctx.plugin_storage.find(base + owner * 16 + slot);
     if (it == ctx.plugin_storage.end()) return def;
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 int a1250(BattleContext& ctx, int o, int s) { return audit_int(ctx, kAudit1250, o, s); }
@@ -232,10 +232,10 @@ int main() {
         // 控制类（麻痹/睡眠/害怕）会令对手跳过行动，挡死「使用技能后」触发面）
         REQUIRE(apply_anomaly(&ctx, 1, 20, 9, 0) == ApplyAnomalyResult::SUCCESS);
         REQUIRE(apply_anomaly(&ctx, 1, 29, 9, 0) == ApplyAnomalyResult::SUCCESS);
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
 
         drive_foe_only(b, 0);   // R2 对手拍打（使用即触发；我方不动）
-        const int lost = hp0 - ctx.getPet(1).hp;
+        const int lost = hp0 - ctx.getPet(1).hp();
         CHECK_EQ(lost, 600, "T4 核心：2 种 × 300 = 600 固伤精确");
         CHECK_EQ(a2233(ctx, 0, 3), 1, "T4 窗内触发 1 次");
         CHECK_EQ(a2233(ctx, 0, 4), 2, "T4 本次异常种数=2");
@@ -251,9 +251,9 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         run_cast(b, 0, 20261110);   // R1 武装
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         drive_foe_only(b, 0);   // R2 对手拍打（我方不动）
-        CHECK_EQ(hp0 - ctx.getPet(1).hp, 0, "T5 核心：零异常 → 零固伤");
+        CHECK_EQ(hp0 - ctx.getPet(1).hp(), 0, "T5 核心：零异常 → 零固伤");
         CHECK_EQ(a2233(ctx, 0, 4), 0, "T5 种数=0");
         CHECK_EQ(a2233(ctx, 0, 5), 0, "T5 固伤=0");
         CHECK_EQ(a2233(ctx, 0, 3), 1, "T5 触发记账仍在（watcher 见对手用技）");
@@ -270,13 +270,13 @@ int main() {
         CHECK_EQ(a2233(ctx, 0, 0), 3, "T6 行参窗回合=3（28870 载体）");
         REQUIRE(apply_anomaly(&ctx, 1, 20, 9, 0) == ApplyAnomalyResult::SUCCESS);  // 失明（不封行动）
         REQUIRE(apply_anomaly(&ctx, 1, 29, 9, 0) == ApplyAnomalyResult::SUCCESS);  // 失神
-        int hp0 = ctx.getPet(1).hp;
+        int hp0 = ctx.getPet(1).hp();
         drive_foe_only(b, 0);   // R2 对手攻击
-        CHECK_EQ(hp0 - ctx.getPet(1).hp, 600, "T6 R2 窗内：2×300=600");
+        CHECK_EQ(hp0 - ctx.getPet(1).hp(), 600, "T6 R2 窗内：2×300=600");
         drive_foe_only(b, 0);   // R3 对手攻击（窗内最后回合）
-        CHECK_EQ(hp0 - ctx.getPet(1).hp, 1200, "T6 R3 累计 1200（窗 R1..R3 含当回合）");
+        CHECK_EQ(hp0 - ctx.getPet(1).hp(), 1200, "T6 R3 累计 1200（窗 R1..R3 含当回合）");
         drive_foe_only(b, 0);   // R4 对手攻击（出窗）
-        CHECK_EQ(hp0 - ctx.getPet(1).hp, 1200, "T6 核心：R4 出窗不再结算");
+        CHECK_EQ(hp0 - ctx.getPet(1).hp(), 1200, "T6 核心：R4 出窗不再结算");
         CHECK_EQ(a2233(ctx, 0, 3), 2, "T6 窗内共触发 2 次");
         std::cout << "  [T6] 2233 窗界腿（R4 出窗）通过\n";
     }
@@ -376,7 +376,7 @@ int main() {
                          scenario::make_party(foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 148000;  // 压当前体力（最大 400000 → 37%——坑集 §4 口径）
+        ctx.getPet(0).hp() = 148000;  // 压当前体力（最大 400000 → 37%——坑集 §4 口径）
         grant_gate(b, /*above_result=*/0);
         run_cast(b, 0, 20261113);
         CHECK_EQ(a941(ctx, 0, 1), 37, "T12 核心：申报概率=37（体力百分比实时计算）");
@@ -393,7 +393,7 @@ int main() {
                          scenario::make_party(foe({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 148000;
+        ctx.getPet(0).hp() = 148000;
         grant_gate(b, /*above_result=*/100);
         run_cast(b, 0, 20261113);
         CHECK_EQ(a941(ctx, 0, 1), 37, "T13 申报概率仍=37（闸门在原语内改写，不覆盖申报账）");
@@ -444,7 +444,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         run_cast(b, 0, 20261114);   // 无盾对照（2100 链首；1088 阈值 300 不造料、878 下回合才判；
                                     //  atk=20 抬基线：±2 带宽能分辨 ×2 与 ×1.5——M10 变异实证）
-        baseline = 600000 - ctx.getPet(1).hp;
+        baseline = 600000 - ctx.getPet(1).hp();
         CHECK(baseline > 0, "T16 对照组伤害 > 0（atk=1 特 150 基线）");
         CHECK_EQ(a2100(ctx, 0, 0), 0, "T16 无盾 → 门闭");
         CHECK_EQ(a2100(ctx, 0, 1), 0, "T16 实测盾值=0");
@@ -460,7 +460,7 @@ int main() {
         ctx.getPet(0).shield_bank_.add(/*priority=*/0, /*quantity=*/1, /*source_id=*/90041,
                                        /*duration=*/0);   // 1 点盾：门开（吸收恰 1 点，断言里 +1 还原）
         run_cast(b, 0, 20261114);   // 同 seed
-        const int doubled_hp_loss = 600000 - ctx.getPet(1).hp;
+        const int doubled_hp_loss = 600000 - ctx.getPet(1).hp();
         const int doubled = doubled_hp_loss + 1;   // 还原护盾吸收的 1 点（quantity=1 恰吸 1）
         CHECK_EQ(a2100(ctx, 0, 0), 1, "T16 有盾 → 门开");
         CHECK_EQ(a2100(ctx, 0, 1), 1, "T16 实测盾值=1");
@@ -481,7 +481,7 @@ int main() {
         ctx.getPet(0).hood_bank_.add(/*priority=*/0, /*quantity=*/100, /*source_id=*/90041,
                                      /*duration=*/0);
         run_cast(b, 0, 20261114);   // 同 seed
-        const int dmg = 600000 - ctx.getPet(1).hp;
+        const int dmg = 600000 - ctx.getPet(1).hp();
         CHECK_EQ(a2100(ctx, 0, 0), 0, "T17 核心：护罩不算护盾（门闭）");
         CHECK_EQ(dmg, baseline, "T17 伤害与无盾对照精确一致（同 seed 同 rand 序列）");
         std::cout << "  [T17] 2100 护罩腿（另一本账）通过\n";

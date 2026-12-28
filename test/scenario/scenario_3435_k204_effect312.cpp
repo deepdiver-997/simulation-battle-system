@@ -38,14 +38,14 @@ std::pair<int, int> probe_lifesteal(int boost) {
     sbs_srand(20261007);
     b.start();
     ctx.ability_levels[0][kAtkSlot] = boost;
-    ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp = 50000;   // 压低避封顶
-    const int foe0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
-    const int my0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+    ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp() = 50000;   // 压低避封顶
+    const int foe0 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
+    const int my0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
-    const int foe_loss = foe0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
-    const int my_gain = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp - my0;
+    const int foe_loss = foe0 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
+    const int my_gain = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp() - my0;
     return {foe_loss, my_gain};
 }
 

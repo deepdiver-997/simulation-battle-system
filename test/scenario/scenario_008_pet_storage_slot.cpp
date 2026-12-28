@@ -9,7 +9,7 @@
 //   ② 魂印按"本次使用了某技能"读改写自己的私有槽：蓄力满 3 → unconditional=true
 //      （抽象"触发条件已被取消"）。
 // 对照组：用撞击（非蓄力技能）→ 槽不涨。
-#include <any>
+#include <utils/flat_storage.h>
 #include <cassert>
 #include <iostream>
 
@@ -60,7 +60,7 @@ EffectResult soul_wanxiang_charge(BattleContext* ctx, const EffectArgs& args) {
     if (storage.find(kWanxiangSlot) == storage.end()) {
         storage[kWanxiangSlot] = WanxiangCharge{};  // 首次使用：初始化私有槽
     }
-    WanxiangCharge& st = std::any_cast<WanxiangCharge&>(storage[kWanxiangSlot]);
+    WanxiangCharge& st = storage_cast<WanxiangCharge&>(storage[kWanxiangSlot]);
     ++st.uses;
     if (st.uses >= 3) {
         st.unconditional = true;  // 蓄力满：触发条件已被取消
@@ -99,7 +99,7 @@ int read_uses(const BattleContext& ctx, int player) {
     if (it == storage.end()) {
         return -1;
     }
-    const auto& st = std::any_cast<const WanxiangCharge&>(it->second);
+    const auto& st = storage_cast<const WanxiangCharge&>(it->second);
     return st.uses;
 }
 
@@ -126,7 +126,7 @@ int main() {
                                         scenario::make_party(pet1));
         battle.start();
         drive_rounds(battle, 3);
-        const auto& st = std::any_cast<const WanxiangCharge&>(
+        const auto& st = storage_cast<const WanxiangCharge&>(
             battle.ctx().seerRobot[0].elfPets[battle.ctx().on_stage[0]].soulmark_storage.at(kWanxiangSlot));
         REQUIRE(st.uses == 3);           // 3 回合 × 蓄力技能 → 累计 3 次
         REQUIRE(st.unconditional);       // 蓄力满 → 触发条件被取消

@@ -111,7 +111,7 @@ EffectResult effect_2104_unboosted_reflect_window(BattleContext* ctx, const Effe
     EFFECT_ARG_GUARD(rounds > 0, 2104, args, "需要 回合 > 0（在位即消费，禁缺省改默认）");
 
     // 生存门：对手已倒 → 不授窗（K490 178 口径）。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_audit(ctx, k2104AuditBase, owner, 0, 2);
         return EffectResult::kOk;
     }
@@ -157,7 +157,7 @@ EffectResult effect_2200_dual_apply_then_fallback(BattleContext* ctx, const Effe
     set_audit(ctx, k2200AuditBase, owner, 4, code1);
     set_audit(ctx, k2200AuditBase, owner, 5, 0);
     // 生存门：对手已倒 → 整条跳过（K490 口径；对亡者施加/补偿均无意义）。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_audit(ctx, k2200AuditBase, owner, 0, -1);
         set_audit(ctx, k2200AuditBase, owner, 1, -1);
         set_audit(ctx, k2200AuditBase, owner, 2, -1);

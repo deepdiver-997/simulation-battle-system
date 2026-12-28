@@ -96,9 +96,9 @@ int main() {
         drain_pp(b.ctx(), 0, 5);
         const int lost = lost_pp_of(b.ctx(), 0);
         CHECK(lost > 0, "T1) 已损失 PP > 0（前置条件）");
-        const int before = b.ctx().getPet(1).hp;
+        const int before = b.ctx().getPet(1).hp();
         call_effect(b.ctx(), kEffectCanLuKanSha, {0, 1, /*系数=*/1});
-        const int dealt = before - b.ctx().getPet(1).hp;
+        const int dealt = before - b.ctx().getPet(1).hp();
         CHECK_EQ(dealt, lost, "T1) 无免疫 → 只掉损PP固伤（不转真）");
         std::cout << "  [T1] 1737 无免疫：已损失 PP=" << lost << " → 掉 " << dealt
                   << "（系数 1，未转真）\n";
@@ -110,9 +110,9 @@ int main() {
         drain_pp(c.ctx(), 0, 5);
         const int lost2 = lost_pp_of(c.ctx(), 0);
         c.ctx().grant_immunity(1, ImmunityType::PINK_DAMAGE, coverage_all());
-        const int before2 = c.ctx().getPet(1).hp;
+        const int before2 = c.ctx().getPet(1).hp();
         call_effect(c.ctx(), kEffectCanLuKanSha, {0, 1, 1});
-        const int dealt2 = before2 - c.ctx().getPet(1).hp;
+        const int dealt2 = before2 - c.ctx().getPet(1).hp();
         CHECK_EQ(dealt2, lost2,
                  "T2) ★ 免疫固定伤害 → 固伤被挡，**额外附加等量真伤**（真伤直通免疫）");
         std::cout << "  [T2] 1737 带免粉：固伤被挡 → 补等量真伤 " << dealt2 << "（=已损失PP）\n";
@@ -123,9 +123,9 @@ int main() {
         idle_round(d);
         drain_pp(d.ctx(), 0, 5);
         d.ctx().getPet(1).hood_bank_.add(0, 100000, /*source_id=*/7, 0);   // 厚护罩
-        const int before3 = d.ctx().getPet(1).hp;
+        const int before3 = d.ctx().getPet(1).hp();
         call_effect(d.ctx(), kEffectCanLuKanSha, {0, 1, 1});
-        const int dealt3 = before3 - d.ctx().getPet(1).hp;
+        const int dealt3 = before3 - d.ctx().getPet(1).hp();
         CHECK_EQ(dealt3, 0, "T3) ★ 护罩吃光 → 体力不变，且**不补真伤**（absorbed>0 排除转真）");
         std::cout << "  [T3] 1737 遇厚护罩：掉 " << dealt3 << "（护罩吸收 ≠ 免疫，不转真）\n";
 
@@ -135,10 +135,10 @@ int main() {
         idle_round(e);
         drain_pp(e.ctx(), 0, 5);
         const int lost4 = lost_pp_of(e.ctx(), 0);
-        const int before4 = e.ctx().getPet(1).hp;
+        const int before4 = e.ctx().getPet(1).hp();
         call_effect(e.ctx(), kEffectCanLuKanSha, {0, 1, /*系数=*/3});
-        CHECK_EQ(before4 - e.ctx().getPet(1).hp, lost4 * 3, "T4) 系数 ×3 → 伤害 ×3");
-        std::cout << "  [T4] 1737 系数 3：掉 " << (before4 - e.ctx().getPet(1).hp)
+        CHECK_EQ(before4 - e.ctx().getPet(1).hp(), lost4 * 3, "T4) 系数 ×3 → 伤害 ×3");
+        std::cout << "  [T4] 1737 系数 3：掉 " << (before4 - e.ctx().getPet(1).hp())
                   << "（已损失 PP " << lost4 << " × 3）\n";
     }
 
@@ -150,20 +150,20 @@ int main() {
         call_effect(b.ctx(), kEffectShenZhiShuFu, {0, 1, /*回合=*/3, /*数值=*/300, /*档=*/0});
 
         // 第 1 回合（无免疫）：只掉 300 固伤
-        const int h0 = b.ctx().getPet(1).hp;
+        const int h0 = b.ctx().getPet(1).hp();
         idle_round(b);
-        CHECK_EQ(h0 - b.ctx().getPet(1).hp, 300, "T5) 每回合附加 300 固伤");
+        CHECK_EQ(h0 - b.ctx().getPet(1).hp(), 300, "T5) 每回合附加 300 固伤");
 
         // 第 2 回合起挂免粉 → 固伤被挡 + 补 300 真伤
         b.ctx().grant_immunity(1, ImmunityType::PINK_DAMAGE, coverage_all());
-        const int h1 = b.ctx().getPet(1).hp;
+        const int h1 = b.ctx().getPet(1).hp();
         idle_round(b);
-        CHECK_EQ(h1 - b.ctx().getPet(1).hp, 300,
+        CHECK_EQ(h1 - b.ctx().getPet(1).hp(), 300,
                  "T5) ★ 免疫时：固伤被挡 → 补等量（300）真伤，合计仍是 300");
 
-        const int h2 = b.ctx().getPet(1).hp;
+        const int h2 = b.ctx().getPet(1).hp();
         idle_round(b);
-        CHECK_EQ(h2 - b.ctx().getPet(1).hp, 300,
+        CHECK_EQ(h2 - b.ctx().getPet(1).hp(), 300,
                  "T5) ★ 免疫型粉转真是**每回合各判一次**（逐回合的粉伤各自即时结算）");
         std::cout << "  [T5] 1531 三回合各 300：无免疫掉 300；带免粉后每回合仍掉 300"
                      "（固伤被挡 + 补等量真伤）\n";
@@ -178,9 +178,9 @@ int main() {
         b.ctx().pink_reduce_pct[1] = 50;   // 高额减粉
         call_effect(b.ctx(), kEffectShenMingSongZang, {0, 1, /*回合=*/3, /*吸取=*/280,
                                                        /*分母=*/2, /*真伤=*/180});
-        const int h0 = b.ctx().getPet(1).hp;
+        const int h0 = b.ctx().getPet(1).hp();
         idle_round(b);
-        const int dealt = h0 - b.ctx().getPet(1).hp;
+        const int dealt = h0 - b.ctx().getPet(1).hp();
         CHECK_EQ(dealt, 140 + 180,
                  "T6) ★ 280 被减粉 50% → 实际 140 < 180 → 补 **180 点**真伤");
         std::cout << "  [T6] 2077 高额减粉：吸取 280 → 实际减少 140（<180）→ 补 180 真伤，"
@@ -191,11 +191,11 @@ int main() {
         c.start();
         idle_round(c);
         call_effect(c.ctx(), kEffectShenMingSongZang, {0, 1, 3, 280, 2, 180});
-        const int h1 = c.ctx().getPet(1).hp;
+        const int h1 = c.ctx().getPet(1).hp();
         idle_round(c);
-        CHECK_EQ(h1 - c.ctx().getPet(1).hp, 280,
+        CHECK_EQ(h1 - c.ctx().getPet(1).hp(), 280,
                  "T7) 实际减少值 280 ≥ 180 → **不补**真伤");
-        std::cout << "  [T7] 2077 无削减：掉 " << (h1 - c.ctx().getPet(1).hp)
+        std::cout << "  [T7] 2077 无削减：掉 " << (h1 - c.ctx().getPet(1).hp())
                   << "（≥180，不补真伤）\n";
     }
 

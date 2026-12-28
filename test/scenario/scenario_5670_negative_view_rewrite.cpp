@@ -68,7 +68,7 @@ int audit_mask(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : 0;
 }
 
@@ -77,11 +77,11 @@ int neutral_damage(int carrier) {
     ScenarioBattle b(make_party(mk_self(carrier)), make_party(mk_foe()));
     b.start();
     BattleContext& ctx = b.ctx();
-    const int before = ctx.getPet(1).hp;
+    const int before = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    return before - ctx.getPet(1).hp;
+    return before - ctx.getPet(1).hp();
 }
 
 // 期望"生效后视图"：由调用方给出 6 槽，并断言效果前后与还原。
@@ -91,7 +91,7 @@ void run_view_case(int carrier, int save_audit_key, const int expect[6],
     b.start();
     BattleContext& ctx = b.ctx();
     set_negative_levels(ctx);
-    const int foe_before = ctx.getPet(1).hp;
+    const int foe_before = ctx.getPet(1).hp();
 
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 自身（先手）
     ctx.debug_step_mode = true;
@@ -110,7 +110,7 @@ void run_view_case(int carrier, int save_audit_key, const int expect[6],
     CHECK_EQ(ctx.ws.view_levels[0][0], -2, std::string(label) + " 行动后攻槽还原 -2");
     CHECK_EQ(ctx.ws.view_levels[0][1], 1, std::string(label) + " 行动后特攻正槽保持 +1");
     CHECK_EQ(ctx.ws.view_levels[0][3], -3, std::string(label) + " 行动后特防槽还原 -3");
-    *damage_out = foe_before - ctx.getPet(1).hp;
+    *damage_out = foe_before - ctx.getPet(1).hp();
 }
 
 }  // namespace

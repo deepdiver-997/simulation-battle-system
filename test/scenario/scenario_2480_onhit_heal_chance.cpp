@@ -69,15 +69,15 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int gap = 3000 - ctx.getPet(0).hp;
+        const int gap = 3000 - ctx.getPet(0).hp();
         CHECK(gap >= 1000, "前置：缺口≥1000（实测 " + std::to_string(gap) + "）");
         auto net_of_round = [&](int my_idx, int foe_idx) {
-            const int before = ctx.getPet(0).hp;
+            const int before = ctx.getPet(0).hp();
             ctx.debug_step_mode = true;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, my_idx);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, foe_idx);
             b.step_past(State::BATTLE_SECOND_ATTACK_DAMAGE);
-            const int net = ctx.getPet(0).hp - before;   // = 回体 − 拍打伤（SECONDS 态已全落）
+            const int net = ctx.getPet(0).hp() - before;   // = 回体 − 拍打伤（SECONDS 态已全落）
             ctx.debug_step_mode = false;
             b.drive();
             return net;
@@ -110,11 +110,11 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int before = ctx.getPet(0).hp;
+            const int before = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            if (ctx.getPet(0).hp == 1500) {   // 回满（净=−刀伤+1500 → 恰回满顶格）
+            if (ctx.getPet(0).hp() == 1500) {   // 回满（净=−刀伤+1500 → 恰回满顶格）
                 ++heals;
             }
         }

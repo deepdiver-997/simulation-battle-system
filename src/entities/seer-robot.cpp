@@ -31,7 +31,7 @@ bool SeerRobot::use_medicine(BattleContext* ctx, int robot_id, int item_id) {
     ElfPet& pet = ctx->getPet(robot_id);
     // 精灵已死不能嗑；死亡已登记的同样拒绝——死亡时点绝对权威，药疗不得逆转
     // 裁定（提 HP 的唯一合法出口是 revive_pet，见 battleContext.h 门控注释）。
-    if (pet.hp <= 0 || ctx->is_death_registered(robot_id, ctx->on_stage[robot_id])) {
+    if (pet.hp() <= 0 || ctx->is_death_registered(robot_id, ctx->on_stage[robot_id])) {
         return false;
     }
     auto record = official_data::OfficialDataStore::instance().repository().load_battle_item(item_id);
@@ -44,13 +44,13 @@ bool SeerRobot::use_medicine(BattleContext* ctx, int robot_id, int item_id) {
     if (record->hp) {
         const int max_hp = pet.numericalBase[NumericalPropertyIndex::HP];
         if (ctx->has_potion_backlash(robot_id)) {
-            pet.hp = std::max(0, pet.hp - *record->hp);
+            pet.hp() = std::max(0, pet.hp() - *record->hp);
             if (BattleFsm::routine_logging_enabled(*ctx)) {
                 std::cout << "Potion backlash on " << pet.name << ": -" << *record->hp
                           << " HP (item " << item_id << ")." << std::endl;
             }
-        } else {
-            pet.hp = std::min(max_hp, pet.hp + *record->hp);
+        } else if (*record->hp <= 0 || !ctx->is_heal_blocked_all(robot_id, ctx->on_stage[robot_id])) {
+            pet.hp() = std::min(max_hp, pet.hp() + *record->hp);
         }
     }
     // 回 PP：逐技能钳 maxPP。

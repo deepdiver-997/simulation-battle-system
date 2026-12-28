@@ -60,12 +60,12 @@ int attack(bool marked,bool forced_crit,bool boosted_foe,bool boss=false) {
     b.start();
     auto& ctx=b.ctx();
     if (boosted_foe) ctx.ability_levels[1][4]=1; // 仅速度，不污染本刀防御数值
-    const int before=ctx.getPet(1).hp;
+    const int before=ctx.getPet(1).hp();
     b.submit_operation(0,BattleFsm::ActionType::SELECT_SKILL,0);
     b.submit_operation(1,BattleFsm::ActionType::NONE,-1);
     b.drive();
     CHECK_EQ(ctx.crit_happened[0],forced_crit || (marked && boosted_foe && !boss),"真实攻击必暴而非只看申报槽");
-    return before-ctx.getPet(1).hp;
+    return before-ctx.getPet(1).hp();
 }
 }  // namespace
 int main() {

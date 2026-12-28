@@ -42,7 +42,7 @@ ElfPet pet(int skill_id, int speed = 300, bool disabled = false, SoulMark mark =
 
 int nodes1470(const Skills& skill) {
     int count = 0;
-    for (const auto& [branch, entries] : skill.effectBranches) {
+    for (const auto& [branch, entries] : skill.effectBranches()) {
         (void)branch;
         for (const auto& node : entries) count += node.effect.id == 1470;
     }
@@ -92,7 +92,7 @@ int main() {
         submit(b);
         b.step_past(State::BATTLE_FIRST_SKILL_EFFECT);
         const auto& skill = ctx.getPet(0).skills[0];
-        CHECK(skill.rawEffectRecords.empty() && nodes1470(skill) == 0
+        CHECK(skill.rawEffectRecords().empty() && nodes1470(skill) == 0
                   && ctx.ws.skill_exec_result[0] == SkillExecResult::HIT
                   && untouched(ctx, base) && skill.power == base,
               "禁用1470摘掉纯链节点，HIT仍保留绝对基值且未改写：" + std::to_string(id));
@@ -111,8 +111,8 @@ int main() {
         submit(b);
         b.step_past(State::BATTLE_FIRST_SKILL_EFFECT);
         const auto& skill = ctx.getPet(0).skills[0];
-        CHECK(skill.rawEffectRecords.size() == 1
-                  && skill.rawEffectRecords[0].effect_id == 1470
+        CHECK(skill.rawEffectRecords().size() == 1
+                  && skill.rawEffectRecords()[0].effect_id == 1470
                   && nodes1470(skill) == 0 && untouched(ctx, base)
                   && ctx.ws.skill_exec_result[0] == SkillExecResult::HIT
                   && EffectFactory::getInstance().getEffect(1470).logic != nullptr,

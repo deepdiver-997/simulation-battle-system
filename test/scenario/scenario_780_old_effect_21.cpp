@@ -61,23 +61,23 @@ ElfPet striker(int speed = 100) {
 // 返回 <挂盾方掉血, 对手掉血>。
 std::pair<int, int> arm_round(ScenarioBattle& b) {
     BattleContext& ctx = b.ctx();
-    const int self_before = ctx.getPet(0).hp;
-    const int foe_before = ctx.getPet(1).hp;
+    const int self_before = ctx.getPet(0).hp();
+    const int foe_before = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    return {self_before - ctx.getPet(0).hp, foe_before - ctx.getPet(1).hp};
+    return {self_before - ctx.getPet(0).hp(), foe_before - ctx.getPet(1).hp()};
 }
 
 // 后续回合：挂盾方 NONE（零污染）、对手攻击。返回 <挂盾方掉血, 对手掉血>。
 std::pair<int, int> round_strike(ScenarioBattle& b) {
     BattleContext& ctx = b.ctx();
-    const int self_before = ctx.getPet(0).hp;
-    const int foe_before = ctx.getPet(1).hp;
+    const int self_before = ctx.getPet(0).hp();
+    const int foe_before = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    return {self_before - ctx.getPet(0).hp, foe_before - ctx.getPet(1).hp};
+    return {self_before - ctx.getPet(0).hp(), foe_before - ctx.getPet(1).hp()};
 }
 
 }  // namespace

@@ -209,13 +209,13 @@ void clear_flag(BattleContext* ctx, int key) {
 int hp_gate(BattleContext* ctx, int owner, int denom_high, int denom_low) {
     const ElfPet& self = ctx->getPet(owner);
     const int max_hp = resolve_pet_max_hp(self);
-    if (self.hp <= 0 || max_hp <= 0) {
+    if (self.hp() <= 0 || max_hp <= 0) {
         return 0;
     }
-    if (denom_high > 0 && max_hp / denom_high > 0 && self.hp > max_hp / denom_high) {
+    if (denom_high > 0 && max_hp / denom_high > 0 && self.hp() > max_hp / denom_high) {
         return 1;
     }
-    if (denom_low > 0 && self.hp < max_hp / denom_low) {
+    if (denom_low > 0 && self.hp() < max_hp / denom_low) {
         return 2;
     }
     return 0;
@@ -466,7 +466,7 @@ EffectResult k399_1470_arm(BattleContext* ctx, const SoulNodeArgs& a) {
                     return;   // 满体回合无附加
                 }
                 const int max_hp = resolve_pet_max_hp(c->getPet(owner));
-                const int lost = max_hp - c->getPet(owner).hp;
+                const int lost = max_hp - c->getPet(owner).hp();
                 const int attach = lost * attach_pct / 100;
                 if (attach > 0) {
                     g_core->deal_pink_damage(c, c->opponent(owner), attach,
@@ -551,7 +551,7 @@ EffectResult k399_1470_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
     }
     const ElfPet& self = ctx->getPet(owner);
     const int max_hp = resolve_pet_max_hp(self);
-    const bool full = self.hp > 0 && max_hp > 0 && self.hp >= max_hp;
+    const bool full = self.hp() > 0 && max_hp > 0 && self.hp() >= max_hp;
     if (full) {
         // 属性技"无效"= SEAL_ATTRIBUTE（K311 口径）；count=0 不限次数、duration=1
         // 每回合窗、固定句柄重复授予=刷新；chance_pct<100 → 内核每次响应时掷。
@@ -624,7 +624,7 @@ EffectResult k399_1530_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
     clear_flag(ctx, k1530AmpPctBase + owner);
     clear_flag(ctx, k1530AmpUntilBase + owner);
     // ── 本回合快照（K229 账本；回合号随写，跨回合作废）──
-    set_flag(ctx, k1530RsHpBase + owner, ctx->getPet(owner).hp);
+    set_flag(ctx, k1530RsHpBase + owner, ctx->getPet(owner).hp());
     set_flag(ctx, k1530RsRoundBase + owner, ctx->roundCount);
     return EffectResult::kOk;
 }
@@ -645,19 +645,19 @@ EffectResult k399_1530_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
     const int low_denom = db_at(row, 3, 3);
     const int pl_amount = db_at(row, 4, 3);
     const ElfPet& self = ctx->getPet(owner);
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return EffectResult::kOk;
     }
     // 三分档：快照属于本回合才判（快照缺位/跨回合=不判，时点记档 K190 当次判）
     if (flag_of(ctx, k1530RsRoundBase + owner) == ctx->roundCount) {
         const int rs_hp = flag_of(ctx, k1530RsHpBase + owner);
         const int until = ctx->roundCount + 1;
-        if (self.hp == rs_hp) {
+        if (self.hp() == rs_hp) {
             if (reduce_pct > 0) {
                 set_flag(ctx, k1530ReducePctBase + owner, reduce_pct);
                 set_flag(ctx, k1530ReduceUntilBase + owner, until);
             }
-        } else if (self.hp > rs_hp) {
+        } else if (self.hp() > rs_hp) {
             if (amp_pct > 0) {
                 set_flag(ctx, k1530AmpPctBase + owner, amp_pct);
                 set_flag(ctx, k1530AmpUntilBase + owner, until);
@@ -671,7 +671,7 @@ EffectResult k399_1530_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
     clear_flag(ctx, k1530RsRoundBase + owner);   // 快照消费即清（K7 显式清账）
     // 独立第四句：当前体力 < max/db[3] → 下回合攻击先制 +db[4]
     const int max_hp = resolve_pet_max_hp(self);
-    if (low_denom > 0 && max_hp > 0 && self.hp < max_hp / low_denom && pl_amount > 0) {
+    if (low_denom > 0 && max_hp > 0 && self.hp() < max_hp / low_denom && pl_amount > 0) {
         set_flag(ctx, k1530PlAmountBase + owner, pl_amount);
         set_flag(ctx, k1530PlUntilBase + owner, ctx->roundCount + 1);
     }

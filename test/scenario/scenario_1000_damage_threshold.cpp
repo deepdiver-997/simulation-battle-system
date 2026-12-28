@@ -75,7 +75,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);       // 30001
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK(ctx.getPet(1).hp < 99999, "T1000 前置：攻击已落地（造成伤害>0）");
+        CHECK(ctx.getPet(1).hp() < 99999, "T1000 前置：攻击已落地（造成伤害>0）");
         CHECK(!ctx.has_active_abnormal_status(1, kFear),
               "T1000 729 门槛：伤害 ≤300 不触发（chance=100 也害怕不了）");
         std::cout << "  [T1000] 729 门槛半边 通过\n";
@@ -93,7 +93,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 25119
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 拍打
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 5000,
+            CHECK_EQ(ctx.getPet(0).hp(), 5000,
                      "T1001.a 775：受伤>200 → 恢复自身全部体力（hp 回 5000）");
         }
         {   // (b) 门槛：受伤 1~2 ≤ 200 → 不回满
@@ -105,7 +105,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK(ctx.getPet(0).hp < 5000 && ctx.getPet(0).hp > 4900,
+            CHECK(ctx.getPet(0).hp() < 5000 && ctx.getPet(0).hp() > 4900,
                   "T1001.b 775 门槛：小伤不回满（hp 停在受伤后）");
         }
         {   // (c) 窗口：rounds=3 → R1-R3 每次大伤都回满，R4 过期不再回满
@@ -118,17 +118,17 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 开窗
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 5000, "T1001.c R1 窗内回满");
+            CHECK_EQ(ctx.getPet(0).hp(), 5000, "T1001.c R1 窗内回满");
             for (int r = 2; r <= 3; ++r) {
                 b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
                 b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
                 b.drive();
-                CHECK_EQ(ctx.getPet(0).hp, 5000, "T1001.c R" + std::to_string(r) + " 窗内回满");
+                CHECK_EQ(ctx.getPet(0).hp(), 5000, "T1001.c R" + std::to_string(r) + " 窗内回满");
             }
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            CHECK(ctx.getPet(0).hp < 5000, "T1001.c R4 窗口过期不再回满");
+            CHECK(ctx.getPet(0).hp() < 5000, "T1001.c R4 窗口过期不再回满");
         }
         std::cout << "  [T1001] 775 回满/门槛/窗口 通过\n";
     }
@@ -145,12 +145,12 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 挨刀留缺口
             b.drive();
-            const int hp_r1 = ctx.getPet(0).hp;
+            const int hp_r1 = ctx.getPet(0).hp();
             CHECK(hp_r1 < 4800 && hp_r1 > 2000, "T1002 前置：R1 留下吸血缺口");
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 贯焱击
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp - hp_r1, 200,
+            CHECK_EQ(ctx.getPet(0).hp() - hp_r1, 200,
                      "T1002.a 1088：伤害>300 → 吸取对手最大体力 1/5（恰 +200）");
         }
         {   // (b) 门槛：atk=1 伤害 1~2 ≤ 300 → 不吸取
@@ -163,11 +163,11 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int hp_r1 = ctx.getPet(0).hp;
+            const int hp_r1 = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, hp_r1,
+            CHECK_EQ(ctx.getPet(0).hp(), hp_r1,
                     "T1002.b 1088 门槛：伤害 ≤300 不吸取");
         }
         std::cout << "  [T1002] 1088 吸取/门槛 通过\n";

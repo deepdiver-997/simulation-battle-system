@@ -28,7 +28,7 @@ EffectResult k321_360_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
     }
     const int opp = 1 - a.owner;
     ElfPet& foe = ctx->getPet(opp);
-    if (foe.hp <= 0) {
+    if (foe.hp() <= 0) {
         return EffectResult::kOk;
     }
     int drain = 1;

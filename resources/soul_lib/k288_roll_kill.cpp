@@ -116,7 +116,7 @@ EffectResult k288_627_arm(BattleContext* ctx, const SoulNodeArgs& a) {
             if (!roll_soul_percent(*c, kMarkId, 0, owner, opp, chance)) {
                 return;
             }
-            if (c->getPet(opp).hp <= 0) {
+            if (c->getPet(opp).hp() <= 0) {
                 return;   // 存活门（K1 151 同款）
             }
             (void)g_core->force_hp_to_zero(c, opp, owner);

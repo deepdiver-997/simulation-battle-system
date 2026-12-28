@@ -58,7 +58,7 @@ void star_awaken(BattleContext* ctx, int side) {
     }
     const int slot = ctx->on_stage[side];
     ElfPet& host = ctx->seerRobot[side].elfPets[slot];
-    if (host.soulMark.id != kTianqiMarkId || host.hp <= 0) {
+    if (host.soulMark.id != kTianqiMarkId || host.hp() <= 0) {
         return;
     }
     // ① 解除自身所处异常（效果解除路径——不发生自然到期，不转星盘）。
@@ -305,19 +305,19 @@ EffectResult tianqi_physical_drain(BattleContext* ctx, const EffectArgs& args) {
         return EffectResult::kOk;
     }
     ElfPet& opp = ctx->seerRobot[1 - side].elfPets[ctx->on_stage[1 - side]];
-    if (opp.hp <= 0) {
+    if (opp.hp() <= 0) {
         return EffectResult::kOk;
     }
     int amount = (opp.numericalProperties[NumericalPropertyIndex::DEFENSE]
                   + opp.numericalProperties[NumericalPropertyIndex::SPECIAL_DEFENSE])
                  * 30 / 100;
-    if (amount > opp.hp) {
-        amount = opp.hp;
+    if (amount > opp.hp()) {
+        amount = opp.hp();
     }
     if (amount <= 0) {
         return EffectResult::kOk;
     }
-    opp.hp -= amount;
+    opp.hp() -= amount;
     if (g_core && g_core->heal_amount) {
         g_core->heal_amount(ctx, side, amount);   // 吸取 = 回自身（吃封回血/恢复修正）
     }

@@ -130,20 +130,20 @@ int main() {
     // ── 核心断言：死亡裁定冻结 ──
     CHECK_EQ(battle.state(), State::CHOOSE_AFTER_DEATH, "宿主阵亡后应停在死后选择");
     CHECK_EQ(battle.ctx().plugin_storage.count(kDeathWordFired) == 1
-                 ? std::any_cast<int>(battle.ctx().plugin_storage[kDeathWordFired]) : 0,
+                 ? storage_cast<int>(battle.ctx().plugin_storage[kDeathWordFired]) : 0,
              1, "亡语（EVENT_DEATH watcher）应照常执行（豁免类）");
     CHECK_EQ(battle.ctx().plugin_storage.count(kResetAttempted) == 1
-                 ? std::any_cast<int>(battle.ctx().plugin_storage[kResetAttempted]) : 0,
+                 ? storage_cast<int>(battle.ctx().plugin_storage[kResetAttempted]) : 0,
              1, "重置通道（AFTER_DEFEATED 桶）应已执行——冻结不是没跑到");
-    CHECK_EQ(battle.pet(1).hp, 0, "宿主必须仍为死亡：治疗不可逆转已裁定的死亡");
+    CHECK_EQ(battle.pet(1).hp(), 0, "宿主必须仍为死亡：治疗不可逆转已裁定的死亡");
     CHECK(battle.ctx().need_input(), "死后选择期应等待输入");
-    CHECK_EQ(battle.ctx().seerRobot[1].elfPets[1].hp, 100, "替补不应被波及");
+    CHECK_EQ(battle.ctx().seerRobot[1].elfPets[1].hp(), 100, "替补不应被波及");
 
     // ── 换上替补，对局继续 ──
     battle.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);
     battle.drive();
     CHECK_EQ(battle.ctx().on_stage[1], 1, "替补应已登场");
-    CHECK_EQ(battle.pet(1).hp, 100, "替补满血在场");
+    CHECK_EQ(battle.pet(1).hp(), 100, "替补满血在场");
     CHECK(battle.ctx().currentState == State::OPERATION_CHOOSE_SKILL_MEDICAMENT
               || battle.ctx().currentState == State::CHOOSE_AFTER_DEATH
               || battle.ctx().currentState == State::FINISHED,

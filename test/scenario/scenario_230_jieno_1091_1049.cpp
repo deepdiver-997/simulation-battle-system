@@ -110,7 +110,7 @@ int main() {
                          scenario::make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp = 1;   // 下一击必杀
+        ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp() = 1;   // 下一击必杀
         one_round(b, 0);   // R1：击杀
         CHECK_EQ(level_sum(ctx, 0), 6, "T2 击败对手：1049 全属性+1（6 槽 sum=6）");
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);   // 守方替补登场

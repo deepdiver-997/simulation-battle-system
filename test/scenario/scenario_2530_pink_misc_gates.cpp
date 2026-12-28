@@ -64,12 +64,12 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 施放（当击不吃）
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        int prev = 999999 - ctx.getPet(1).hp;
+        int prev = 999999 - ctx.getPet(1).hp();
         for (int r = 2; r <= 4; ++r) {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // 拍打（攻击技）
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 999999 - ctx.getPet(1).hp;
+            const int loss = 999999 - ctx.getPet(1).hp();
             const int delta = loss - prev;
             prev = loss;
             const int red = ctx.resolvedDamage.final;
@@ -96,15 +96,15 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);           // R1 挨刀造缺口
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int before = ctx.getPet(0).hp;
+            const int before = ctx.getPet(0).hp();
             const int healed_expect = 4000 - before;   // 缺口 < 1333 → healed=缺口（顶格）
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R2 判罚秘令
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 4000,
-                     "T2531.a 1461：我回满 4000（实测 " + std::to_string(ctx.getPet(0).hp) +
+            CHECK_EQ(ctx.getPet(0).hp(), 4000,
+                     "T2531.a 1461：我回满 4000（实测 " + std::to_string(ctx.getPet(0).hp()) +
                          "）");
-            const int foe_loss = 999999 - ctx.getPet(1).hp;
+            const int foe_loss = 999999 - ctx.getPet(1).hp();
             CHECK(foe_loss >= healed_expect, "T2531.a 1461：对手掉等量粉（foe_loss=" +
                                                  std::to_string(foe_loss) + " healed=" +
                                                  std::to_string(healed_expect) + "）");
@@ -119,7 +119,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 我满血施放
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(1).hp, 2000, "T2531.b 1461 对照：无粉");
+            CHECK_EQ(ctx.getPet(1).hp(), 2000, "T2531.b 1461 对照：无粉");
             std::cout << "  [T2531.b] 无粉对照 通过\n";
         }
         std::cout << "  [T2531] 1461 回体+等量粉+对照 通过\n";

@@ -62,7 +62,7 @@ bool* tudie_armed_flag(BattleContext* ctx, int owner) {
     if (it == storage.end()) {
         it = storage.emplace(key, false).first;
     }
-    return &std::any_cast<bool&>(it->second);
+    return &storage_cast<bool&>(it->second);
 }
 
 // ── ②登场子句（首发部署 / 中切补位共用）：对方没有任何颜色的幕 → 为对方添加白幕 ──
@@ -98,7 +98,7 @@ EffectResult tudie_4861_deploy(BattleContext* ctx, const EffectArgs& args) {
     if (!storage.count(kTudieRuntimeKey)) {
         storage[kTudieRuntimeKey] = TudieRuntime{};
     }
-    TudieRuntime& rt = std::any_cast<TudieRuntime&>(storage[kTudieRuntimeKey]);
+    TudieRuntime& rt = storage_cast<TudieRuntime&>(storage[kTudieRuntimeKey]);
     if (rt.deploy_done) {
         return EffectResult::kOk;
     }
@@ -137,7 +137,7 @@ EffectResult tudie_4861_deploy(BattleContext* ctx, const EffectArgs& args) {
                     return;                       // 消逝 → 不再提供
                 }
                 if (wctx->on_stage[owner] != h ||
-                    wctx->seerRobot[owner].elfPets[h].hp <= 0) {
+                    wctx->seerRobot[owner].elfPets[h].hp() <= 0) {
                     return;                       // 登场的不是涂蝶本人 / 阵亡
                 }
                 tudie_4861_enter_grant(wctx, owner);
@@ -169,7 +169,7 @@ EffectResult tudie_4861_round_end(BattleContext* ctx, const EffectArgs& args) {
         return EffectResult::kOk;                 // 消逝 → 不再提供
     }
     ElfPet& self = ctx->seerRobot[owner].elfPets[holder];
-    if (ctx->on_stage[owner] != holder || self.hp <= 0) {
+    if (ctx->on_stage[owner] != holder || self.hp() <= 0) {
         return EffectResult::kOk;                 // 「位于场内的自身」
     }
     const int max_hp = resolve_pet_max_hp(self);

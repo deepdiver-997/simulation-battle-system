@@ -64,7 +64,7 @@ EffectResult effect_1240_rider_tick(BattleContext* ctx, const EffectArgs& args) 
         return EffectResult::kOk;   // 本回合自身攻击伤害未落地：不消耗（属性技/被免/全盾）
     }
     const int target = 1 - owner;
-    if (ctx->getPet(target).hp <= 0) {
+    if (ctx->getPet(target).hp() <= 0) {
         return EffectResult::kOk;   // 对手已倒：无附着点（次数保留）
     }
     const int amount = max_hp_of(ctx, owner) / denom;
@@ -87,7 +87,7 @@ EffectResult effect_1240_arm_tick(BattleContext* ctx, const EffectArgs& args) {
     if (owner < 0 || owner > 1 || target < 0 || target > 1 || count <= 0) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(target).hp <= 0) {
+    if (ctx->getPet(target).hp() <= 0) {
         return EffectResult::kOk;   // 当回合已击败对手：不武装
     }
     ctx->plugin_storage[k1240ChargesKeyBase + owner] = count;   // 刷新不叠加（口径记档②）
@@ -158,13 +158,13 @@ EffectResult effect_1241_flat_drain(BattleContext* ctx, const EffectArgs& args) 
         return EffectResult::kOk;
     }
     int drain = amount;
-    if (ctx->getPet(owner).hp * denom < max_hp_of(ctx, owner)) {
+    if (ctx->getPet(owner).hp() * denom < max_hp_of(ctx, owner)) {
         drain *= 2;   // 自身体力严格低于 1/denom → 翻倍（1397 同判）
     }
     // 吸取 = 按对手体力**实际变化**回（1892 结果口径）：护罩全吸/免粉/锁血不凭空回血。
-    const int hp_before = ctx->getPet(target).hp;
+    const int hp_before = ctx->getPet(target).hp();
     g_core->deal_pink_damage(ctx, target, drain, DamageKind::FIXED, owner);
-    const int received = hp_before - ctx->getPet(target).hp;
+    const int received = hp_before - ctx->getPet(target).hp();
     if (received > 0 && g_core->heal_amount) {
         g_core->heal_amount(ctx, owner, received);
     }
@@ -174,4 +174,4 @@ EffectResult effect_1241_flat_drain(BattleContext* ctx, const EffectArgs& args) 
 }  // namespace
 
 SKILL_EFFECT(1240, effect_1240_not_defeat_charge);
-SKILL_EFFECT(1241, effect_1241_flat_drain);
+SKILL_EFFECT_AUDITED(1241, effect_1241_flat_drain);

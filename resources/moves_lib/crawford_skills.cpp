@@ -136,15 +136,15 @@ EffectResult effect_1672_drain_flat(BattleContext* ctx, const EffectArgs& args) 
         return EffectResult::kOk;
     }
     ElfPet& self = ctx->getPet(owner);
-    if (self.hp >= max_hp_of(ctx, owner)) {
+    if (self.hp() >= max_hp_of(ctx, owner)) {
         return EffectResult::kOk;   // 满体力不吸取
     }
     ElfPet& opp = ctx->getPet(1 - owner);
-    if (opp.hp <= 0) {
+    if (opp.hp() <= 0) {
         return EffectResult::kOk;
     }
-    const int drained = amount > opp.hp ? opp.hp : amount;
-    opp.hp -= drained;
+    const int drained = amount > opp.hp() ? opp.hp() : amount;
+    opp.hp() -= drained;
     g_core->heal_amount(ctx, owner, drained);
     return EffectResult::kOk;
 }
@@ -159,7 +159,7 @@ EffectResult effect_954_low_hp_priority(BattleContext* ctx, const EffectArgs& ar
     if (owner < 0 || owner > 1 || target < 0 || target > 1) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(owner).hp < ctx->getPet(target).hp) {
+    if (ctx->getPet(owner).hp() < ctx->getPet(target).hp()) {
         ctx->ws.preemptive_level[owner] += 1;
     }
     return EffectResult::kOk;
@@ -323,7 +323,7 @@ EffectResult effect_1397_all_stats(BattleContext* ctx, const EffectArgs& args) {
         return EffectResult::kOk;
     }
     int boost = delta;
-    if (ctx->getPet(owner).hp * denom < max_hp_of(ctx, owner)) {
+    if (ctx->getPet(owner).hp() * denom < max_hp_of(ctx, owner)) {
         boost = delta * 2;   // 严格低于 1/denom
     }
     all_stats_up(ctx, owner, boost);
@@ -346,7 +346,7 @@ EffectResult effect_1892_tick(BattleContext* ctx, const EffectArgs& args) {
         return EffectResult::kOk;   // 被控/嗑药回合不结算（"每回合使用技能"）
     }
     int drain = amount;
-    if (ctx->getPet(owner).hp * denom < max_hp_of(ctx, owner)) {
+    if (ctx->getPet(owner).hp() * denom < max_hp_of(ctx, owner)) {
         drain *= 2;   // 自身体力低于 1/denom → 吸取翻倍
     }
     if (drain <= 0) {
@@ -356,9 +356,9 @@ EffectResult effect_1892_tick(BattleContext* ctx, const EffectArgs& args) {
     // ——护罩把吸取全吸掉（护罩照扣）、免粉、锁血留 1 点，体力没变都算"未受到" → +真伤；
     // 回血同样按实际落到体力的量（不再读 resolvedPink.final 那个结算视图：锁血/护罩场合
     // 它 > 0 而体力没动，照它回血就是凭空回血）。
-    const int hp_before = ctx->getPet(target).hp;
+    const int hp_before = ctx->getPet(target).hp();
     g_core->deal_pink_damage(ctx, target, drain, DamageKind::FIXED, owner);
-    const int received = hp_before - ctx->getPet(target).hp;
+    const int received = hp_before - ctx->getPet(target).hp();
     if (received > 0 && g_core->heal_amount) {
         g_core->heal_amount(ctx, owner, received);   // 吸取 = 按体力实际变化回
     }
@@ -369,7 +369,12 @@ EffectResult effect_1892_tick(BattleContext* ctx, const EffectArgs& args) {
 }
 
 EffectResult effect_1892_window(BattleContext* ctx, const EffectArgs& args) {
-    if (!args.int_args || args.int_count < 6) {
+    // The native DB cast uses flat Args; the two timed nodes use an owned vector tag.
+    if (args.int_count == 5 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 5) {
+        return effect_1892_tick(ctx, args);
+    }
+    if (!ctx || !args.int_args || args.int_count < 6) {
         return EffectResult::kOk;
     }
     const int owner = args.int_args[0];
@@ -380,10 +385,18 @@ EffectResult effect_1892_window(BattleContext* ctx, const EffectArgs& args) {
     // 显式重排 tick 参数（窗口体自己的 [2]=rounds 不进 tick）。
     const std::vector<int> tick_args{owner, args.int_args[1], args.int_args[3],
                                      args.int_args[4], args.int_args[5]};
-    register_round_effect(ctx, State::BATTLE_FIRST_AFTER_ACTION, owner, 1892, rounds,
-                          tick_args, &effect_1892_tick);
-    register_round_effect(ctx, State::BATTLE_SECOND_AFTER_ACTION, owner, 1892, rounds,
-                          tick_args, &effect_1892_tick);
+    // Same registration as common.h::register_round_effect, whose flat-Args overload
+    // cannot carry the phase tag. START, source, epoch, scope and once stay unchanged.
+    const EffectWindowKind window_kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(1892)
+        : EffectWindowKind::InRounds;
+    const int start_round = ctx->round_effect_start_round(owner, rounds, window_kind);
+    for (const State trigger : {State::BATTLE_FIRST_AFTER_ACTION, State::BATTLE_SECOND_AFTER_ACTION}) {
+        Effect e(1892, 0, owner, rounds, EffectArgs(tick_args, {0}, {5}), &effect_1892_window);
+        auto ce = std::make_unique<ContinuousEffect>(e, trigger, owner, rounds, start_round);
+        ce->source_id_ = 1892;
+        ctx->register_skill_effect(trigger, owner, std::move(ce));
+    }
     return EffectResult::kOk;
 }
 
@@ -420,6 +433,11 @@ EffectResult effect_937_prio_tick(BattleContext* ctx, const EffectArgs& args) {
 }
 
 EffectResult effect_937_hit_status(BattleContext* ctx, const EffectArgs& args) {
+    // The owned vector tags the unchanged three-int tick, using the audited cast identity.
+    if (args.int_count == 3 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 3) {
+        return effect_937_prio_tick(ctx, args);
+    }
     if (!args.int_args || args.int_count < 6) {
         return EffectResult::kOk;
     }
@@ -439,8 +457,13 @@ EffectResult effect_937_hit_status(BattleContext* ctx, const EffectArgs& args) {
     if (rounds > 0 && prio_drop != 0) {
         // "下{2}回合"= NextRounds 窗口（本回合不算）；tick 在 MOVE_RIGHT（memset 后）扣先制。
         const std::vector<int> tick_args{owner, target, prio_drop};
-        register_next_rounds_effect(ctx, State::BATTLE_FIRST_MOVE_RIGHT, owner, 937, rounds,
-                                    tick_args, &effect_937_prio_tick);
+        // Same NextRounds helper metadata, with the added owned phase tag.
+        constexpr State timing = State::BATTLE_FIRST_MOVE_RIGHT;
+        Effect tick(937, 0, owner, rounds, EffectArgs(tick_args, {0}, {3}), &effect_937_hit_status);
+        const int start = ctx->round_effect_start_round(owner, rounds, EffectWindowKind::NextRounds);
+        ContinuousEffect node(std::move(tick), timing, owner, rounds, start);
+        node.source_id_ = 937;
+        ctx->register_skill_effect(timing, owner, std::move(node));
     }
     return EffectResult::kOk;
 }
@@ -548,9 +571,9 @@ EffectResult effect_1323_damage_heal(BattleContext* ctx, const EffectArgs& args)
     if (dmg <= 0) {
         return EffectResult::kOk;
     }
-    const int before = ctx->getPet(owner).hp;
+    const int before = ctx->getPet(owner).hp();
     g_core->heal_amount(ctx, owner, dmg * pct / 100);
-    const int healed = ctx->getPet(owner).hp - before;
+    const int healed = ctx->getPet(owner).hp() - before;
     if (ctx->resolvedDamage.isCrit && healed > 0 && g_core->deal_pink_damage) {
         g_core->deal_pink_damage(ctx, target, healed, DamageKind::PERCENT_VALUE, owner);
     }
@@ -581,8 +604,8 @@ EffectResult effect_1156_full_restore(BattleContext* ctx, const EffectArgs& args
             }
             ElfPet& self = c->getPet(owner);
             const int max_hp = std::max(1, self.numericalBase[NumericalPropertyIndex::HP]);
-            if (self.hp < max_hp) {
-                g_core->heal_amount(c, owner, max_hp - self.hp);
+            if (self.hp() < max_hp) {
+                g_core->heal_amount(c, owner, max_hp - self.hp());
             }
             for (Skills& s : self.skills) {
                 if (s.pp >= 0) {
@@ -590,7 +613,7 @@ EffectResult effect_1156_full_restore(BattleContext* ctx, const EffectArgs& args
                 }
             }
         },
-        WatcherScope::TEAM);
+        WatcherScope::TEAM, 0, 0, BattleCallbackCopy::Audited);
     return EffectResult::kOk;
 }
 
@@ -608,12 +631,12 @@ EffectResult effect_1563_lose_hp_fixed(BattleContext* ctx, const EffectArgs& arg
         return EffectResult::kOk;
     }
     ElfPet& self = ctx->getPet(owner);
-    if (self.hp < thresh) {
+    if (self.hp() < thresh) {
         const int dmg = fixed * 2;
-        self.hp = 0;   // 损失全部体力
+        self.hp() = 0;   // 损失全部体力
         g_core->fixed_damage(ctx, target, dmg);
     } else {
-        self.hp -= loss;
+        self.hp() -= loss;
         g_core->fixed_damage(ctx, target, fixed);
     }
     return EffectResult::kOk;
@@ -663,7 +686,7 @@ EffectResult effect_1444_power_by_hp(BattleContext* ctx, const EffectArgs& args)
     }
     const int base = ctx->getPet(owner).skills[static_cast<std::size_t>(idx)].power;
     const int max_hp = max_hp_of(ctx, owner);
-    const int lost = max_hp - ctx->getPet(owner).hp;
+    const int lost = max_hp - ctx->getPet(owner).hp();
     if (base <= 0 || lost <= 0) {
         return EffectResult::kOk;
     }
@@ -856,34 +879,34 @@ EffectResult effect_2155_fifth_conditional(BattleContext* ctx, const EffectArgs&
     }
     const int count = crawford_count_constructs(crawford_constructs(ctx->getPet(owner)));
     if (count < 2 && g_core && g_core->drain_hp) {
-        fprintf(stderr, "[DBG-h1] pre-drain self hp=%d\n", ctx->getPet(owner).hp);
+        fprintf(stderr, "[DBG-h1] pre-drain self hp=%d\n", ctx->getPet(owner).hp());
         g_core->drain_hp(ctx, owner, target, /*fraction_denom=*/3);
-        fprintf(stderr, "[DBG-h1] post-drain self hp=%d\n", ctx->getPet(owner).hp);
+        fprintf(stderr, "[DBG-h1] post-drain self hp=%d\n", ctx->getPet(owner).hp());
     }
     return EffectResult::kOk;
 }
 
 }  // namespace
 
-SKILL_EFFECT(46, effect_46_block_attacks);
-SKILL_EFFECT(1672, effect_1672_drain_flat);
+SKILL_EFFECT_AUDITED(46, effect_46_block_attacks);
+SKILL_EFFECT_AUDITED(1672, effect_1672_drain_flat);
 SKILL_EFFECT(954, effect_954_low_hp_priority);
 SKILL_EFFECT(1398, effect_1398_clear_boost_or_status);
 SKILL_EFFECT(1876, effect_1876_reflect_drops);
 SKILL_EFFECT(1400, effect_1400_break_retaliate);
 SKILL_EFFECT(1475, effect_1475_pink_reduce);
-SKILL_EFFECT(1397, effect_1397_all_stats);
-SKILL_EFFECT(1892, effect_1892_window);
-SKILL_EFFECT(1926, effect_1926_penetrate);
-SKILL_EFFECT(937, effect_937_hit_status);
+SKILL_EFFECT_AUDITED(1397, effect_1397_all_stats);
+SKILL_EFFECT_AUDITED(1892, effect_1892_window);
+SKILL_EFFECT_AUDITED(1926, effect_1926_penetrate);
+SKILL_EFFECT_AUDITED(937, effect_937_hit_status);
 SKILL_EFFECT(1747, effect_1747_break_then_immune);
 SKILL_EFFECT(1600, effect_1600_paralysis_chain);
-SKILL_EFFECT(1323, effect_1323_damage_heal);
-SKILL_EFFECT(1156, effect_1156_full_restore);
+SKILL_EFFECT_AUDITED(1323, effect_1323_damage_heal);
+SKILL_EFFECT_AUDITED(1156, effect_1156_full_restore);
 SKILL_EFFECT(1563, effect_1563_lose_hp_fixed);
 SKILL_EFFECT(1122, effect_1122_all_drop_or_status);
-SKILL_EFFECT(1444, effect_1444_power_by_hp);
-SKILL_EFFECT(1419, effect_1419_clear_both);
+SKILL_EFFECT_AUDITED(1444, effect_1444_power_by_hp);
+SKILL_EFFECT_AUDITED(1419, effect_1419_clear_both);
 SKILL_EFFECT(1574, effect_1574_scaling_pink);
 SKILL_EFFECT(2149, effect_2149_construct1);
 SKILL_EFFECT(2150, effect_2150_construct2);

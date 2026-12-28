@@ -80,7 +80,7 @@ EffectResult soulmark_1263_arm(BattleContext* ctx, const EffectArgs& args) {
     if (!storage.count(kChaosMozunMarkId)) {
         storage[kChaosMozunMarkId] = ChaosMozunRuntime{};
     }
-    ChaosMozunRuntime& rt = std::any_cast<ChaosMozunRuntime&>(storage[kChaosMozunMarkId]);
+    ChaosMozunRuntime& rt = storage_cast<ChaosMozunRuntime&>(storage[kChaosMozunMarkId]);
 
     // 部署兜底：战斗开始这只在场 = 它的"首次登场"（EVENT_ENTER_STAGE 不覆盖部署）。
     // 节点随重激活重跑 → battle_start_done 幂等；袋里首发 → 留给首次换宠登场。
@@ -109,7 +109,7 @@ EffectResult soulmark_1263_arm(BattleContext* ctx, const EffectArgs& args) {
             if (!st.count(kChaosMozunMarkId)) {
                 return;
             }
-            ChaosMozunRuntime& rt = std::any_cast<ChaosMozunRuntime&>(st[kChaosMozunMarkId]);
+            ChaosMozunRuntime& rt = storage_cast<ChaosMozunRuntime&>(st[kChaosMozunMarkId]);
             ++rt.entry_count;
             if (rt.entry_count == 1) {
                 attach_random(wctx, owner, prob_first, count_first, anomaly_pool_control());
@@ -137,7 +137,7 @@ EffectResult soulmark_1263_arm(BattleContext* ctx, const EffectArgs& args) {
             if (!st.count(kChaosMozunMarkId)) {
                 return;
             }
-            ChaosMozunRuntime& rt = std::any_cast<ChaosMozunRuntime&>(st[kChaosMozunMarkId]);
+            ChaosMozunRuntime& rt = storage_cast<ChaosMozunRuntime&>(st[kChaosMozunMarkId]);
             const int raw = wctx->ws.raw_attack_damage[owner];   // 裸伤（422 族口径）
             if (raw > threshold) {
                 attach_random(wctx, owner, prob_dmg, count_dmg, anomaly_pool_all());
@@ -168,7 +168,7 @@ EffectResult soulmark_1263_move_right_boost(BattleContext* ctx, const EffectArgs
     if (!st.count(kChaosMozunMarkId)) {
         return EffectResult::kOk;
     }
-    ChaosMozunRuntime& rt = std::any_cast<ChaosMozunRuntime&>(st[kChaosMozunMarkId]);
+    ChaosMozunRuntime& rt = storage_cast<ChaosMozunRuntime&>(st[kChaosMozunMarkId]);
     if (!rt.next_round_boost) {
         return EffectResult::kOk;
     }

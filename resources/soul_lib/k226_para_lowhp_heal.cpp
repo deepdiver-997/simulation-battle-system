@@ -137,9 +137,9 @@ EffectResult soulmark_869_arm(BattleContext* ctx, const EffectArgs& args) {
             const ElfPet& self = wctx->getPet(owner);
             const int max_hp = resolve_pet_max_hp(self);
             int pct = base_pct;
-            if (max_hp > 0 && self.hp < max_hp) {
+            if (max_hp > 0 && self.hp() < max_hp) {
                 // "自身体力不满时额外附加自身已损失体力百分比的概率"（662 已损爬坡同族）
-                pct += (max_hp - self.hp) * 100 / max_hp;
+                pct += (max_hp - self.hp()) * 100 / max_hp;
             }
             wctx->plugin_storage[kAuditChanceKeyBase + owner] = pct;   // F9 审计槽
             if (g_core && g_core->apply_anomaly_checked) {
@@ -170,10 +170,10 @@ EffectResult soulmark_869_round_end(BattleContext* ctx, const EffectArgs& args) 
     }
     const ElfPet& self = ctx->getPet(owner);
     const int max_hp = resolve_pet_max_hp(self);
-    if (self.hp <= 0 || max_hp <= 0) {
+    if (self.hp() <= 0 || max_hp <= 0) {
         return EffectResult::kOk;   // 阵亡不恢复
     }
-    if (self.hp * gate_denom >= max_hp) {
+    if (self.hp() * gate_denom >= max_hp) {
         return EffectResult::kOk;   // 未低于 1/gate（严格小于；恰在门限不触发）
     }
     if (!has_any_stat_boost(ctx, owner)) {

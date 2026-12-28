@@ -22,7 +22,7 @@
 //      2/3=0）→ 对手掉血 300、PP 恰 2 槽归零。
 // 覆盖说明：37916 为攻击技载体证明链式攻击技同通道（990 载体全攻击技同例）；
 //   三载体 {1} ∈ {1,2} 两档全覆盖；「双方」语义由 T1/T3（owner 侧状态被清）覆盖。
-#include <any>
+#include <utils/flat_storage.h>
 #include <array>
 #include <functional>
 #include <iostream>
@@ -101,7 +101,7 @@ LegRead run_leg(int carrier_skill, unsigned seed,
         setup(ctx);
     }
     LegRead r;
-    r.foe_hp0 = ctx.getPet(1).hp;
+    r.foe_hp0 = ctx.getPet(1).hp();
     sbs_srand(seed);
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
@@ -109,7 +109,7 @@ LegRead run_leg(int carrier_skill, unsigned seed,
     auto read = [&](int slot) {
         const auto it = ctx.plugin_storage.find(kAudit1468 + 0 * 16 + slot);
         if (it == ctx.plugin_storage.end()) return -99;
-        const int* v = std::any_cast<int>(&it->second);
+        const int* v = storage_cast<int>(&it->second);
         return v ? *v : -99;
     };
     r.fixed_arg = read(0);
@@ -126,8 +126,8 @@ LegRead run_leg(int carrier_skill, unsigned seed,
             ++r.foe_pp_zero_slots;
         }
     }
-    r.foe_final = ctx.getPet(1).hp;
-    r.my_final = ctx.getPet(0).hp;
+    r.foe_final = ctx.getPet(1).hp();
+    r.my_final = ctx.getPet(0).hp();
     r.my_def_level = ctx.ability_levels[0][1];
     return r;
 }

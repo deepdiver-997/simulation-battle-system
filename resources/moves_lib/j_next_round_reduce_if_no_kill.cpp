@@ -70,7 +70,7 @@ EffectResult effect_1548_reduce_if_no_kill(BattleContext* ctx, const EffectArgs&
                          }
                          const int self = a.int_args[0];
                          const int val = a.int_args[1];
-                         if (c->getPet(1 - self).hp <= 0) {
+                         if (c->getPet(1 - self).hp() <= 0) {
                              return EffectResult::kOk;   // 本回合已击败对手 → 门闭
                          }
                          register_next_rounds_effect(

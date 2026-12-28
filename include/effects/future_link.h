@@ -21,7 +21,7 @@
 //   "克制倍数至少为N"的锁，如光之惩戒·英卡洛斯 1164——见 sibulindi_4600.cpp 头注）。
 // ═══════════════════════════════════════════════════════════════════════════
 
-#include <any>
+#include <utils/flat_storage.h>
 #include <map>
 
 #include <fsm/battleContext.h>
@@ -38,7 +38,7 @@ inline int future_link_level(const BattleContext* ctx, int side, int slot) {
     }
     auto& storage = ctx->seerRobot[side].elfPets[slot].soulmark_storage;
     auto it = storage.find(kFutureLinkLevelKey);
-    return it == storage.end() ? 0 : std::any_cast<int>(it->second);
+    return it == storage.end() ? 0 : storage_cast<int>(it->second);
 }
 
 // 直写层数（调用方负责清账语义：死亡清 0、触发 -1；不在此钳上下限）。

@@ -209,7 +209,7 @@ int main() {
             BattleContext& ctx = b.ctx();
             drive_round(b, 0, 0);
             raw = ctx.ws.raw_attack_damage[0];
-            loss_clean = 9999 - ctx.getPet(1).hp;   // = 2×裸伤 + 3333 吸体
+            loss_clean = 9999 - ctx.getPet(1).hp();   // = 2×裸伤 + 3333 吸体
             CHECK(loss_clean >= 2 * raw + kDrain - 1 && loss_clean <= 2 * raw + kDrain + 1,
                   "TF 核心：无异常 → +100%（2×裸伤）+ 吸体 3333");
         }
@@ -222,7 +222,7 @@ int main() {
             ctx.abnormal_status_end_round[1][static_cast<std::size_t>(AbnormalStatusId::Paralysis)] =
                 ctx.roundCount + 9;   // 对手异常（麻痹无回合扣血）：2352 翻倍、1257 不触发
             drive_round(b, 0, 0);
-            loss_anom = 9999 - ctx.getPet(1).hp;   // = 3×裸伤（吸体不触发）
+            loss_anom = 9999 - ctx.getPet(1).hp();   // = 3×裸伤（吸体不触发）
             CHECK(loss_anom >= 3 * raw - 1 && loss_anom <= 3 * raw + 1,
                   "TF 核心：对手异常 → 翻倍 +200%（3×裸伤）、1257 不触发");
         }
@@ -237,8 +237,8 @@ int main() {
                          scenario::make_party(foe(/*speed=*/100)));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.getPet(0).hp = 3000;   // 自身体力低于对手
-        ctx.getPet(1).hp = 5000;
+        ctx.getPet(0).hp() = 3000;   // 自身体力低于对手
+        ctx.getPet(1).hp() = 5000;
         // 对手挂"免伤"票（管线 BLOCK 段 → 本击攻击伤害 final=0；SKILL_EFFECT 照常注册）
         ctx.rule_center_.grant_immune(/*owner=*/1, static_cast<int>(ImmunityType::DAMAGE),
                                       ~0ULL, /*anomaly_mask=*/0, /*duration_rounds=*/0,
@@ -249,8 +249,8 @@ int main() {
             ctx.roundCount + 9;   // 对手麻痹：1257 不吸（隔离吸体对换血前提的干扰）
         drive_round(b, 0, 0);
         CHECK_EQ(ctx.ws.resolvedDamage.final, 0, "TG 前提：攻击伤害被盾吸满（final=0）");
-        CHECK_EQ(ctx.getPet(0).hp, 5000, "TG 核心：换血后自身=对手体力 5000");
-        CHECK_EQ(ctx.getPet(1).hp, 3000, "TG 核心：换血后对手=自身体力 3000");
+        CHECK_EQ(ctx.getPet(0).hp(), 5000, "TG 核心：换血后自身=对手体力 5000");
+        CHECK_EQ(ctx.getPet(1).hp(), 3000, "TG 核心：换血后对手=自身体力 3000");
         std::cout << "  [TG] 零伤换血 通过\n";
     }
 

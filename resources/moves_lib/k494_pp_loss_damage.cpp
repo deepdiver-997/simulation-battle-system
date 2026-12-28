@@ -58,7 +58,7 @@ EffectResult effect_2024_current_pp_loss_damage(BattleContext* ctx, const Effect
                      2024, args, "需要不同的双方");
     EFFECT_ARG_GUARD(multiplier >= 0 && multiplier <= std::numeric_limits<int>::max() / 100,
                      2024, args, "倍数非负且可转为安全百分比乘区");
-    if (multiplier == 0 || ctx->getPet(owner).hp <= 0 || ctx->getPet(target).hp <= 0
+    if (multiplier == 0 || ctx->getPet(owner).hp() <= 0 || ctx->getPet(target).hp() <= 0
         || !g_core || !g_core->deal_pink_damage) {
         return EffectResult::kOk;
     }

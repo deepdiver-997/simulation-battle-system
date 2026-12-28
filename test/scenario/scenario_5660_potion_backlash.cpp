@@ -78,26 +78,26 @@ int main() {
             ScenarioBattle b(make_party(mk_self()), make_party(mk_foe()), {}, foe_meds);
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(1).hp = kFoeHp;
+            ctx.getPet(1).hp() = kFoeHp;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
             foe_drink(b);
-            CHECK_EQ(ctx.getPet(1).hp, kFoeHp - kPotionHeal,
+            CHECK_EQ(ctx.getPet(1).hp(), kFoeHp - kPotionHeal,
                      "T5660.a 69：窗内嗑药反噬 -20 → hp 80（实测 " +
-                         std::to_string(ctx.getPet(1).hp) + "）");
+                         std::to_string(ctx.getPet(1).hp()) + "）");
         }
         {   // (b) 对照：未施放 → 正常回复
             const MedicineStock foe_meds{{kHpPotion, 9}};
             ScenarioBattle b(make_party(mk_self()), make_party(mk_foe()), {}, foe_meds);
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(1).hp = kFoeHp;
+            ctx.getPet(1).hp() = kFoeHp;
             idle_round(b);
             foe_drink(b);
-            CHECK_EQ(ctx.getPet(1).hp, kFoeHp + kPotionHeal,
+            CHECK_EQ(ctx.getPet(1).hp(), kFoeHp + kPotionHeal,
                      "T5660.b 69 对照：未施放 → 嗑药正常回复 +20 → hp 120（实测 " +
-                         std::to_string(ctx.getPet(1).hp) + "）");
+                         std::to_string(ctx.getPet(1).hp()) + "）");
         }
         {   // (c) 窗过期：R2-R8 挂机后嗑药恢复
             const MedicineStock foe_meds{{kHpPotion, 9}};
@@ -110,11 +110,11 @@ int main() {
             for (int i = 0; i < 7; ++i) {   // R2..R8（roundCount 8-0 ≥ 5）
                 idle_round(b);
             }
-            ctx.getPet(1).hp = kFoeHp;
+            ctx.getPet(1).hp() = kFoeHp;
             foe_drink(b);
-            CHECK_EQ(ctx.getPet(1).hp, kFoeHp + kPotionHeal,
+            CHECK_EQ(ctx.getPet(1).hp(), kFoeHp + kPotionHeal,
                      "T5660.c 69 窗过期：R9 嗑药恢复正常 +20 → hp 120（实测 " +
-                         std::to_string(ctx.getPet(1).hp) + "）");
+                         std::to_string(ctx.getPet(1).hp()) + "）");
         }
         std::cout << "  [T5660] 69 窗内反噬 / 未施放对照 / 窗过期 通过\n";
     }

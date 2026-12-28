@@ -8,7 +8,7 @@
 //   - 击杀归因过滤：EVENT_DEATH 的 actor 必须==自身；对手被别的来源击杀不触发
 //     （本场景用"未击败"分支覆盖门闭）。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/pet_factory.h>
 #include <entities/numerical-properties.h>
@@ -56,7 +56,7 @@ int audit(const BattleContext& ctx) {
     if (it == ctx.plugin_storage.end()) {
         return -1;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -1;

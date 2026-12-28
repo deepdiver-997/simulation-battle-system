@@ -186,7 +186,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         play_round_self_acts(b, 0);
         const int raw = ctx.ws.raw_attack_damage[0];
-        const int loss = 1000000 - ctx.getPet(1).hp;
+        const int loss = 1000000 - ctx.getPet(1).hp();
         CHECK(raw > 0, "T5 前提：红伤台账非零");
         CHECK_EQ(loss, raw, "T5 核心：对手无能力下降 → 不附加（loss == raw）");
         std::cout << "  [T5] 167 深海狂啮 无下降负例 通过（raw " << raw << "）\n";
@@ -202,7 +202,7 @@ int main() {
         ctx.ability_levels[1][kAtkSlot] = -1;   // 六槽权威态直写（680 T5b 同款）
         play_round_self_acts(b, 0);
         const int raw = ctx.ws.raw_attack_damage[0];
-        const int loss = 1000000 - ctx.getPet(1).hp;
+        const int loss = 1000000 - ctx.getPet(1).hp();
         CHECK_EQ(loss, raw + 100, "T6 核心：对手有下降 → 附加 {0}=100 FIXED");
         std::cout << "  [T6] 167 深海狂啮 附加 100 通过\n";
     }
@@ -217,7 +217,7 @@ int main() {
         ctx.ability_levels[1][kAccSlot] = -2;
         play_round_self_acts(b, 0);
         const int raw = ctx.ws.raw_attack_damage[0];
-        const int loss = 1000000 - ctx.getPet(1).hp;
+        const int loss = 1000000 - ctx.getPet(1).hp();
         CHECK_EQ(loss, raw + 30,
                  "T7 核心：命中槽下降也判 → 附加 {0}=30（第二载体 + 任意槽判据）");
         std::cout << "  [T7] 167 残影叶刃闪 附加 30（命中槽下降）通过\n";
@@ -232,7 +232,7 @@ int main() {
         BattleContext& ctx = b.ctx();
         play_round_self_acts(b, 0);
         const int raw = ctx.ws.raw_attack_damage[0];
-        const int loss = 1000000 - ctx.getPet(1).hp;
+        const int loss = 1000000 - ctx.getPet(1).hp();
         CHECK_EQ(loss, raw, "T8 核心：第二载体无下降 → 不附加");
         std::cout << "  [T8] 167 残影叶刃闪 无下降负例 通过\n";
     }
@@ -249,7 +249,7 @@ int main() {
         ctx.ability_levels[0][kSpdSlot] = -1;   // 己方有下降 → 对手的 167 判据成立
         play_round_foe_acts(b, 0);
         const int raw1 = ctx.ws.raw_attack_damage[1];
-        const int loss = 999999 - ctx.getPet(0).hp;
+        const int loss = 999999 - ctx.getPet(0).hp();
         CHECK(raw1 > 0, "T9 前提：对手红伤台账非零");
         CHECK_EQ(loss, raw1 + 100,
                  "T9 核心：167 落在出手侧槽 → 己方承伤 = 红伤 + 100 粉伤");

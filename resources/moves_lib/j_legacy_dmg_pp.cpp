@@ -46,7 +46,7 @@ EffectResult effect_105_missing_fraction_drain(BattleContext* ctx, const EffectA
     if (!g_core || !g_core->fixed_damage || !g_core->heal_amount) {
         return EffectResult::kOk;
     }
-    const int missing = max_hp_of(ctx, opp) - ctx->getPet(opp).hp;
+    const int missing = max_hp_of(ctx, opp) - ctx->getPet(opp).hp();
     if (missing <= 0) {
         return EffectResult::kOk;   // 对手满血：无损伤可结算
     }
@@ -54,9 +54,9 @@ EffectResult effect_105_missing_fraction_drain(BattleContext* ctx, const EffectA
     if (dmg <= 0) {
         return EffectResult::kOk;
     }
-    const int before = ctx->getPet(opp).hp;
+    const int before = ctx->getPet(opp).hp();
     (void)g_core->fixed_damage(ctx, opp, dmg);
-    const int dealt = before - ctx->getPet(opp).hp;
+    const int dealt = before - ctx->getPet(opp).hp();
     if (dealt > 0) {
         g_core->heal_amount(ctx, self, dealt);   // 回吸按实扣（封回血生效，2274 口径）
     }
@@ -119,4 +119,4 @@ EffectResult effect_656_chance_random_pp_zero(BattleContext* ctx, const EffectAr
 
 SKILL_EFFECT(105, effect_105_missing_fraction_drain)
 SKILL_EFFECT(423, effect_423_def_equal_fixed)
-SKILL_EFFECT(656, effect_656_chance_random_pp_zero)
+SKILL_EFFECT_AUDITED(656, effect_656_chance_random_pp_zero)

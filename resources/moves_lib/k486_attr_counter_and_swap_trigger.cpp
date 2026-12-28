@@ -322,7 +322,7 @@ EffectResult effect_2060_attr_use_counter_heal(BattleContext* ctx, const EffectA
             // 造成等量百分比伤害（1005 家族实口径：等量=实际恢复量 hp delta，
             // healed=0 → 不反伤——满血钳零/封回血两档统一）。
             set_storage_int_local(c, audit_key_of(k2060AuditBase, self, 1), 1);
-            if (c->getPet(self).hp <= 0) {
+            if (c->getPet(self).hp() <= 0) {
                 return;   // 生存门（K453 保守读法）：自身已倒不恢复不反伤
             }
             const int healed = heal_max_hp_fraction(c, self, denom);
@@ -372,7 +372,7 @@ EffectResult k486_1562_round_start_tick(BattleContext* ctx, const EffectArgs& ar
     }
     set_storage_int_local(ctx, audit_key_of(k1562AuditBase, self, 14),
                           storage_int_local(ctx, audit_key_of(k1562AuditBase, self, 14)) + 1);
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;   // 生存门（K453 保守读法）
     }
     if (!g_core || !g_core->apply_anomaly_checked) {

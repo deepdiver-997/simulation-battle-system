@@ -80,7 +80,7 @@ EffectResult k205_325_skill_effect(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;   // 只增攻击技（K4 判据：类型表门）
     }
     ElfPet& self = ctx->getPet(owner);
-    if (self.hp <= 0 || self.hp != resolve_pet_max_hp(self)) {
+    if (self.hp() <= 0 || self.hp() != resolve_pet_max_hp(self)) {
         return EffectResult::kOk;   // 满血门
     }
     auto& view = ctx->ws.skill_power_view[owner];

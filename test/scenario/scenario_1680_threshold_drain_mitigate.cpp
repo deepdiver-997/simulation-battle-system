@@ -87,7 +87,7 @@ int main() {
             CHECK_EQ(pinks.back(), 99998 / 3,
                      "T1680.a 1104：吸取 max/3=33332（实测 " + std::to_string(pinks.back()) +
                          "）");
-            CHECK_EQ(99998 - ctx.getPet(1).hp, ctx.resolvedDamage.final + pinks.back(),
+            CHECK_EQ(99998 - ctx.getPet(1).hp(), ctx.resolvedDamage.final + pinks.back(),
                      "T1680.a 对手 hp 差 == 红 + 吸取量");
         }
         {   // (b) atk=3000 红≥300 → 门关

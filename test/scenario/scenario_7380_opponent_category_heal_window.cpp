@@ -64,17 +64,17 @@ ElfPet mk_foe(int attacker) {
 
 // 压低己方血量：满血时 heal_amount 封顶会空洞通过（SOP §五.2，K381/K383 同坑）
 void lower_hp(ScenarioBattle& b) {
-    b.ctx().getPet(0).hp = 50000;
+    b.ctx().getPet(0).hp() = 50000;
 }
 
 // 己方用 self_idx 号技能（默认载体 slot0）、对手用 foe_idx 号技能；返回己方 hp 净变化
 int round_net(ScenarioBattle& b, int foe_idx, int self_idx = 0) {
     BattleContext& ctx = b.ctx();
-    const int hp_before = ctx.getPet(0).hp;
+    const int hp_before = ctx.getPet(0).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, self_idx);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, foe_idx);
     b.drive();
-    return ctx.getPet(0).hp - hp_before;
+    return ctx.getPet(0).hp() - hp_before;
 }
 
 }  // namespace
@@ -105,15 +105,15 @@ int main() {
         b.start();
         lower_hp(b);
         BattleContext& ctx = b.ctx();
-        const int hp0 = ctx.getPet(0).hp;
+        const int hp0 = ctx.getPet(0).hp();
         round_net(b, 0);                  // r1：+80
-        const int hp1 = ctx.getPet(0).hp;
+        const int hp1 = ctx.getPet(0).hp();
         round_net(b, 0, 1);               // r2：印主换拍打（不重注册）→ 窗内第 2 回合 +80
-        const int gained = ctx.getPet(0).hp - hp1;
+        const int gained = ctx.getPet(0).hp() - hp1;
         CHECK_EQ(gained, 80, "T7380.b r2 窗内应 +80（实测 " +
                                  std::to_string(gained) + "）");
         round_net(b, 0, 1);               // r3：窗过期 → 不恢复（刀 miss 无伤 → 净 0）
-        const int total = ctx.getPet(0).hp - hp0;
+        const int total = ctx.getPet(0).hp() - hp0;
         CHECK_EQ(total, 160, "T7380.b 三回合合计应恰 +160（实测 " +
                                  std::to_string(total) + "）");
         std::cout << "  [T7380.b] 659 窗界两回合 +160/过期不恢复 通过\n";
@@ -125,11 +125,11 @@ int main() {
         b.start();
         lower_hp(b);
         BattleContext& ctx = b.ctx();
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        const int d = ctx.getPet(0).hp - hp_before;
+        const int d = ctx.getPet(0).hp() - hp_before;
         CHECK_EQ(d, 0, "T7380.c 对手 NONE → 不算使用 → 不恢复（实测 " +
                            std::to_string(d) + "）");
         std::cout << "  [T7380.c] 659 NONE 不算使用 通过\n";

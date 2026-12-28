@@ -99,7 +99,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK(ctx.getPet(1).hp > 0, "T1830.b 前置：对手存活");
+            CHECK(ctx.getPet(1).hp() > 0, "T1830.b 前置：对手存活");
             CHECK(ctx.getPet(0).skills[1].pp <= 3,
                   "T1830.b 1286 门：未击败 PP 不回（槽1 实测 " +
                       std::to_string(ctx.getPet(0).skills[1].pp) + "）");
@@ -120,7 +120,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int foe_loss = kMaxHp - ctx.getPet(1).hp;
+            const int foe_loss = kMaxHp - ctx.getPet(1).hp();
             CHECK(foe_loss >= 673 && foe_loss <= 703,
                   "T1831.a 1272：红伤带+盾值 500（实测 " + std::to_string(foe_loss) +
                       "，带 [673,703]）");
@@ -137,7 +137,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int foe_loss = kMaxHp - ctx.getPet(1).hp;
+            const int foe_loss = kMaxHp - ctx.getPet(1).hp();
             CHECK(foe_loss >= 173 && foe_loss <= 203,
                   "T1831.b 1272 门：无盾仅红伤（实测 " + std::to_string(foe_loss) +
                       "，带 [173,203]）");

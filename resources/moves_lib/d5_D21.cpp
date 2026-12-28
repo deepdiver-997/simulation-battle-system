@@ -82,7 +82,7 @@ EffectResult effect_2108_arm_tick(BattleContext* ctx, const EffectArgs& args) {
     if (owner < 0 || owner > 1 || target < 0 || target > 1) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(target).hp <= 0) {
+    if (ctx->getPet(target).hp() <= 0) {
         return EffectResult::kOk;   // 已击败对手：不武装
     }
     const int slot = lingchao_find_slot(ctx, owner, kLingchaoMarkId);
@@ -175,5 +175,5 @@ EffectResult effect_2108_swap_layers(BattleContext* ctx, const EffectArgs& args)
 
 }  // namespace
 
-SKILL_EFFECT(1233, effect_1233_ramp_drain);
+SKILL_EFFECT_AUDITED(1233, effect_1233_ramp_drain);
 SKILL_EFFECT(2108, effect_2108_swap_layers);

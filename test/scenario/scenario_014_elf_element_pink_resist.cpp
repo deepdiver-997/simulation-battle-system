@@ -82,13 +82,13 @@ int main() {
         battle.drive();  // 回合 1
         const bool r1_grass =
             (battle.ctx().ws.view_elementalAttributes[0][0] == kElementGrass);
-        const int hp_after_r1 = battle.ctx().getPet(0).hp;
+        const int hp_after_r1 = battle.ctx().getPet(0).hp();
         battle.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         battle.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         battle.drive();  // 回合 2
         const bool r2_water =
             (battle.ctx().ws.view_elementalAttributes[0][0] == kElementWater);
-        const int hp_after_r2 = battle.ctx().getPet(0).hp;
+        const int hp_after_r2 = battle.ctx().getPet(0).hp();
         const int dmg_r1 = 800 - hp_after_r1;
         const int dmg_r2 = hp_after_r1 - hp_after_r2;
         // 回合1：sync 在 ROUND_START 效果前 → 基线草（克制 0.5）；回合2：视图水（克制 2.0）
@@ -133,35 +133,35 @@ int main() {
         // N3 免疫粉伤
         const int kPinkImmune =
             ctx.grant_immunity(1, ImmunityType::PINK_DAMAGE, coverage_all());  // 永久免粉
-        const int hp0 = ctx.getPet(1).hp;
+        const int hp0 = ctx.getPet(1).hp();
         deal_damage(&ctx, 1, 100, DamageKind::FIXED, 0);
-        REQUIRE(ctx.getPet(1).hp == hp0);
+        REQUIRE(ctx.getPet(1).hp() == hp0);
         std::cout << "  [N3] 免疫粉伤: FIXED 100 -> HP 不变" << std::endl;
         ctx.revoke_immunity(1, kPinkImmune);
 
         // N4 三种伤害抗性（固定/百分比）+ 减粉
         ctx.getPet(1).damage_resist.fixed_pct = 50;
         ctx.sync_damage_resist_view(1);
-        const int hp1 = ctx.getPet(1).hp;
+        const int hp1 = ctx.getPet(1).hp();
         deal_damage(&ctx, 1, 100, DamageKind::FIXED, 0);
-        REQUIRE(hp1 - ctx.getPet(1).hp == 50);
-        std::cout << "  [N4] 固定抗性50%: FIXED 100 -> " << (hp1 - ctx.getPet(1).hp) << std::endl;
+        REQUIRE(hp1 - ctx.getPet(1).hp() == 50);
+        std::cout << "  [N4] 固定抗性50%: FIXED 100 -> " << (hp1 - ctx.getPet(1).hp()) << std::endl;
         ctx.getPet(1).damage_resist.fixed_pct = 0;
         ctx.sync_damage_resist_view(1);
         ctx.getPet(1).damage_resist.percent_pct = 50;
         ctx.sync_damage_resist_view(1);
-        const int hp1b = ctx.getPet(1).hp;
+        const int hp1b = ctx.getPet(1).hp();
         deal_damage(&ctx, 1, 50, DamageKind::PERCENT, 0);  // 50% 最大体力 = 2500
-        REQUIRE(hp1b - ctx.getPet(1).hp == 1250);           // 50% 百分比抗性 → 1250
-        std::cout << "  [N4b] 百分比抗性50%: PERCENT 50% -> " << (hp1b - ctx.getPet(1).hp)
+        REQUIRE(hp1b - ctx.getPet(1).hp() == 1250);           // 50% 百分比抗性 → 1250
+        std::cout << "  [N4b] 百分比抗性50%: PERCENT 50% -> " << (hp1b - ctx.getPet(1).hp())
                   << " (2500→1250)" << std::endl;
         ctx.getPet(1).damage_resist.percent_pct = 0;
         ctx.sync_damage_resist_view(1);
         ctx.pink_reduce_pct[1] = 25;
-        const int hp2 = ctx.getPet(1).hp;
+        const int hp2 = ctx.getPet(1).hp();
         deal_damage(&ctx, 1, 100, DamageKind::FIXED, 0);
-        REQUIRE(hp2 - ctx.getPet(1).hp == 75);
-        std::cout << "  [N4c] 减粉25%: FIXED 100 -> " << (hp2 - ctx.getPet(1).hp) << std::endl;
+        REQUIRE(hp2 - ctx.getPet(1).hp() == 75);
+        std::cout << "  [N4c] 减粉25%: FIXED 100 -> " << (hp2 - ctx.getPet(1).hp()) << std::endl;
         ctx.pink_reduce_pct[1] = 0;
 
         // N5 粉转真（**无全局开关**：效果自己读即时结算结果）
@@ -169,28 +169,28 @@ int main() {
         //   final <= 0 && absorbed == 0 → 被免疫/免减挡下（免疫型粉转真的判据）
         const int kPinkImmuneN5 =
             ctx.grant_immunity(1, ImmunityType::PINK_DAMAGE, coverage_all());  // 永久免粉
-        const int hp3 = ctx.getPet(1).hp;
+        const int hp3 = ctx.getPet(1).hp();
         const PinkDamageResolved before5 = ctx.resolvedPink;
         (void)before5;
         deal_pink_damage(&ctx, 1, 100, DamageKind::FIXED, 0);
         const PinkDamageResolved& r5 = ctx.resolvedPink;
         REQUIRE(r5.final <= 0 && r5.absorbed == 0);   // 被免粉挡下
         deal_damage(&ctx, 1, r5.raw, DamageKind::TRUE_DMG, 0);   // 效果自己补等量真伤
-        REQUIRE(hp3 - ctx.getPet(1).hp == 100);
-        std::cout << "  [N5] 粉转真: FIXED 100 -> 真伤 " << (hp3 - ctx.getPet(1).hp) << std::endl;
+        REQUIRE(hp3 - ctx.getPet(1).hp() == 100);
+        std::cout << "  [N5] 粉转真: FIXED 100 -> 真伤 " << (hp3 - ctx.getPet(1).hp()) << std::endl;
         ctx.revoke_immunity(1, kPinkImmuneN5);
 
         // N6 免粉补偿一类：效果侧比较 HP
         const int kPinkImmuneN6 =
             ctx.grant_immunity(1, ImmunityType::PINK_DAMAGE, coverage_all());  // 永久免粉
-        const int hp4 = ctx.getPet(1).hp;
+        const int hp4 = ctx.getPet(1).hp();
         deal_damage(&ctx, 1, 100, DamageKind::FIXED, 0);
-        if (ctx.getPet(1).hp == hp4) {
+        if (ctx.getPet(1).hp() == hp4) {
             deal_damage(&ctx, 1, 60, DamageKind::TRUE_DMG, 0);  // 被挡 → 补偿真伤
         }
-        REQUIRE(hp4 - ctx.getPet(1).hp == 60);
+        REQUIRE(hp4 - ctx.getPet(1).hp() == 60);
         std::cout << "  [N6] 免粉补偿一类: 免疫挡粉(HP不变) -> 补偿真伤 "
-                  << (hp4 - ctx.getPet(1).hp) << std::endl;
+                  << (hp4 - ctx.getPet(1).hp()) << std::endl;
     }
 
     //========== N7 暴击抗性（三种伤害抗性之一：**乘整段**） ==========
@@ -216,7 +216,7 @@ int main() {
         b0.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b0.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b0.drive();
-        const int dmg_no_resist = 5000 - b0.ctx().getPet(1).hp;
+        const int dmg_no_resist = 5000 - b0.ctx().getPet(1).hp();
 
         scenario::ScenarioBattle b1(scenario::make_party(atk), scenario::make_party(def));
         b1.start();
@@ -226,7 +226,7 @@ int main() {
         b1.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b1.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b1.drive();
-        const int dmg_with_resist = 5000 - b1.ctx().getPet(1).hp;
+        const int dmg_with_resist = 5000 - b1.ctx().getPet(1).hp();
 
         // 2 倍暴击 + 50% 暴击抗性 → 净倍率 2×0.5 = **1.0**：dmg_with ≈ dmg_no * 0.5（±8% 随机容差）
         // （若按旧的"只削加成"口径会得 1.5 倍，即 dmg_no*0.75 —— 这里刻意与它拉开）
@@ -271,9 +271,9 @@ int main() {
         // ws 视图已从新上场精灵重基
         REQUIRE(ctx.ws.eff_fixed_resist_pct[0] == 50);
         // 实际结算：FIXED 100 → 50（抗性仍生效）
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         deal_damage(&ctx, 0, 100, DamageKind::FIXED, 1);
-        const int taken = hp_before - ctx.getPet(0).hp;
+        const int taken = hp_before - ctx.getPet(0).hp();
         REQUIRE(taken == 50);
         std::cout << "  [N8] 本体抗性跨切换保留: 切走再切回后 FIXED 100 -> " << taken
                   << " (50% 抗性仍生效)" << std::endl;
@@ -294,18 +294,18 @@ int main() {
         ctx.sync_damage_resist_view(1);
         REQUIRE(ctx.ws.eff_fixed_resist_pct[1] == 30);
         ctx.ws.eff_fixed_resist_pct[1] = 100;  // buff 生效（本体非 0，才提升）
-        const int hp_a = ctx.getPet(1).hp;
+        const int hp_a = ctx.getPet(1).hp();
         deal_damage(&ctx, 1, 100, DamageKind::FIXED, 0);
-        REQUIRE(ctx.getPet(1).hp == hp_a);                          // 100% 抗性 → 全免
+        REQUIRE(ctx.getPet(1).hp() == hp_a);                          // 100% 抗性 → 全免
         REQUIRE(ctx.getPet(1).damage_resist.fixed_pct == 30);       // 本体未被 buff 改
         std::cout << "  [N9a] buff 视图→100%: FIXED 100 -> 0；本体仍 30%" << std::endl;
 
         // N9b：本体 0（未开抗性）→ buff 不提升 → 伤害全额
         ctx.getPet(1).damage_resist.fixed_pct = 0;
         ctx.sync_damage_resist_view(1);
-        const int hp_b = ctx.getPet(1).hp;
+        const int hp_b = ctx.getPet(1).hp();
         deal_damage(&ctx, 1, 100, DamageKind::FIXED, 0);
-        REQUIRE(hp_b - ctx.getPet(1).hp == 100);
+        REQUIRE(hp_b - ctx.getPet(1).hp() == 100);
         std::cout << "  [N9b] 本体为0 时 buff 不生效: FIXED 100 -> 100" << std::endl;
     }
 

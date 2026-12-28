@@ -57,7 +57,7 @@ K379Runtime& k379_runtime(BattleContext* ctx, int owner) {
     if (!storage.count(kMarkId)) {
         storage[kMarkId] = K379Runtime{};
     }
-    return std::any_cast<K379Runtime&>(storage[kMarkId]);
+    return storage_cast<K379Runtime&>(storage[kMarkId]);
 }
 
 // ── 宿主行参数（db_at 原序读 owned_int_args——K279/K363 同款）──────────────────
@@ -119,7 +119,7 @@ EffectResult k379_1381_arm(BattleContext* ctx, const SoulNodeArgs& a) {
                 return;
             }
             const int opp = 1 - owner;
-            if (c->getPet(opp).hp <= 0) {
+            if (c->getPet(opp).hp() <= 0) {
                 return;
             }
             int base_pct = 40;
@@ -167,13 +167,13 @@ EffectResult k379_1381_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
     if (!onstage_has_soul_mark(ctx, owner, kMarkId)) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(owner).hp <= 0) {
+    if (ctx->getPet(owner).hp() <= 0) {
         return EffectResult::kOk;
     }
     const HostRow row = host_row(ctx, a, kMarkId);
     K379Runtime& rt = k379_runtime(ctx, owner);
-    const int my_hp = ctx->getPet(owner).hp;
-    const int foe_hp = ctx->getPet(1 - owner).hp;
+    const int my_hp = ctx->getPet(owner).hp();
+    const int foe_hp = ctx->getPet(1 - owner).hp();
     if (my_hp > foe_hp) {
         const int amp = db_at(row, 1, 0);
         if (amp > 0) {
@@ -197,7 +197,7 @@ EffectResult k379_1381_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
     if (!onstage_has_soul_mark(ctx, owner, kMarkId)) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(owner).hp <= 0) {
+    if (ctx->getPet(owner).hp() <= 0) {
         return EffectResult::kOk;
     }
     K379Runtime& rt = k379_runtime(ctx, owner);

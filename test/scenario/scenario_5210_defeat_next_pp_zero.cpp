@@ -9,7 +9,7 @@
 //       （绝对量断言，不写"与对照相等"）。
 //   - 只作用于"下只"：pending 在登场时清零；本场景 (a) 断言旧宠已死、新宠才被清零。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/pet_factory.h>
 #include <entities/numerical-properties.h>
@@ -74,7 +74,7 @@ int storage_int(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -1;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -1;

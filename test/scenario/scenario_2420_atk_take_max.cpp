@@ -63,7 +63,7 @@ int probe_red(int carrier, int atk, int asym_special) {
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
-    return kMaxHp - ctx.getPet(1).hp;
+    return kMaxHp - ctx.getPet(1).hp();
 }
 
 }  // namespace

@@ -9,7 +9,7 @@
 //     自身体力 1000 < max/3=1666 → 吸取对手 max/3=33333。属技无红伤 → 对手
 //     hp 99999→66666 精确；自身 1000→5000（+33333 钳满）。对照 hp=4000（不 <1666）
 //     → 对手/自身血量均不变。
-#include <any>
+#include <utils/flat_storage.h>
 #include <iostream>
 
 #include <entities/pet_factory.h>
@@ -42,7 +42,7 @@ void accuracy_100(ElfPet& p, bool must_hit) {
 ElfPet mk_self(int skill, int hp, int atk = 0) {
     ElfPet p = make_pet(1, "己方", {skill, kPaiDa, kPaiDa, kPaiDa, kPaiDa},
                         /*speed=*/300, atk, /*hp=*/5000);
-    p.hp = hp;   // 压当前体力（max 仍是 5000）
+    p.hp() = hp;   // 压当前体力（max 仍是 5000）
     accuracy_100(p, /*must_hit=*/true);
     return p;
 }
@@ -59,7 +59,7 @@ int stor(const BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return 0;
     }
-    const int* p = std::any_cast<int>(&it->second);
+    const int* p = storage_cast<int>(&it->second);
     return p ? *p : 0;
 }
 
@@ -77,14 +77,14 @@ int main() {
             ScenarioBattle b(make_party(mk_self(kRuiZhua, /*hp=*/4000)), make_party(mk_foe()));
             b.start();
             BattleContext& ctx = b.ctx();
-            const int foe_before = ctx.getPet(1).hp;
+            const int foe_before = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
             CHECK_EQ(stor(ctx, kAudit1136), 1333,
                      "T5110.a 1136：审计槽粉伤 = 4000/3 = 1333（实测 " +
                          std::to_string(stor(ctx, kAudit1136)) + "）");
-            const int loss = foe_before - ctx.getPet(1).hp;
+            const int loss = foe_before - ctx.getPet(1).hp();
             CHECK(loss >= 1333 && loss <= 1345,
                   "T5110.a 1136：对手掉血 = 粉伤 1333 + 保底红伤（实测 " +
                       std::to_string(loss) + "）");
@@ -93,13 +93,13 @@ int main() {
             ScenarioBattle b(make_party(mk_self(kRuiZhua, /*hp=*/2000)), make_party(mk_foe()));
             b.start();
             BattleContext& ctx = b.ctx();
-            const int foe_before = ctx.getPet(1).hp;
+            const int foe_before = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
             CHECK_EQ(stor(ctx, kAudit1136), 0,
                      "T5110.b 1136 对照：低体不触发粉伤（审计槽为 0）");
-            const int loss = foe_before - ctx.getPet(1).hp;
+            const int loss = foe_before - ctx.getPet(1).hp();
             CHECK(loss <= 5, "T5110.b 1136 对照：仅保底红伤（实测 " +
                                  std::to_string(loss) + "）");
         }
@@ -118,12 +118,12 @@ int main() {
             CHECK_EQ(stor(ctx, kAudit1137), 33333,
                      "T5110.c 1137：审计槽吸取基数 = 99999/3 = 33333（实测 " +
                          std::to_string(stor(ctx, kAudit1137)) + "）");
-            CHECK_EQ(ctx.getPet(1).hp, 66666,
+            CHECK_EQ(ctx.getPet(1).hp(), 66666,
                      "T5110.c 1137：对手 99999→66666（实测 " +
-                         std::to_string(ctx.getPet(1).hp) + "）");
-            CHECK_EQ(ctx.getPet(0).hp, 5000,
+                         std::to_string(ctx.getPet(1).hp()) + "）");
+            CHECK_EQ(ctx.getPet(0).hp(), 5000,
                      "T5110.c 1137：自身 1000+33333 钳满 5000（实测 " +
-                         std::to_string(ctx.getPet(0).hp) + "）");
+                         std::to_string(ctx.getPet(0).hp()) + "）");
         }
         {   // (b) 对照 hp 4000 不低于 max/3 → 不吸取
             ScenarioBattle b(make_party(mk_self(kShiJie, /*hp=*/4000)), make_party(mk_foe()));
@@ -134,12 +134,12 @@ int main() {
             b.drive();
             CHECK_EQ(stor(ctx, kAudit1137), 0,
                      "T5110.d 1137 对照：高体不触发吸取（审计槽为 0）");
-            CHECK_EQ(ctx.getPet(1).hp, 99999,
+            CHECK_EQ(ctx.getPet(1).hp(), 99999,
                      "T5110.d 1137 对照：对手体力不变（实测 " +
-                         std::to_string(ctx.getPet(1).hp) + "）");
-            CHECK_EQ(ctx.getPet(0).hp, 4000,
+                         std::to_string(ctx.getPet(1).hp()) + "）");
+            CHECK_EQ(ctx.getPet(0).hp(), 4000,
                      "T5110.d 1137 对照：自身体力不变（实测 " +
-                         std::to_string(ctx.getPet(0).hp) + "）");
+                         std::to_string(ctx.getPet(0).hp()) + "）");
         }
         std::cout << "  [T5110] 1137 低体吸取 + 对照 通过\n";
     }

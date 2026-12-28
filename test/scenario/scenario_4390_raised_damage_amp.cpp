@@ -35,7 +35,7 @@ ElfPet attacker(bool marked, const std::vector<int>& args, int skill_id) {
         skill.must_hit = 1;
         skill.critical_strike_rate = 0;
     }
-    const auto& effects = pet.skills[0].rawEffectRecords;
+    const auto& effects = pet.skills[0].rawEffectRecords();
     if (skill_id == kPetal) {
         CHECK(effects.size() == 1 && effects[0].effect_id == 31
                   && effects[0].args == std::vector<int>({2, 3}),
@@ -79,9 +79,9 @@ Hit use_once(bool marked, int boost_slot = -1, std::vector<int> args = {2, 20},
     CHECK(ctx.ws.skill_resolution_flags[0].allowAttackDamagePipeline,
           "前提：真实技能成功，红伤管线未被跳过");
     ctx.ws.damage_add_pct[0] += other_amp;  // 另一独立通用加算来源（在回合 reset 后设置）
-    const int hp_before = b.pet(1).hp;
+    const int hp_before = b.pet(1).hp();
     reach(b, State::BATTLE_FIRST_AFTER_ACTION);
-    const Hit hit{hp_before - b.pet(1).hp, ctx.resolvedDamage};
+    const Hit hit{hp_before - b.pet(1).hp(), ctx.resolvedDamage};
     CHECK_EQ(hit.loss, hit.damage.final, "真实HP差等于本次最终红伤，没有混入粉伤/技能附伤");
     CHECK(hit.loss > 0 && hit.damage.base > 0, "前提：真实攻击造成正红伤");
     CHECK_EQ(ctx.ws.damage_add_pct[0], other_amp,

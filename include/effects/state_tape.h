@@ -50,6 +50,7 @@ struct StateSample {
 
     // 本时点内 drain 投递过的事件（含级联波次）。语义事件流，用于让前端知道"为什么变了"。
     std::vector<BattleEvent> events;
+    int pet_epoch[2] = {-1, -1};  // 同槽再次登场也不能继承上一只的飘字。
 
     bool operator==(const StateSample&) const = default;
 };
@@ -82,7 +83,7 @@ public:
     void record(int state, int round, int actor, const int hp[2], const int max_hp[2],
                 const int levels[2][kSampleLevelSlots], int pending_damage, int resolved_damage,
                 const int pet_id[2] = nullptr, const std::string* pet_name = nullptr,
-                const int pet_slot[2] = nullptr) {
+                const int pet_slot[2] = nullptr, const int pet_epoch[2] = nullptr) {
         if (!enabled_) {
             current_events_.clear();
             return;
@@ -100,6 +101,9 @@ public:
                 s.pet_name[i] = pet_name[i];
                 if (pet_slot) {
                     s.pet_slot[i] = pet_slot[i];
+                }
+                if (pet_epoch && s.pet_slot[i] >= 0) {
+                    s.pet_epoch[i] = pet_epoch[i];
                 }
             }
             for (int k = 0; k < kSampleLevelSlots; ++k) {

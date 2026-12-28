@@ -72,7 +72,7 @@ EffectResult effect_900_lowhp_double_heal(BattleContext* ctx, const EffectArgs& 
     if (base <= 0) {
         return EffectResult::kOk;
     }
-    const int amount = (ctx->getPet(self).hp * low_denom < max_hp_of(ctx, self))
+    const int amount = (ctx->getPet(self).hp() * low_denom < max_hp_of(ctx, self))
                            ? base * 2   // 体力少于 1/{1} → 翻倍（1397 整数直乘口径）
                            : base;
     (void)g_core->heal_amount(ctx, self, amount);

@@ -41,7 +41,7 @@ int j305_max_hp_of(const ElfPet& pet) {
         max_hp = pet.numericalProperties[NumericalPropertyIndex::HP];
     }
     if (max_hp <= 0) {
-        max_hp = pet.hp;
+        max_hp = pet.hp();
     }
     return max_hp;
 }
@@ -75,7 +75,7 @@ EffectResult j305_1883_round_end_heal(BattleContext* ctx, const EffectArgs& args
     if (self < 0 || self > 1 || opp < 0 || opp > 1 || denom <= 0) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;   // 已倒下 → 不回血
     }
     const int amount = j305_max_hp_of(ctx->getPet(opp)) / denom;
@@ -98,7 +98,7 @@ EffectResult j305_1883_after_action(BattleContext* ctx, const EffectArgs& args) 
         || j305_bucket_acting_side(ctx) != self) {
         return EffectResult::kOk;   // 只在本侧行动结束那格结算
     }
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;   // 击败门：倒下则不回血
     }
     (void)register_round_effect(ctx, State::BATTLE_ROUND_END, self, 1883,

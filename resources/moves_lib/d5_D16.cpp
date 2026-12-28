@@ -23,7 +23,7 @@
 
 #include "common.h"
 
-#include <any>
+#include <utils/flat_storage.h>
 #include <memory>
 #include <vector>
 
@@ -41,7 +41,7 @@ int storage_int(const BattleContext* ctx, int key) {
     if (it == ctx->plugin_storage.end()) {
         return 0;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : 0;
 }
 
@@ -106,6 +106,11 @@ EffectResult effect_833_round_end_drain(BattleContext* ctx, const EffectArgs& ar
 }
 
 EffectResult effect_833_undeathed_bridge(BattleContext* ctx, const EffectArgs& args) {
+    // Tagged ticks keep the registered cast identity across cloning.
+    if (args.int_count == 3 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 3) {
+        return effect_833_round_end_drain(ctx, args);
+    }
     if (!ctx || !args.int_args || args.int_count < 3) {
         return EffectResult::kOk;
     }
@@ -115,11 +120,14 @@ EffectResult effect_833_undeathed_bridge(BattleContext* ctx, const EffectArgs& a
     if (self < 0 || self > 1 || opp < 0 || opp > 1 || denom <= 0) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         return EffectResult::kOk;   // 当回合击败了对手 → 不吸取
     }
-    register_once_this_round(ctx, State::BATTLE_OLD_ROUND_END_1, self, 833,
-                             {self, opp, denom}, &effect_833_round_end_drain);
+    const auto timing = State::BATTLE_OLD_ROUND_END_1;
+    Effect effect(833, 0, self, 1, EffectArgs({self, opp, denom}, {0}, {3}), &effect_833_undeathed_bridge);
+    ContinuousEffect node(std::move(effect), timing, self, 1, ctx->roundCount);
+    node.source_id_ = 833;
+    ctx->register_skill_effect(timing, self, std::move(node));
     return EffectResult::kOk;
 }
 
@@ -132,7 +140,7 @@ void effect_840_enter_drain(BattleContext* ctx, const BattleEvent& ev, int self,
     const int* armed = nullptr;
     const auto it = ctx->plugin_storage.find(k840ArmKey + self);
     if (it != ctx->plugin_storage.end()) {
-        armed = std::any_cast<int>(&it->second);
+        armed = storage_cast<int>(&it->second);
     }
     if (!armed || *armed == 0) {
         return;
@@ -153,7 +161,7 @@ EffectResult effect_840_kill_bridge(BattleContext* ctx, const EffectArgs& args) 
     if (self < 0 || self > 1 || opp < 0 || opp > 1 || denom <= 0) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(opp).hp > 0) {
+    if (ctx->getPet(opp).hp() > 0) {
         return EffectResult::kOk;   // 当回合未击败 → 不武装
     }
     ctx->plugin_storage[k840ArmKey + self] = 1;
@@ -196,7 +204,7 @@ EffectResult effect_1709_undeathed_heal_bridge(BattleContext* ctx, const EffectA
     if (self < 0 || self > 1 || opp < 0 || opp > 1) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         ctx->plugin_storage[k1709DealtKey + self] = 0;
         return EffectResult::kOk;   // 击败了对手 → 不回血
     }
@@ -226,9 +234,9 @@ EffectResult effect_1709_pink_and_heal(BattleContext* ctx, const EffectArgs& arg
     if (amount <= 0) {
         return EffectResult::kOk;
     }
-    const int hp_before = ctx->seerRobot[opp].elfPets[opp_slot].hp;
+    const int hp_before = ctx->seerRobot[opp].elfPets[opp_slot].hp();
     (void)g_core->deal_pink_damage(ctx, opp, amount, DamageKind::PERCENT_VALUE, self);
-    const int dealt = hp_before - ctx->seerRobot[opp].elfPets[opp_slot].hp;
+    const int dealt = hp_before - ctx->seerRobot[opp].elfPets[opp_slot].hp();
     ctx->plugin_storage[k1709DealtKey + self] = dealt > 0 ? dealt : 0;
     // 未击败判定交给 AFTER_ACTION 桥（技能效果时点早于伤害/死亡，此处不知胜负）。
     register_after_action_bridge(ctx, self, 1709, {self, opp},
@@ -239,6 +247,6 @@ EffectResult effect_1709_pink_and_heal(BattleContext* ctx, const EffectArgs& arg
 }  // namespace
 
 SKILL_EFFECT(1670, effect_1670_fatigue_or_break);
-SKILL_EFFECT(833, effect_833_undeathed_bridge);
+SKILL_EFFECT_AUDITED(833, effect_833_undeathed_bridge);
 SKILL_EFFECT(840, effect_840_drain_next_on_kill);
 SKILL_EFFECT(1709, effect_1709_pink_and_heal);

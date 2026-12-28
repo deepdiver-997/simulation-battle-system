@@ -19,13 +19,17 @@ void PinkDamagePipeline::run(BattleContext* ctx, int actor, int target) {
             if (i == 1 && owner == actor) {
                 continue;  // actor == target：只跑一趟
             }
-            for (auto& e : buckets_[static_cast<int>(phase)][owner]) {
+            const Range& range = ranges_[static_cast<int>(phase)][owner];
+            for (uint32_t j = range.begin; j < range.end; ++j) {
+                PinkDamageEffect& e = entries_[j];
                 // 切换作废的条目跳过（惰性；真正移除在下次 register_effect 压实）。
                 if (!e.team && e.valid_id != ctx->pipeline_valid_id[owner]) {
                     continue;
                 }
-                if (e.fn) {
-                    e.fn(ctx, owner);
+                if (e.invoke) {
+                    e.invoke(ctx, owner, e.payload);
+                } else if (e.closure && *e.closure) {
+                    (*e.closure)(ctx, owner);   // 捕获闭包后备（准入永不放行克隆）
                 }
             }
         }

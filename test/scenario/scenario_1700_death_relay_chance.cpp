@@ -11,7 +11,7 @@
 //     （4399 文本"攻击+2、防御+2"与切片逐一吻合）。
 #include <iostream>
 
-#include <any>
+#include <utils/flat_storage.h>
 
 #include <entities/pet_factory.h>
 #include <entities/numerical-properties.h>
@@ -72,9 +72,9 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(std::any_cast<int>(ctx.plugin_storage[kAuditBase + 0]), 50,
+            CHECK_EQ(storage_cast<int>(ctx.plugin_storage[kAuditBase + 0]), 50,
                      "T1700.a 1424：无提升申报 50（实测 " +
-                         std::to_string(std::any_cast<int>(ctx.plugin_storage[kAuditBase + 0])) + "）");
+                         std::to_string(storage_cast<int>(ctx.plugin_storage[kAuditBase + 0])) + "）");
         }
         // b) 自身 +2 提升 → 申报 100（翻倍封顶）
         {
@@ -87,9 +87,9 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(std::any_cast<int>(ctx.plugin_storage[kAuditBase + 0]), 100,
+            CHECK_EQ(storage_cast<int>(ctx.plugin_storage[kAuditBase + 0]), 100,
                      "T1700.b 1424：有提升申报 100（实测 " +
-                         std::to_string(std::any_cast<int>(ctx.plugin_storage[kAuditBase + 0])) + "）");
+                         std::to_string(storage_cast<int>(ctx.plugin_storage[kAuditBase + 0])) + "）");
         }
         std::cout << "  [T1700] 1424 提升翻倍审计 通过\n";
     }

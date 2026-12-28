@@ -149,11 +149,11 @@ int main() {
         BattleContext& ctx = b.ctx();
         grant_foe_anomaly_immune(b);
         play_round(b, 0, 0);   // R1：武装（落地失败 → 补偿 1 回合 +50%）
-        const int f1 = ctx.getPet(1).hp;
+        const int f1 = ctx.getPet(1).hp();
         play_round(b, 1, 1);   // R2：+50%
-        const int f2 = ctx.getPet(1).hp;
+        const int f2 = ctx.getPet(1).hp();
         play_round(b, 1, 1);   // R3：过期正常
-        const int f3 = ctx.getPet(1).hp;
+        const int f3 = ctx.getPet(1).hp();
         const int d2 = f1 - f2;
         const int d3 = f2 - f3;
         CHECK(d3 > 0, "T2b 前提：R3 正常伤害为正");
@@ -230,13 +230,13 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         play_round(b, 0, 0);   // R1：己方武装 + 对手属性技触发
-        const int s1 = ctx.getPet(0).hp;
+        const int s1 = ctx.getPet(0).hp();
         play_round(b, 1, 1);   // R2：对手攻击 -200
-        const int s2 = ctx.getPet(0).hp;
+        const int s2 = ctx.getPet(0).hp();
         play_round(b, 1, 1);   // R3：窗内
-        const int s3 = ctx.getPet(0).hp;
+        const int s3 = ctx.getPet(0).hp();
         play_round(b, 1, 1);   // R4：过期正常
-        const int s4 = ctx.getPet(0).hp;
+        const int s4 = ctx.getPet(0).hp();
         const int d2 = s1 - s2;
         const int d3 = s2 - s3;
         const int d4 = s3 - s4;
@@ -257,11 +257,11 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         play_round(b, 0, 0);   // R1：触发 → 对手下1次攻击技无效
-        const int s1 = ctx.getPet(0).hp;
+        const int s1 = ctx.getPet(0).hp();
         play_round(b, 1, 1);   // R2：对手攻击被无效
-        CHECK(ctx.getPet(0).hp == s1, "T8 核心：R2 对手攻击无效（零伤）");
+        CHECK(ctx.getPet(0).hp() == s1, "T8 核心：R2 对手攻击无效（零伤）");
         play_round(b, 1, 1);   // R3：次数耗尽 → 正常受伤
-        CHECK(ctx.getPet(0).hp < s1, "T8 核心：R3 恢复正常受伤");
+        CHECK(ctx.getPet(0).hp() < s1, "T8 核心：R3 恢复正常受伤");
         std::cout << "  [T8] 1266 下1次攻击技无效 通过\n";
     }
 
@@ -275,13 +275,13 @@ int main() {
         grant_foe_anomaly_immune(b);    // 压载体伴生 1889 解析件的"100%疲惫(7)"——疲惫会让
                                         // 对手 R2 跳过行动、1890 的次数顺延污染断言（实测）
         play_round(b, 0, 0);            // R1：触发 → 自身下1次固伤-100%
-        const int s1 = ctx.getPet(0).hp;
+        const int s1 = ctx.getPet(0).hp();
         play_round(b, 1, 1);            // R2：990 附加 300 固定粉伤被减 100%，红伤 1~2 照常
-        const int loss2 = s1 - ctx.getPet(0).hp;
+        const int loss2 = s1 - ctx.getPet(0).hp();
         CHECK(loss2 >= 2 && loss2 <= 5, "T9 核心：固伤-100%（粉伤 300 全免，红伤 2~5 照常）");
         grant_round_ticket(b, 0);       // R2 的消除已把首张票清掉：给 R3 的消除门槛续料
         play_round(b, 1, 1);            // R3：次数耗尽 → 粉伤 300 恢复
-        const int delta3 = (s1 - ctx.getPet(0).hp) - loss2;
+        const int delta3 = (s1 - ctx.getPet(0).hp()) - loss2;
         CHECK(delta3 >= 302 && delta3 <= 305, "T9 核心：R3 粉伤 300 恢复（+红伤 2~5）");
         std::cout << "  [T9] 1890 下1次固伤-100% 通过\n";
     }

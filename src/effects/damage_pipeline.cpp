@@ -16,8 +16,9 @@ void DamagePipeline::run(BattleContext* ctx, int attacker, int defender, uint32_
         const int owners[2] = {attacker, defender};
         for (int owner : owners) {
             ElfPet& pet = ctx->getPet(owner);
-            auto& list = buckets_[static_cast<int>(phase)][owner];
-            for (auto& effect : list) {
+            const Range& range = ranges_[static_cast<int>(phase)][owner];
+            for (uint32_t i = range.begin; i < range.end; ++i) {
+                DamageEffect& effect = entries_[i];
                 // 切换作废的条目跳过（惰性；真正的移除在下次 register_effect 压实）。
                 if (!effect.team && effect.valid_id != ctx->pipeline_valid_id[owner]) {
                     continue;
@@ -26,8 +27,10 @@ void DamagePipeline::run(BattleContext* ctx, int attacker, int defender, uint32_
                 if (pet.damage_suppress_mask & cat_bit) {
                     continue;  // 该类别被抑制（如沧岚"挡伤失效"跳过对方的挡伤/检测）
                 }
-                if (effect.fn) {
-                    effect.fn(ctx, owner);
+                if (effect.invoke) {
+                    effect.invoke(ctx, owner, effect.payload);
+                } else if (effect.closure && *effect.closure) {
+                    (*effect.closure)(ctx, owner);   // 捕获闭包后备（准入永不放行克隆）
                 }
             }
         }

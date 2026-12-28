@@ -129,9 +129,9 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             preset_boost(ctx);
-            const int before = ctx.getPet(1).hp;
+            const int before = ctx.getPet(1).hp();
             play_self(b, 0);
-            delta_ok = before - ctx.getPet(1).hp;
+            delta_ok = before - ctx.getPet(1).hp();
         }
         int ctl = 0;
         {
@@ -140,9 +140,9 @@ int main() {
                                                  kZhuangJi})));
             b.start();
             BattleContext& ctx = b.ctx();
-            const int before = ctx.getPet(1).hp;
+            const int before = ctx.getPet(1).hp();
             play_self(b, 0);
-            ctl = before - ctx.getPet(1).hp;
+            ctl = before - ctx.getPet(1).hp();
         }
         CHECK(delta_ok >= 201 && delta_ok <= 202,
               "T1 消强成功 → 200 固伤 + 1~2 攻击伤");
@@ -193,7 +193,7 @@ int main() {
             play_self(b, 1);          // R2 撞击：消费载荷（先制 3+2=5）
             pl_boost = ctx.ws.preemptive_level[0];
             const auto it = ctx.plugin_storage.find(k994ChargesKey0);
-            charges_left = it == ctx.plugin_storage.end() ? -1 : std::any_cast<int>(it->second);
+            charges_left = it == ctx.plugin_storage.end() ? -1 : storage_cast<int>(it->second);
         }
         int pl_ctl = 0;
         {
@@ -225,9 +225,9 @@ int main() {
             BattleContext& ctx = b.ctx();
             preset_boost(ctx);
             play_self(b, 0);          // R1 载体
-            const int before = ctx.getPet(1).hp;
+            const int before = ctx.getPet(1).hp();
             play_self(b, 1);          // R2 撞击（增伤窗）
-            dmg_ok = before - ctx.getPet(1).hp;
+            dmg_ok = before - ctx.getPet(1).hp();
         }
         long long ctl = 0;
         {
@@ -237,9 +237,9 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             play_self(b, 0);
-            const int before = ctx.getPet(1).hp;
+            const int before = ctx.getPet(1).hp();
             play_self(b, 1);
-            ctl = before - ctx.getPet(1).hp;
+            ctl = before - ctx.getPet(1).hp();
         }
         CHECK(dmg_ok > ctl * 3 / 2, "T4 增伤100%：R2 伤害 ≥ 1.5× 对照");
         std::cout << "  [T4] 1037 增伤: 成功=" << dmg_ok << " 对照=" << ctl << "\n";
@@ -297,10 +297,10 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             preset_boost(ctx);
-            const int before = ctx.getPet(1).hp;
+            const int before = ctx.getPet(1).hp();
             play_self(b, 0);
             silenced = ctx.abnormal_status_end_round[1][30] > 0;   // 30=沉默
-            delta_normal = before - ctx.getPet(1).hp;
+            delta_normal = before - ctx.getPet(1).hp();
         }
         bool fallback = false;
         int delta_pink = 0;
@@ -311,10 +311,10 @@ int main() {
             BattleContext& ctx = b.ctx();
             preset_boost(ctx);
             foe_anomaly_immune(ctx);   // 异常被免 → 走"未触发"回退
-            const int before = ctx.getPet(1).hp;
+            const int before = ctx.getPet(1).hp();
             play_self(b, 0);
             fallback = ctx.abnormal_status_end_round[1][30] == 0;
-            delta_pink = before - ctx.getPet(1).hp;
+            delta_pink = before - ctx.getPet(1).hp();
         }
         CHECK(silenced, "T6 100% 沉默落地");
         CHECK(fallback, "T6 免异常 → 沉默未落地");
@@ -338,9 +338,9 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             preset_boost(ctx);
-            ctx.getPet(0).hp = kMaxHp - 5000;   // 预置半血差
+            ctx.getPet(0).hp() = kMaxHp - 5000;   // 预置半血差
             play_self(b, 0);
-            healed_full = ctx.getPet(0).hp == kMaxHp;
+            healed_full = ctx.getPet(0).hp() == kMaxHp;
             heal(&ctx, 1, 4);   // 对手回 1/4 → 应被 HEAL_BLOCK 封死
             blocked = ctx.ws.last_heal_amount[1] == 0;
         }
@@ -350,7 +350,7 @@ int main() {
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(1).hp = kMaxHp - 1000;   // 对照：对手留回血空间
+            ctx.getPet(1).hp() = kMaxHp - 1000;   // 对照：对手留回血空间
             play_self(b, 0);                    // 消强失败 → 不封
             heal(&ctx, 1, 4);
             ctl_heals = ctx.ws.last_heal_amount[1] > 0;
@@ -406,11 +406,11 @@ int main() {
             preset_boost(ctx);
             play_self(b, 0);   // R1 载体（atk=1 打 1~2 点）
             CHECK_EQ(ctx.heal_mod_pct[1], -50, "T9 恢复效果减少 50% 已生效");
-            const int before = ctx.getPet(0).hp;
+            const int before = ctx.getPet(0).hp();
             play_foe(b, 0);    // R2 对手大攻击 → CAP 钳到 300
-            capped = before - ctx.getPet(0).hp == 300;
+            capped = before - ctx.getPet(0).hp() == 300;
             // 行为侧证：对手回血被砍半（99999/4=24999 → ×50%）
-            ctx.getPet(1).hp = kMaxHp - 20000;
+            ctx.getPet(1).hp() = kMaxHp - 20000;
             heal(&ctx, 1, 4);
             reduced = ctx.ws.last_heal_amount[1] >= 12000
                    && ctx.ws.last_heal_amount[1] <= 12600;
@@ -423,9 +423,9 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             play_self(b, 0);   // 消强失败 → 无 CAP
-            const int before = ctx.getPet(0).hp;
+            const int before = ctx.getPet(0).hp();
             play_foe(b, 0);
-            ctl_big = before - ctx.getPet(0).hp > 300;
+            ctl_big = before - ctx.getPet(0).hp() > 300;
         }
         CHECK(capped, "T9 对手攻击伤害钳到 300");
         CHECK(reduced, "T9 对手回血减半（24999 → ~12500）");
@@ -496,7 +496,7 @@ int main() {
             preset_boost(ctx);
             play_self(b, 0);
             mod = ctx.heal_mod_pct[1];
-            ctx.getPet(1).hp = kMaxHp - 20000;
+            ctx.getPet(1).hp() = kMaxHp - 20000;
             heal(&ctx, 1, 4);   // 1/4 → 减半
             healed = ctx.ws.last_heal_amount[1];
         }
@@ -522,11 +522,11 @@ int main() {
             BattleContext& ctx = b.ctx();
             preset_boost(ctx);
             play_self(b, 0);          // R1 载体（先制+3 自身先手）
-            const int before = ctx.getPet(1).hp;
+            const int before = ctx.getPet(1).hp();
             play_both(b, 1, 0);       // R2 撞击 vs 撞击：必先 + 翻倍
             gf = ctx.ws.guaranteed_first[0];
             self_first = ctx.preemptive_right != PreemptiveRight::SEER_ROBOT_2;
-            dmg_ok = before - ctx.getPet(1).hp;
+            dmg_ok = before - ctx.getPet(1).hp();
         }
         int ctl_gf = -1;
         bool ctl_first = true;
@@ -539,11 +539,11 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             play_self(b, 0);          // R1 撞击（不引载体 → 无必先窗、无残留）
-            const int before = ctx.getPet(1).hp;
+            const int before = ctx.getPet(1).hp();
             play_both(b, 1, 0);
             ctl_gf = ctx.ws.guaranteed_first[0];
             ctl_first = ctx.preemptive_right != PreemptiveRight::SEER_ROBOT_2;
-            ctl = before - ctx.getPet(1).hp;
+            ctl = before - ctx.getPet(1).hp();
         }
         CHECK_EQ(gf, 9, "T13 R2 必先 tier=9 已置位");
         CHECK(self_first, "T13 必先：慢方先手");
@@ -567,12 +567,12 @@ int main() {
             BattleContext& ctx = b.ctx();
             preset_boost(ctx);
             play_self(b, 0);          // R1 载体（atk=1）
-            const int h1 = ctx.getPet(0).hp;
+            const int h1 = ctx.getPet(0).hp();
             play_foe(b, 0);           // R2 对手攻击 → 封技 → 无伤
-            sealed_r2 = ctx.getPet(0).hp == h1;
-            const int h2 = ctx.getPet(0).hp;
+            sealed_r2 = ctx.getPet(0).hp() == h1;
+            const int h2 = ctx.getPet(0).hp();
             play_foe(b, 0);           // R3 窗过 → 落地
-            back_r3 = ctx.getPet(0).hp < h2;
+            back_r3 = ctx.getPet(0).hp() < h2;
         }
         bool ctl_hits = false;
         {
@@ -582,9 +582,9 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             play_self(b, 0);          // 消强失败 → 不封
-            const int h1 = ctx.getPet(0).hp;
+            const int h1 = ctx.getPet(0).hp();
             play_foe(b, 0);
-            ctl_hits = ctx.getPet(0).hp < h1;
+            ctl_hits = ctx.getPet(0).hp() < h1;
         }
         CHECK(sealed_r2, "T14 R2 对手技能失效（无伤）");
         CHECK(back_r3, "T14 R3 窗过恢复（掉血）");

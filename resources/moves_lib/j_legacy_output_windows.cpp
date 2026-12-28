@@ -116,7 +116,7 @@ EffectResult effect_708_heal_low_double(BattleContext* ctx, const EffectArgs& ar
     if (!g_core || !g_core->heal_amount) {
         return EffectResult::kOk;
     }
-    const bool low = ctx->getPet(self).hp < max_hp_of(ctx, self) / low_denom;
+    const bool low = ctx->getPet(self).hp() < max_hp_of(ctx, self) / low_denom;
     (void)g_core->heal_amount(ctx, self, low ? points * 2 : points);   // heal 钳满
     return EffectResult::kOk;
 }

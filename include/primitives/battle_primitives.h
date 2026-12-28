@@ -569,6 +569,11 @@ HealResult heal_amount(BattleContext* ctx, int target, int amount);
  */
 int reset_hp(BattleContext* ctx, int target, int pct);
 
+// 交换双方在场精灵的体力比例。两边必须存活且有有效上限，否则整笔不动。
+// 先快照再交换：只在最终点数处向下取整，活体正比例至少为 1 点。
+// 与体力重置一样，不是恢复或伤害，不产生对应事件或更改归因。
+void swap_hp_ratios(BattleContext* ctx);
+
 /**
  * clear_stat_boosts - 消除目标方正等级上的能力提升（"消除双方能力提升状态"）。
  * 只清提升（等级 > 0 → 0），不动弱化/负等级。
@@ -893,7 +898,8 @@ int raise_max_hp_flat(BattleContext* ctx, int side, int slot, int amount);
  *
  * @param actor 击杀方（未知传 -1）
  */
-DefeatResult defeat_pet(BattleContext* ctx, int side, int slot, int actor, DefeatCause cause);
+DefeatResult defeat_pet(BattleContext* ctx, int side, int slot, int actor, DefeatCause cause,
+                        DefeatReactionPolicy reactions = DefeatReactionPolicy::Normal);
 
 /**
  * revive_pet - 复活（真2命 / 重生类）。把体力写为 hp（钳到上限），并复位死亡登记

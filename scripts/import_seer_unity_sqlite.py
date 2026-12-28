@@ -18,7 +18,6 @@ Import Seer Unity decoded JSON into SQLite (official structure).
 """
 from __future__ import annotations
 
-import argparse
 import json
 import re
 import os
@@ -26,7 +25,8 @@ import sqlite3
 from pathlib import Path
 
 ROOT = Path(os.path.dirname(os.path.abspath(__file__)))
-SRC = ROOT / "data" / "raw" / "unity_json"
+RAW = Path(os.environ.get("SBS_RAW_DATA_DIR") or ROOT / "data" / "raw")
+SRC = RAW / "unity_json"
 DB = ROOT / "data" / "processed" / "seer_unity.sqlite"
 
 
@@ -1086,11 +1086,11 @@ def import_title_stats(conn: sqlite3.Connection) -> int:
 
 def import_battle_items(conn: sqlite3.Connection) -> int:
     # 官方 Battleitem 快照（hash 文件名不跨版本稳定 → glob 取最新一份）。
-    snaps = sorted((ROOT / "data" / "raw" / "official").glob("Battleitem_*.json"))
+    snaps = sorted((RAW / "official").glob("Battleitem_*.json"))
     if not snaps:
         # CI/新环境没有手工重建的官方快照 → 跳过该表（battle_items 为空，
         # 药剂族功能不可用），其余表正常入库。本地表不受影响。
-        print("[WARN] data/raw/official/Battleitem_*.json 不存在——跳过 battle_items（药剂表为空，本地环境请补快照）")
+        print(f"[WARN] {RAW / 'official' / 'Battleitem_*.json'} 不存在——跳过 battle_items（药剂表为空，本地环境请补快照）")
         return 0
     items = json.loads(snaps[-1].read_text(encoding="utf-8"))["Items"]["Item"]
     cur = conn.cursor()
@@ -1150,12 +1150,6 @@ IMPORTERS = [
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--public-only", action="store_true",
-                        help="Build a new database without importing any local battle-item snapshot")
-    args = parser.parse_args()
-    if args.public_only and (DB.exists() or DB.is_symlink()):
-        parser.error("--public-only requires a new database path")
     if not SRC.is_dir():
         print(f"源目录不存在: {SRC}，先运行 fetch + decode")
         return 1
@@ -1173,7 +1167,7 @@ def main() -> int:
         conn.execute(f"DELETE FROM {table}")
     counts = {}
     for table, fn in IMPORTERS:
-        counts[table] = 0 if args.public_only and table == "battle_items" else fn(conn)
+        counts[table] = fn(conn)
         print(f"  {table}: {counts[table]}")
     conn.commit()
     conn.close()

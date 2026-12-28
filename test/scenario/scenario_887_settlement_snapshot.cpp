@@ -42,7 +42,7 @@ ElfPet tank_pet(int id) {
 
 void zero_bench(BattleContext& ctx, int side) {
     for (int i = 1; i < 6; ++i) {
-        ctx.seerRobot[side].elfPets[i].hp = 0;
+        ctx.seerRobot[side].elfPets[i].hp() = 0;
     }
 }
 
@@ -57,7 +57,7 @@ EffectResult execute_both_soul_effect(BattleContext* ctx, const EffectArgs&) {
     ctx->plugin_storage[kExecuteOnceKey] = 1;
     for (int side = 0; side < 2; ++side) {
         const int slot = ctx->on_stage[side];
-        if (slot >= 0 && slot < 6 && ctx->seerRobot[side].elfPets[slot].hp > 0) {
+        if (slot >= 0 && slot < 6 && ctx->seerRobot[side].elfPets[slot].hp() > 0) {
             force_hp_to_zero(ctx, side, /*actor=*/-1);
         }
     }
@@ -118,7 +118,7 @@ int main() {
         const int slot = ctx.on_stage[0];
         CHECK_EQ(static_cast<int>(ctx.currentState), static_cast<int>(State::FINISHED),
                  "A 终局成立");
-        CHECK_EQ(ctx.seerRobot[0].elfPets[slot].hp, 50, "A 亡语复活真实落地（hp>0）");
+        CHECK_EQ(ctx.seerRobot[0].elfPets[slot].hp(), 50, "A 亡语复活真实落地（hp>0）");
         CHECK_EQ(ctx.finish_alive_snapshot[0], 0,
                  "A 快照定档在立旗瞬间：败方 0 活口（晚到复活不进快照）");
         CHECK_EQ(ctx.finish_alive_snapshot[1], 6, "A 胜方 6 活口");

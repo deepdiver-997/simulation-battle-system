@@ -116,13 +116,13 @@ int main() {
         b.drive();
         const auto itd = ctx.plugin_storage.find(990266000 + 0);
         std::cout << "  [DIAG] used_attribute_seen="
-                  << (itd == ctx.plugin_storage.end() ? -2 : std::any_cast<int>(itd->second)) << "\n";
+                  << (itd == ctx.plugin_storage.end() ? -2 : storage_cast<int>(itd->second)) << "\n";
         std::cout << "  [DIAG] after: sum=" << level_sum(ctx, 0)
                   << " roundChoice0=" << ctx.roundChoice[0][0]
                   << " idx=" << ctx.roundChoice[0][1] << "\n";
         const auto itw = ctx.plugin_storage.find(990269000 + 0);
         std::cout << "  [DIAG] actor_mismatch="
-                  << (itw == ctx.plugin_storage.end() ? -2 : std::any_cast<int>(itw->second)) << "\n";
+                  << (itw == ctx.plugin_storage.end() ? -2 : storage_cast<int>(itw->second)) << "\n";
         CHECK_EQ(level_sum(ctx, 0), 0,
                  "T4211 382：用属性技 → 不触发（攻击技门）");
         std::cout << "  [T4211] 属性技门对照 通过\n";

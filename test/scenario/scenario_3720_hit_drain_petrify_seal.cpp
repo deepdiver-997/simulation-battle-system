@@ -98,8 +98,8 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         ctx.ability_levels[1][speed_slot] = 2;   // 对手速度 +2（开战后预置）
-        ctx.getPet(0).hp = 30000;                // 压血防封顶（缺口 69999 > 33333）
-        const int foe_hp0 = ctx.getPet(1).hp;
+        ctx.getPet(0).hp() = 30000;                // 压血防封顶（缺口 69999 > 33333）
+        const int foe_hp0 = ctx.getPet(1).hp();
         round1_foe_hits(b);
         CHECK_EQ(ctx.ability_levels[1][speed_slot], 0,
                  "T3720 1456：对手速度强化被吸走");
@@ -109,10 +109,10 @@ int main() {
         // 净值 = 1/3 − 对手红伤（atk=1 → 1~2 点浮动），带宽断言。
         CHECK_EQ(ctx.ws.last_heal_amount[0], kMaxHp / 3,
                  "T3720 1456：恢复最大体力 1/3（行1 db[0]=3）");
-        const int net_heal = ctx.getPet(0).hp - 30000;
+        const int net_heal = ctx.getPet(0).hp() - 30000;
         CHECK(net_heal >= kMaxHp / 3 - 2 && net_heal <= kMaxHp / 3 - 1,
               "T3720 1456：净值 = 1/3 − 对手红伤");
-        CHECK_EQ(foe_hp0 - ctx.getPet(1).hp, kMaxHp / 3,
+        CHECK_EQ(foe_hp0 - ctx.getPet(1).hp(), kMaxHp / 3,
                  "T3720 1456：等量固定伤害（印主 NONE，唯一失血源）");
         std::cout << "  [T3720] 吸取成功链 通过\n";
     }
@@ -230,15 +230,15 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         ctx.ability_levels[1][speed_slot] = 2;
-        ctx.getPet(0).hp = 20000;   // 缺口 79999 > 49999
-        const int foe_hp0 = ctx.getPet(1).hp;
+        ctx.getPet(0).hp() = 20000;   // 缺口 79999 > 49999
+        const int foe_hp0 = ctx.getPet(1).hp();
         round1_foe_hits(b);
         CHECK_EQ(ctx.ws.last_heal_amount[0], kMaxHp / 2,
                  "T3723 1456：恢复最大体力 1/2（行2 db[0]=2）");
-        const int net_heal2 = ctx.getPet(0).hp - 20000;
+        const int net_heal2 = ctx.getPet(0).hp() - 20000;
         CHECK(net_heal2 >= kMaxHp / 2 - 2 && net_heal2 <= kMaxHp / 2 - 1,
               "T3723 1456：净值 = 1/2 − 对手红伤");
-        CHECK_EQ(foe_hp0 - ctx.getPet(1).hp, kMaxHp / 2,
+        CHECK_EQ(foe_hp0 - ctx.getPet(1).hp(), kMaxHp / 2,
                  "T3723 1456：等量固定伤害（行2）");
         drive_round(b);
         CHECK_EQ(ctx.ws.preemptive_level[0], 2,

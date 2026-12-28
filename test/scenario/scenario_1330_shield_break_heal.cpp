@@ -65,7 +65,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 获盾
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 大刀破盾
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, 5000,
+            CHECK_EQ(ctx.getPet(0).hp(), 5000,
                      "T1330.a 1753：盾破 → 回 max/3（缺口 610 ≤ 1666 → 钳满 5000）");
         }
         {   // (b) 一次性：破盾回血后，后续盾破（无盾状态下的新盾破——重新获盾再破）不再回
@@ -77,11 +77,11 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 获盾
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 破盾（触发回血）
             b.drive();
-            const int hp_r1 = ctx.getPet(0).hp;
+            const int hp_r1 = ctx.getPet(0).hp();
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);           // R2 再挨刀（无盾）
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int loss2 = hp_r1 - ctx.getPet(0).hp;
+            const int loss2 = hp_r1 - ctx.getPet(0).hp();
             CHECK(loss2 > 0, "T1330.b 1753：回血一次性（R2 无盾无回，正常承伤）");
             (void)loss2;
         }

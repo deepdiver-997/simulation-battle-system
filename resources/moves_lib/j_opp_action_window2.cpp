@@ -123,6 +123,11 @@ EffectResult j160_1089_tick(BattleContext* ctx, const EffectArgs& args) {
 
 // ── 1089 —— {0}回合内对手使用攻击技能后随机附加给对手{1}种异常 ──
 EffectResult effect_1089_opp_attack_random_anomalies(BattleContext* ctx, const EffectArgs& args) {
+    // Own the original tick group without changing its monitored-side timing.
+    if (args.int_count == 4 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 4) {
+        return j160_1089_tick(ctx, args);
+    }
     EFFECT_ARG_GUARD(ctx != nullptr, 1089, args, "需要 ctx");
     EFFECT_ARG_GUARD(args.int_args != nullptr && args.int_count >= 4, 1089, args,
                      "1089 布局=[owner,target,rounds,kinds]");
@@ -132,11 +137,17 @@ EffectResult effect_1089_opp_attack_random_anomalies(BattleContext* ctx, const E
                      args, "需要 owner/target ∈ {0,1}");
     EFFECT_ARG_GUARD(args.int_args[2] > 0 && args.int_args[3] > 0 && args.int_args[3] <= 10,
                      1089, args, "需要 回合 > 0 且 种数 ∈ [1,10]");
-    for (const State st :
-         {State::BATTLE_FIRST_AFTER_ACTION, State::BATTLE_SECOND_AFTER_ACTION}) {
-        register_round_effect(ctx, st, opp, 1089, args.int_args[2],
-                              {self, opp, args.int_args[3], 0},
-                              &j160_1089_tick);
+    const int rounds = args.int_args[2];
+    const auto kind = (g_core && g_core->effect_window_kind)
+        ? g_core->effect_window_kind(1089)
+        : EffectWindowKind::InRounds;
+    const int start = ctx->round_effect_start_round(opp, rounds, kind);
+    for (const State timing : {State::BATTLE_FIRST_AFTER_ACTION, State::BATTLE_SECOND_AFTER_ACTION}) {
+        Effect effect(1089, 0, opp, rounds, EffectArgs({self, opp, args.int_args[3], 0}, {0}, {4}),
+                      &effect_1089_opp_attack_random_anomalies);
+        ContinuousEffect node(std::move(effect), timing, opp, rounds, start);
+        node.source_id_ = 1089;
+        ctx->register_skill_effect(timing, opp, std::move(node));
     }
     return EffectResult::kOk;
 }
@@ -144,4 +155,4 @@ EffectResult effect_1089_opp_attack_random_anomalies(BattleContext* ctx, const E
 }  // namespace
 
 SKILL_EFFECT(1118, effect_1118_opp_action_branch_window);
-SKILL_EFFECT(1089, effect_1089_opp_attack_random_anomalies);
+SKILL_EFFECT_AUDITED(1089, effect_1089_opp_attack_random_anomalies);

@@ -266,7 +266,7 @@ EffectResult effect_2089_lao(BattleContext* ctx, const EffectArgs& args) {
             // （走真原语 → 吃封回血/恢复%修正，与"恢复"口径一致）。
             if (g_core && g_core->heal_amount) {
                 const int max_hp = max_hp_of(c, owner);
-                const int deficit = max_hp - c->getPet(owner).hp;
+                const int deficit = max_hp - c->getPet(owner).hp();
                 if (deficit > 0) {
                     g_core->heal_amount(c, owner, deficit);
                 }

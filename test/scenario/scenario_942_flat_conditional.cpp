@@ -46,7 +46,7 @@ std::vector<int> probe_losses(int rounds, const std::vector<bool>& attacker_move
     ctx.seed_rng(20260916);   // 对照局对齐：每次探针同一 rand 序
     b.start();
     std::vector<int> losses;
-    const int hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+    const int hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
     int prev = hp0;
     for (int r = 0; r < rounds; ++r) {
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
@@ -54,7 +54,7 @@ std::vector<int> probe_losses(int rounds, const std::vector<bool>& attacker_move
                                                 : BattleFsm::ActionType::NONE,
                            attacker_moves[r] ? 0 : -1);
         b.drive();
-        const int now = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
+        const int now = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
         losses.push_back(prev - now);
         prev = now;
     }

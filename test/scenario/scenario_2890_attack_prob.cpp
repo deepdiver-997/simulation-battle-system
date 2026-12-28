@@ -77,12 +77,12 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         int triggers = 0;
-        for (int i = 0; i < 30 && ctx.getPet(1).hp > 0; ++i) {
-            const int hp0 = ctx.getPet(1).hp;
+        for (int i = 0; i < 30 && ctx.getPet(1).hp() > 0; ++i) {
+            const int hp0 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
             b.drive();
-            const int dmg = hp0 - ctx.getPet(1).hp;
+            const int dmg = hp0 - ctx.getPet(1).hp();
             if (dmg >= 105 && dmg <= 120) {
                 ++triggers;   // 红伤带 + 固伤 20 = 触发带（不相交判别）
             }
@@ -99,7 +99,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         int burn_rounds = 0;
-        for (int i = 0; i < 30 && ctx.getPet(1).hp > 0; ++i) {
+        for (int i = 0; i < 30 && ctx.getPet(1).hp() > 0; ++i) {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
             b.drive();
@@ -119,11 +119,11 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         int kills = 0;
-        for (int i = 0; i < 35 && ctx.getPet(1).hp > 0; ++i) {
+        for (int i = 0; i < 35 && ctx.getPet(1).hp() > 0; ++i) {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
             b.drive();
-            if (ctx.getPet(1).hp == 0) {
+            if (ctx.getPet(1).hp() == 0) {
                 ++kills;
                 break;   // 秒杀即终局（每宏一场一次语义无关——本宏无次数限制，仅统计）
             }

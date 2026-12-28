@@ -62,7 +62,7 @@ int audit(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -999;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -999;
@@ -94,31 +94,31 @@ RoundDamage run_battle(bool wounded_at_cast) {
     b.start();
     BattleContext& ctx = b.ctx();
     if (wounded_at_cast) {
-        ctx.getPet(0).hp = kMaxHp / 2;   // 只压当前体力，最大体力不变
+        ctx.getPet(0).hp() = kMaxHp / 2;   // 只压当前体力，最大体力不变
     }
 
     RoundDamage d;
-    int hp0 = ctx.getPet(0).hp;
+    int hp0 = ctx.getPet(0).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    d.r1 = hp0 - ctx.getPet(0).hp;
+    d.r1 = hp0 - ctx.getPet(0).hp();
     d.audit = audit(ctx, kAuditBase + 0);
 
-    hp0 = ctx.getPet(0).hp;
+    hp0 = ctx.getPet(0).hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    d.r2 = hp0 - ctx.getPet(0).hp;
+    d.r2 = hp0 - ctx.getPet(0).hp();
     for (int i = 0; i < 4; ++i) {
         d.slot_after_r2[i] = ctx.ws.damage_reduce_add[0][i];
     }
 
-    hp0 = ctx.getPet(0).hp;
+    hp0 = ctx.getPet(0).hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    d.r3 = hp0 - ctx.getPet(0).hp;
+    d.r3 = hp0 - ctx.getPet(0).hp();
     for (int i = 0; i < 4; ++i) {
         d.slot_after_r3[i] = ctx.ws.damage_reduce_add[0][i];
     }

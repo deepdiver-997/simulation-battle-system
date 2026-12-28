@@ -85,7 +85,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 嗡嗡（消回）
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int foe_loss = 99999 - ctx.getPet(1).hp;
+            const int foe_loss = 99999 - ctx.getPet(1).hp();
             CHECK(foe_loss < 100, "T1160.a 1878：消回成功不吸血（仅红伤，实测掉 " +
                                       std::to_string(foe_loss) + "）");
         }
@@ -97,10 +97,10 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int foe_loss = 99999 - ctx.getPet(1).hp;
+            const int foe_loss = 99999 - ctx.getPet(1).hp();
             CHECK(foe_loss > 30000, "T1160.b 1878：不处于回合类 → 吸 max_hp/3（实测掉 " +
                                         std::to_string(foe_loss) + "）");
-            CHECK_EQ(ctx.getPet(0).hp, 5000, "T1160.b 1878：吸取回自体（满血钳 5000）");
+            CHECK_EQ(ctx.getPet(0).hp(), 5000, "T1160.b 1878：吸取回自体（满血钳 5000）");
         }
         std::cout << "  [T1160] 1878 消回门两半 通过\n";
     }
@@ -121,7 +121,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 我后手
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 对手须真出手（NONE=唯一行动方会被排进 FIRST 桶）
             b.drive();
-            loss_second = 99999 - ctx.getPet(1).hp;
+            loss_second = 99999 - ctx.getPet(1).hp();
         }
         {
             ScenarioBattle b(make_party(self_pet({kChuanYing, kPaiDa, kPaiDa, kPaiDa, kPaiDa},
@@ -133,7 +133,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 我先手
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            loss_first = 99999 - ctx.getPet(1).hp;
+            loss_first = 99999 - ctx.getPet(1).hp();
         }
         // 后手块用 34152 远古压迫 p150：红 0.84×3×150/100+2 ≈ 323~380，+75 粉 → [398,455]。
         CHECK(loss_second >= 398 && loss_second <= 455,

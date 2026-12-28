@@ -92,7 +92,7 @@ EffectResult effect_703_opp_status_punish_tick(BattleContext* ctx, const EffectA
     if (!executed_skill_this_round(ctx, opp) || executed_skill_is_attack(ctx, opp)) {
         return EffectResult::kOk;   // 真点了属性技能才触发（被控/嗑药不算，攻击技不算）
     }
-    if (ctx->getPet(opp).hp > 0) {
+    if (ctx->getPet(opp).hp() > 0) {
         (void)g_core->deal_pink_damage(ctx, opp, max_hp_of(ctx, opp) / denom,
                                        DamageKind::PERCENT_VALUE, owner);
     }
@@ -141,6 +141,11 @@ EffectResult effect_417_lifesteal_tick(BattleContext* ctx, const EffectArgs& arg
 }
 
 EffectResult effect_417_lifesteal_window(BattleContext* ctx, const EffectArgs& args) {
+    // Tagged ticks keep the registered cast identity across cloning.
+    if (args.int_count == 3 && args.vec_count == 1 && args.vec_offsets && args.vec_sizes &&
+        args.vec_offsets[0] == 0 && args.vec_sizes[0] == 3) {
+        return effect_417_lifesteal_tick(ctx, args);
+    }
     EFFECT_ARG_GUARD(ctx != nullptr, 417, args, "需要 ctx");
     EFFECT_ARG_GUARD(args.int_count >= 4, 417, args, "需要 [owner,target,rounds,pct]");
     const int owner = args.int_args[0];
@@ -152,8 +157,12 @@ EffectResult effect_417_lifesteal_window(BattleContext* ctx, const EffectArgs& a
     if (rounds <= 0 || pct <= 0) {
         return EffectResult::kOk;
     }
-    register_after_action_window_on(ctx, owner, 417, rounds, {owner, opp, pct},
-                                    &effect_417_lifesteal_tick);
+    for (const State st : {State::BATTLE_FIRST_AFTER_ACTION, State::BATTLE_SECOND_AFTER_ACTION}) {
+        Effect e(417, 0, owner, rounds, EffectArgs({owner, opp, pct}, {0}, {3}), &effect_417_lifesteal_window);
+        auto ce = std::make_unique<ContinuousEffect>(e, st, owner, rounds, ctx->roundCount);
+        ce->source_id_ = 417;
+        ctx->register_skill_effect(st, owner, std::move(ce));
+    }
     return EffectResult::kOk;
 }
 
@@ -179,5 +188,5 @@ EffectResult effect_1449_heal_block(BattleContext* ctx, const EffectArgs& args) 
 }  // namespace
 
 SKILL_EFFECT(703, effect_703_opp_status_punish);
-SKILL_EFFECT(417, effect_417_lifesteal_window);
+SKILL_EFFECT_AUDITED(417, effect_417_lifesteal_window);
 SKILL_EFFECT(1449, effect_1449_heal_block);

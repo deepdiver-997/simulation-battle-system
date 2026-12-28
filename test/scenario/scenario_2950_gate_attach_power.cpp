@@ -84,9 +84,9 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             REQUIRE(try_apply_anomaly(&ctx, 1, kBurn, /*duration=*/3, /*actor=*/0));
-            const int foe0 = ctx.getPet(1).hp;
+            const int foe0 = ctx.getPet(1).hp();
             both_act(b, 0);
-            const int loss = foe0 - ctx.getPet(1).hp;
+            const int loss = foe0 - ctx.getPet(1).hp();
             if (side == 0) {
                 marked_loss = loss;
             } else {
@@ -106,10 +106,10 @@ int main() {
                          make_party(plain_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int foe0 = ctx.getPet(1).hp;
+        const int foe0 = ctx.getPet(1).hp();
         both_act(b, 0);
         const int raw = ctx.ws.raw_attack_damage[0];
-        CHECK_EQ(ctx.getPet(1).hp, foe0 - raw, "T2951 303：门闭 → 无附加（纯红伤）");
+        CHECK_EQ(ctx.getPet(1).hp(), foe0 - raw, "T2951 303：门闭 → 无附加（纯红伤）");
         std::cout << "  [T2951] 303 门闭对照 通过\n";
     }
 
@@ -128,7 +128,7 @@ int main() {
         bn.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         bn.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         bn.drive();
-        const int base_a = 99999 - bn.ctx().getPet(1).hp;   // 纯基线单发伤害
+        const int base_a = 99999 - bn.ctx().getPet(1).hp();   // 纯基线单发伤害
 
         ScenarioBattle bb(make_party(mark_pet<0>({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa}, 300, 99999)),
                           make_party(plain_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
@@ -139,7 +139,7 @@ int main() {
         bb.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         bb.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         bb.drive();
-        const int burn_loss = 99999 - cb.getPet(1).hp;   // 基线 + 烧 tick
+        const int burn_loss = 99999 - cb.getPet(1).hp();   // 基线 + 烧 tick
 
         ScenarioBattle bm(make_party(mark_pet<291>({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa},
                                                    300, 99999,
@@ -153,7 +153,7 @@ int main() {
         bm.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         bm.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         bm.drive();
-        const int marked_loss = 99999 - cm.getPet(1).hp;   // 基线×1.5 + 烧 tick
+        const int marked_loss = 99999 - cm.getPet(1).hp();   // 基线×1.5 + 烧 tick
 
         // 直接断言视图：拍打 power 40 → ×150/100 = 60（写点=SKILL_EFFECT，636 直系）
         CHECK_EQ(cm.ws.skill_power_view[0].value, 60,

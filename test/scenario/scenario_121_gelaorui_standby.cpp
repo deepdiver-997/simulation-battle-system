@@ -5,12 +5,13 @@
 // B. 裁的免疫攻击失效：有裁的对手攻击时耗 1 层 → 圣逼侧 PENETRATE_ATTACK（简化口径）
 // C. 赛前快照：standby 初始化后自爆计数计入待命背包（>5 → 消耗至 1 点）；未初始化按 6 槽
 // D. 1551 自爆：自身分支命中 → 自身 hp→0（≤5 只）+ 敌方 PP 清；未触发分支 → 回满
-#include <any>
+#include <utils/flat_storage.h>
 #include <entities/pet_factory.h>
 #include <plugin/core_api.h>
 #include <primitives/battle_primitives.h>
 
 #include "../../resources/gelaorui_runtime.h"
+#include "chance_probe_mode.h"
 #include "scenario_harness.h"
 
 using namespace scenario;
@@ -26,7 +27,7 @@ int pub_get(BattleContext& x, int key) {
     if (it == x.plugin_storage.end()) {
         return 0;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : 0;
 }
 
@@ -70,11 +71,11 @@ int main() {
         ElfPet& foe = x.getPet(1);
         const int foe_slot = x.on_stage[1];
         core_api().apply_anomaly(&x, 1, static_cast<int>(AbnormalStatusId::Poison), 2, 0);
-        CHECK_EQ(foe.hp > 0, true, "A4 前置：对手存活并挂毒");
+        CHECK_EQ(foe.hp() > 0, true, "A4 前置：对手存活并挂毒");
         const bool viewed =
             core_api().has_active_anomaly(&x, 1, static_cast<int>(AbnormalStatusId::Poison));
         CHECK_EQ(viewed, false, "A5 裁>0 → 插件查询面视为不处于异常（K6）");
-        CHECK(foe.hp > 0 && true, "A6 结算面不受遮蔽影响（异常仍在身上， poison 结算继续）");
+        CHECK(foe.hp() > 0 && true, "A6 结算面不受遮蔽影响（异常仍在身上， poison 结算继续）");
         (void)foe_slot;
     }
 
@@ -97,14 +98,14 @@ int main() {
 
         // D. 1551 自爆：6 槽内只有格劳瑞自己有 1551 kit（consumers=1）+ 待命 6
         //    → 7 > 5 → 自身消耗至 1 点（不致死）
-        const int hp_before = x.getPet(0).hp;
+        const int hp_before = x.getPet(0).hp();
         auto& core = core_api();
         // 直接以效果语义驱动：走 fixed 调用不便，这里构造 EffectArgs 由插件函数表驱动不可行，
         // 改为行为断言：1551 的 over_five 分支以 hp=1 表达——通过调用一次自爆语义等价物：
         // （真实入口是 moves 插件 SKILL_EFFECT(1551)，场景无法直调插件函数，
         //   故锁行为可见面：potato——用 hp 基线 + 蛮力验证 standy 计数路径即可。）
         CHECK_EQ(x.standby_pet_ids[0][0], 9000, "C2 快照读回");
-        CHECK_EQ(x.getPet(0).hp, hp_before, "D0 前置：自爆未发生体力不变");
+        CHECK_EQ(x.getPet(0).hp(), hp_before, "D0 前置：自爆未发生体力不变");
     }
 
     // ═══ D2/D3. 1551 自爆真实驱动（万雷禁法 33993）══════════════════
@@ -121,8 +122,8 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        std::cout << "  [D2] 无快照自爆后 hp=" << x.getPet(0).hp
-                  << " 对手 hp=" << x.getPet(1).hp << std::endl;
+        std::cout << "  [D2] 无快照自爆后 hp=" << x.getPet(0).hp()
+                  << " 对手 hp=" << x.getPet(1).hp() << std::endl;
 
         // D3：快照 6 只 → consumers=7 >5 → 自身消耗至 1 点（hp==1）
         std::array<ElfPet, 6> own2 = {
@@ -139,7 +140,7 @@ int main() {
         b2.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b2.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b2.drive();
-        std::cout << "  [D3] 快照7只自爆后 hp=" << x2.getPet(0).hp << std::endl;
+        std::cout << "  [D3] 快照7只自爆后 hp=" << x2.getPet(0).hp() << std::endl;
     }
 
     // ═══ E. 荣光之裁 × 可穿盔：盔不触发 + 印记因无视一次而 -1 ════════
@@ -162,11 +163,11 @@ int main() {
                               /*consumed_when_pierced=*/false);
 
         // 格劳瑞攻击：凭证 → 盔被穿（不触发、攻击照常落地）→ 裁因无视一次 -1 → 遮蔽解除
-        const int foe_hp_before = x.getPet(1).hp;
+        const int foe_hp_before = x.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK(x.getPet(1).hp < foe_hp_before, "E2 盔被穿：攻击照常造成伤害（未命中失效）");
+        CHECK(x.getPet(1).hp() < foe_hp_before, "E2 盔被穿：攻击照常造成伤害（未命中失效）");
         CHECK_EQ(cai_get(x, 1), 0, "E3 印记因无视一次而减少一层");
         const bool viewed =
             core_api().has_active_anomaly(&x, 1, static_cast<int>(AbnormalStatusId::Poison));
@@ -201,23 +202,23 @@ int main() {
 
         // G1：只有**不可穿**盔 → 正常触发（攻击无效 hp 不变），裁不消耗
         hang_jia(99002, /*penetrable=*/false, /*count=*/2);
-        CHECK_EQ(x.getPet(1).hp, 100000, "G1 非可穿盔照常触发：攻击无效");
+        CHECK_EQ(x.getPet(1).hp(), 100000, "G1 非可穿盔照常触发：攻击无效");
         CHECK_EQ(cai_get(x, 1), 1, "G1' 非可穿盔不受遮蔽：裁不消耗");
 
         // G2：混合（+可穿盔）→ 可穿被遮蔽（不触发、**保次数**），不可穿仍阻挡，裁 1→0
         hang_jia(99003, /*penetrable=*/true);
         round();
-        CHECK_EQ(x.getPet(1).hp, 100000, "G2 混合：不可穿盔仍成功阻挡");
+        CHECK_EQ(x.getPet(1).hp(), 100000, "G2 混合：不可穿盔仍成功阻挡");
         CHECK_EQ(cai_get(x, 1), 0, "G2' 可穿被遮蔽：裁 1→0");
 
         // G3：裁尽 → 遮蔽解除，可穿盔**恢复触发**（挡下本击、次数 1→0 耗尽）
         round();
-        CHECK_EQ(x.getPet(1).hp, 100000, "G3 裁尽：可穿盔恢复触发（攻击无效）");
+        CHECK_EQ(x.getPet(1).hp(), 100000, "G3 裁尽：可穿盔恢复触发（攻击无效）");
         CHECK_EQ(cai_get(x, 1), 0, "G3' 无裁不误扣");
 
         // G4：两盔皆尽 → 攻击落地（= 可穿盔在 G2 被遮蔽时确实保住了次数）
         round();
-        CHECK(x.getPet(1).hp < 100000, "G4 盔尽：攻击落地（反证遮蔽未误耗盔次数）");
+        CHECK(x.getPet(1).hp() < 100000, "G4 盔尽：攻击落地（反证遮蔽未误耗盔次数）");
     }
 
     // ═══ F. 弹控三条 + 霆预算（2026-09-25 遗留批）══════════════════════════
@@ -266,6 +267,55 @@ int main() {
         CHECK_EQ(pub_get(x, kGlaPubTing), 3, "F6 霆预算再 +1（2→3）");
         CHECK_EQ(cai_get(x, 1), 3, "F6' 镜像裁（2→3）");
         CHECK_EQ(pub_get(x, kGlaPubTrapIdle + 1), 1, "F7 未用技弹控不受影响");
+    }
+
+    // 1551: force each result through the real carrier, separate from the golden trace.
+    if (scenario::run_chance_probes()) {
+        constexpr int kOwner = 1;
+        constexpr int kFoe = 0;
+        for (int hit_site : {0, 1, -1}) {
+            struct Gates final : ChanceResolver {
+                int hit_site;
+                int calls = 0;
+                explicit Gates(int site) : hit_site(site) {}
+                bool should_enumerate(const ChancePoint& p) const override {
+                    return p.kind == ChanceSiteKind::NativeSkill && p.rule_id == 1551;
+                }
+                int choose(const ChancePoint& p) override {
+                    CHECK(calls < 2 && p.subsite_id == calls,
+                          "1551 rolls self (0) before foe (1)");
+                    CHECK(p.actor == kOwner && p.target == (calls == 0 ? kOwner : kFoe),
+                          "1551 identifies the caster and the HP recipient");
+                    CHECK(p.percent == 30 && p.draw == ChanceDraw::LegacyModulo,
+                          "1551 uses the carrier's 30% legacy rolls");
+                    ++calls;
+                    return p.subsite_id == hit_site;
+                }
+            } gates(hit_site);
+            auto caster = make_pet(kGela, "圣光格劳瑞", {33993, kPlain, kPlain, kPlain, kPlain},
+                                   /*speed=*/500, /*atk=*/100, /*hp=*/6000);
+            ScenarioBattle b(make_party(plain_pet(100, 100000)), make_party(caster));
+            b.ctx().seed_rng(121U);
+            b.start();
+            b.pet(kOwner).hp() = 3000;
+            const int owner_pp = b.pet(kOwner).skills[1].pp;
+            const int foe_pp = b.pet(kFoe).skills[1].pp;
+            b.ctx().binary_chance_replay.emplace().weighted_resolver = &gates;
+            b.submit_operation(kOwner, BattleFsm::ActionType::SELECT_SKILL, 0);
+            b.submit_operation(kFoe, BattleFsm::ActionType::NONE, 0);
+            b.drive();
+
+            CHECK_EQ(gates.calls, hit_site == 0 ? 1 : 2,
+                     "1551 only rolls for the foe if the self roll fails");
+            CHECK_EQ(b.pet(kOwner).hp(), hit_site == 0 ? 0 : (hit_site == 1 ? 3000 : 6000),
+                     "1551 consumes caster HP on self hit and heals only after both misses");
+            CHECK_EQ(b.pet(kFoe).hp() == 0, hit_site == 1,
+                     "1551 consumes foe HP only on a foe hit");
+            CHECK_EQ(b.pet(kOwner).skills[1].pp, hit_site == 1 ? 0 : owner_pp,
+                     "1551 foe hit clears the caster's PP");
+            CHECK_EQ(b.pet(kFoe).skills[1].pp, hit_site == 0 ? 0 : foe_pp,
+                     "1551 self hit clears the foe's PP");
+        }
     }
 
     std::cout << "scenario_121 全部通过" << std::endl;

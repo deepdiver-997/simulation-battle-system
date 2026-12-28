@@ -69,7 +69,7 @@ K386Runtime& runtime_of(BattleContext* ctx, int owner) {
     if (!storage.count(kMarkId)) {
         storage[kMarkId] = K386Runtime{};
     }
-    return std::any_cast<K386Runtime&>(storage[kMarkId]);
+    return storage_cast<K386Runtime&>(storage[kMarkId]);
 }
 
 // ── 宿主行参数（db_at 原序读 owned_int_args）──────────────────────────────────
@@ -111,7 +111,7 @@ int read_int(BattleContext* ctx, int key) {
     if (it == ctx->plugin_storage.end()) {
         return 0;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : 0;
 }
 

@@ -82,14 +82,14 @@ int main() {
         BattleContext& ctx = b.ctx();
         (void)apply_anomaly(&ctx, 0, kPoison, /*duration_rounds=*/9, /*actor=*/1);   // 预挂中毒
         drive_round(b);   // R0：大刀 ≥ 满血 → 跃迁
-        CHECK_EQ(ctx.getPet(0).hp, kMaxHp - 100000,
+        CHECK_EQ(ctx.getPet(0).hp(), kMaxHp - 100000,
                  "T2840.a 1639：跃迁免疫本刀（毒 tick 照扣 → 70 万，实测 " +
-                     std::to_string(ctx.getPet(0).hp) + "）");
+                     std::to_string(ctx.getPet(0).hp()) + "）");
         CHECK(ctx.has_active_abnormal_status(0, kPoison) == false,
               "T2840.a 1639：跃迁解除自身异常");
         for (int r = 1; r <= 3; ++r) {
             drive_round(b);   // R1-R3：闪避 100%
-            CHECK_EQ(ctx.getPet(0).hp, kMaxHp - 100000,
+            CHECK_EQ(ctx.getPet(0).hp(), kMaxHp - 100000,
                      "T2840.a 1639：闪避窗 R" + std::to_string(r) + " hp 恒定（毒已解无 tick）");
         }
         // R4：额度用尽 + 窗过期 → 一刀倒下。⚠️ R0 的 clause B 把对手随机 1 技 PP 归零
@@ -106,9 +106,9 @@ int main() {
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, foe_slot);
             b.drive();
         }
-        CHECK_EQ(ctx.getPet(0).hp, 0,
+        CHECK_EQ(ctx.getPet(0).hp(), 0,
                  "T2840.a 1639：额度用尽后一刀倒下（最强一次性证明，实测 hp " +
-                     std::to_string(ctx.getPet(0).hp) + "）");
+                     std::to_string(ctx.getPet(0).hp()) + "）");
     }
     // ══ T2840.b 1903（2 次）：二次跃迁 ════════════════════════════════════════
     {
@@ -120,14 +120,14 @@ int main() {
         for (int r = 1; r <= 3; ++r) {
             drive_round(b);   // R1-R3 闪避
         }
-        CHECK_EQ(ctx.getPet(0).hp, kMaxHp, "T2840.b 1903：R3 仍满血（一次跃迁+闪避窗）");
+        CHECK_EQ(ctx.getPet(0).hp(), kMaxHp, "T2840.b 1903：R3 仍满血（一次跃迁+闪避窗）");
         drive_round(b);     // R4：大刀 → 第二次跃迁
-        CHECK_EQ(ctx.getPet(0).hp, kMaxHp,
+        CHECK_EQ(ctx.getPet(0).hp(), kMaxHp,
                  "T2840.b 1903：第二次跃迁免疫（1903 独有 2 次额度）");
         for (int r = 5; r <= 7; ++r) {
             drive_round(b);   // R5-R7 闪避
         }
-        CHECK_EQ(ctx.getPet(0).hp, kMaxHp, "T2840.b 1903：R7 仍满血");
+        CHECK_EQ(ctx.getPet(0).hp(), kMaxHp, "T2840.b 1903：R7 仍满血");
         // R8：额度（2 次）用尽 → 倒下。⚠️ 对手换用 PP 完好槽位（clause B 两轮随机归零干扰）
         {
             int foe_slot = -1;
@@ -141,7 +141,7 @@ int main() {
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, foe_slot);
             b.drive();
         }
-        CHECK_EQ(ctx.getPet(0).hp, 0, "T2840.b 1903：R8 额度用尽倒下");
+        CHECK_EQ(ctx.getPet(0).hp(), 0, "T2840.b 1903：R8 额度用尽倒下");
     }
     // ══ T2840.ch 1639 clause B 高体：必暴 + 随机 1 技 PP 归零 ═════════════════
     {
@@ -158,7 +158,7 @@ int main() {
         }
         CHECK(zero_pp >= 1, "T2840.ch：随机 1 技 PP 归零（归零数 " +
                                 std::to_string(zero_pp) + "）");
-        const int red = kMaxHp - ctx.getPet(1).hp;
+        const int red = kMaxHp - ctx.getPet(1).hp();
         // 基准红伤 0.84×40×300/100 → 带 [85,100]；必暴 ×2 → [170,200]
         CHECK(red >= 170 && red <= 200,
               "T2840.ch：必暴红伤 2×带（实测 " + std::to_string(red) + "）");
@@ -173,18 +173,18 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();   // R0：自方吃大刀进低体
-        CHECK(ctx.getPet(0).hp < kMaxHp / 2, "T2840.cl 前置：已进低体");
+        CHECK(ctx.getPet(0).hp() < kMaxHp / 2, "T2840.cl 前置：已进低体");
         const int pre_pre = ctx.ws.preemptive_level[0];
-        const int self_hp0 = ctx.getPet(0).hp;
-        const int foe_hp0 = ctx.getPet(1).hp;
+        const int self_hp0 = ctx.getPet(0).hp();
+        const int foe_hp0 = ctx.getPet(1).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();   // R1：低体回合（双方 NONE，唯一变量 = clause B）
         // 先制+1 不做 post-drive 白盒断言（ws 每回合 reset，读到的已是下轮状态）——
         // 低体分支的观测 = 吸取双向 1/3（下方两条精确带）。
         (void)pre_pre;
-        const int self_gain = ctx.getPet(0).hp - self_hp0;
-        const int foe_loss = foe_hp0 - ctx.getPet(1).hp;
+        const int self_gain = ctx.getPet(0).hp() - self_hp0;
+        const int foe_loss = foe_hp0 - ctx.getPet(1).hp();
         CHECK(foe_loss >= kMaxHp / 3 - 2 && foe_loss <= kMaxHp / 3,
               "T2840.cl 1639：吸取对手最大体力 1/3（实测 " + std::to_string(foe_loss) +
                   " ≈ " + std::to_string(kMaxHp / 3) + "）");
@@ -238,7 +238,7 @@ int main() {
             b.step_until(State::BATTLE_SECOND_ATTACK_DAMAGE);
             ctx.seed_rng(20261004); // 在伤害公式前对齐两场的浮动
             b.drive();
-            return std::make_pair(kMaxHp - ctx.getPet(1).hp, ctx.resolvedDamage.isCrit);
+            return std::make_pair(kMaxHp - ctx.getPet(1).hp(), ctx.resolvedDamage.isCrit);
         };
         ElfPet forced_crit = sp;
         forced_crit.soulMark = SoulMark{};
@@ -270,9 +270,9 @@ int main() {
         b2.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R0 自方先手拍打
         b2.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // R0 对手拍打（应 miss）
         b2.drive();
-        CHECK_EQ(c2.getPet(0).hp, kMaxHp,
+        CHECK_EQ(c2.getPet(0).hp(), kMaxHp,
                  "T2840.e 1057：先手闪避 +70% 压过对手命中 29 → 拍打落空（hp 应满血，实测 " +
-                     std::to_string(c2.getPet(0).hp) + "）");
+                     std::to_string(c2.getPet(0).hp()) + "）");
     }
 
     std::cout << "scenario_2840 PASS (K7 时空跃迁/叠层减伤复杂族)" << std::endl;

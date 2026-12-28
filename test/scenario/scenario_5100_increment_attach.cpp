@@ -58,11 +58,11 @@ ElfPet foe_pet() {
 
 long long round_delta(ScenarioBattle& b) {
     BattleContext& ctx = b.ctx();
-    const int hp0 = ctx.getPet(1).hp;
+    const int hp0 = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
     b.drive();
-    return hp0 - ctx.getPet(1).hp;
+    return hp0 - ctx.getPet(1).hp();
 }
 
 }  // namespace

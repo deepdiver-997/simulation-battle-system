@@ -41,14 +41,14 @@ LossPair probe(const SoulMark& mark) {
     BattleContext& ctx = b.ctx();
     sbs_srand(20260916);
     b.start();
-    const int hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
-    const int hp1 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+    const int hp0 = ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
+    const int hp1 = ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, -1);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
     LossPair r;
-    r.defender = hp0 - ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp;
-    r.attacker = hp1 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp;
+    r.defender = hp0 - ctx.seerRobot[0].elfPets[ctx.on_stage[0]].hp();
+    r.attacker = hp1 - ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp();
     return r;
 }
 

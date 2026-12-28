@@ -306,9 +306,9 @@ int main() {
         b.step();   // 回合开始时：掷中 → 授予"免疫下1次受到的技能攻击伤害"
         CHECK(b.ctx().is_immune(0, ImmunityType::DAMAGE, State::BATTLE_FIRST_ATTACK_DAMAGE),
               "C1) 掷中应授予 DAMAGE 次数免疫（攻击伤害时点覆盖）");
-        const int hp0 = b.ctx().getPet(0).hp;
+        const int hp0 = b.ctx().getPet(0).hp();
         b.step_past(State::BATTLE_FIRST_ATTACK_DAMAGE);   // 对手先手（101 > 100）打过来
-        CHECK_EQ(b.ctx().getPet(0).hp, hp0, "C1) 次数型挡伤：本次攻击伤害应为 0");
+        CHECK_EQ(b.ctx().getPet(0).hp(), hp0, "C1) 次数型挡伤：本次攻击伤害应为 0");
         CHECK(!b.ctx().is_immune(0, ImmunityType::DAMAGE, State::BATTLE_FIRST_ATTACK_DAMAGE),
               "C1) 挡下之后次数应被消费（counts=1）");
         std::cout << "  [C1] 命中：伤害 0（次数已消费）\n";
@@ -327,9 +327,9 @@ int main() {
         CHECK(b.ctx().is_immune(0, ImmunityType::DAMAGE, State::BATTLE_FIRST_ATTACK_DAMAGE),
               "C2) 前置：已授予次数免伤");
         b.ctx().getPet(0).damage_suppress_mask |= suppress_bits();   // 挂 ≥4 滴泪
-        const int hp0 = b.ctx().getPet(0).hp;
+        const int hp0 = b.ctx().getPet(0).hp();
         b.step_past(State::BATTLE_FIRST_ATTACK_DAMAGE);
-        CHECK(b.ctx().getPet(0).hp < hp0, "C2) ★ 被压制时挡伤不触发 → 伤害正常落地");
+        CHECK(b.ctx().getPet(0).hp() < hp0, "C2) ★ 被压制时挡伤不触发 → 伤害正常落地");
         CHECK(b.ctx().is_immune(0, ImmunityType::DAMAGE, State::BATTLE_FIRST_ATTACK_DAMAGE),
               "C2) ★ 被压制期间**不得消费次数** → 压制解除后仍应挡得住");
         // ★ 挡伤被无效 ≠ 改判减伤：本条判定**已经消耗**，不得在 else 分支之外补减伤。
@@ -372,9 +372,9 @@ int main() {
             submit_ops_and_stop_before_round_start(b);
             b.ctx().seed_rng(reduce_seed);
             b.step();
-            const int hp0 = b.ctx().getPet(0).hp;
+            const int hp0 = b.ctx().getPet(0).hp();
             b.step_past(State::BATTLE_FIRST_ATTACK_DAMAGE);
-            half = hp0 - b.ctx().getPet(0).hp;
+            half = hp0 - b.ctx().getPet(0).hp();
         }
         {
             scenario::ScenarioBattle b(scenario::make_party(make_chaos()),
@@ -386,9 +386,9 @@ int main() {
             for (int i = 0; i < 4; ++i) {
                 b.ctx().ws.damage_reduce_add[0][i] = 0;   // 抹掉魂印写下的减伤（其余 rand 路径完全一致）
             }
-            const int hp0 = b.ctx().getPet(0).hp;
+            const int hp0 = b.ctx().getPet(0).hp();
             b.step_past(State::BATTLE_FIRST_ATTACK_DAMAGE);
-            full = hp0 - b.ctx().getPet(0).hp;
+            full = hp0 - b.ctx().getPet(0).hp();
         }
         CHECK(half > 0 && full > half, "C3) 未触发分支：伤害应减半（>0 且小于全额）");
         CHECK(full - half * 2 <= 1 && full - half * 2 >= 0,
@@ -405,9 +405,9 @@ int main() {
         b.ctx().seed_rng(reduce_seed);
         b.step();
         b.ctx().getPet(0).damage_suppress_mask |= suppress_bits();   // 压制中
-        const int hp0 = b.ctx().getPet(0).hp;
+        const int hp0 = b.ctx().getPet(0).hp();
         b.step_past(State::BATTLE_FIRST_ATTACK_DAMAGE);
-        const long long dmg = hp0 - b.ctx().getPet(0).hp;
+        const long long dmg = hp0 - b.ctx().getPet(0).hp();
         CHECK(dmg > 0, "C4) 压制下减伤仍生效（伤害 > 0）");
         std::cout << "  [C4] 压制下减伤仍生效：伤害=" << dmg << "\n";
     }
@@ -420,7 +420,7 @@ int main() {
         scenario::ScenarioBattle b(scenario::make_party(make_chaos()),
                                    scenario::make_party(make_opp()));
         b.start();
-        b.ctx().getPet(0).hp = 200;
+        b.ctx().getPet(0).hp() = 200;
         b.ctx().ability_levels[0][0] = 1;   // 战斗阶段结束时处于能力提升状态
         play_round(b, 0, 0);   // 跑到下一轮 CHOOSE（回合已全部结算）
 
@@ -428,18 +428,18 @@ int main() {
         scenario::ScenarioBattle c(scenario::make_party(make_chaos()),
                                    scenario::make_party(make_opp()));
         c.start();
-        c.ctx().getPet(0).hp = 200;
+        c.ctx().getPet(0).hp() = 200;
         c.ctx().ability_levels[0][0] = 1;
         submit_ops_and_stop_before_round_start(c);
         c.step_until(State::BATTLE_ROUND_END);
-        const int self_hp0 = c.ctx().getPet(0).hp;
-        const int opp_hp0 = c.ctx().getPet(1).hp;
+        const int self_hp0 = c.ctx().getPet(0).hp();
+        const int opp_hp0 = c.ctx().getPet(1).hp();
         c.step();   // 执行 回合结束时（战斗阶段结束时）
-        const int gained = c.ctx().getPet(0).hp - self_hp0;
-        const int opp_lost = opp_hp0 - c.ctx().getPet(1).hp;
+        const int gained = c.ctx().getPet(0).hp() - self_hp0;
+        const int opp_lost = opp_hp0 - c.ctx().getPet(1).hp();
         CHECK_EQ(gained, 800 / 3, "D1) 恢复量 = 最大体力的 1/3（缺口 600 远大于上限 266）");
         CHECK_EQ(opp_lost, gained, "D1) 附加**等量**百分比伤害（= 实际恢复量）");
-        CHECK_EQ(c.ctx().getPet(0).hp, self_hp0 + 800 / 3, "D1) 回血落地（以回合末基线计）");
+        CHECK_EQ(c.ctx().getPet(0).hp(), self_hp0 + 800 / 3, "D1) 回血落地（以回合末基线计）");
         std::cout << "  [D1] 回血=" << gained << " 附粉=" << opp_lost << "（等量）\n";
     }
     {
@@ -447,14 +447,14 @@ int main() {
         scenario::ScenarioBattle b(scenario::make_party(make_chaos()),
                                    scenario::make_party(make_opp()));
         b.start();
-        b.ctx().getPet(0).hp = 200;
+        b.ctx().getPet(0).hp() = 200;
         submit_ops_and_stop_before_round_start(b);
         b.step_until(State::BATTLE_ROUND_END);
-        const int self_hp0 = b.ctx().getPet(0).hp;
-        const int opp_hp0 = b.ctx().getPet(1).hp;
+        const int self_hp0 = b.ctx().getPet(0).hp();
+        const int opp_hp0 = b.ctx().getPet(1).hp();
         b.step();
-        CHECK_EQ(b.ctx().getPet(0).hp, self_hp0, "D2) 无提升：不该回血");
-        CHECK_EQ(b.ctx().getPet(1).hp, opp_hp0, "D2) 无提升：不该附粉伤");
+        CHECK_EQ(b.ctx().getPet(0).hp(), self_hp0, "D2) 无提升：不该回血");
+        CHECK_EQ(b.ctx().getPet(1).hp(), opp_hp0, "D2) 无提升：不该附粉伤");
         std::cout << "  [D2] 无提升：不回血不附粉\n";
     }
 
@@ -494,11 +494,11 @@ int main() {
         submit_ops_and_stop_before_round_start(b);
         b.ctx().ability_levels[0][0] = 2;   // 索伦森+2（= 上限，② 不会压对手）
         b.ctx().ability_levels[1][0] = 2;   // 对手也有+2 → 1216 反转它
-        b.ctx().getPet(0).hp = 100;
+        b.ctx().getPet(0).hp() = 100;
         b.ctx().getPet(0).skills[1].pp = 0;
         play_round(b, 0, 0);
         CHECK_EQ(b.ctx().ability_levels[1][0], -2, "E2) 1216：对手能力提升被反转成等量下降");
-        CHECK_EQ(b.ctx().getPet(0).hp, 800, "E2) 1216：反转成功 → 恢复自身所有体力");
+        CHECK_EQ(b.ctx().getPet(0).hp(), 800, "E2) 1216：反转成功 → 恢复自身所有体力");
         CHECK_EQ(b.ctx().getPet(0).skills[1].pp, b.ctx().getPet(0).skills[1].maxPP,
                  "E2) 1216：反转成功 → 恢复自身所有 PP");
         std::cout << "  [E2] 1216 反强化：对手+2→-2，自身回满血与 PP\n";
@@ -521,9 +521,9 @@ int main() {
             b.start();
             submit_ops_and_stop_before_round_start(b);
             b.ctx().seed_rng(kSeed);
-            const int hp0 = b.ctx().getPet(1).hp;
+            const int hp0 = b.ctx().getPet(1).hp();
             b.drive();
-            base_dmg = hp0 - b.ctx().getPet(1).hp;
+            base_dmg = hp0 - b.ctx().getPet(1).hp();
         }
         {
             scenario::ScenarioBattle b(scenario::make_party(make_chaos(kSkillHunDunZhuZai, false)),
@@ -532,9 +532,9 @@ int main() {
             submit_ops_and_stop_before_round_start(b);
             b.ctx().ability_levels[0][3] = 1;   // 特防+1（只触发"处于提升"这个布尔，不改攻击）
             b.ctx().seed_rng(kSeed);
-            const int hp0 = b.ctx().getPet(1).hp;
+            const int hp0 = b.ctx().getPet(1).hp();
             b.drive();
-            boost_dmg = hp0 - b.ctx().getPet(1).hp;
+            boost_dmg = hp0 - b.ctx().getPet(1).hp();
         }
         CHECK(base_dmg > 0, "E3) 前置：混沌主宰应打出伤害");
         CHECK_EQ(boost_dmg - base_dmg, 100,
@@ -600,10 +600,10 @@ int main() {
         scenario::ScenarioBattle b(scenario::make_party(make_chaos(kSkillHunDunMoYu)),
                                    scenario::make_party(make_opp()));
         b.start();
-        const int opp_hp0 = b.ctx().getPet(1).hp;
+        const int opp_hp0 = b.ctx().getPet(1).hp();
         play_round(b, 0, 0);
         CHECK(b.ctx().has_active_abnormal_status(1, 6), "E6) 1047：100% 害怕应落地");
-        CHECK_EQ(b.ctx().getPet(1).hp, opp_hp0, "E6) 1047：触发分支不吸取体力");
+        CHECK_EQ(b.ctx().getPet(1).hp(), opp_hp0, "E6) 1047：触发分支不吸取体力");
 
         // 6b 对手免疫异常 → 未触发 → 吸取对手最大体力的 1/3（自身回等量）
         scenario::ScenarioBattle c(scenario::make_party(make_chaos(kSkillHunDunMoYu)),
@@ -613,15 +613,15 @@ int main() {
                                /*duration_rounds=*/0, /*source_id=*/70001);
         // 把索伦森上限抬到 5000 再压到 200：吸取量 1666 不会撞回复上限，便于断言"等量回血"
         c.ctx().getPet(0).numericalBase[NumericalPropertyIndex::HP] = 5000;
-        c.ctx().getPet(0).hp = 200;
-        const int opp_hp0b = c.ctx().getPet(1).hp;
-        const int self_hp0 = c.ctx().getPet(0).hp;
+        c.ctx().getPet(0).hp() = 200;
+        const int opp_hp0b = c.ctx().getPet(1).hp();
+        const int self_hp0 = c.ctx().getPet(0).hp();
         c.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         c.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         c.drive();
         CHECK(!c.ctx().has_active_abnormal_status(1, 6), "E6) 1047：免疫生效 → 异常未落地");
-        CHECK_EQ(opp_hp0b - c.ctx().getPet(1).hp, 5000 / 3, "E6) 1047：未触发 → 吸取 1/3 最大体力");
-        CHECK_EQ(c.ctx().getPet(0).hp, self_hp0 + 5000 / 3, "E6) 1047：吸取量回给自身");
+        CHECK_EQ(opp_hp0b - c.ctx().getPet(1).hp(), 5000 / 3, "E6) 1047：未触发 → 吸取 1/3 最大体力");
+        CHECK_EQ(c.ctx().getPet(0).hp(), self_hp0 + 5000 / 3, "E6) 1047：吸取量回给自身");
         std::cout << "  [E6] 1047：命中走异常 / 未触发走吸取\n";
     }
 
@@ -632,7 +632,7 @@ int main() {
         b.start();
         b.ctx().getPet(1).shield_bank_.add(/*priority=*/0, /*quantity=*/500, /*source_id=*/1,
                                            /*duration=*/0);
-        b.ctx().getPet(0).hp = 200;   // 自身 200 < 对手 5000 → 弱化翻倍
+        b.ctx().getPet(0).hp() = 200;   // 自身 200 < 对手 5000 → 弱化翻倍
         play_round(b, 0, 0);
         CHECK_EQ(b.ctx().getPet(1).shield_bank_.total(), 0, "E7) 1215：对手护盾应被消除");
         CHECK_EQ(b.ctx().ability_levels[1][0], -2,
@@ -645,7 +645,7 @@ int main() {
         scenario::ScenarioBattle b(scenario::make_party(make_chaos(kSkillHunDunMoYu)),
                                    scenario::make_party(make_opp()));
         b.start();
-        b.ctx().getPet(0).hp = 200;   // 自身低于对手 → 翻倍
+        b.ctx().getPet(0).hp() = 200;   // 自身低于对手 → 翻倍
         play_round(b, 0, 0);
         CHECK_EQ(b.ctx().ability_levels[1][0], -2, "E8) 1130：自身体力低 → 全属性-2");
         std::cout << "  [E8] 1130：全属性-2（体力低翻倍）\n";

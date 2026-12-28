@@ -137,12 +137,12 @@ int main() {
         CHECK_EQ(tianqi_rt(x.plugin_storage, 0).dial, 1, "C1 第3回合收尾自然到期 → 星盘 1 刻");
         CHECK_EQ(tianqi_rt(x.plugin_storage, 0).shield_round, 3, "C1 shield 记下一回合（roundCount 3）");
         // 第 4 回合：shield 生效（红伤 -99% → 对手 ~27 伤害被乘到 0）+ 收尾再星启
-        x.seerRobot[0].elfPets[0].hp = 4000;   // 满血接打
-        const int star_hp_before_r4 = x.seerRobot[0].elfPets[0].hp;
+        x.seerRobot[0].elfPets[0].hp() = 4000;   // 满血接打
+        const int star_hp_before_r4 = x.seerRobot[0].elfPets[0].hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK(x.seerRobot[0].elfPets[0].hp >= star_hp_before_r4,
+        CHECK(x.seerRobot[0].elfPets[0].hp() >= star_hp_before_r4,
               "C1 转盘回合 shield：对手红伤被 -99% 削到 0（体力未降；星哲回合末还回血）");
         CHECK_EQ(tianqi_rt(x.plugin_storage, 0).dial, 1, "C1 第4回合不再到期（星哲刚续上）");
         CHECK(x.has_active_abnormal_status(0, kWisdom), "C1 第4回合收尾再星启 → 星哲已续");
@@ -277,7 +277,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int hp_dial0 = b.ctx().seerRobot[1].elfPets[0].hp;
+        const int hp_dial0 = b.ctx().seerRobot[1].elfPets[0].hp();
         // 有刻：runtime 手工置 3 刻 → 威力 90+45=135 → 伤害显著变大
         sbs_srand(7);
         ScenarioBattle b2(own, scenario::make_party(plain_pet()));
@@ -288,7 +288,7 @@ int main() {
         b2.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b2.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b2.drive();
-        const int hp_dial3 = y.seerRobot[1].elfPets[0].hp;
+        const int hp_dial3 = y.seerRobot[1].elfPets[0].hp();
         CHECK(hp_dial3 < hp_dial0, "C7 星盘 3 刻 → 星合威力 90+45 → 伤害显著变大");
         std::cout << "  [C7] 星合变威力通过\n";
     }
@@ -364,7 +364,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        const int hp_star = b.ctx().seerRobot[1].elfPets[0].hp;
+        const int hp_star = b.ctx().seerRobot[1].elfPets[0].hp();
 
         sbs_srand(7);
         // 对照：无魂印、物攻 500（=200+300），其余全同
@@ -378,7 +378,7 @@ int main() {
         b2.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b2.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b2.drive();
-        const int hp_ctrl = b2.ctx().seerRobot[1].elfPets[0].hp;
+        const int hp_ctrl = b2.ctx().seerRobot[1].elfPets[0].hp();
         // 带印方另有物攻吸血（双防和 30%），把它加回再比（E 只锁伤害公式视图）
         const int drain = 200 * 30 / 100;   // 对照精灵双防 = 100+100 → 吸 60
         CHECK_EQ(hp_star + drain, hp_ctrl, "E 双攻视图伤害 ≡ 等价面板（吸血差额已校正）");

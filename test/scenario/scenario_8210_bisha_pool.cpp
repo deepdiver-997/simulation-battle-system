@@ -67,19 +67,19 @@ constexpr int kAudit1722 = 1017220000;   // K430 1722 审计段（V4 混链销�
 int a1325(BattleContext& ctx, int owner, int slot, int def = 0) {
     const auto it = ctx.plugin_storage.find(kAudit1325 + owner * 16 + slot);
     if (it == ctx.plugin_storage.end()) return def;
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 int a1748(BattleContext& ctx, int owner, int slot, int def = 0) {
     const auto it = ctx.plugin_storage.find(kAudit1748 + owner * 16 + slot);
     if (it == ctx.plugin_storage.end()) return def;
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 int a1722(BattleContext& ctx, int owner, int slot, int def = 0) {
     const auto it = ctx.plugin_storage.find(kAudit1722 + owner * 16 + slot);
     if (it == ctx.plugin_storage.end()) return def;
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -143,9 +143,9 @@ int main() {
             BattleContext& ctx = b.ctx();
             ctx.ability_levels[1][0] = -1;   // 对手处于能力下降状态（开战清零后预置）
             b.ctx().seed_rng(kSeed);
-            const int before = ctx.getPet(1).hp;
+            const int before = ctx.getPet(1).hp();
             cast_round(b, 0);
-            const int d1 = before - ctx.getPet(1).hp;
+            const int d1 = before - ctx.getPet(1).hp();
             CHECK_EQ(a1325(ctx, 0, 0), 0, "T1a 条件观测=0（对手有负槽 门闭）");
             CHECK_EQ(a1325(ctx, 0, 1), 0, "T1a 置暴=0");
             CHECK_EQ(a1325(ctx, 0, 2), 0, "T1a 置暴计数=0");
@@ -161,9 +161,9 @@ int main() {
             b2.start();
             BattleContext& ctx2 = b2.ctx();
             b2.ctx().seed_rng(kSeed);   // 同 seed → 伤害方差同抽（每结算恰 1 抽）
-            const int before2 = ctx2.getPet(1).hp;
+            const int before2 = ctx2.getPet(1).hp();
             cast_round(b2, 0);
-            const int d2 = before2 - ctx2.getPet(1).hp;
+            const int d2 = before2 - ctx2.getPet(1).hp();
             CHECK_EQ(a1325(ctx2, 0, 0), 1, "T1b 条件观测=1（对手无负槽 门开）");
             CHECK_EQ(a1325(ctx2, 0, 1), 1, "T1b 置暴=1");
             CHECK_EQ(a1325(ctx2, 0, 2), 1, "T1b 置暴计数=1");
@@ -230,8 +230,8 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         b.ctx().seed_rng(20261112);
-        const int before0 = ctx.getPet(0).hp;
-        const int before1 = ctx.getPet(1).hp;
+        const int before0 = ctx.getPet(0).hp();
+        const int before1 = ctx.getPet(1).hp();
         both_attack_round(b, 0, 0);
         CHECK_EQ(a1325(ctx, 0, 0), 1, "T3 0 侧观测=1");
         CHECK_EQ(a1325(ctx, 1, 0), 1, "T3 1 侧观测=1（镜像同判据）");
@@ -241,8 +241,8 @@ int main() {
         CHECK_EQ(a1325(ctx, 1, 3), 0, "T3 1 侧负槽快照=0");
         CHECK(ctx.crit_happened[0] == true, "T3 0 侧强制暴击");
         CHECK(ctx.crit_happened[1] == true, "T3 1 侧强制暴击（互打互置）");
-        CHECK(before1 - ctx.getPet(1).hp > 0, "T3 0 侧落伤");
-        CHECK(before0 - ctx.getPet(0).hp > 0, "T3 1 侧落伤");
+        CHECK(before1 - ctx.getPet(1).hp() > 0, "T3 0 侧落伤");
+        CHECK(before0 - ctx.getPet(0).hp() > 0, "T3 1 侧落伤");
         std::cout << "  [T3] 1325 双方镜像+键段隔离 通过\n";
     }
 
@@ -283,9 +283,9 @@ int main() {
         CHECK_EQ(a1748(ctx, 0, 3), 0, "V2 开窗计数=0");
         CHECK_EQ(a1748(ctx, 0, 4), 0, "V2 tick=0");
         CHECK_EQ(a1748(ctx, 0, 5), 1, "V2 拒绝原因=1（本回合已暴击门闭）");
-        const int before = ctx.getPet(1).hp;
+        const int before = ctx.getPet(1).hp();
         cast_round(b, 1);   // R1 拍打：无窗无 tick
-        const int d1 = before - ctx.getPet(1).hp;
+        const int d1 = before - ctx.getPet(1).hp();
         CHECK_EQ(a1748(ctx, 0, 4), 0, "V2 R1 tick 钉 0（无窗）");
         CHECK(ctx.crit_happened[0] == false, "V2 R1 拍打未暴（crit_rate=0 且无 must_crit）");
         CHECK(ctx.resolvedDamage.isCrit == false, "V2 R1 isCrit=否");
@@ -305,19 +305,19 @@ int main() {
         CHECK_EQ(a1748(ctx2, 0, 3), 1, "V1 开窗计数=1");
         CHECK_EQ(a1748(ctx2, 0, 5), 0, "V1 拒绝原因=0");
         CHECK(ctx2.crit_happened[0] == false, "V1 R0 自身未暴（窗当回合不生效）");
-        const int before2 = ctx2.getPet(1).hp;
+        const int before2 = ctx2.getPet(1).hp();
         cast_round(b2, 1);   // R1 拍打 → ROUND_START tick 写 must_crit → 必暴
-        const int d2 = before2 - ctx2.getPet(1).hp;
+        const int d2 = before2 - ctx2.getPet(1).hp();
         CHECK_EQ(a1748(ctx2, 0, 4), 1, "V1 R1 tick=1");
         CHECK(ctx2.crit_happened[0] == true, "V1 R1 must_crit 短路必暴");
         CHECK(ctx2.resolvedDamage.isCrit == true, "V1 R1 isCrit=是");
         CHECK_EQ(d2, 2 * d1, "V1 R1 暴击 ×2 闭式（D2==2×D1 同方差抽；实际 D2=" +
                                  std::to_string(d2) + " 2×D1=" + std::to_string(2 * d1) + "）");
-        const int before3 = ctx2.getPet(1).hp;
+        const int before3 = ctx2.getPet(1).hp();
         cast_round(b2, 1);   // R2 拍打 → 窗已过期（rounds=1）
         CHECK_EQ(a1748(ctx2, 0, 4), 1, "V1 R2 tick 钉 1（rounds=1 窗过期——时长 {0} 直证）");
         CHECK(ctx2.crit_happened[0] == false, "V1 R2 未暴（窗外正常掷、crit_rate=0 不暴）");
-        CHECK(before3 - ctx2.getPet(1).hp > 0, "V1 R2 照常落伤");
+        CHECK(before3 - ctx2.getPet(1).hp() > 0, "V1 R2 照常落伤");
         std::cout << "  [V1] 1748 rounds=1 开窗-必暴-过期 通过\n";
     }
 

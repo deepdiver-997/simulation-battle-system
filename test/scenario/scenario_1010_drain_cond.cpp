@@ -72,12 +72,12 @@ int main() {
                              make_party(foe_pet({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = kMaxHp / 2;
+            ctx.getPet(0).hp() = kMaxHp / 2;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            loss_pos = kMaxHp - ctx.getPet(1).hp;
-            gain_pos = ctx.getPet(0).hp - kMaxHp / 2;
+            loss_pos = kMaxHp - ctx.getPet(1).hp();
+            gain_pos = ctx.getPet(0).hp() - kMaxHp / 2;
         }
         CHECK(loss_pos >= kMaxHp / 3 && loss_pos <= kMaxHp / 3 + 3,
               "T1010.a 1257：吸取 1/3 对手最大体力（实测掉 " + std::to_string(loss_pos) +
@@ -89,13 +89,13 @@ int main() {
                              make_party(foe_pet({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = kMaxHp / 2;
+            ctx.getPet(0).hp() = kMaxHp / 2;
             (void)apply_anomaly(&ctx, 1, kParalysis, /*duration_rounds=*/9, /*actor=*/0);
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            loss_neg = kMaxHp - ctx.getPet(1).hp;
-            gain_neg = ctx.getPet(0).hp - kMaxHp / 2;
+            loss_neg = kMaxHp - ctx.getPet(1).hp();
+            gain_neg = ctx.getPet(0).hp() - kMaxHp / 2;
         }
         CHECK(loss_neg <= 3, "T1010.b 1257 条件：对手有异常不吸取（仅红伤 "
               + std::to_string(loss_neg) + "）");
@@ -116,13 +116,13 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int foe_hp_r1 = ctx.getPet(1).hp;   // R1 基线（链上 1084 固伤已落地）
+            const int foe_hp_r1 = ctx.getPet(1).hp();   // R1 基线（链上 1084 固伤已落地）
             CHECK_EQ(clear_stat_boosts(&ctx, 0), 1, "T1011.a 前置：消除 1 项提升");
             // 事件"入队 + 晚 drain"：直呼 emit 后由下一次 FSM run 派发给 watcher。
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);   // R2
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int foe_loss = foe_hp_r1 - ctx.getPet(1).hp;
+            const int foe_loss = foe_hp_r1 - ctx.getPet(1).hp();
             CHECK_EQ(foe_loss, kMaxHp / 3,
                      "T1011.a 1109：窗内提升被消除 → 吸取 1/3（实测掉 " +
                          std::to_string(foe_loss) + "）");
@@ -136,12 +136,12 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int foe_hp_r1 = ctx.getPet(1).hp;
+            const int foe_hp_r1 = ctx.getPet(1).hp();
             CHECK_EQ(clear_stat_boosts(&ctx, 0), 0, "T1011.b 前置：无提升可清");
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);   // R2
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int foe_loss = foe_hp_r1 - ctx.getPet(1).hp;
+            const int foe_loss = foe_hp_r1 - ctx.getPet(1).hp();
             CHECK(foe_loss <= 0, "T1011.b 1109 条件：无消除不吸取（实测掉 " +
                   std::to_string(foe_loss) + "）");
         }
@@ -156,12 +156,12 @@ int main() {
                              make_party(foe_pet({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = kMaxHp / 5;   // 低体前置（base 不动 → max 仍 99999）
+            ctx.getPet(0).hp() = kMaxHp / 5;   // 低体前置（base 不动 → max 仍 99999）
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int self_gain = ctx.getPet(0).hp - kMaxHp / 5;
-            const int foe_loss = kMaxHp - ctx.getPet(1).hp;
+            const int self_gain = ctx.getPet(0).hp() - kMaxHp / 5;
+            const int foe_loss = kMaxHp - ctx.getPet(1).hp();
             CHECK_EQ(self_gain, kMaxHp / 3,
                      "T1012.a 1290：恢复 1/3 最大体力（实测回 " +
                          std::to_string(self_gain) + "）");
@@ -175,12 +175,12 @@ int main() {
                              make_party(foe_pet({kPaiDa, kPaiDa, kPaiDa, kPaiDa, kPaiDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            ctx.getPet(0).hp = kMaxHp / 2;
+            ctx.getPet(0).hp() = kMaxHp / 2;
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int self_gain = ctx.getPet(0).hp - kMaxHp / 2;
-            const int foe_loss = kMaxHp - ctx.getPet(1).hp;
+            const int self_gain = ctx.getPet(0).hp() - kMaxHp / 2;
+            const int foe_loss = kMaxHp - ctx.getPet(1).hp();
             CHECK_EQ(self_gain, kMaxHp / 3,
                      "T1012.b 1290：恢复照常（实测回 " + std::to_string(self_gain) + "）");
             CHECK(foe_loss <= 3, "T1012.b 1290 条件：不低体无固伤（实测掉 " +

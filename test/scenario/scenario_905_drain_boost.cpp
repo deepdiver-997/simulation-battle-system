@@ -149,12 +149,12 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             preset_boost(ctx);
-            ctx.getPet(0).hp = kMaxHp - 1000;   // 给自身留回血空间
-            const int opp0 = ctx.getPet(1).hp;
-            const int self0 = ctx.getPet(0).hp;
+            ctx.getPet(0).hp() = kMaxHp - 1000;   // 给自身留回血空间
+            const int opp0 = ctx.getPet(1).hp();
+            const int self0 = ctx.getPet(0).hp();
             play_self(b, 0);
-            opp_delta = opp0 - ctx.getPet(1).hp;
-            self_gain = ctx.getPet(0).hp - self0;
+            opp_delta = opp0 - ctx.getPet(1).hp();
+            self_gain = ctx.getPet(0).hp() - self0;
         }
         int ctl_delta = 0;
         {
@@ -162,9 +162,9 @@ int main() {
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            const int opp0 = ctx.getPet(1).hp;
+            const int opp0 = ctx.getPet(1).hp();
             play_self(b, 0);
-            ctl_delta = opp0 - ctx.getPet(1).hp;
+            ctl_delta = opp0 - ctx.getPet(1).hp();
         }
         CHECK(opp_delta >= 301 && opp_delta <= 305,
               "T2 吸取 300 点 + 红伤（成功路自身获对手强化，红伤略涨）");
@@ -182,9 +182,9 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             preset_boost(ctx);
-            const int before = ctx.getPet(1).hp;
+            const int before = ctx.getPet(1).hp();
             play_self(b, 0);
-            delta_ok = before - ctx.getPet(1).hp;
+            delta_ok = before - ctx.getPet(1).hp();
         }
         int ctl = 0;
         {
@@ -192,9 +192,9 @@ int main() {
                              make_party(foe_pet({kPaDa, kPaDa, kPaDa, kPaDa, kPaDa})));
             b.start();
             BattleContext& ctx = b.ctx();
-            const int before = ctx.getPet(1).hp;
+            const int before = ctx.getPet(1).hp();
             play_self(b, 0);
-            ctl = before - ctx.getPet(1).hp;
+            ctl = before - ctx.getPet(1).hp();
         }
         CHECK(delta_ok >= 301 && delta_ok <= 305,
               "T3 吸取成功 → 300 固伤 + 红伤（自身获强化后红伤略涨）");
@@ -216,15 +216,15 @@ int main() {
             BattleContext& ctx = b.ctx();
             preset_boost(ctx);
             play_self(b, 0);   // R1 载体
-            int h = ctx.getPet(0).hp;
+            int h = ctx.getPet(0).hp();
             play_foe(b, 0);    // R2
-            null_r2 = ctx.getPet(0).hp == h;
-            h = ctx.getPet(0).hp;
+            null_r2 = ctx.getPet(0).hp() == h;
+            h = ctx.getPet(0).hp();
             play_foe(b, 0);    // R3
-            null_r3 = ctx.getPet(0).hp == h;
-            h = ctx.getPet(0).hp;
+            null_r3 = ctx.getPet(0).hp() == h;
+            h = ctx.getPet(0).hp();
             play_foe(b, 0);    // R4
-            back_r4 = ctx.getPet(0).hp < h;
+            back_r4 = ctx.getPet(0).hp() < h;
         }
         bool ctl_hits = false;
         {
@@ -234,9 +234,9 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             play_self(b, 0);
-            const int h = ctx.getPet(0).hp;
+            const int h = ctx.getPet(0).hp();
             play_foe(b, 0);
-            ctl_hits = ctx.getPet(0).hp < h;
+            ctl_hits = ctx.getPet(0).hp() < h;
         }
         CHECK(null_r2 && null_r3, "T4 R2/R3 对手攻击被 null（无伤）");
         CHECK(back_r4, "T4 R4 次数耗尽恢复");
@@ -313,10 +313,10 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             preset_boost(ctx);
-            ctx.getPet(0).hp = kMaxHp - 1000;
-            const int self0 = ctx.getPet(0).hp;
+            ctx.getPet(0).hp() = kMaxHp - 1000;
+            const int self0 = ctx.getPet(0).hp();
             play_self(b, 0);
-            self_gain = ctx.getPet(0).hp - self0;
+            self_gain = ctx.getPet(0).hp() - self0;
             levels_ok = opp_all_levels(ctx, -1);
         }
         CHECK_EQ(self_gain, 300, "T7 吸 300 点回血");
@@ -337,9 +337,9 @@ int main() {
             BattleContext& ctx = b.ctx();
             preset_boost(ctx);
             play_self(b, 0);
-            const int h = ctx.getPet(0).hp;
+            const int h = ctx.getPet(0).hp();
             play_foe(b, 0);
-            zeroed = ctx.getPet(0).hp == h;
+            zeroed = ctx.getPet(0).hp() == h;
         }
         bool ctl_hurts = false;
         {
@@ -349,9 +349,9 @@ int main() {
             b.start();
             BattleContext& ctx = b.ctx();
             play_self(b, 0);
-            const int h = ctx.getPet(0).hp;
+            const int h = ctx.getPet(0).hp();
             play_foe(b, 0);
-            ctl_hurts = ctx.getPet(0).hp < h;
+            ctl_hurts = ctx.getPet(0).hp() < h;
         }
         CHECK(zeroed, "T8 首次受击减 200 → 归零");
         CHECK(ctl_hurts, "T8 对照 → 正常掉血");

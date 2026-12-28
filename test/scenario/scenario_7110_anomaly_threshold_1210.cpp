@@ -20,7 +20,7 @@
 //     六槽 -1→-1 仅由降攻门驱动。
 //   ⚠️ 刀间重置对手等级（直写 ability_levels，回合初视图重基）消除六槽-1 的伤害
 //   公式耦合——比例带只测减免，不混等级乘数。伤害损失一律取当刀差值。
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 
@@ -83,11 +83,11 @@ ElfPet foe_pet_attr(int atk) {   // 对手格 5 带缩头（属性技负控用�
 // 印主 NONE 先手、对手拍打后手打印主；返回对手当刀伤害（差值，非累计）
 int foe_strike(ScenarioBattle& b) {
     BattleContext& ctx = b.ctx();
-    const int hp_before = ctx.getPet(0).hp;
+    const int hp_before = ctx.getPet(0).hp();
     b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
     b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.drive();
-    return hp_before - ctx.getPet(0).hp;
+    return hp_before - ctx.getPet(0).hp();
 }
 
 void reset_foe_levels(BattleContext& ctx) {   // 消除六槽-1 的伤害公式耦合
@@ -118,7 +118,7 @@ std::string levels_str(BattleContext& ctx, int side) {
 // 审计槽读 int（插件侧写入为 int；065 同款 any_cast）
 int audit_int(BattleContext& ctx, int key) {
     const auto it = ctx.plugin_storage.find(key);
-    return it == ctx.plugin_storage.end() ? -1 : std::any_cast<int>(it->second);
+    return it == ctx.plugin_storage.end() ? -1 : storage_cast<int>(it->second);
 }
 
 // 审计槽判"本次异常申报是否落地"（免疫/弹控等非 ROLL_FAILED 档在干净场景不出现）
@@ -145,7 +145,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         int landed = 0;
-        for (int i = 0; i < 20 && ctx.getPet(1).hp > 0; ++i) {
+        for (int i = 0; i < 20 && ctx.getPet(1).hp() > 0; ++i) {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
             b.drive();
@@ -250,7 +250,7 @@ int main() {
         CHECK(all_levels_eq(ctx, 1, -1),
               "T7115 对手攻击技→六槽全-1（实测 " + levels_str(ctx, 1) + "）");
         // 对手改用属性技（缩头，格 4）：自身防+1，但不触发降攻门
-        const int hp_before = ctx.getPet(0).hp;
+        const int hp_before = ctx.getPet(0).hp();
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 4);
         b.drive();
@@ -264,7 +264,7 @@ int main() {
         }
         CHECK(attr_shape, "T7115 属性技不触发降攻门（实测 " + levels_str(ctx, 1)
                   + "，应=[-1,0,-1,-1,-1,-1]）");
-        CHECK(hp_before - ctx.getPet(0).hp == 0,
+        CHECK(hp_before - ctx.getPet(0).hp() == 0,
               "T7115 属性技当回合印主无伤");
         std::cout << "  [T7115] 1210 row1812 降攻门+段关 通过\n";
     }

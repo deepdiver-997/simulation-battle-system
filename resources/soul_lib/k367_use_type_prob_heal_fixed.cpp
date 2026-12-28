@@ -74,7 +74,7 @@ K367Runtime& k367_runtime(BattleContext* ctx, int owner) {
     if (!storage.count(kMarkId)) {
         storage[kMarkId] = K367Runtime{};
     }
-    return std::any_cast<K367Runtime&>(storage[kMarkId]);
+    return storage_cast<K367Runtime&>(storage[kMarkId]);
 }
 
 // ── 宿主行参数（db_at 原序读 owned_int_args——K279/K363 同款）──────────────────
@@ -156,7 +156,7 @@ EffectResult k367_1383_round_start(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     const int opp = 1 - owner;
-    if (ctx->getPet(owner).hp <= 0) {
+    if (ctx->getPet(owner).hp() <= 0) {
         return EffectResult::kOk;
     }
     const HostRow row = host_row(ctx, a, kMarkId);
@@ -197,7 +197,7 @@ EffectResult k367_1383_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
     if (!onstage_has_soul_mark(ctx, owner, kMarkId)) {
         return EffectResult::kOk;
     }
-    if (ctx->getPet(owner).hp <= 0) {
+    if (ctx->getPet(owner).hp() <= 0) {
         return EffectResult::kOk;   // 阵亡不掷（回复/固伤都无意义）
     }
     if (!executed_this_round(ctx, owner)) {
@@ -218,7 +218,7 @@ EffectResult k367_1383_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
             if (mirrored) {
                 // 4945：攻击技 → 附加固伤。
                 if (amount > 0 && g_core && g_core->deal_pink_damage &&
-                    ctx->getPet(opp).hp > 0) {
+                    ctx->getPet(opp).hp() > 0) {
                     (void)g_core->deal_pink_damage(ctx, opp, amount, DamageKind::FIXED, owner);
                 }
             } else {
@@ -243,7 +243,7 @@ EffectResult k367_1383_round_end(BattleContext* ctx, const SoulNodeArgs& a) {
             } else {
                 // 3804：属性技 → 附加固定伤害（粉伤 FIXED，吃护罩/免粉面）。
                 if (amount > 0 && g_core && g_core->deal_pink_damage &&
-                    ctx->getPet(opp).hp > 0) {
+                    ctx->getPet(opp).hp() > 0) {
                     (void)g_core->deal_pink_damage(ctx, opp, amount, DamageKind::FIXED, owner);
                 }
             }

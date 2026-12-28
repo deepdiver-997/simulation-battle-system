@@ -39,7 +39,7 @@ EffectResult j143_undefeat_pink_tick(BattleContext* ctx, const EffectArgs& args)
         return EffectResult::kOk;
     }
     ElfPet& opp_pet = ctx->getPet(target);
-    if (opp_pet.hp <= 0) {
+    if (opp_pet.hp() <= 0) {
         return EffectResult::kOk;   // 「未击败对手」门：对手横尸则无事发生
     }
     const int pink = max_hp_of(ctx, target) / denom;

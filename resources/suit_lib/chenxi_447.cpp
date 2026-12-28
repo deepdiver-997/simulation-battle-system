@@ -36,11 +36,11 @@ constexpr int kNodeAtkDmg = 2;    // FIRST/SECOND_ATTACK_DAMAGE 共用函数，�
 
 inline bool hp_above_half(const ElfPet& pet) {
     const int max_hp = resolve_pet_max_hp(pet);
-    return max_hp > 0 && pet.hp * 2 > max_hp;
+    return max_hp > 0 && pet.hp() * 2 > max_hp;
 }
 inline bool hp_below_half(const ElfPet& pet) {
     const int max_hp = resolve_pet_max_hp(pet);
-    return max_hp <= 0 || pet.hp * 2 < max_hp;
+    return max_hp <= 0 || pet.hp() * 2 < max_hp;
 }
 
 // 本次命中是否是**攻击技能**（EVENT_HIT 对属性技能也发，官方"攻击后"不含属性技能）。

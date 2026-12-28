@@ -80,14 +80,14 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 载体
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int h1 = ctx.getPet(1).hp;
+            const int h1 = ctx.getPet(1).hp();
             CHECK(99999 - h1 <= 5,
                   "T1740.a 560：载体当次不附加（'其他'，实测掉 " +
                       std::to_string(99999 - h1) + "）");
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 拍打
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int r2_loss = h1 - ctx.getPet(1).hp;
+            const int r2_loss = h1 - ctx.getPet(1).hp();
             CHECK(r2_loss >= 121 && r2_loss <= 123,
                   "T1740.a 560：下回合攻击技 → +120 固伤（实测 " +
                       std::to_string(r2_loss) + "）");
@@ -102,13 +102,13 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 载体
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int h1 = ctx.getPet(1).hp;
+            const int h1 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2 属性技
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(h1 - ctx.getPet(1).hp, 0,
+            CHECK_EQ(h1 - ctx.getPet(1).hp(), 0,
                   "T1740.b 560 对照：属性技不附加（实测掉 " +
-                      std::to_string(h1 - ctx.getPet(1).hp) + "）");
+                      std::to_string(h1 - ctx.getPet(1).hp()) + "）");
         }
         // c) 窗过期：R3 拍打 → 不附加（窗仅 1 回合）
         {
@@ -123,11 +123,11 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2（窗内空转）
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int h2 = ctx.getPet(1).hp;
+            const int h2 = ctx.getPet(1).hp();
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R3 拍打
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int r3_loss = h2 - ctx.getPet(1).hp;
+            const int r3_loss = h2 - ctx.getPet(1).hp();
             CHECK(r3_loss <= 5,
                   "T1740.c 560：窗过期不附加（实测掉 " + std::to_string(r3_loss) + "）");
         }

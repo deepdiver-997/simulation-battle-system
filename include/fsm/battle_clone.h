@@ -3,6 +3,7 @@
 
 #include <memory>
 #include <string>
+#include <string_view>
 
 class BattleContext;
 class BattleFsm;
@@ -29,6 +30,11 @@ struct BattleCloneResult {
     explicit operator bool() const noexcept { return ok; }
 };
 
+// Compare completed mirror steps before either event tape is cleared. Empty means equal.
+std::string compare_battle_mirror_step(const BattleContext& source, const BattleContext& shadow,
+                                       const BattleCloneResult& primary, const BattleCloneResult& replay,
+                                       bool include_pending_input = true);
+
 // The caller serializes access to each branch. No Room or I/O is shared.
 class BattleCloneBranch {
 public:
@@ -47,6 +53,8 @@ public:
     // Serial use is required, but the caller must not hold run_mutex. Editing
     // execution state through context() invalidates the entry guarantee.
     std::unique_ptr<BattleCloneBranch> clone(std::string& error) const;
+    // Replay a trusted Room worker packet at a paused decision without local submission checks.
+    BattleCloneResult replay_room_input(std::string_view input);
 private:
     struct Impl;
     explicit BattleCloneBranch(std::unique_ptr<Impl>);

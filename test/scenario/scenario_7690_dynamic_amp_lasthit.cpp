@@ -20,7 +20,7 @@
 //     <300 → 连续翻倍（字段钉住）；恰等 300 无构造面（85%~100% 浮动），记档以
 //     高/低伤门外/门内对照替。boss 门全节点。row725 背包子句未产码（记档跳过）。
 //   - 全部 submit_operation + drive() 有限推进，绝不 while(!FINISHED)。
-#include <any>
+#include <utils/flat_storage.h>
 #include <cstdlib>
 #include <iostream>
 #include <vector>
@@ -105,7 +105,7 @@ int read_key(ScenarioBattle& b, int key) {
     if (it == b.ctx().plugin_storage.end()) {
         return -1;
     }
-    const auto* p = std::any_cast<int>(&it->second);
+    const auto* p = storage_cast<int>(&it->second);
     return p ? *p : -1;
 }
 
@@ -145,13 +145,13 @@ int main() {
                          make_party(foe_pet()));
         b.start();
         b.ctx().seed_rng(76901);
-        b.ctx().getPet(0).hp = 72000;   // 损 18000 = 20%（72000×3>90000 门外观）
-        const int hp0 = b.pet(1).hp;
+        b.ctx().getPet(0).hp() = 72000;   // 损 18000 = 20%（72000×3>90000 门外观）
+        const int hp0 = b.pet(1).hp();
         own_use(b);      // R1：RS 梯度 20×2=40 → 攻击 ×1.4
         CHECK_EQ(read_key(b, k1398AmpAudit), 40, "T7690a 审计槽=梯度 amp 40（20%×2）");
         CHECK(b.ctx().ws.damage_add_pct[0] > 39.9f && b.ctx().ws.damage_add_pct[0] < 40.1f,
               "T7690a ws.damage_add_pct=+40（字段精确）");
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d, 119, 145),
               "T7690a 行为带 ×1.4=[121.8,142.8] 外扩（实测 " + std::to_string(d) + "）");
         std::cout << "  [T7690a] 1398 梯度 20%→40 通过 (d=" << d << ")\n";
@@ -163,10 +163,10 @@ int main() {
                          make_party(foe_pet()));
         b.start();
         b.ctx().seed_rng(76902);
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         own_use(b);
         CHECK_EQ(read_key(b, k1398AmpAudit), -1, "T7690b 满体审计槽不写");
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d, 85, 104),
               "T7690b 满体纯红伤带（实测 " + std::to_string(d) + "）");
         std::cout << "  [T7690b] 1398 满体关闸 通过 (d=" << d << ")\n";
@@ -178,7 +178,7 @@ int main() {
                          make_party(foe_pet()));
         b.start();
         b.ctx().seed_rng(76903);
-        b.ctx().getPet(0).hp = 71100;   // 损 18900 = 21%
+        b.ctx().getPet(0).hp() = 71100;   // 损 18900 = 21%
         own_use(b);
         CHECK_EQ(read_key(b, k1398AmpAudit), 42,
                  "T7690c 审计槽=梯度 amp 42（21%×2，步进+2 直算）");
@@ -191,14 +191,14 @@ int main() {
                          make_party(foe_pet()));
         b.start();
         b.ctx().seed_rng(76904);
-        b.ctx().getPet(0).hp = 27000;   // 27000×3=81000<90000 → 门内
-        const int hp0 = b.pet(1).hp;
+        b.ctx().getPet(0).hp() = 27000;   // 27000×3=81000<90000 → 门内
+        const int hp0 = b.pet(1).hp();
         own_use(b);
         CHECK_EQ(read_key(b, k1398AmpAudit), 280,
                  "T7690d 审计槽=70×2×2=280（低体门翻倍）");
         CHECK(b.ctx().ws.damage_add_pct[0] > 279.9f && b.ctx().ws.damage_add_pct[0] < 280.1f,
               "T7690d ws.damage_add_pct=+280（字段精确）");
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d, 328, 390),
               "T7690d 行为带 ×3.8=[330.6,387.6] 外扩（实测 " + std::to_string(d) + "）");
         std::cout << "  [T7690d] 1398 门内翻倍 280 通过 (d=" << d << ")\n";
@@ -210,7 +210,7 @@ int main() {
                          make_party(foe_pet()));
         b.start();
         b.ctx().seed_rng(76905);
-        b.ctx().getPet(0).hp = 30000;   // 恰等 1/3：30000×3=90000 不小于 → 不结
+        b.ctx().getPet(0).hp() = 30000;   // 恰等 1/3：30000×3=90000 不小于 → 不结
         own_use(b);
         CHECK_EQ(read_key(b, k1398AmpAudit), 132,
                  "T7690e 恰等 1/3 不翻倍（66×2=132，严格档 K377）");
@@ -221,7 +221,7 @@ int main() {
                          make_party(foe_pet()));
         b.start();
         b.ctx().seed_rng(76906);
-        b.ctx().getPet(0).hp = 45000;   // 恰等 1/2（伙伴行门 1/2）→ 不结
+        b.ctx().getPet(0).hp() = 45000;   // 恰等 1/2（伙伴行门 1/2）→ 不结
         own_use(b);
         CHECK_EQ(read_key(b, k1398AmpAudit), 100,
                  "T7690e 伙伴行恰等 1/2 不翻倍（50×2=100）");
@@ -232,7 +232,7 @@ int main() {
                          make_party(foe_pet()));
         b.start();
         b.ctx().seed_rng(76907);
-        b.ctx().getPet(0).hp = 44999;   // 恰等下沿一步 → 1/2 门内 → 翻倍
+        b.ctx().getPet(0).hp() = 44999;   // 恰等下沿一步 → 1/2 门内 → 翻倍
         own_use(b);
         CHECK_EQ(read_key(b, k1398AmpAudit), 200,
                  "T7690e 伙伴行 1/2 门内翻倍（50×2×2=200）");
@@ -244,7 +244,7 @@ int main() {
                          make_party(foe_pet()));
         b.start();
         b.ctx().seed_rng(76908);
-        b.ctx().getPet(0).hp = 40000;   // 120000>90000 本体门外；损 50000→55 步→110
+        b.ctx().getPet(0).hp() = 40000;   // 120000>90000 本体门外；损 50000→55 步→110
         own_use(b);
         CHECK_EQ(read_key(b, k1398AmpAudit), 110, "T7690e 本体行 hp40000 门外=110");
         std::cout << "  [T7690e] 1398 本体行门外=110 通过\n";
@@ -254,7 +254,7 @@ int main() {
                          make_party(foe_pet()));
         b.start();
         b.ctx().seed_rng(76909);
-        b.ctx().getPet(0).hp = 40000;   // 80000<90000 伙伴门内 → 110×2=220
+        b.ctx().getPet(0).hp() = 40000;   // 80000<90000 伙伴门内 → 110×2=220
         own_use(b);
         CHECK_EQ(read_key(b, k1398AmpAudit), 220,
                  "T7690e 伙伴行同 hp 翻倍=220（args 档位差直证）");
@@ -268,11 +268,11 @@ int main() {
         b.ctx().is_boss_challenge = true;
         b.start();
         b.ctx().seed_rng(76910);
-        b.ctx().getPet(0).hp = 27000;   // 门内数值，boss 局应整体不结
-        const int hp0 = b.pet(1).hp;
+        b.ctx().getPet(0).hp() = 27000;   // 门内数值，boss 局应整体不结
+        const int hp0 = b.pet(1).hp();
         own_use(b);
         CHECK_EQ(read_key(b, k1398AmpAudit), -1, "T7690f boss 局审计槽不写");
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d, 85, 104), "T7690f boss 局纯红伤带（实测 " + std::to_string(d) + "）");
         std::cout << "  [T7690f] 1398 boss 门 通过 (d=" << d << ")\n";
     }
@@ -283,7 +283,7 @@ int main() {
                          make_party(foe_pet()));
         b.start();
         b.ctx().seed_rng(76911);
-        b.ctx().getPet(0).hp = 72000;
+        b.ctx().getPet(0).hp() = 72000;
         own_use(b);      // R1：amp 40
         own_use(b);      // R2：hp 未变 → RS 重算仍 40（不叠 80）
         CHECK_EQ(read_key(b, k1398AmpAudit), 40, "T7690g R2 审计槽仍 40（重算非叠加）");
@@ -299,9 +299,9 @@ int main() {
                          make_party(foe_pet()));
         b.start();
         b.ctx().seed_rng(76921);
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         own_use(b);      // R1：台账 0 → 无附加；raw<300 → 翻倍戳
-        d1_low = hp0 - b.pet(1).hp;
+        d1_low = hp0 - b.pet(1).hp();
         CHECK(in_band(d1_low, 85, 104),
               "T7691a R1 纯红伤带（无附加，实测 " + std::to_string(d1_low) + "）");
         CHECK_EQ(read_key(b, k1006LastDmg), d1_low,
@@ -310,13 +310,13 @@ int main() {
         std::cout << "  [T7691a] 1006 R1 无附加 通过 (d1=" << d1_low << ")\n";
 
         // ── T7691b（同局续）R2 翻倍回合：附加精确 + ws+100 + 瘫痪窗旗/审计槽 ──
-        const int hp1 = b.pet(1).hp;
+        const int hp1 = b.pet(1).hp();
         own_use(b);      // R2：红伤×2 + 附加上回合 50%
         CHECK(b.ctx().ws.damage_add_pct[0] > 99.9f && b.ctx().ws.damage_add_pct[0] < 100.1f,
               "T7691b R2 ws=+100（翻倍字段精确）");
         CHECK_EQ(read_key(b, k1006ParaWin), 1, "T7691b 瘫痪窗旗开");
         CHECK_EQ(read_key(b, k1006ParaAudit), 50, "T7691b 审计槽=申报概率 50（掷前写）");
-        const int d2 = hp1 - b.pet(1).hp;
+        const int d2 = hp1 - b.pet(1).hp();
         const int attach = d1_low * 50 / 100;
         CHECK(in_band(d2 - attach, 172, 206),
               "T7691b 附加精确：总伤-附加=d1×50% 落 ×2 红伤带（d2=" + std::to_string(d2)
@@ -346,19 +346,19 @@ int main() {
                          make_party(foe_pet()));
         b.start();
         b.ctx().seed_rng(76923);
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         own_use(b);      // R1：raw [348,408] ≥300
-        const int d1 = hp0 - b.pet(1).hp;
+        const int d1 = hp0 - b.pet(1).hp();
         CHECK(in_band(d1, 346, 410),
               "T7691c R1 高伤带 atk1200 [348,408] 外扩（实测 " + std::to_string(d1) + "）");
         CHECK_EQ(read_key(b, k1006LastDmg), d1, "T7691c 台账=高伤裸伤");
         CHECK(read_key(b, k1006DoubleUntil) < 0, "T7691c 高伤档翻倍戳不写");
-        const int hp1 = b.pet(1).hp;
+        const int hp1 = b.pet(1).hp();
         own_use(b);      // R2：无翻倍 + 附加 d1×50%
         CHECK(b.ctx().ws.damage_add_pct[0] > -0.1f && b.ctx().ws.damage_add_pct[0] < 0.1f,
               "T7691c R2 ws=0（无翻倍）");
         CHECK_EQ(read_key(b, k1006ParaAudit), -1, "T7691c R2 瘫痪窗未开（审计槽不写）");
-        const int d2 = hp1 - b.pet(1).hp;
+        const int d2 = hp1 - b.pet(1).hp();
         CHECK(in_band(d2 - d1 / 2, 346, 410),
               "T7691c R2 附加精确：总伤-附加 落纯高伤带（d2=" + std::to_string(d2) + "）");
         std::cout << "  [T7691c] 1006 高伤门外对照 通过 (d1=" << d1 << ")\n";
@@ -385,9 +385,9 @@ int main() {
         b.ctx().is_boss_challenge = true;
         b.start();
         b.ctx().seed_rng(76924);
-        const int hp0 = b.pet(1).hp;
+        const int hp0 = b.pet(1).hp();
         own_use(b);      // R1：boss 局 DETECT 票/ROUND_END 节点全跳
-        const int d = hp0 - b.pet(1).hp;
+        const int d = hp0 - b.pet(1).hp();
         CHECK(in_band(d, 85, 104), "T7691f boss 局无附加纯红伤带（实测 " + std::to_string(d)
                                        + "）");
         CHECK_EQ(read_key(b, k1006LastDmg), -1, "T7691f boss 局台账不落账");
@@ -402,9 +402,9 @@ int main() {
         ScenarioBattle c(make_party(plain_pet()), make_party(foe_pet()));
         c.start();
         c.ctx().seed_rng(76925);
-        const int hp0 = c.pet(1).hp;
+        const int hp0 = c.pet(1).hp();
         own_use(c);
-        const int d = hp0 - c.pet(1).hp;
+        const int d = hp0 - c.pet(1).hp();
         CHECK(in_band(d, 85, 104), "T7691g 无印对照纯红伤带（实测 " + std::to_string(d) + "）");
         std::cout << "  [T7691g] 无印对照 通过 (d=" << d << ")\n";
     }

@@ -164,11 +164,11 @@ int main() {
         scenario::ScenarioBattle b = make_battle(CommonTrait{}, hardness_trait(5));
         b.start();
         BattleContext& ctx = b.ctx();
-        const int before = ctx.getPet(1).hp;
+        const int before = ctx.getPet(1).hp();
         deal_pink_damage(&ctx, 1, 100, DamageKind::FIXED, 0);
-        CHECK_EQ(ctx.getPet(1).hp, before - 100,
+        CHECK_EQ(ctx.getPet(1).hp(), before - 100,
                  "H4) ★ 粉伤全额落地（坚硬只免红伤，10% 也没减）");
-        std::cout << "  [H4] 坚硬5星 vs 粉伤100: " << before << " → " << ctx.getPet(1).hp
+        std::cout << "  [H4] 坚硬5星 vs 粉伤100: " << before << " → " << ctx.getPet(1).hp()
                   << "（全额，不减）\n";
     }
 

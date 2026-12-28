@@ -90,14 +90,14 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);   // 我挨一刀
         b.drive();
-        const int after_hit = ctx.getPet(0).hp;
+        const int after_hit = ctx.getPet(0).hp();
         CHECK(after_hit < 2000 && after_hit > 0,
               "T2191 前置：我缺血（实测 " + std::to_string(after_hit) + "）");
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 一番茄调味
         b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 2000, "T2191 404：我回满");
-        CHECK_EQ(ctx.getPet(1).hp, 999999, "T2191 404：对手恒满血");
+        CHECK_EQ(ctx.getPet(0).hp(), 2000, "T2191 404：我回满");
+        CHECK_EQ(ctx.getPet(1).hp(), 999999, "T2191 404：对手恒满血");
         std::cout << "  [T2191] 404 恢复双方 通过\n";
     }
 
@@ -113,13 +113,13 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::NONE, 0);
             b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.drive();
-            const int after_hit = ctx.getPet(0).hp;
+            const int after_hit = ctx.getPet(0).hp();
             CHECK(after_hit < 2000, "T2192.a 前置：我缺血");
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 炼狱冥火诀
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            CHECK_EQ(ctx.getPet(0).hp, after_hit + 200,
-                     "T2192.a 541 低伤：恰 +200（实测 " + std::to_string(ctx.getPet(0).hp) +
+            CHECK_EQ(ctx.getPet(0).hp(), after_hit + 200,
+                     "T2192.a 541 低伤：恰 +200（实测 " + std::to_string(ctx.getPet(0).hp()) +
                          "）");
         }
         {   // (b) atk=1000：红 ≥300 → 不回
@@ -131,7 +131,7 @@ int main() {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
             b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
             b.drive();
-            const int loss = 999999 - ctx.getPet(1).hp;
+            const int loss = 999999 - ctx.getPet(1).hp();
             const int red = ctx.resolvedDamage.final;
             CHECK(red >= 300, "T2192.b 前置：红过阈值（red=" + std::to_string(red) + "）");
             CHECK_EQ(loss, red, "T2192.b 541 高伤：不回体（loss==red）");

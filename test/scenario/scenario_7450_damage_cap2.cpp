@@ -81,11 +81,11 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         const int slot = ctx.on_stage[1];
-        const int hp0 = ctx.seerRobot[1].elfPets[slot].hp;
+        const int hp0 = ctx.seerRobot[1].elfPets[slot].hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 燕返
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int loss = hp0 - ctx.seerRobot[1].elfPets[slot].hp;
+        const int loss = hp0 - ctx.seerRobot[1].elfPets[slot].hp();
         CHECK_EQ(loss, 500, "T0 928：对手攻击技 → 锁 maxHP/2（精确）");
     }
     // T1 属性技分支：对手用高速移动 → 当回合免异常（直铺被拒）
@@ -126,11 +126,11 @@ int main() {
             s.penetration_flags.ignore_damage_limit = true;   // 697 凭证（078 I1 同款）
         }
         const int slot = ctx.on_stage[1];
-        const int hp0 = ctx.seerRobot[1].elfPets[slot].hp;
+        const int hp0 = ctx.seerRobot[1].elfPets[slot].hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int loss = hp0 - ctx.seerRobot[1].elfPets[slot].hp;
+        const int loss = hp0 - ctx.seerRobot[1].elfPets[slot].hp();
         CHECK(loss > 1000 && loss < 2000,
               "T3 928：697 凭证穿锁伤（loss=" + std::to_string(loss) + " > cap=1000 且存活）");
     }
@@ -147,14 +147,14 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         const int slot = ctx.on_stage[1];
-        const int hp0 = ctx.seerRobot[1].elfPets[slot].hp;
+        const int hp0 = ctx.seerRobot[1].elfPets[slot].hp();
         const int pp0 = ctx.getPet(0).skills[0].pp;
         CHECK(pp0 > 0, "T4 前置：燕返初始 PP>0");
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // 燕返（攻击技）
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
         CHECK_EQ(ctx.getPet(0).skills[0].pp, 0, "T4 1191：对手选攻击技 → 随机 1 技 PP 归零");
-        CHECK_EQ(hp0 - ctx.seerRobot[1].elfPets[slot].hp, 500,
+        CHECK_EQ(hp0 - ctx.seerRobot[1].elfPets[slot].hp(), 500,
                  "T4 1191：对手选攻击技 → 当回合锁 maxHP/2（精确）");
     }
     // T5 负位：对手选属性技 → 不 PP 归零（全员 PP>0）、无伤害
@@ -170,7 +170,7 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         const int slot = ctx.on_stage[1];
-        const int hp0 = ctx.seerRobot[1].elfPets[slot].hp;
+        const int hp0 = ctx.seerRobot[1].elfPets[slot].hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // 高速移动（属性技）
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
@@ -181,7 +181,7 @@ int main() {
             min_pp = std::min(min_pp, s.pp);
         }
         CHECK(zeroed == 0 && min_pp > 0, "T5 1191：对手选属性技 → 无 PP 归零");
-        CHECK_EQ(hp0 - ctx.seerRobot[1].elfPets[slot].hp, 0, "T5 1191：属性技无伤害");
+        CHECK_EQ(hp0 - ctx.seerRobot[1].elfPets[slot].hp(), 0, "T5 1191：属性技无伤害");
     }
     // T6 697 凭证穿透（1191 同 928 链路）
     {
@@ -193,11 +193,11 @@ int main() {
             s.penetration_flags.ignore_damage_limit = true;
         }
         const int slot = ctx.on_stage[1];
-        const int hp0 = ctx.seerRobot[1].elfPets[slot].hp;
+        const int hp0 = ctx.seerRobot[1].elfPets[slot].hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int loss = hp0 - ctx.seerRobot[1].elfPets[slot].hp;
+        const int loss = hp0 - ctx.seerRobot[1].elfPets[slot].hp();
         CHECK(loss > 1000 && loss < 2000,
               "T6 1191：697 凭证穿锁伤（loss=" + std::to_string(loss) + "）");
     }
@@ -210,11 +210,11 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         const int slot = ctx.on_stage[1];
-        const int hp0 = ctx.seerRobot[1].elfPets[slot].hp;
+        const int hp0 = ctx.seerRobot[1].elfPets[slot].hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        CHECK_EQ(hp0 - ctx.seerRobot[1].elfPets[slot].hp, 500,
+        CHECK_EQ(hp0 - ctx.seerRobot[1].elfPets[slot].hp(), 500,
                  "T7 1938：回合开始 hp>max/2 → 锁 maxHP/2（精确）");
     }
     // T8 体力门负位 + latch 语义：回合开始 hp=490（≤max/2，门关）→ 回合中回血到 900
@@ -225,13 +225,13 @@ int main() {
         b.start();
         BattleContext& ctx = b.ctx();
         const int slot = ctx.on_stage[1];
-        ctx.seerRobot[1].elfPets[slot].hp = 490;   // 回合开始前压线（<500）
+        ctx.seerRobot[1].elfPets[slot].hp() = 490;   // 回合开始前压线（<500）
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         submit_second_stepped(b, ctx, BattleFsm::ActionType::NONE, -1);
         b.step_past(State::BATTLE_ROUND_START);    // 门已按 490 评过（关）
-        ctx.seerRobot[1].elfPets[slot].hp = 900;   // 回合中回血越过 1/2 —— 不回开门
+        ctx.seerRobot[1].elfPets[slot].hp() = 900;   // 回合中回血越过 1/2 —— 不回开门
         b.drive();
-        CHECK_EQ(ctx.seerRobot[1].elfPets[slot].hp, 0,
+        CHECK_EQ(ctx.seerRobot[1].elfPets[slot].hp(), 0,
                  "T8 1938：门 latch 在回合开始（490≤1/2 关）→ 回血不开门 → 不锁阵亡");
     }
     // T9 697 凭证穿透（1938 同链路）
@@ -244,11 +244,11 @@ int main() {
             s.penetration_flags.ignore_damage_limit = true;
         }
         const int slot = ctx.on_stage[1];
-        const int hp0 = ctx.seerRobot[1].elfPets[slot].hp;
+        const int hp0 = ctx.seerRobot[1].elfPets[slot].hp();
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int loss = hp0 - ctx.seerRobot[1].elfPets[slot].hp;
+        const int loss = hp0 - ctx.seerRobot[1].elfPets[slot].hp();
         CHECK(loss > 1000 && loss < 2000,
               "T9 1938：697 凭证穿锁伤（loss=" + std::to_string(loss) + "）");
     }

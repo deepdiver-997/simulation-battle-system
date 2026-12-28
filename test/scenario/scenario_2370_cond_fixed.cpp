@@ -71,7 +71,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int foe_loss = kMaxHp - ctx.getPet(1).hp;
+        const int foe_loss = kMaxHp - ctx.getPet(1).hp();
         CHECK(foe_loss >= 411 && foe_loss <= 468,
               "T2370.a 685：红伤 [321,378] + 附 90（实测 " + std::to_string(foe_loss) + "）");
     }
@@ -83,7 +83,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int foe_loss = kMaxHp - ctx.getPet(1).hp;
+        const int foe_loss = kMaxHp - ctx.getPet(1).hp();
         CHECK(foe_loss >= 321 && foe_loss <= 378,
               "T2370.b 685：无提升只吃红伤带（实测 " + std::to_string(foe_loss) + "）");
     }
@@ -96,7 +96,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int foe_loss = kMaxHp - ctx.getPet(1).hp;
+        const int foe_loss = kMaxHp - ctx.getPet(1).hp();
         CHECK(foe_loss >= 428 && foe_loss <= 478,
               "T2370.c 515：红伤 [278,328] + 附 150（实测 " + std::to_string(foe_loss) + "）");
         CHECK_EQ(ctx.ability_levels[0][0], 0,
@@ -111,7 +111,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int foe_loss = kMaxHp - ctx.getPet(1).hp;
+        const int foe_loss = kMaxHp - ctx.getPet(1).hp();
         CHECK(foe_loss >= 278 && foe_loss <= 328,
               "T2370.d 515：无降只吃红伤带（实测 " + std::to_string(foe_loss) + "）");
     }
@@ -123,22 +123,22 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);   // R1 武装+tick1
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        int hp1 = ctx.getPet(1).hp;
+        int hp1 = ctx.getPet(1).hp();
         CHECK_EQ(kMaxHp - hp1, 300, "T2370.e 1027：R1 无提升附 300");
         for (int r = 2; r <= 3; ++r) {
             b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);   // R2/R3 自方拍打（有行动才判）
             b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
             b.drive();
-            const int loss = hp1 - ctx.getPet(1).hp;
+            const int loss = hp1 - ctx.getPet(1).hp();
             const int red = ctx.ws.raw_attack_damage[0];
             CHECK(red > 0, "T2370.e 前置：拍打造成红伤");
             CHECK_EQ(loss, red + 300, "T2370.e 1027：窗口内红伤之外精确附加 300");
-            hp1 = ctx.getPet(1).hp;
+            hp1 = ctx.getPet(1).hp();
         }
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);       // R4 窗过期（仅拍打红伤）
         b.submit_operation(1, BattleFsm::ActionType::NONE, -1);
         b.drive();
-        const int r4 = hp1 - ctx.getPet(1).hp;
+        const int r4 = hp1 - ctx.getPet(1).hp();
         CHECK(ctx.ws.raw_attack_damage[0] > 0, "T2370.e 前置：R4 拍打造成红伤");
         CHECK_EQ(r4, ctx.ws.raw_attack_damage[0], "T2370.e 1027：R4 窗过期仅红伤");
     }

@@ -62,7 +62,7 @@ int main() {
         ScenarioBattle b(scenario::make_party(gelaorui()), scenario::make_party(foe_pet()));
         b.start();
         BattleContext& ctx = b.ctx();
-        ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp = 1;
+        ctx.seerRobot[1].elfPets[ctx.on_stage[1]].hp() = 1;
         one_round(b, 0, 0);   // R1：击杀
         b.submit_operation(1, BattleFsm::ActionType::CHOOSE_PET, 1);
         one_round(b, 1, 0);   // R2：替补锋利（属性技）→ 被无效

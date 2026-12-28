@@ -125,7 +125,7 @@ ChaosSorensenRuntime& chaos_runtime(BattleContext* ctx, int owner) {
     if (!storage.count(kChaosSorensenMarkId)) {
         storage[kChaosSorensenMarkId] = ChaosSorensenRuntime{};
     }
-    return std::any_cast<ChaosSorensenRuntime&>(storage[kChaosSorensenMarkId]);
+    return storage_cast<ChaosSorensenRuntime&>(storage[kChaosSorensenMarkId]);
 }
 
 // 场上这只精灵就是 1011 宿主吗。
@@ -327,7 +327,7 @@ EffectResult soulmark_1011_round_end_heal(BattleContext* ctx, const EffectArgs& 
         return EffectResult::kOk;
     }
     ElfPet& self = ctx->getPet(owner);
-    if (self.hp <= 0) {
+    if (self.hp() <= 0) {
         return EffectResult::kOk;
     }
     const int max_hp = resolve_pet_max_hp(self);
@@ -340,9 +340,9 @@ EffectResult soulmark_1011_round_end_heal(BattleContext* ctx, const EffectArgs& 
         return EffectResult::kOk;
     }
     // "等量" = **实际**恢复量（吃封回血/恢复效果修正后的 HP 差），同 effect 1005 口径。
-    const int hp_before = self.hp;
+    const int hp_before = self.hp();
     g_core->heal_amount(ctx, owner, cap);   // 内部钳满：本次最多回 cap
-    const int healed = self.hp - hp_before;
+    const int healed = self.hp() - hp_before;
     if (healed <= 0) {
         return EffectResult::kOk;   // 满体力/被封回血 → 无可附加的"等量"
     }

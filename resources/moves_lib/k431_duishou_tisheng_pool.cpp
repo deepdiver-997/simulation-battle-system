@@ -122,7 +122,7 @@ int storage_int_local(BattleContext* ctx, int key, int def = 0) {
     if (it == ctx->plugin_storage.end()) {
         return def;
     }
-    const int* v = std::any_cast<int>(&it->second);
+    const int* v = storage_cast<int>(&it->second);
     return v ? *v : def;
 }
 
@@ -180,7 +180,7 @@ EffectResult effect_184_opp_boost_cond_self_up(BattleContext* ctx, const EffectA
     set_storage_int_local(ctx, key184(owner, 8), 0);
 
     // 生存门（1079/2295 口径）：目标已倒 → 整条跳过。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, key184(owner, 8), 4);
         return EffectResult::kOk;
     }
@@ -244,7 +244,7 @@ EffectResult effect_418_opp_boost_cond_drop(BattleContext* ctx, const EffectArgs
     set_storage_int_local(ctx, key418(owner, 6), 0);
 
     // 生存门（1079/2295 口径）：目标已倒 → 整条跳过。
-    if (ctx->getPet(opp).hp <= 0) {
+    if (ctx->getPet(opp).hp() <= 0) {
         set_storage_int_local(ctx, key418(owner, 6), 2);
         return EffectResult::kOk;
     }

@@ -46,14 +46,13 @@ EffectResult soulmark_2513_open_field(BattleContext* ctx, const EffectArgs& args
     if (!storage.count(kViersFieldMarkId)) {
         storage[kViersFieldMarkId] = ViersFieldRuntime{};
     }
-    ViersFieldRuntime& rt = std::any_cast<ViersFieldRuntime&>(storage[kViersFieldMarkId]);
+    ViersFieldRuntime& rt = storage_cast<ViersFieldRuntime&>(storage[kViersFieldMarkId]);
 
     ctx->block_offstage_to_onstage = true;  // 存活于出战阵容即开（ROSTER，跨切换保留）
     if (!rt.watcher_registered) {
         rt.watcher_registered = true;
-        // 死亡监控：任一方宿主死亡后，若双方都无存活 2513 宿主 → 关场域（幂等）。
-        ctx->event_center_.register_watcher(
-            EventType::EVENT_DEATH,
+        // 存续维护，不是亡语：即使跳过死亡反应，最后一只存活宿主倒下也要关场域（幂等）。
+        ctx->event_center_.register_death_cleanup_watcher(
             owner,
             ctx->roundCount,
             /*duration_rounds=*/0,  // 永久（战斗结束由 clear_all 清）
@@ -110,7 +109,7 @@ EffectResult soulmark_903_star_bless(BattleContext* ctx, const EffectArgs& args)
     if (!storage.count(kStarEmperorMarkId)) {
         storage[kStarEmperorMarkId] = StarEmperorRuntime{};
     }
-    StarEmperorRuntime& rt = std::any_cast<StarEmperorRuntime&>(storage[kStarEmperorMarkId]);
+    StarEmperorRuntime& rt = storage_cast<StarEmperorRuntime&>(storage[kStarEmperorMarkId]);
 
     // 免异常（全 36 异常）+ 免弱，挂己方（owner 级免疫内核，ON_STAGE 绑定随换宠清除）。
     // source_id 用**稳定句柄**（mark*10+n，复用更新语义）：重激活刷新不追加，且
@@ -140,7 +139,7 @@ EffectResult soulmark_903_star_bless(BattleContext* ctx, const EffectArgs& args)
                 if (!st.count(kStarEmperorMarkId)) {
                     return;
                 }
-                StarEmperorRuntime& rt2 = std::any_cast<StarEmperorRuntime&>(st[kStarEmperorMarkId]);
+                StarEmperorRuntime& rt2 = storage_cast<StarEmperorRuntime&>(st[kStarEmperorMarkId]);
                 for (int sid : rt2.bless_sids) {
                     if (sid > 0) {
                         wctx->rule_center_.revoke(sid);
@@ -167,7 +166,7 @@ EffectResult soulmark_903_star_gift(BattleContext* ctx, const SoulNodeArgs& a) {
         return EffectResult::kOk;
     }
     ElfPet& actor = ctx->getPet(owner);
-    if (actor.hp <= 0) {
+    if (actor.hp() <= 0) {
         return EffectResult::kOk;
     }
     // 行参走 db_at（方案 B）：**宿主是 roster 里的星皇**（不是 on_stage 的行动精灵）

@@ -14,7 +14,7 @@
 //     攻100 → [116,136]（区间下沿外）；攻1000 → [1145,1346]（区间上沿外）；
 //     攻300 → [344,405]（>300 触发 1539）。
 #include <iostream>
-#include <any>
+#include <utils/flat_storage.h>
 #include <string>
 #include <vector>
 
@@ -68,7 +68,7 @@ int audit(BattleContext& ctx, int key) {
     if (it == ctx.plugin_storage.end()) {
         return -999;
     }
-    if (const int* p = std::any_cast<int>(&it->second)) {
+    if (const int* p = storage_cast<int>(&it->second)) {
         return *p;
     }
     return -999;
@@ -108,11 +108,11 @@ AnomalyTrial run_trial(int carrier, int atk, int audit_key, int anomaly_code, bo
     }
     AnomalyTrial t;
     t.foe_has_round_ticket = ctx.rule_center_.has_round_type(1);
-    const int before = ctx.getPet(1).hp;
+    const int before = ctx.getPet(1).hp();
     b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
     b.submit_operation(1, BattleFsm::ActionType::NONE, 0);
     b.drive();
-    t.damage = before - ctx.getPet(1).hp;
+    t.damage = before - ctx.getPet(1).hp();
     t.audit = audit(ctx, audit_key);
     t.fallback = audit(ctx, k1539Fallback);
     t.anomaly_active = ctx.has_active_abnormal_status(1, anomaly_code);

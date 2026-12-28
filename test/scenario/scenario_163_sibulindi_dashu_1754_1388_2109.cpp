@@ -82,7 +82,7 @@ int main() {
         b.drive();
         CHECK_EQ(ctx.getPet(0).shield_bank_.quantity_of(1754), 0,
                  "T1 前置：对手红伤把 1754 护盾打爆");
-        CHECK_EQ(ctx.getPet(1).hp, 100000 - 300,
+        CHECK_EQ(ctx.getPet(1).hp(), 100000 - 300,
                  "T1 核心：破盾当回合 ROUND_END 附加 300 固定伤害（对手本回合没挨别的伤）");
         CHECK_EQ(ctx.attack_boost_grants[0].size(), 1u, "T1 核心：授予 1 条攻击增伤");
         CHECK_EQ(ctx.attack_boost_grants[0][0].source_effect_id, 1754, "T1 来源 = 1754");
@@ -114,13 +114,13 @@ int main() {
         (void)deal_pink_damage(&ctx, 0, 300, DamageKind::FIXED, 1);
         ctx.event_center_.drain(&ctx, ctx.roundCount);   // 直调后手动投递（破盾事件晚 drain）
         CHECK_EQ(ctx.getPet(0).hood_bank_.quantity_of(1388), 0, "T2 前置：护罩被粉伤拿空");
-        CHECK_EQ(ctx.getPet(0).hp, 100000, "T2 前置：粉伤被罩全吸收（本体无伤）");
+        CHECK_EQ(ctx.getPet(0).hp(), 100000, "T2 前置：粉伤被罩全吸收（本体无伤）");
         CHECK(has_seal_entry(ctx, 1388), "T2 核心：护罩消失 → SEAL_ATTACK 票已授");
         // drive 后 advanceRound 已推进（当前=第 2 回合选择期），票 rounds=1 覆盖本回合
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 100000,
+        CHECK_EQ(ctx.getPet(0).hp(), 100000,
                  "T2 核心：护罩消失当回合起对手攻击技能无效（0 伤落地）");
         std::cout << "  [T2] 1388 护罩消失封攻击 通过\n";
     }
@@ -158,7 +158,7 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 2);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 1);
         b.drive();
-        CHECK_EQ(ctx.getPet(0).hp, 100000,
+        CHECK_EQ(ctx.getPet(0).hp(), 100000,
                  "T3 核心：对手回合类效果被消除（1993 真伤窗 R2 未结算）");
         std::cout << "  [T3] 2109 免疫+消回合+消提升 通过\n";
     }

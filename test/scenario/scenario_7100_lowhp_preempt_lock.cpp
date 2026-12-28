@@ -93,7 +93,7 @@ int main() {
         sbs_srand(7100);
         ScenarioBattle b(make_party(mark_pet({2, 1, 2, 3})), make_party(foe_pet(1)));
         b.start();
-        b.ctx().getPet(0).hp = 100000;   // 回合开始前压低（< 对手 800000）
+        b.ctx().getPet(0).hp() = 100000;   // 回合开始前压低（< 对手 800000）
         int pl = -1;
         {
             b.ctx().debug_step_mode = true;
@@ -142,14 +142,14 @@ int main() {
         sbs_srand(7102);
         ScenarioBattle b(make_party(mark_pet({2, 1, 2, 3})), make_party(foe_pet(1200)));
         b.start();
-        b.ctx().getPet(0).hp = 300;   // 致死量：raw [347,408] > 300
+        b.ctx().getPet(0).hp() = 300;   // 致死量：raw [347,408] > 300
         foe_attack_round(b);
-        CHECK_EQ(b.ctx().getPet(0).hp, 1, "T7102 核心：登场首回合致命伤残留 1 血");
-        b.ctx().getPet(0).hp = kMaxHp;   // 回补血量关①门，隔离②断言
-        const int foe0 = b.ctx().getPet(1).hp;
+        CHECK_EQ(b.ctx().getPet(0).hp(), 1, "T7102 核心：登场首回合致命伤残留 1 血");
+        b.ctx().getPet(0).hp() = kMaxHp;   // 回补血量关①门，隔离②断言
+        const int foe0 = b.ctx().getPet(1).hp();
         const int pl = read_preempt_then_drive(b);   // R2：印主攻击
         CHECK_EQ(pl, 2, "T7102 锁血次回合 → 攻击先制+2");
-        const int drop = foe0 - b.ctx().getPet(1).hp;
+        const int drop = foe0 - b.ctx().getPet(1).hp();
         CHECK(drop >= kRider + 1 && drop <= kRider + 2,
               "T7102 攻击附加对手最大体力1/3固伤（拍打 1~2 叠加；实测 -" +
                   std::to_string(drop) + "）");
@@ -162,7 +162,7 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({2, 1, 2, 3})), make_party(foe_pet(1)));
         b.ctx().is_boss_challenge = true;
         b.start();
-        b.ctx().getPet(0).hp = 100000;   // 低血（boss 下①门不开）
+        b.ctx().getPet(0).hp() = 100000;   // 低血（boss 下①门不开）
         int pl = -1;
         {
             b.ctx().debug_step_mode = true;
@@ -186,14 +186,14 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({2, 1, 2, 3})), make_party(foe_pet(1200)));
         b.ctx().is_boss_challenge = true;
         b.start();
-        b.ctx().getPet(0).hp = 300;
+        b.ctx().getPet(0).hp() = 300;
         foe_attack_round(b);
-        CHECK_EQ(b.ctx().getPet(0).hp, 1, "T7103 boss：锁血（②无 boss 尾注）照常");
-        b.ctx().getPet(0).hp = kMaxHp;
-        const int foe0 = b.ctx().getPet(1).hp;
+        CHECK_EQ(b.ctx().getPet(0).hp(), 1, "T7103 boss：锁血（②无 boss 尾注）照常");
+        b.ctx().getPet(0).hp() = kMaxHp;
+        const int foe0 = b.ctx().getPet(1).hp();
         const int pl = read_preempt_then_drive(b);
         CHECK_EQ(pl, 2, "T7103 boss：锁血次回合先制+2 照常");
-        const int drop = foe0 - b.ctx().getPet(1).hp;
+        const int drop = foe0 - b.ctx().getPet(1).hp();
         CHECK(drop >= kRider + 1 && drop <= kRider + 2,
               "T7103 boss：rider 照常（实测 -" + std::to_string(drop) + "）");
         std::cout << "  [T7103] boss ②照常 通过（-" << drop << "）\n";
@@ -204,10 +204,10 @@ int main() {
         sbs_srand(7105);
         ScenarioBattle b(make_party(mark_pet({2, 1, 3, 3})), make_party(foe_pet(1200)));
         b.start();
-        b.ctx().getPet(0).hp = 300;
+        b.ctx().getPet(0).hp() = 300;
         foe_attack_round(b);
-        CHECK_EQ(b.ctx().getPet(0).hp, 1, "T7104 前置：锁血触发");
-        b.ctx().getPet(0).hp = kMaxHp;
+        CHECK_EQ(b.ctx().getPet(0).hp(), 1, "T7104 前置：锁血触发");
+        b.ctx().getPet(0).hp() = kMaxHp;
         const int pl = read_preempt_then_drive(b);
         CHECK_EQ(pl, 3, "T7104 进化行：锁血次回合攻击先制+3");
         std::cout << "  [T7104] 进化行先制+3 通过\n";
@@ -219,10 +219,10 @@ int main() {
         ScenarioBattle b(make_party(mark_pet({2, 1, 2, 3})), make_party(foe_pet(1200)));
         b.start();   // R1 满血无致死
         foe_attack_round(b);
-        CHECK(b.ctx().getPet(0).hp > 0, "T7105 前置：R1 满血不致死");
-        b.ctx().getPet(0).hp = 300;   // R2 才压到致死区——已非登场首回合
+        CHECK(b.ctx().getPet(0).hp() > 0, "T7105 前置：R1 满血不致死");
+        b.ctx().getPet(0).hp() = 300;   // R2 才压到致死区——已非登场首回合
         foe_attack_round(b);
-        CHECK_EQ(b.ctx().getPet(0).hp, 0,
+        CHECK_EQ(b.ctx().getPet(0).hp(), 0,
                  "T7105 核心：非登场首回合致命伤不锁血（entry_round 锚）");
         std::cout << "  [T7105] 锁血仅登场首回合 通过\n";
     }
