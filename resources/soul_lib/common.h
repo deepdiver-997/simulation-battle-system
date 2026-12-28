@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <cstdint>
 #include <vector>
 #include <utils/flat_storage.h>
 

@@ -3,6 +3,8 @@
 
 #include "clone_audit_harness.h"
 
+#include <algorithm>
+
 #include <map>
 #include <optional>
 

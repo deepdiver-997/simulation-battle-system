@@ -16,6 +16,7 @@
 // src/entities/skills.cpp，插件侧无从登记）在本 .cpp 静态初始化。
 
 #include <utils/flat_storage.h>
+#include <cstdio>
 #include <set>
 #include <string>
 

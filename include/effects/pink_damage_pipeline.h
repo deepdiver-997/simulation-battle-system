@@ -6,6 +6,7 @@
 #include <stdexcept>
 #include <algorithm>
 #include <array>
+#include <cstdint>
 #include <functional>
 #include <type_traits>
 #include <vector>

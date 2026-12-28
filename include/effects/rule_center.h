@@ -30,6 +30,7 @@
 //    原 ImmunityCenter 即全头内联。RuleCenter 遵循之——所有方法定义在本头，不建 .cpp。
 // ═══════════════════════════════════════════════════════════════════════════
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <functional>
