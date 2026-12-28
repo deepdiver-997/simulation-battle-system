@@ -24,8 +24,14 @@ ElfPet make_pet(int id, const std::array<int, 5>& ids, int speed, int physical, 
     stats[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     stats[NumericalPropertyIndex::SPEED] = speed;
     stats[NumericalPropertyIndex::HP] = hp;
+    std::array<Skills, 5> skills{Skills(ids[0]), Skills(ids[1]), Skills(ids[2]),
+                                 Skills(ids[3]), Skills(ids[4])};
+    // 官方 2026-12-25 包把攻击技基础暴击 0→1/16；暴击掷骰多消耗一个 RNG，会位移
+    // 本文件 strike() 定标的 draws 模型。沿审计家族惯例把 ctx 宠物暴击统一钉 0，
+    // DB 真值由 Skills(kMove) 直构在 check_carrier 里另行核对。
+    for (Skills& s : skills) s.critical_strike_rate = 0.0f;
     return ElfPet(id, "audit fixture", {0, 0}, Gender::NONE, {}, {}, stats, hp, 0, false,
-                  {Skills(ids[0]), Skills(ids[1]), Skills(ids[2]), Skills(ids[3]), Skills(ids[4])});
+                  std::move(skills));
 }
 
 std::array<SeerRobot, 2> fixture() {
@@ -111,8 +117,9 @@ void prepare(Source& game) {
     check_native(owner.skills[2], 43, {1});
     CHECK(carrier.id == kMove && carrier.type == SkillType::Special && carrier.power == kBase &&
               carrier.accuracy == 95 && carrier.priority == 0 && carrier.pp == 5 && carrier.maxPP == 5 &&
-              !carrier.must_hit && carrier.critical_strike_rate == 0,
-          "retain the complete 36855 DB carrier with its original hit and crit rules");
+              !carrier.must_hit && carrier.critical_strike_rate == 0 &&
+              Skills(kMove).critical_strike_rate == 6.25f,
+          "retain the complete 36855 DB carrier (harness pins ctx crit to 0; the 12-25 DB base crit is 1/16)");
     // The faster owner attacks before each incoming hit. The first 6 HP lost
     // leave floor(140*6/1000)=0; the second hit makes the next power 140+77.
     strike(game, 0, kHp, 6, kBase, 109, 3);

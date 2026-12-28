@@ -120,7 +120,7 @@ EffectFn prepare(Source& source) {
     const auto& cast = pet(ctx, kOwner).skills[kCastSlot];
     const auto& e = check_native(cast, kEffect, {kRounds});
     CHECK(cast.id == kCast && cast.type == SkillType::Physical && cast.power == 80 && cast.accuracy == 100 &&
-              !cast.must_hit && cast.priority == 2 && cast.maxPP == 20 && cast.critical_strike_rate == 0.0f &&
+              !cast.must_hit && cast.priority == 2 && cast.maxPP == 20 && cast.critical_strike_rate == 6.25f &&
               cast.carryEffects.empty() && cast.effectBranches().size() == 1 && e.left_round == 0 &&
               e.args.owned_vec_offsets.empty() &&
               cast.effectBranches().at(SkillExecResult::HIT).front().registerState == State::BATTLE_FIRST_SKILL_EFFECT,
@@ -137,7 +137,7 @@ EffectFn prepare(Source& source) {
             CHECK(probe.id == (slot == kPhysicalSlot ? kPhysical : kSpecial) &&
                       probe.type == (slot == kPhysicalSlot ? SkillType::Physical : SkillType::Special) &&
                       probe.power == 40 && probe.accuracy == 100 && !probe.must_hit && probe.priority == 0 &&
-                      probe.critical_strike_rate == 0.0f && probe.effectBranches().empty() && probe.carryEffects.empty(),
+                      probe.critical_strike_rate == 6.25f && probe.effectBranches().empty() && probe.carryEffects.empty(),
                   "each measured attack is the original unmodified physical or special move");
         }
     }

@@ -18,7 +18,9 @@ using Stages = std::array<int, BattleContext::kAbilityLevelSlotCount>;
 std::array<SeerRobot, 2> fixture() {
     // Keep first move deterministic even against the real +2 Speed target (effective Speed 200).
     auto own = scenario::make_pet(1, "audit owner", {kMove, kBasic, kBasic, kBasic, kBasic}, 240, 200, 6000);
-    own.skills[0] = Skills(kMove);  // Preserve the actual DB critical rate too; make_pet defaults it to zero.
+    own.skills[0] = Skills(kMove);
+    // 12-25 包把 19668 基础暴击 0→1/16；定标的掷骰模型按钉零口径统计，暴击是噪声。
+    own.skills[0].critical_strike_rate = 0.0f;
     const auto foe = scenario::make_pet(2, "audit target", {kAccuracyMove, kSpeedMove, kBasic, kBasic, kBasic}, 100, 100, 7500);
     const auto reserve = scenario::make_pet(3, "audit reserve", {kAccuracyMove, kSpeedMove, kBasic, kBasic, kBasic}, 100, 100, 7500);
     const auto empty = PetFactory::create_empty_pet();
@@ -45,7 +47,8 @@ void check_carrier(const Skills& move) {
     const auto& e = check_native(move, kEffect, {1});
     const auto& select = move.selection_effects();
     CHECK((move.id == kMove && move.type == SkillType::Special && move.power == 160 && move.accuracy == 95 &&
-           move.must_hit && move.critical_strike_rate == 0.0f && move.priority == 0 && move.maxPP == 5 &&
+           move.must_hit && move.critical_strike_rate == 0 && Skills(kMove).critical_strike_rate == 6.25f &&
+           move.priority == 0 && move.maxPP == 5 &&
            move.effectBranches().size() == 1 && move.carryEffects.empty() && select.size() == 1 &&
            select[0].registerState == State::BATTLE_FIRST_MOVE_RIGHT && Skills::is_base_priority_effect(select[0].effect) &&
            e.args.owned_int_args == std::vector{kOwner,kFoe,1} && e.args.vec_count == 0 &&

@@ -89,6 +89,13 @@ public:
         : ctx_(&control_, robots.data(), false, seed) {
         control_.context = &ctx_;
         control_.fsm = &fsm_;
+        // 官方 2026-12-25 包把攻击技基础暴击 0→1/16；暴击掷骰多消耗一个 RNG，
+        // 会把本文件定标好的 seed 序列（命中/25% 门/伤害浮动）整体位移。
+        // 这里审的是克隆装配与解析根语义，暴击是纯噪声：全场钉 0，恢复旧消耗序列。
+        // 钉在源上下文构造期、任何 clone 之前，母本与分支继承同一份钉定技能表。
+        for (auto& robot : ctx_.seerRobot)
+            for (auto& pet : robot.elfPets)
+                scenario::set_crit_sixteenths(pet, 0);
         ctx_.enable_tape(true);
         fsm_.run(&ctx_);
         check_decision(ctx_);

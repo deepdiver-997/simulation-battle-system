@@ -33,15 +33,15 @@ const Effect& cast_effect(const BattleContext& ctx, int team_slot) {
 
 void check_carriers(const BattleContext& ctx) {
     // Check the DB constructors independently of the common pet helper's zero-crit default.
-    CHECK(Skills(kMove).critical_strike_rate == 0.0f && Skills(kBasic).critical_strike_rate == 0.0f,
-          "the actual SQLite carrier and ordinary probe have zero DB base crit");
+    CHECK(Skills(kMove).critical_strike_rate == 6.25f && Skills(kBasic).critical_strike_rate == 6.25f,
+          "the 12-25 SQLite carrier and ordinary probe carry the 1/16 DB base crit (harness pets pin it to 0)");
     for (int team_slot : {kCarrierSlot, kOtherCarrierSlot}) {
         const auto& p = ctx.seerRobot[kOwner].elfPets[team_slot];
         const auto& move = p.skills[kMoveSlot];
         const auto& hit = move.effectBranches().at(SkillExecResult::HIT);
         CHECK(move.id == kMove && move.type == SkillType::Special && move.power == 130 && move.accuracy == 95 &&
               !move.must_hit && move.priority == 0 && move.pp == 10 && move.maxPP == 10 && move.carryEffects.empty() &&
-              move.critical_strike_rate == 0.0f && move.effectBranches().size() == 1 && hit.size() == 1 &&
+              move.critical_strike_rate == 0 && move.effectBranches().size() == 1 && hit.size() == 1 &&
               hit.front().registerState == State::BATTLE_FIRST_SKILL_EFFECT && move.rawEffectRecords().size() == 1 &&
               move.rawEffectRecords()[0].effect_id == kEffect,
               "both slots use unchanged full 34399 with the real 95% hit gate and one native effect");
@@ -52,8 +52,8 @@ void check_carriers(const BattleContext& ctx) {
               "both genuine cast clauses keep the original untagged SQLite slice");
         const auto& basic = p.skills[kBasicSlot];
         CHECK(basic.id == kBasic && basic.must_hit && basic.type == SkillType::Physical && basic.power == 60 &&
-              basic.critical_strike_rate == 0.0f && basic.effectBranches().empty(),
-              "10037 is a full effect-free, zero-base-crit ordinary probe");
+              basic.critical_strike_rate == 0 && basic.effectBranches().empty(),
+              "10037 is a full effect-free ordinary probe with the harness zero-crit default");
     }
 }
 
@@ -173,8 +173,8 @@ Shot attack(auto& fight, int slot, int expected_pct, int uses_after) {
     const bool carrier = slot == kMoveSlot;
     const int hp = pet(ctx, kFoe).hp(), pp = move.pp;
     const auto from = ctx.tape_.samples().size();
-    CHECK(move.id == (carrier ? kMove : kBasic) && move.critical_strike_rate == 0.0f,
-          "the actual selected move has unchanged zero base crit");
+    CHECK(move.id == (carrier ? kMove : kBasic) && move.critical_strike_rate == 0,
+          "the actual selected move keeps the harness zero-crit fixture default");
     NaturalSamples samples(ctx);
     SbsRng witness(ctx.rng());
     CHECK(!ctx.binary_chance_replay, "no resolver already occupies the battle");

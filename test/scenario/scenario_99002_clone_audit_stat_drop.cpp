@@ -31,6 +31,15 @@ void cast(auto& battle) {
     fresh_decision(battle.context());
 }
 
+// 官方 2026-12-25 包把攻击技基础暴击 0→1/16，暴击掷骰会多消耗一个 RNG，
+// 把本场景定标好的 seed 序列（命中/15% 门/伤害浮动）整体位移。
+// 本场景审的是 effect 5 的减益语义，暴击是纯噪声：全场钉 0，恢复旧消耗序列。
+void pin_no_crit(BattleContext& ctx) {
+    for (auto& robot : ctx.seerRobot)
+        for (auto& pet : robot.elfPets)
+            scenario::set_crit_sixteenths(pet, 0);
+}
+
 void check_drop(const BattleContext& ctx, std::size_t begin, int stat, int expected, int move) {
     CHECK_EQ(count_events(ctx, begin, [=](const BattleEvent& e) {
         return e.type == EventType::EVENT_SKILL_USED && e.actor == kCaster && e.skill_id == move;
@@ -47,6 +56,7 @@ void check_drop(const BattleContext& ctx, std::size_t begin, int stat, int expec
 void test_after_growl() {
     Source mother(fixture(kGrowl), 1234u);
     auto& ctx = mother.context();
+    pin_no_crit(ctx);
     check_native(ctx.getPet(kCaster).skills[0], 5, {kAttack, 100, -1});
     const int pp = ctx.getPet(kCaster).skills[0].pp;
     const auto begin = ctx.tape_.samples().size();
@@ -91,6 +101,7 @@ void test_after_growl() {
 void test_bubble(unsigned int seed, int ticket, int applied) {
     Source mother(fixture(kBubble), seed);
     auto& ctx = mother.context();
+    pin_no_crit(ctx);
     check_native(ctx.getPet(kCaster).skills[0], 5, {kAccuracy, 15, -1});
     const auto before = ctx.tape_.samples().size();
     const int pp = ctx.getPet(kCaster).skills[0].pp;

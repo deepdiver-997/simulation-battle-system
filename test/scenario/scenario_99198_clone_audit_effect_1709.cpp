@@ -35,7 +35,7 @@ const int* arm(const BattleContext& ctx) {
 void check_carrier(const BattleContext& ctx) {
     const auto& m = pet(ctx, kOwner).skills[0];
     CHECK(m.id == kMove && m.type == SkillType::Physical && m.element[0] == 46 && m.element[1] == 0 &&
-              m.power == 85 && m.accuracy == 100 && !m.must_hit && m.critical_strike_rate == 0 &&
+              m.power == 85 && m.accuracy == 100 && !m.must_hit && m.critical_strike_rate == 6.25f &&
               m.priority == 3 && m.pp == 20 && m.maxPP == 20 && m.carryEffects.empty(),
           "use the original 36573 stats, PP, crit, accuracy and priority");
     const auto& raw = m.rawEffectRecords();

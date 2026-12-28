@@ -49,7 +49,7 @@ Hit strike(auto& game, int max_hp, bool doubled) {
     check_native(move, 1241, {kBase,2});
     CHECK(move.id == kMove && move.type == SkillType::Special && move.power == 140 && move.accuracy == 95 &&
               !move.must_hit && move.priority == 0 && move.maxPP == 5 && move.carryEffects.empty() &&
-              move.effectBranches().size() == 1 && move.critical_strike_rate == 0.0f && Skills(kMove).critical_strike_rate == 0.0f,
+              move.effectBranches().size() == 1 && move.critical_strike_rate == 0 && Skills(kMove).critical_strike_rate == 6.25f,
           "unchanged complete real 36815 keeps its original natural 95-percent hit and finite PP");
     const int own = pet(ctx, kOwner).hp(), foe = pet(ctx, kFoe).hp(), pp = move.pp;
     CHECK((2 * own < max_hp) == doubled, "the real same-turn pre-hit HP is on the expected side of strict half");

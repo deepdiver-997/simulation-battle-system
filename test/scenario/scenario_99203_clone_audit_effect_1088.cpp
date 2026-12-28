@@ -22,8 +22,12 @@ ElfPet neutral_pet(int id, const char* name, int attack, int speed, int hp, int 
     base[NumericalPropertyIndex::SPECIAL_DEFENSE] = 100;
     base[NumericalPropertyIndex::SPEED] = speed;
     base[NumericalPropertyIndex::HP] = hp;
-    return ElfPet(id, name, {0, 0}, Gender::NONE, {}, {}, base, hp, 0, false,
-                  {Skills(first), Skills(second), Skills(kEnemy), Skills(kEnemy), Skills(kEnemy)});
+    std::array<Skills, 5> skills{Skills(first), Skills(second), Skills(kEnemy),
+                                 Skills(kEnemy), Skills(kEnemy)};
+    // 12-25 包把攻击技基础暴击 0→1/16；本文件的定标掷骰模型按审计家族钉零惯例统计，
+    // DB 真值由下面的 Skills(kEnemy)/Skills(kCarrier) 直构断言核对。
+    for (Skills& s : skills) s.critical_strike_rate = 0.0f;
+    return ElfPet(id, name, {0, 0}, Gender::NONE, {}, {}, base, hp, 0, false, std::move(skills));
 }
 
 std::array<SeerRobot, 2> fixture(int attack) {
@@ -96,8 +100,9 @@ int wound(auto& game, bool switch_owner = false) {
     const int slot = switch_owner ? 1 : ctx.on_stage[kOwner];
     const auto& basic = pet(ctx, kFoe).skills[0];
     CHECK(basic.id == kEnemy && basic.type == SkillType::Physical && basic.power == 60 && basic.must_hit &&
-              basic.critical_strike_rate == 0.0f && basic.effectBranches().empty() && basic.carryEffects.empty(),
-          "the original enemy attack supplies missing HP without a side effect");
+              basic.critical_strike_rate == 0 && Skills(kEnemy).critical_strike_rate == 6.25f &&
+              basic.effectBranches().empty() && basic.carryEffects.empty(),
+          "the original enemy attack supplies missing HP without a side effect (12-25 DB base crit 1/16, ctx pinned 0)");
     const int pp = basic.pp, hp = ctx.seerRobot[kOwner].elfPets[slot].hp();
     const auto from = ctx.tape_.samples().size();
     SbsRng witness(ctx.rng());
@@ -125,12 +130,12 @@ Shot strike(auto& game, bool carrier, int expected_red, int expected_drain, cons
         check_native(move, kEffect, {kThreshold, kDenom});
         CHECK(move.id == kCarrier && move.type == SkillType::Physical && move.power == 140 &&
                   move.accuracy == 95 && !move.must_hit && move.priority == 0 && move.maxPP == 5 &&
-                  move.critical_strike_rate == 0.0f && move.carryEffects.empty(),
-              "original 36927 retains physical 140, natural 95%, priority 0, 5 PP and zero base crit");
+                  move.critical_strike_rate == 0 && Skills(kCarrier).critical_strike_rate == 6.25f && move.carryEffects.empty(),
+              "original 36927 retains physical 140, natural 95%, priority 0, 5 PP (12-25 DB base crit 1/16, ctx pinned 0)");
     } else {
         CHECK(move.id == kFollow && move.type == SkillType::Physical && move.power == 120 &&
                   move.accuracy == 100 && !move.must_hit && move.priority == 0 &&
-                  move.critical_strike_rate == 0.0f && move.effectBranches().empty() && move.carryEffects.empty(),
+                  move.critical_strike_rate == 0 && Skills(kFollow).critical_strike_rate == 6.25f && move.effectBranches().empty() && move.carryEffects.empty(),
               "the unrelated original follow-up cannot register or recreate 1088");
     }
     const int own = pet(ctx, kOwner).hp(), foe = pet(ctx, kFoe).hp(), pp = move.pp;

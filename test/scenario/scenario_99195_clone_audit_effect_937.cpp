@@ -20,7 +20,9 @@ constexpr int kCastSlot = 0, kPlainSlot = 1, kQuickSlot = 0, kWardSlot = 2, kGro
 
 std::array<SeerRobot, 2> fixture() {
     auto own = scenario::make_pet(1, "audit caster", {kCast, kPlain, kGrowl, kPlain, kPlain}, 150, 180, 6000);
-    own.skills[kCastSlot] = Skills(kCast);  // Keep the original DB critical rate, not the harness default.
+    own.skills[kCastSlot] = Skills(kCast);
+    // 12-25 包把 19564 基础暴击 0→1/16；本文件的定标模型按 harness 钉零口径统计。
+    own.skills[kCastSlot].critical_strike_rate = 0.0f;
     const auto own_reserve = scenario::make_pet(2, "audit caster reserve", {kPlain, kPlain, kGrowl, kPlain, kPlain}, 150, 180, 6000);
     const auto foe = scenario::make_pet(3, "audit target", {kQuick, kPlain, kWard, kPlain, kPlain}, 250, 150, 6500);
     const auto foe_reserve = scenario::make_pet(4, "audit target reserve", {kQuick, kPlain, kWard, kPlain, kPlain}, 250, 150, 6500);
@@ -43,7 +45,8 @@ void turn(auto& game, Action own, int own_slot, Action foe, int foe_slot) {
 
 void check_selection(const Skills& move, int move_id, int priority) {
     const auto& select = move.selection_effects();
-    CHECK(move.id == move_id && move.priority == priority && move.must_hit && move.critical_strike_rate == 0.0f &&
+    CHECK(move.id == move_id && move.priority == priority && move.must_hit &&
+          move.critical_strike_rate == 0 && Skills(move_id).critical_strike_rate == 6.25f &&
           select.size() == 1 && select[0].registerState == kTiming && Skills::is_base_priority_effect(select[0].effect),
           "each complete DB move retains its own base priority node, separate from the native 937 round node");
 }

@@ -28,10 +28,13 @@ const ElfPet& active(const BattleContext& ctx, int side) {
 }
 
 void check_moves(const BattleContext& ctx) {
-    const auto full = [&](const Skills& move, int id, SkillType type, int power, int accuracy, bool must_hit, int pp) {
+    // 12-25 包起部分攻击技 DB 基础暴击 0→1/16；ctx 宠物仍走 make_pet 的钉零默认，
+    // DB 真值经 db_crit 形参单独核对。
+    const auto full = [&](const Skills& move, int id, SkillType type, int power, int accuracy, bool must_hit, int pp,
+                          float db_crit = 0.0f) {
         CHECK(move.id == id && move.type == type && move.power == power && move.accuracy == accuracy &&
                   move.must_hit == must_hit && move.priority == 0 && move.maxPP == pp && move.pp == pp &&
-                  move.critical_strike_rate == Skills(id).critical_strike_rate && move.critical_strike_rate == 0.0f &&
+                  move.critical_strike_rate == 0 && Skills(id).critical_strike_rate == db_crit &&
                   move.carryEffects.empty(), "use the complete unchanged SQLite skill " << id);
         const auto& selection = move.selection_effects();
         CHECK((selection.size() == 1 && selection.front().effect.id == 0 &&
@@ -50,7 +53,7 @@ void check_moves(const BattleContext& ctx) {
     const auto& opp = active(ctx, kFoe).skills;
     full(own[0], kWard, SkillType::Attribute, 0, 95, true, 10);
     full(own[1], kAgility, SkillType::Attribute, 0, 100, true, 20);
-    full(own[2], kBasic, SkillType::Physical, 60, 100, true, 20);
+    full(own[2], kBasic, SkillType::Physical, 60, 100, true, 20, 6.25f);
     full(opp[0], kGrowl, SkillType::Attribute, 0, 100, false, 40);
     full(opp[1], kDust, SkillType::Attribute, 0, 100, false, 30);
     native(own[0], kEffect, {kRounds});

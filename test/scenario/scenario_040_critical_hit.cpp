@@ -34,7 +34,9 @@
 
 namespace {
 
-constexpr int kZhuangJi = 10001;    // 撞击：物理（category 1 → Physical），crit_rate=0
+constexpr int kZhuangJi = 10001;    // 撞击：物理（category 1 → Physical），crit_rate=1
+constexpr int kNeverCrit = 13739;   // 痴愚：官方 2026-12-25 包起攻击技基础暴击 0→1/16，
+                                    // 六道轮回系 13739–13744 是仍保持 crit_rate=0 的攻击技
 constexpr int kGaoSu = 20017;       // 高速移动：属性（不掷暴击）
 constexpr int kShaShou = 10057;     // 手下留情：物理
 constexpr int kCritSkill = 16350;   // 苍炎坠：crit_rate=8（8/16 = 50%）
@@ -82,21 +84,26 @@ int main() {
 
     //========== C1 暴击率接入：moves.crit_rate 是分母 16 的分子，0 = 永不必暴 ==========
     {
-        Skills plain(kZhuangJi);       // crit_rate = 0
+        Skills never(kNeverCrit);      // crit_rate = 0（痴愚：12-25 包后仍为 0 的攻击技）
+        Skills base(kZhuangJi);        // crit_rate = 1（撞击：12-25 包起基础暴击 1/16）
         Skills critted(kCritSkill);    // crit_rate = 8
         Skills always(kAlwaysCrit);    // crit_rate = 16
-        CHECK_EQ(static_cast<int>(plain.critical_strike_rate * 100), 0,
+        CHECK_EQ(static_cast<int>(never.critical_strike_rate * 100), 0,
                  "C1) crit_rate=0 → 0/16 = 永不必暴（没有引爆效果就永远不会暴击）");
+        CHECK_EQ(static_cast<int>(base.critical_strike_rate * 100), 625,
+                 "C1) 官方 2026-12-25 包：普通攻击技基础暴击 1/16 = 6.25%（属性技仍为 0）");
         CHECK_EQ(static_cast<int>(critted.critical_strike_rate * 100), 5000,
                  "C1) crit_rate=8 → 8/16 = 50%");
         CHECK_EQ(static_cast<int>(always.critical_strike_rate * 100), 10000,
                  "C1) crit_rate=16 → 100%");
-        std::cout << "  [C1] 暴击率接入: crit_rate 0→0%（永不必暴） / 8→50% / 16→100%\n";
+        std::cout << "  [C1] 暴击率接入: crit_rate 0→0%（永不必暴） / 1→6.25%（基础） "
+                  << "/ 8→50% / 16→100%\n";
     }
 
     //========== C2 必暴 → 伤害约 2×（对照：关闭暴击）==========
     {
         scenario::ScenarioBattle plain = make_battle(kZhuangJi);
+        scenario::set_crit_sixteenths(plain.ctx().getPet(0), 0);    // 对照：强制关闭暴击掷骰
         plain.start();
         const int hp_before_plain = plain.ctx().getPet(1).hp();
         strike(plain);
@@ -158,8 +165,9 @@ int main() {
         std::cout << "  [C3] 只清正等级: 防御 -2 保持 " << ctx.ability_levels[1][kDefenseStat] << "\n";
     }
     {
-        // 非暴击不破防（对照）
+        // 非暴击不破防（对照）。撞击基础暴击现为 1/16，必须显式钉 0 才是确定对照。
         scenario::ScenarioBattle b = make_battle(kZhuangJi);
+        scenario::set_crit_sixteenths(b.ctx().getPet(0), 0);
         b.start();
         BattleContext& ctx = b.ctx();
         ctx.ability_levels[1][kDefenseStat] = 3;

@@ -63,8 +63,8 @@ Hit strike(auto& game, int debit, int healed) {
     check_native(move, kEffect, {kAmount});
     CHECK(move.id == kMove && move.type == SkillType::Physical && move.accuracy == 95 && move.power == 100 &&
               !move.must_hit && move.priority == 0 && move.maxPP == 20 && move.carryEffects.empty() &&
-              move.critical_strike_rate == 0.0f && Skills(kMove).critical_strike_rate == 0.0f,
-          "real 37642 uses the complete original 95-percent attack, priority, finite PP and zero base crit");
+              move.critical_strike_rate == 0 && Skills(kMove).critical_strike_rate == 6.25f,
+          "real 37642 uses the complete original 95-percent attack, priority and finite PP (12-25 DB base crit 1/16, ctx pinned 0)");
     const int own = pet(ctx, kOwner).hp(), foe = pet(ctx, kFoe).hp(), pp = move.pp;
     SbsRng witness(ctx.rng());
     const int accuracy = witness.next() % 100;

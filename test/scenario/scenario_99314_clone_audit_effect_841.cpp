@@ -40,14 +40,15 @@ std::array<SeerRobot, 2> fixture(bool one_hp = false) {
     return {SeerRobot({caster,empty,empty,empty,empty,empty}), SeerRobot({full,reserve,empty,empty,empty,empty})};
 }
 
-void check_move(const Skills& move) {
+// fixture 走 make_pet 钉零口径；PetFactory::create_pet 的 actual 保留 12-25 DB 基础暴击 1/16。
+void check_move(const Skills& move, float crit) {
     const auto& native = check_native(move,kEffect,{4});
     const auto& rows = move.rawEffectRecords();
     CHECK(rows.size() == 1 && rows[0].effect_id == kEffect && rows[0].effect_args_num == 1 && rows[0].args == std::vector<int>{4},
           "whole official move contains exactly the original 841:[4] and does not reconstruct a slice");
     CHECK(native.args.owned_int_args == (std::vector<int>{kOwner,kFoe,4}) && move.effectBranches().size() == 1 &&
               move.id == kMove && move.type == SkillType::Physical && move.element[0] == 42 && move.element[1] == 0 &&
-              move.power == 130 && move.accuracy == 95 && !move.must_hit && move.critical_strike_rate == 0 &&
+              move.power == 130 && move.accuracy == 95 && !move.must_hit && move.critical_strike_rate == crit &&
               move.priority == 0 && move.maxPP == 10 && move.carryEffects.empty() &&
               move.arg_overrides_.empty() && move.disabled_.empty(), "full native 35063 accuracy, damage, PP and binding are intact");
 }
@@ -87,7 +88,7 @@ Hit cast(auto& game, int own_after, int foe_after, int hp_after, bool miss = fal
     const auto& own = pet(c,kOwner);
     const auto& foe = pet(c,kFoe);
     const auto& move = own.skills[0];
-    check_move(move);
+    check_move(move, 0.0f);
     const int pp = move.pp, own_hp = own.hp(), hp = foe.hp(), own_cap = cap(own), foe_cap = cap(foe);
     const int round = c.roundCount, shield = foe.shield_bank_.total(), hood = foe.hood_bank_.total();
     const int other_slot = 1-c.on_stage[kFoe], other_cap = cap(pet(c,kFoe,other_slot)), other_hp = pet(c,kFoe,other_slot).hp();
@@ -193,7 +194,7 @@ void actual_midiou_rejects() {
     robots[kOwner] = SeerRobot({actual,empty,empty,empty,empty,empty});
     Source live(robots,kSeed);
     const auto& c = live.context();
-    check_move(pet(c,kOwner).skills[0]);
+    check_move(pet(c,kOwner).skills[0], 6.25f);
     const auto reject = [&] {
         std::lock_guard lock(live.context().run_mutex);
         const auto state = c.getFullStateJson();
