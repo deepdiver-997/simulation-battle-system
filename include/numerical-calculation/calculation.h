@@ -139,6 +139,9 @@ class Calculation {
         return static_cast<int>(result);
     }
     // J322（2026-11-05）聚合口径重写：官方克制 = 攻守**全属性对**倍率的算术平均。
+    // 〔后续修订〕上句「算术平均」只在官方三道例题上成立；实机与社区语料（火→草·机械
+    //   4 倍、草·超能→光 0.5、草·超能→光·飞行 0.625 等）显示：双 2 倍应 4 倍、含免疫 0
+    //   应除以 4、双打双按守方每个属性分列后再平均。见函数体内「组合规则」注释。
     //
     // 旧实现是"属性对相乘"四分支（1v1=m00；2v2=m00×m11；2v1=m00×m10；1v2=m00×m01）
     // ——与官方三道例题系统性不符（百科 03 章 §2.4 三例互证）：
@@ -183,10 +186,41 @@ class Calculation {
             // 任一侧无属性（组件集空）：旧口径查矩阵 [id][0] 缺省 1.0，此处等价 1.0。
             return 1.0;
         }
+        const auto cell = [](int a, int d) { return ElementalAttributes::restraintCell(a, d); };
+        // 组合规则（1v2 / 2v1 把两个相关格相加，再按这两格决定除数）：
+        //   · 两格都是 2 倍（双克）→ 不除（2+2 = 4 倍）；
+        //   · 任一格是 0（免疫）   → 除以 4（如 2+0 → 0.5、0+0.5 → 0.125）；
+        //   · 其余                 → 除以 2（如 2+1 → 1.5）。
+        // 2v2 按守方两个属性分两列，每列按上面的规则算，再把两列取平均。
+        // 与「全组合算术平均」只在「双 2 倍」与「含 0」两类组合上不同；官方三例
+        // L99/L100/L101（1.5 / 0.75 / 0.5）两法同值。
+        // 例：火→草·机械 (2,2)→4；火·飞行→草 (2,2)→4；草·超能→光 (2,0)→0.5；
+        //     水·超能→光 (1,0)→0.25；电→地面·暗影 (0,2)→0.5；电→地面·神秘 (0,0.5)→0.125；
+        //     草·超能→光·飞行：光列 (2,0)→0.5，飞行列 (0.5,1)→0.75，两列平均 → 0.625。
+        const auto combine2 = [](double a, double b) {
+            const double divisor = (a == 2.0 && b == 2.0) ? 1.0 : ((a == 0.0 || b == 0.0) ? 4.0 : 2.0);
+            return (a + b) / divisor;
+        };
+        if (atk_n == 1 && def_n == 1) {
+            return cell(atk_set[0], def_set[0]);
+        }
+        if (atk_n == 1 && def_n == 2) {
+            return combine2(cell(atk_set[0], def_set[0]), cell(atk_set[0], def_set[1]));
+        }
+        if (atk_n == 2 && def_n == 1) {
+            return combine2(cell(atk_set[0], def_set[0]), cell(atk_set[1], def_set[0]));
+        }
+        if (atk_n == 2 && def_n == 2) {
+            const double per_def0 = combine2(cell(atk_set[0], def_set[0]), cell(atk_set[1], def_set[0]));
+            const double per_def1 = combine2(cell(atk_set[0], def_set[1]), cell(atk_set[1], def_set[1]));
+            return (per_def0 + per_def1) / 2.0;
+        }
+        // 3~4 分量（两槽视图都被填满的罕见改写形态）：组合规则只覆盖 1~2 分量，
+        // 此处退化为原来的全组合算术平均（保留唯一值，不静默丢键）。
         double sum = 0.0;
         for (int i = 0; i < atk_n; ++i) {
             for (int j = 0; j < def_n; ++j) {
-                sum += ElementalAttributes::restraintCell(atk_set[i], def_set[j]);
+                sum += cell(atk_set[i], def_set[j]);
             }
         }
         return sum / static_cast<double>(atk_n * def_n);
