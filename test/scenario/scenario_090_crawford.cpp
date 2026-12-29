@@ -570,7 +570,8 @@ int main() {
     // L. 核威强袭多属性：300 点 × 最高克制倍数的属性直伤
     // ════════════════════════════════════════════════════════════════
     {
-        // L1：守方混沌次元 {chaos,dimension}：电→混沌 2.0 / 电→次元 2.0 均值 → 600（J322）
+        // L1：守方混沌次元 {chaos,dimension}：电→混沌 2.0 / 电→次元 2.0，
+        // PR #5 口径双克不除 → 4.0 → 1200（旧 J322 均值 2.0 → 600 作废）
         std::array<ElfPet, 6> own = {crawford({kPlain, kPlain, kPlain, kPlain, kPlain}),
                                      plain_pet(), plain_pet(), plain_pet(), plain_pet(),
                                      plain_pet()};
@@ -585,10 +586,11 @@ int main() {
         b.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b.drive();
-        CHECK_EQ(hp_before - x.getPet(1).hp(), 600,
-                 "L1 混沌次元被电 → 300×2 = 600（两格 2.0 均值，J322 口径）");
+        CHECK_EQ(hp_before - x.getPet(1).hp(), 1200,
+                 "L1 混沌次元被电 → 300×4 = 1200（两格 2.0 双克不除，issue #4 口径）");
 
-        // L2：守方远古战斗 {ancient,fight}：机械→远古 2.0 / 机械→战斗 2.0 均值 → 600（J322）
+        // L2：守方远古战斗 {ancient,fight}：机械→远古 2.0 / 机械→战斗 2.0，
+        // PR #5 口径双克不除 → 4.0 → 1200
         std::array<ElfPet, 6> own2 = {crawford({kPlain, kPlain, kPlain, kPlain, kPlain}),
                                       plain_pet(), plain_pet(), plain_pet(), plain_pet(),
                                       plain_pet()};
@@ -603,8 +605,8 @@ int main() {
         b2.submit_operation(0, BattleFsm::ActionType::SELECT_SKILL, 0);
         b2.submit_operation(1, BattleFsm::ActionType::SELECT_SKILL, 0);
         b2.drive();
-        CHECK_EQ(hp_before2 - x2.getPet(1).hp(), 600,
-                 "L2 远古战斗被机械 → 300×2 = 600（两格 2.0 均值，J322 口径）");
+        CHECK_EQ(hp_before2 - x2.getPet(1).hp(), 1200,
+                 "L2 远古战斗被机械 → 300×4 = 1200（两格 2.0 双克不除，issue #4 口径）");
         std::cout << "  [L] 核威强袭多属性 通过\n";
     }
 

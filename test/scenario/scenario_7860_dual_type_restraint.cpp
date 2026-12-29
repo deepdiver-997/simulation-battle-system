@@ -124,8 +124,9 @@ int main() {
         const int atk[2] = {kMythSamsaraType, 0};
         const int def[2] = {kSamsara, 0};
         const double r = Calculation::calculateRestraintMultiples(atk, def);
+        // PR #5 分立规则下 (2.0,1.0) 非双克非含 0 → (2+1)/2=1.5，与全均值同值。
         CHECK_EQ(r, 1.5, "L99 残月鸦天咒(神秘+超能)打帝君(轮回)：官方例题克制系数 "
-                         "avg(myth→samsara 2.0, psychic→samsara 1.0)=1.5；"
+                         "(myth→samsara 2.0 + psychic→samsara 1.0)/2=1.5；"
                          "旧相乘读法 2.0、旧未分解直查矩阵 1.0 均应转红");
     }
 
@@ -198,6 +199,37 @@ int main() {
                  "普通对普通 1.0");
         CHECK_EQ(Calculation::calculateRestraintMultiples(light, grass), 0.0,
                  "光对草免疫 0.0（七对之一）");
+    }
+
+    // ══ T7869 双克不除（issue #4 裁决 / PR #5，2026-12-29）：1v2 两格 (2,2) → 4 ══
+    // 旧 J322 均值口径把双克腰斩为 2.0；社区语料四处独立记档 + 作者实机确认 4 倍。
+    {
+        const int electric[2] = {kElectric, 0};
+        const int chaosDimension[2] = {222, 17};   // 混沌+次元（090 L1 同载体）
+        CHECK_EQ(Calculation::calculateRestraintMultiples(electric, chaosDimension), 4.0,
+                 "电打混沌·次元：两格电→混沌 2.0、电→次元 2.0 双克 → 2+2 不除 = 4.0；"
+                 "旧均值 2.0 作废（078-C / 090-L 同口径改判）");
+    }
+
+    // ══ T7870 含免疫格除以 4：1v2 (0,x) → x/4 ════════════════════════
+    {
+        const int electric[2] = {kElectric, 0};
+        const int groundDark[2] = {kGround, kDark};   // 电→地面 0.0（免疫）、电→暗影 2.0
+        CHECK_EQ(Calculation::calculateRestraintMultiples(electric, groundDark), 0.5,
+                 "电打地面·暗影：含 0 格 → (0+2)/4 = 0.5；旧均值 1.0 作废。"
+                 "注：含 0→除 4 分支出自 issue 四分支规则（作者与均值在三例题互证），"
+                 "单独 0 格实机判例未取证，若与官方不符由维护者改判（见交接 §2B-3）");
+    }
+
+    // ══ T7871 2v2 按守方属性分列平均（issue 作者实机 0.625）════════════
+    {
+        const int grassPsychic[2] = {1, kPsychic};   // 草+超能
+        const int lightFlying[2] = {12, 4};          // 光+飞行
+        // 光列：草→光 2.0、超能→光 0.0 含免疫 → (2+0)/4 = 0.5；
+        // 飞行列：草→飞行 0.5、超能→飞行 1.0 → (0.5+1)/2 = 0.75；两列平均 = 0.625。
+        CHECK_EQ(Calculation::calculateRestraintMultiples(grassPsychic, lightFlying), 0.625,
+                 "草·超能 打 光·飞行 = (0.5+0.75)/2 = 0.625（issue #4 实机值，"
+                 "旧全组合均值 (2+0+0.5+1)/4=0.875 作废）");
     }
 
     // ══ T7866 复合本系 involve：组件集合相交非空 ══════════════════════════
